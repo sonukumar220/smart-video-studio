@@ -11,8 +11,9 @@
   <h1>🎬 Smart Video Studio</h1>
   <p>हिंदी कार्टून, पढ़ाई, भक्ति कथा — 5 घंटे तक का वीडियो</p>
   <nav>
-    <button data-page="new" class="active">➕ नया वीडियो</button>
-    <button data-page="projects">📁 मेरे प्रोजेक्ट</button>
+    <button data-page="new" class="active">➕ नया</button>
+    <button data-page="projects">📁 प्रोजेक्ट</button>
+    <button data-page="settings">⚙️ सेटिंग</button>
   </nav>
 </header>
 
@@ -31,7 +32,7 @@
         <option value="other">🎞️ अन्य</option>
       </select>
     </label>
-    <label>लंबाई (मिनट): <b id="p-len-val">20</b>
+    <label>लंबाई: <b id="p-len-val">20</b>
       <input id="p-len" type="range" min="1" max="300" value="20">
     </label>
     <p class="hint" id="len-hint"></p>
@@ -44,17 +45,72 @@
     <label>कहानी का आइडिया या पूरी स्क्रिप्ट
       <textarea id="p-idea" rows="6" placeholder="एक लाइन लिखें या पूरी स्क्रिप्ट पेस्ट करें…"></textarea>
     </label>
+    <label>दर्शक
+      <select id="p-aud">
+        <option value="बच्चे">बच्चे</option>
+        <option value="परिवार">पूरा परिवार</option>
+        <option value="छात्र (प्रतियोगी परीक्षा)">छात्र (प्रतियोगी परीक्षा)</option>
+        <option value="बड़े">बड़े</option>
+      </select>
+    </label>
     <button id="create" class="primary">प्रोजेक्ट बनाएँ</button>
-    <p class="hint">अगले स्टेप में: AI स्क्रिप्ट, इमेज, smartawaaz.me की आवाज़ और MP4 जुड़ेगा।</p>
   </section>
 
   <section id="page-projects" hidden>
     <h2>मेरे प्रोजेक्ट</h2>
     <div id="list"></div>
   </section>
+
+  <section id="page-project" hidden>
+    <button class="back" data-page="projects">← प्रोजेक्ट</button>
+    <h2 id="d-title"></h2>
+    <p class="hint" id="d-meta"></p>
+    <div class="tabs">
+      <button class="tab active" data-tab="script">📝 स्क्रिप्ट</button>
+      <button class="tab" data-tab="cast">🧑 कैरेक्टर</button>
+    </div>
+    <div id="tab-script">
+      <div class="row">
+        <button id="gen" class="primary">✨ AI से स्क्रिप्ट बनाएँ</button>
+      </div>
+      <div class="row small">
+        <button id="stop" hidden>⏹ रोकें</button>
+        <button id="resume" hidden>↻ जहाँ रुका वहीं से आगे</button>
+        <button id="dl-txt">⬇️ आवाज़ के लिए टेक्स्ट (.txt)</button>
+        <button id="dl-json">⬇️ स्क्रिप्ट (.json)</button>
+      </div>
+      <div id="progress" class="hint"></div>
+      <div id="parts"></div>
+    </div>
+    <div id="tab-cast" hidden>
+      <div id="cast"></div>
+    </div>
+  </section>
+
+  <section id="page-settings" hidden>
+    <h2>⚙️ सेटिंग</h2>
+    <p class="hint">आपकी API key सिर्फ़ इसी फ़ोन/ब्राउज़र में सेव होती है, कहीं और नहीं भेजी जाती (सिर्फ़ Google/Groq को)।</p>
+    <label>Gemini API key (मुफ़्त) – <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">यहाँ से बनाएँ</a>
+      <input id="s-gem" type="password" placeholder="AIza…">
+    </label>
+    <label>Gemini मॉडल
+      <select id="s-gem-model"><option value="">पहले key डालकर "मॉडल लाएँ" दबाएँ</option></select>
+    </label>
+    <button id="s-gem-load">मॉडल लाएँ</button>
+    <label>Groq API key (बैकअप, मुफ़्त) – <a href="https://console.groq.com/keys" target="_blank" rel="noopener">यहाँ से बनाएँ</a>
+      <input id="s-groq" type="password" placeholder="gsk_…">
+    </label>
+    <label>Groq मॉडल
+      <select id="s-groq-model"><option value="">key डालकर "मॉडल लाएँ" दबाएँ</option></select>
+    </label>
+    <button id="s-groq-load">मॉडल लाएँ</button>
+    <button id="s-save" class="primary">सेव करें</button>
+    <p id="s-msg" class="hint"></p>
+  </section>
 </main>
 
 <footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
+<script src="ai.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
