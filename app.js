@@ -207,7 +207,7 @@ function loadSettings() {
 }
 $('s-gem-load').onclick = async () => {
   try { const l = await AI.geminiModels($('s-gem').value.trim());
-    const pick = l.find(m => /flash-lite/.test(m)) || l.find(m => /flash/.test(m)) || l[0];
+    const pick = ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest'].find(m => l.includes(m)) || l.find(m => /flash-lite/.test(m)) || l.find(m => /flash/.test(m)) || l[0];
     fillSel($('s-gem-model'), l, pick); const s = AI.get(); s.gemModels = l; AI.set(s); $('s-msg').textContent = '✅ ' + l.length + ' Gemini मॉडल मिले';
   } catch (e) { $('s-msg').textContent = '❌ ' + e.message; }
 };
