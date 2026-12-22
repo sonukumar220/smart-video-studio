@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Video Studio – हिंदी AI कार्टून व वीडियो स्टूडियो</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🎬 Smart Video Studio</h1>
+  <p>हिंदी कार्टून, पढ़ाई, भक्ति कथा — 5 घंटे तक का वीडियो</p>
+  <nav>
+    <button data-page="new" class="active">➕ नया वीडियो</button>
+    <button data-page="projects">📁 मेरे प्रोजेक्ट</button>
+  </nav>
+</header>
+
+<main>
+  <section id="page-new">
+    <h2>नया वीडियो प्रोजेक्ट</h2>
+    <label>नाम
+      <input id="p-title" placeholder="जैसे: लालची कुत्ता – एपिसोड 1" maxlength="120">
+    </label>
+    <label>वीडियो का प्रकार
+      <select id="p-type">
+        <option value="cartoon">🧸 कार्टून कहानी</option>
+        <option value="education">📚 पढ़ाई / अध्याय वीडियो</option>
+        <option value="bhakti">🙏 भक्ति कथा</option>
+        <option value="whiteboard">✏️ व्हाइटबोर्ड</option>
+        <option value="other">🎞️ अन्य</option>
+      </select>
+    </label>
+    <label>लंबाई (मिनट): <b id="p-len-val">20</b>
+      <input id="p-len" type="range" min="1" max="300" value="20">
+    </label>
+    <p class="hint" id="len-hint"></p>
+    <label>आकार
+      <select id="p-ratio">
+        <option value="16:9">16:9 (YouTube पूरा वीडियो)</option>
+        <option value="9:16">9:16 (Shorts / Reels)</option>
+      </select>
+    </label>
+    <label>कहानी का आइडिया या पूरी स्क्रिप्ट
+      <textarea id="p-idea" rows="6" placeholder="एक लाइन लिखें या पूरी स्क्रिप्ट पेस्ट करें…"></textarea>
+    </label>
+    <button id="create" class="primary">प्रोजेक्ट बनाएँ</button>
+    <p class="hint">अगले स्टेप में: AI स्क्रिप्ट, इमेज, smartawaaz.me की आवाज़ और MP4 जुड़ेगा।</p>
+  </section>
+
+  <section id="page-projects" hidden>
+    <h2>मेरे प्रोजेक्ट</h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
+<script src="app.js"></script>
+</body>
+</html>

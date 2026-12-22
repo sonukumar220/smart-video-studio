@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#f6f3ff;color:#222}
+header{background:linear-gradient(90deg,#7b3fe4,#e0307a);color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:1.5rem}header p{margin:4px 0 12px;font-size:.9rem;opacity:.9}
+nav{display:flex;gap:8px;justify-content:center}nav button{border:0;border-radius:20px;padding:8px 14px;background:#ffffff33;color:#fff;font-size:1rem}
+nav button.active{background:#fff;color:#7b3fe4}
+main{max-width:720px;margin:16px auto;padding:0 12px}
+section{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 8px #0001}
+label{display:block;margin:12px 0;font-weight:600}
+input,select,textarea{width:100%;margin-top:6px;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:1rem;font-family:inherit}
+input[type=range]{padding:0}
+.primary{width:100%;border:0;border-radius:12px;padding:14px;font-size:1.05rem;color:#fff;background:linear-gradient(90deg,#7b3fe4,#e0307a)}
+.hint{font-size:.85rem;color:#666}
+.card{border:1px solid #eee;border-radius:12px;padding:12px;margin:10px 0}
+.card h3{margin:0 0 6px}.card small{color:#666}.card button{margin-top:8px;border:0;background:#fde8ee;color:#c0284f;border-radius:8px;padding:6px 10px}
+footer{text-align:center;font-size:.8rem;color:#666;padding:20px}
