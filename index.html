@@ -68,6 +68,7 @@
     <div class="tabs">
       <button class="tab active" data-tab="script">📝 स्क्रिप्ट</button>
       <button class="tab" data-tab="cast">🧑 कैरेक्टर</button>
+      <button class="tab" data-tab="editor">🎬 एडिटर</button>
     </div>
     <div id="tab-script">
       <div class="row">
@@ -85,6 +86,7 @@
     <div id="tab-cast" hidden>
       <div id="cast"></div>
     </div>
+    <div id="tab-editor" hidden></div>
   </section>
 
   <section id="page-settings" hidden>
@@ -97,6 +99,9 @@
       <select id="s-gem-model"><option value="">पहले key डालकर "मॉडल लाएँ" दबाएँ</option></select>
     </label>
     <button id="s-gem-load">मॉडल लाएँ</button>
+    <label>Pollinations API key (वैकल्पिक, तेज़ इमेज) – <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener">यहाँ से</a>
+      <input id="s-pol" type="password" placeholder="sk_… (खाली = मुफ़्त, 45 सेकंड में 1 इमेज)">
+    </label>
     <label>Groq API key (बैकअप, मुफ़्त) – <a href="https://console.groq.com/keys" target="_blank" rel="noopener">यहाँ से बनाएँ</a>
       <input id="s-groq" type="password" placeholder="gsk_…">
     </label>
@@ -111,6 +116,10 @@
 
 <footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
 <script src="ai.js"></script>
+<script src="render.js"></script>
+<script src="store.js"></script>
+<script src="timeline.js"></script>
 <script src="app.js"></script>
+<script src="editor.js"></script>
 </body>
 </html>

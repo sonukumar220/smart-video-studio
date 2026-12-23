@@ -70,3 +70,57 @@ const AI = (() => {
   }
   return { get, set, geminiModels, groqModels, json };
 })();
+
+// ---------- Step 3: image generation queue (Pollinations) ----------
+// Free (no key): https://image.pollinations.ai/prompt/{prompt} — 1 image / 45 s per network, max 768x768 area.
+// Optional own key (⚙️ सेटिंग): https://gen.pollinations.ai/image/{prompt} with Bearer header, faster.
+const IMG = (() => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const STYLES = {
+    village: 'Indian 2D cartoon animation style, colorful rural Indian village, flat vector art, vibrant, clean lines',
+    horror: 'dark horror cartoon style, spooky eerie atmosphere, moonlight, blue and purple tones, 2D animation',
+    kids: 'kids storybook illustration, cute soft cartoon, warm pastel colors, children book art',
+  };
+  let queue = [], busy = false, lastAt = 0, status = () => {};
+  const fit = (w, h) => { const k = Math.min(1, Math.sqrt((768 * 768) / (w * h)), 768 / Math.max(w, h)); return [Math.round(w * k / 8) * 8, Math.round(h * k / 8) * 8]; };
+  function url(prompt, w, h, seed, key) {
+    const p = encodeURIComponent(prompt.slice(0, 900));
+    if (key) return `https://gen.pollinations.ai/image/${p}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+    [w, h] = fit(w, h);
+    return `https://image.pollinations.ai/prompt/${p}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+  }
+  async function one(job) {
+    const key = (AI.get().pol || '').trim();
+    const gap = key ? 3000 : 46000;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      let wait = lastAt + gap - Date.now();
+      while (wait > 0) { status(`⏳ अगली इमेज ${Math.ceil(wait / 1000)} सेकंड में (मुफ़्त सीमा: 45 सेकंड में 1) · कतार ${queue.length + 1}`); await sleep(Math.min(wait, 1000)); wait = lastAt + gap - Date.now(); }
+      status(`🎨 बन रही है: ${job.label || ''} · कतार ${queue.length + 1}`);
+      lastAt = Date.now();
+      try {
+        const r = await fetch(url(job.prompt, job.width, job.height, job.seed, key), key ? { headers: { Authorization: 'Bearer ' + key } } : {});
+        const ct = r.headers.get('content-type') || '';
+        if (r.ok && ct.startsWith('image')) return await r.blob();
+        const txt = await r.text();
+        const m = /Retry after (\d+)/i.exec(txt), ra = +(r.headers.get('retry-after') || (m && m[1]) || 0);
+        if (r.status === 402 || r.status === 429) { lastAt = Date.now() - gap + (ra ? ra * 1000 + 1500 : 20000); continue; }
+        throw new Error('इमेज सर्वर ' + r.status + ': ' + txt.slice(0, 120));
+      } catch (e) { if (attempt >= 3) throw e; lastAt = Date.now() - gap + 15000; }
+    }
+    throw new Error('इमेज नहीं बनी (बार-बार सीमा)');
+  }
+  async function pump() {
+    if (busy) return; busy = true;
+    while (queue.length) {
+      const job = queue.shift();
+      try { job.resolve(await one(job)); } catch (e) { job.reject(e); }
+    }
+    busy = false; status('');
+  }
+  function request(o) {
+    return new Promise((resolve, reject) => {
+      queue.push({ seed: Math.floor(Math.random() * 1e6), ...o, resolve, reject }); pump();
+    });
+  }
+  return { request, STYLES, fit, url, set onStatus(f) { status = f; }, get pending() { return queue.length + (busy ? 1 : 0); } };
+})();

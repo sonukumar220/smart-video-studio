@@ -1,0 +1,301 @@
+// Smart Video Studio – Step 3: canvas renderer (pure helpers + drawing). Works in browser and in node (tests).
+(function (root) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+
+  // Linear tween between keyframes. keys: [{t,x,y,s}] with t relative to clip start.
+  function interpKeys(keys, t) {
+    if (!keys || !keys.length) return { x: 0.5, y: 0.9, s: 0.5 };
+    const k = keys.slice().sort((a, b) => a.t - b.t);
+    if (t <= k[0].t) return { x: k[0].x, y: k[0].y, s: k[0].s };
+    const last = k[k.length - 1];
+    if (t >= last.t) return { x: last.x, y: last.y, s: last.s };
+    for (let i = 0; i < k.length - 1; i++) {
+      const a = k[i], b = k[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const f = b.t === a.t ? 1 : (t - a.t) / (b.t - a.t);
+        return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), s: lerp(a.s, b.s, f) };
+      }
+    }
+    return { x: last.x, y: last.y, s: last.s };
+  }
+
+  // Set (or insert) a keyframe at local time t, keeping keys sorted. Returns new array.
+  function setKey(keys, t, v) {
+    const out = (keys || []).filter(k => Math.abs(k.t - t) > 0.05);
+    out.push({ t: +t.toFixed(2), x: v.x, y: v.y, s: v.s });
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  const isActive = (L, t) => !L.hidden && t >= L.start && t <= L.start + L.dur;
+
+  // Built-in actions for characters without rigs. Returns offsets in canvas fractions.
+  function actionFx(action, lt) {
+    const o = { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0 };
+    switch (action) {
+      case 'walk': o.dy = -Math.abs(Math.sin(Math.PI * lt * 2)) * 0.018; o.rot = Math.sin(Math.PI * lt * 2) * 0.05; o.sy = 1 + Math.abs(Math.sin(Math.PI * lt * 2)) * 0.01; break;
+      case 'run': o.dy = -Math.abs(Math.sin(Math.PI * lt * 3.4)) * 0.03; o.rot = 0.08 + Math.sin(Math.PI * lt * 3.4) * 0.05; break;
+      case 'sit': o.sy = 0.86; o.sx = 1.04; break;
+      case 'talk': { const b = Math.abs(Math.sin(Math.PI * 2 * lt * 3.2)) * 0.03; o.sx = 1 + b * 0.4; o.sy = 1 + b; break; }
+      case 'idle': o.sy = 1 + Math.sin(Math.PI * 2 * lt / 2.6) * 0.012; break;
+      case 'shiver': o.dx = Math.sin(lt * 70) * 0.004; break;
+      case 'jump': { const p = (lt % 1.2) / 1.2; o.dy = -Math.sin(Math.PI * clamp(p * 1.6, 0, 1)) * 0.12; break; }
+    }
+    return o;
+  }
+
+  function fadeAlpha(L, t) {
+    const lt = t - L.start; let a = 1;
+    if (L.fadeIn > 0) a = Math.min(a, clamp(lt / L.fadeIn, 0, 1));
+    if (L.fadeOut > 0) a = Math.min(a, clamp((L.start + L.dur - t) / L.fadeOut, 0, 1));
+    return a;
+  }
+
+  // Full state of a layer at scene time t (for draw + hit-test). Positions in pixels.
+  function layerState(L, t, W, H, ar) {
+    const lt = t - L.start, k = interpKeys(L.keys, lt), fx = actionFx(L.action, lt);
+    const h = k.s * H * fx.sy, w = (L.kind === 'text' ? 0 : k.s * H * (ar || 0.6)) * fx.sx;
+    return { x: (k.x + fx.dx) * W, y: (k.y + fx.dy) * H, w, h, rot: fx.rot * (L.flip ? -1 : 1), alpha: fadeAlpha(L, t), s: k.s, base: k };
+  }
+
+  // Axis-aligned box (bottom-centre anchor for images, centre for text)
+  function layerBox(L, st, ctx) {
+    if (L.kind === 'text') {
+      const tw = ctx ? measureText(ctx, L.text || '', st.s, ctx.canvas.width, ctx.canvas.height) : { w: 300, h: st.s * 720 * 1.8 };
+      return { x: st.x - tw.w / 2, y: st.y - tw.h / 2, w: tw.w, h: tw.h };
+    }
+    return { x: st.x - st.w / 2, y: st.y - st.h, w: st.w, h: st.h };
+  }
+
+  function sceneLength(scene) {
+    let m = scene.dur || 5;
+    return Math.max(m, 0.5);
+  }
+  function projectLength(doc) { return doc.scenes.reduce((a, s) => a + sceneLength(s), 0); }
+  // Global time -> {index, t}
+  function locate(doc, T) {
+    let acc = 0;
+    for (let i = 0; i < doc.scenes.length; i++) {
+      const d = sceneLength(doc.scenes[i]);
+      if (T < acc + d || i === doc.scenes.length - 1) return { index: i, t: clamp(T - acc, 0, d), offset: acc };
+      acc += d;
+    }
+    return { index: 0, t: 0, offset: 0 };
+  }
+
+  // Colour-key background removal: flood fill from the borders over pixels close to the edge colour.
+  // data: RGBA Uint8ClampedArray (modified in place). Returns bbox of kept pixels.
+  function colorKey(data, w, h, thr = 55, local = 10) {
+    // reference colour = average of border pixels
+    let r = 0, g = 0, b = 0, n = 0;
+    const px = (x, y) => (y * w + x) * 4;
+    for (let x = 0; x < w; x += Math.max(1, w >> 6)) for (const y of [0, h - 1]) { const i = px(x, y); r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+    for (let y = 0; y < h; y += Math.max(1, h >> 6)) for (const x of [0, w - 1]) { const i = px(x, y); r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+    r /= n; g /= n; b /= n;
+    const d2 = (i, j) => Math.sqrt((data[i] - data[j]) ** 2 + (data[i + 1] - data[j + 1]) ** 2 + (data[i + 2] - data[j + 2]) ** 2);
+    const dref = i => Math.sqrt((data[i] - r) ** 2 + (data[i + 1] - g) ** 2 + (data[i + 2] - b) ** 2);
+    // Region growing from the borders: a pixel joins the background when it is near the bg colour overall (thr)
+    // AND close to the neighbour it was reached from (local) — smooth gradients/shadows pass, object edges stop it.
+    const bgm = new Uint8Array(w * h), stack = [];
+    const seed = (x, y) => { const p = y * w + x; if (!bgm[p] && dref(p * 4) <= thr) { bgm[p] = 1; stack.push(p); } };
+    for (let x = 0; x < w; x++) { seed(x, 0); seed(x, h - 1); }
+    for (let y = 0; y < h; y++) { seed(0, y); seed(w - 1, y); }
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p / w) | 0;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+        if (q < 0 || bgm[q]) continue;
+        if (dref(q * 4) <= thr && d2(q * 4, p * 4) <= local) { bgm[q] = 1; stack.push(q); }
+      }
+    }
+    for (let p = 0; p < w * h; p++) if (bgm[p]) data[p * 4 + 3] = 0;
+    // soft 1px edge
+    for (let p = 0; p < w * h; p++) {
+      if (bgm[p]) continue; const x = p % w, y = (p / w) | 0;
+      if ((x > 0 && bgm[p - 1]) || (x < w - 1 && bgm[p + 1]) || (y > 0 && bgm[p - w]) || (y < h - 1 && bgm[p + w])) data[p * 4 + 3] = Math.min(data[p * 4 + 3], 170);
+    }
+    // drop small islands (watermark, specks): keep components >= 12% of the largest
+    const lab = new Int32Array(w * h), sizes = [0]; let cur = 0;
+    for (let p0 = 0; p0 < w * h; p0++) {
+      if (lab[p0] || data[p0 * 4 + 3] <= 20) continue;
+      cur++; let n2 = 0; const st = [p0]; lab[p0] = cur;
+      while (st.length) { const p = st.pop(); n2++; const x = p % w, y = (p / w) | 0;
+        for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1])
+          if (q >= 0 && !lab[q] && data[q * 4 + 3] > 20) { lab[q] = cur; st.push(q); } }
+      sizes.push(n2);
+    }
+    const big = Math.max(0, ...sizes);
+    for (let p = 0; p < w * h; p++) if (lab[p] && sizes[lab[p]] < big * 0.12) data[p * 4 + 3] = 0;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[px(x, y) + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, ref: [r, g, b].map(Math.round) };
+  }
+
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  // ---------------- drawing (browser) ----------------
+  function measureText(ctx, text, s, W, H) {
+    const fs = Math.max(10, s * H), lines = wrap(ctx, text, fs, W * 0.86);
+    return { w: Math.min(W * 0.9, Math.max(...lines.map(l => ctx.measureText(l).width), 10) + fs), h: lines.length * fs * 1.3 + fs * 0.5, lines, fs };
+  }
+  function wrap(ctx, text, fs, maxW) {
+    ctx.font = `700 ${fs}px "Noto Sans Devanagari", system-ui, sans-serif`;
+    const out = [];
+    String(text).split('\n').forEach(par => {
+      let line = '';
+      par.split(' ').forEach(w => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+      out.push(line);
+    });
+    return out.slice(0, 4);
+  }
+
+  // Procedural backgrounds so templates/scenes look right before AI images arrive
+  function drawProc(ctx, kind, W, H, t) {
+    const g = (a, b) => { const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+    if (kind === 'haunted') {
+      ctx.fillStyle = g('#0b0820', '#2a1b3d'); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#f2f0d8'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, H * 0.09, 0, 7); ctx.fill();
+      ctx.fillStyle = '#120c1c'; ctx.fillRect(0, H * 0.8, W, H * 0.2);
+      ctx.fillStyle = '#1b1226'; const hx = W * 0.32, hw = W * 0.36; ctx.fillRect(hx, H * 0.38, hw, H * 0.44);
+      ctx.beginPath(); ctx.moveTo(hx - W * 0.03, H * 0.4); ctx.lineTo(hx + hw / 2, H * 0.18); ctx.lineTo(hx + hw + W * 0.03, H * 0.4); ctx.fill();
+      ctx.fillStyle = '#e8b84a'; [[0.38, 0.48], [0.58, 0.48]].forEach(([x, y]) => ctx.fillRect(W * x, H * y, W * 0.05, H * 0.09));
+      ctx.strokeStyle = '#0d0912'; ctx.lineWidth = H * 0.015; ctx.beginPath(); ctx.moveTo(W * 0.12, H * 0.82); ctx.lineTo(W * 0.14, H * 0.35); ctx.lineTo(W * 0.06, H * 0.25); ctx.moveTo(W * 0.14, H * 0.45); ctx.lineTo(W * 0.22, H * 0.32); ctx.stroke();
+    } else if (kind === 'school') {
+      ctx.fillStyle = '#f1e3c4'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#b07a4a'; ctx.fillRect(0, H * 0.78, W, H * 0.22);
+      ctx.fillStyle = '#7a4b2a'; ctx.fillRect(W * 0.18, H * 0.12, W * 0.64, H * 0.38);
+      ctx.fillStyle = '#1f4d3a'; ctx.fillRect(W * 0.2, H * 0.14, W * 0.6, H * 0.34);
+      ctx.fillStyle = '#fff'; ctx.font = `${H * 0.06}px "Noto Sans Devanagari",sans-serif`; ctx.fillText('क ख ग  1 + 1 = 2', W * 0.26, H * 0.3);
+      ctx.fillStyle = '#8b5a2b'; for (let i = 0; i < 3; i++) ctx.fillRect(W * (0.1 + i * 0.3), H * 0.66, W * 0.22, H * 0.06);
+    } else if (kind === 'night') {
+      ctx.fillStyle = g('#0a1030', '#1d2550'); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#152015'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
+      ctx.fillStyle = '#fff'; for (let i = 0; i < 40; i++) ctx.fillRect(hash(i) * W, hash(i + 99) * H * 0.6, 2, 2);
+    } else if (kind === 'forest') {
+      ctx.fillStyle = g('#9fd6ff', '#d9f2c8'); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#5a9a3a'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
+      for (let i = 0; i < 9; i++) { const x = W * (i / 8); ctx.fillStyle = '#6b4226'; ctx.fillRect(x - W * 0.01, H * 0.45, W * 0.02, H * 0.32); ctx.fillStyle = i % 2 ? '#2e7d32' : '#388e3c'; ctx.beginPath(); ctx.arc(x, H * 0.42, H * 0.13, 0, 7); ctx.fill(); }
+    } else { // village day (default)
+      ctx.fillStyle = g('#7cc8ff', '#dff3ff'); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.arc(W * 0.85, H * 0.16, H * 0.07, 0, 7); ctx.fill();
+      ctx.fillStyle = '#8bc34a'; ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      ctx.fillStyle = '#c9a06b'; ctx.fillRect(0, H * 0.8, W, H * 0.06);
+      // hut
+      ctx.fillStyle = '#c58b4e'; ctx.fillRect(W * 0.08, H * 0.46, W * 0.2, H * 0.27);
+      ctx.fillStyle = '#8d5a2b'; ctx.beginPath(); ctx.moveTo(W * 0.05, H * 0.48); ctx.lineTo(W * 0.18, H * 0.3); ctx.lineTo(W * 0.31, H * 0.48); ctx.fill();
+      ctx.fillStyle = '#4e342e'; ctx.fillRect(W * 0.16, H * 0.58, W * 0.05, H * 0.15);
+      // tree
+      ctx.fillStyle = '#6d4c41'; ctx.fillRect(W * 0.46, H * 0.4, W * 0.025, H * 0.33);
+      ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(W * 0.47, H * 0.36, H * 0.14, 0, 7); ctx.fill();
+      // tea shop
+      ctx.fillStyle = '#ffcc80'; ctx.fillRect(W * 0.66, H * 0.5, W * 0.26, H * 0.23);
+      ctx.fillStyle = '#e53935'; ctx.fillRect(W * 0.64, H * 0.44, W * 0.3, H * 0.07);
+      ctx.fillStyle = '#fff'; ctx.font = `700 ${H * 0.045}px "Noto Sans Devanagari",sans-serif`; ctx.textAlign = 'center'; ctx.fillText('चाय की दुकान', W * 0.79, H * 0.495); ctx.textAlign = 'left';
+    }
+  }
+
+  function procFor(text) {
+    const s = String(text || '');
+    if (/भूत|हवेली|डरावन|haunt|horror|श्मशान|कब्र/i.test(s)) return 'haunted';
+    if (/रात|अँधेर|अंधेर|night/i.test(s)) return 'night';
+    if (/स्कूल|कक्षा|क्लास|school|class/i.test(s)) return 'school';
+    if (/जंगल|वन|पेड़ों|forest|jungle/i.test(s)) return 'forest';
+    return 'village';
+  }
+
+  function drawPlaceholder(ctx, st, name, flip) {
+    const { x, y, h } = st, w = h * 0.45;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(st.rot); if (flip) ctx.scale(-1, 1);
+    ctx.fillStyle = '#ffb74d'; ctx.strokeStyle = '#5d4037'; ctx.lineWidth = Math.max(2, h * 0.012);
+    ctx.beginPath(); ctx.arc(0, -h * 0.82, h * 0.13, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#42a5f5'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h * 0.68, w, h * 0.42, h * 0.06) : ctx.rect(-w / 2, -h * 0.68, w, h * 0.42); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(-w * 0.35, -h * 0.27, w * 0.25, h * 0.27); ctx.fillRect(w * 0.1, -h * 0.27, w * 0.25, h * 0.27);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(h * 0.04, -h * 0.84, h * 0.015, 0, 7); ctx.arc(-h * 0.04, -h * 0.84, h * 0.015, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = '#000a'; ctx.font = `600 ${Math.max(10, h * 0.08)}px "Noto Sans Devanagari",sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(name || '', x, y - h * 1.0); ctx.restore();
+  }
+
+  function drawEffects(ctx, fx, W, H, t) {
+    if (!fx) return;
+    if (fx.dark) { ctx.fillStyle = 'rgba(10,5,30,0.35)'; ctx.fillRect(0, 0, W, H); }
+    if (fx.fog) {
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const cx = ((hash(i) * W + t * W * (0.02 + hash(i + 5) * 0.03)) % (W * 1.4)) - W * 0.2, cy = H * (0.55 + hash(i + 9) * 0.4), r = H * (0.35 + hash(i + 3) * 0.3);
+        const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, 'rgba(220,220,235,0.28)'); gr.addColorStop(1, 'rgba(220,220,235,0)');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+    if (fx.vignette) {
+      const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.72);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    if (fx.flicker) {
+      const f = hash(Math.floor(t * 12));
+      const a = f > 0.9 ? 0.6 : f > 0.75 ? 0.25 : 0.04 * f;
+      ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawText(ctx, L, st, W, H) {
+    const m = measureText(ctx, L.text || '', st.s, W, H);
+    ctx.save(); ctx.globalAlpha = st.alpha;
+    if (L.box !== false) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(st.x - m.w / 2, st.y - m.h / 2, m.w, m.h); }
+    ctx.fillStyle = L.color || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${m.fs}px "Noto Sans Devanagari", system-ui, sans-serif`;
+    m.lines.forEach((l, i) => ctx.fillText(l, st.x, st.y - m.h / 2 + m.fs * 0.25 + m.fs * 1.3 * (i + 0.5)));
+    ctx.restore();
+  }
+
+  // getImg(layer) -> HTMLImageElement/ImageBitmap or null ; getName(layer) -> label for placeholders
+  function drawScene(ctx, scene, t, opt) {
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    ctx.save(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    for (const L of scene.layers) {
+      if (!isActive(L, t)) continue;
+      if (L.kind === 'bg') {
+        const img = opt.getImg(L), a = fadeAlpha(L, t);
+        ctx.save(); ctx.globalAlpha = a;
+        if (img) { // cover
+          const iw = img.width, ih = img.height, sc = Math.max(W / iw, H / ih) * (L.zoom || 1);
+          const z = L.kenburns ? 1 + 0.06 * ((t - L.start) / Math.max(L.dur, 0.1)) : 1;
+          const dw = iw * sc * z, dh = ih * sc * z; ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        } else drawProc(ctx, L.proc || 'village', W, H, t);
+        ctx.restore(); continue;
+      }
+      const img = L.kind === 'text' ? null : opt.getImg(L);
+      const ar = img ? img.width / img.height : 0.45;
+      const st = layerState(L, t, W, H, ar);
+      if (L.kind === 'text') { drawText(ctx, L, st, W, H); continue; }
+      if (!img) { ctx.save(); ctx.globalAlpha = st.alpha; drawPlaceholder(ctx, st, opt.getName ? opt.getName(L) : L.name, L.flip); ctx.restore(); continue; }
+      ctx.save(); ctx.globalAlpha = st.alpha; ctx.translate(st.x, st.y); ctx.rotate(st.rot); if (L.flip) ctx.scale(-1, 1);
+      ctx.drawImage(img, -st.w / 2, -st.h, st.w, st.h); ctx.restore();
+    }
+    drawEffects(ctx, scene.fx, W, H, t);
+    if (opt.selected) {
+      const L = scene.layers.find(l => l.id === opt.selected);
+      if (L && L.kind !== 'bg' && isActive(L, t)) {
+        const img = L.kind === 'text' ? null : opt.getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45);
+        const b = layerBox(L, st, ctx);
+        ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+  }
+
+  // top-most hit at canvas point (px)
+  function hitTest(ctx, scene, t, px, py, getImg) {
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    for (let i = scene.layers.length - 1; i >= 0; i--) {
+      const L = scene.layers[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
+      const img = L.kind === 'text' ? null : getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45);
+      const b = layerBox(L, st, ctx);
+      if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L;
+    }
+    return null;
+  }
+
+  const R = { clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  if (typeof module !== 'undefined' && module.exports) module.exports = R; else root.SVSRender = R;
+})(this);

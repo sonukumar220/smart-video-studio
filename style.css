@@ -21,3 +21,56 @@ footer{text-align:center;font-size:.8rem;color:#666;padding:20px}
 .scene{border:1px solid #eee;border-radius:10px;padding:8px;margin:8px 0;background:#fff}
 .scene textarea{min-height:60px;font-size:.92rem}.scene .bg{font-size:.85rem;color:#555}
 .cast{border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0}
+/* ---------- Step 3: Scene editor (dark, mobile-first) ---------- */
+#page-project.wide{max-width:none}main:has(#page-project.wide:not([hidden])){max-width:1100px;padding:0 4px}
+.ed{background:#15131c;color:#eee;border-radius:12px;padding:6px;margin:0 -10px;user-select:none;-webkit-user-select:none}
+.ed button{background:#2a2636;color:#eee;border:1px solid #3a3550;border-radius:8px;padding:6px 8px;font-size:.92rem;font-family:inherit}
+.ed button.on{background:#7b3fe4;border-color:#7b3fe4}.ed button.hot{background:linear-gradient(90deg,#7b3fe4,#e0307a);border:0}
+.ed .hint{color:#aaa}.ed input,.ed select,.ed textarea{background:#221f2c;color:#eee;border-color:#3a3550;margin-top:4px;padding:6px;font-size:.92rem}
+.ed-top,.ed-bar,.ed-tools{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.ed-top button,.ed-bar button{flex:0 0 auto}.ed-saved{font-size:.75rem;color:#8bc34a;min-width:40px}
+.ed-bar .big{font-size:1.1rem;padding:6px 16px;background:#e0307a;border:0}.ed-time{font-size:.72rem;color:#bbb;margin-left:auto;white-space:nowrap}
+.ed-stage{position:relative;background:#000;border-radius:8px;overflow:hidden}
+.ed-stage canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;background:#000}
+.ed.vert .ed-stage canvas{aspect-ratio:9/16;max-height:62vh;width:auto;margin:0 auto}
+.ed-q{position:absolute;left:6px;bottom:6px;right:6px;background:#000b;color:#ffd54a;font-size:.8rem;padding:4px 8px;border-radius:6px}.ed-q:empty{display:none}
+.ed-props{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:#1d1a26;border-radius:8px;min-height:36px;font-size:.85rem}
+.ed-props textarea{width:100%}.ed-props select{width:auto}.ed-props input[type=color]{width:44px;padding:0;height:32px}
+.chk{display:inline-flex!important;align-items:center;gap:4px;margin:4px 6px!important;font-weight:400}.chk input{width:auto;margin:0}
+.ed-scenes{display:flex;gap:4px;overflow-x:auto;padding:6px 0}.ed-scenes button{flex:0 0 auto;font-size:.8rem}
+.ed-tl{background:#1b1824;border-radius:8px}
+.tl-scroll{overflow:auto;max-height:240px;-webkit-overflow-scrolling:touch}
+.tl-inner{position:relative;padding-left:110px}
+.tl-ruler{position:relative;height:22px;border-bottom:1px solid #444;cursor:pointer;touch-action:none;background:#221f2c}
+.tl-ruler span{position:absolute;top:3px;font-size:.7rem;color:#aaa;transform:translateX(-50%)}
+.tl-row{position:relative;height:34px;border-bottom:1px solid #2a2636}
+.tl-row.sel{background:#2b2240}.tl-row.locked .tl-clip{opacity:.55}
+.tl-head{position:absolute;left:-110px;width:110px;top:0;height:34px;display:flex;align-items:center;gap:2px;font-size:.72rem;background:#1b1824;z-index:2;overflow:hidden;white-space:nowrap}
+.tl-head button{padding:1px 3px!important;font-size:.75rem!important;border:0!important;background:none!important}
+.tl-lane{position:relative;height:34px}
+.tl-clip{position:absolute;top:4px;height:26px;border-radius:6px;background:#3f6fd8;touch-action:none;overflow:hidden;display:flex;align-items:center}
+.tl-clip em{font-style:normal;font-size:.72rem;padding:0 12px;white-space:nowrap;pointer-events:none}
+.tl-clip.k-char{background:#d8843f}.tl-clip.k-text{background:#3fa66b}.tl-clip.k-bg{background:#555a6e}.tl-clip.k-img{background:#9a4fd0}
+.tl-clip .h-l,.tl-clip .h-r{position:absolute;top:0;bottom:0;width:12px;background:#fff3}.h-l{left:0}.h-r{right:0}
+.kf{position:absolute;top:9px;width:8px;height:8px;background:#ffeb3b;transform:translateX(-4px) rotate(45deg);pointer-events:none}
+.tl-ph{position:absolute;top:0;bottom:0;width:2px;background:#ff4d6d;pointer-events:none;z-index:3}
+.ed-panel{background:#211d2c;border-radius:10px;padding:10px;margin-top:6px;position:relative;max-height:60vh;overflow:auto}
+.ed-panel h4{margin:0 30px 8px 0}.ed-panel button{margin:3px 2px}.ed-panel label{font-weight:600;font-size:.88rem}
+.ed-x{position:absolute;right:6px;top:6px}
+.ed-tools{background:#1b1824;border-radius:10px;margin-top:6px}
+.ed-tools button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;font-size:1.1rem;padding:4px 8px;border:0;background:none}
+.ed-tools small{font-size:.68rem;color:#ccc}
+.ed-cast{display:flex;gap:8px;border:1px solid #3a3550;border-radius:8px;padding:6px;margin:6px 0}
+.ed-cast .thumb{width:70px;height:100px;flex:0 0 70px;background:repeating-conic-gradient(#444 0 25%,#333 0 50%) 0/12px 12px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:2rem}
+.ed-cast .thumb img,.vers img{max-width:100%;max-height:100%}.ed-cast>div:last-child{flex:1}
+.vers{display:flex;gap:4px;margin-top:4px}.vers img{width:34px;height:48px;object-fit:contain;background:#333;border-radius:4px;cursor:pointer}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.mi{background:#2a2636;border-radius:8px;padding:4px;text-align:center;font-size:1.6rem}.mi img,.mi canvas{width:100%;max-height:90px;object-fit:contain;display:block;border-radius:4px}
+.mi small{display:block;font-size:.7rem;color:#ccc}.mi button{font-size:.7rem!important;padding:3px 5px!important}
+.up{display:inline-block;background:#2a2636;border:1px dashed #6b5fa0;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:400!important;margin:3px}.up.big{display:block;text-align:center;padding:12px}
+.tpl{display:block;width:100%;text-align:left;padding:12px!important;font-size:1rem!important}
+.ver{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;border-bottom:1px solid #333;padding:4px 0}
+.ed-au{border:1px solid #3a3550;border-radius:8px;padding:6px;margin:6px 0}
+.ed.fs{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;overflow:auto}body.ed-lock{overflow:hidden}
+@media(min-width:900px){.ed.fs .ed-stage canvas{max-height:60vh;width:auto;margin:0 auto}}
+.recut{font-size:.8rem;margin-top:4px}.recut input{width:110px;display:inline-block;vertical-align:middle}

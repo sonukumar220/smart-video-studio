@@ -1,4 +1,4 @@
-// Smart Video Studio – Step 1 (projects) + Step 2 (AI script writer)
+// Smart Video Studio – Step 1 (projects) + Step 2 (AI script writer) + Step 3 tab hook (editor.js)
 const KEY = 'svs_projects_v1';
 const TYPES = { cartoon: '🧸 कार्टून कहानी', education: '📚 पढ़ाई', bhakti: '🙏 भक्ति कथा', whiteboard: '✏️ व्हाइटबोर्ड', other: '🎞️ अन्य' };
 const MAX_MIN = 300; // 5 घंटे की सीमा (कार्टून सहित)
@@ -23,6 +23,7 @@ let current = null;
 function show(page) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   ['new', 'projects', 'project', 'settings'].forEach(n => $('page-' + n).hidden = n !== page);
+  if (page !== 'project' && typeof Editor !== 'undefined') Editor.stop();
   if (page === 'projects') render();
   if (page === 'settings') loadSettings();
   window.scrollTo(0, 0);
@@ -63,7 +64,9 @@ function openProject(id) {
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => tab(t.dataset.tab));
 function tab(n) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === n));
-  $('tab-script').hidden = n !== 'script'; $('tab-cast').hidden = n !== 'cast'; }
+  $('tab-script').hidden = n !== 'script'; $('tab-cast').hidden = n !== 'cast'; $('tab-editor').hidden = n !== 'editor';
+  $('page-project').classList.toggle('wide', n === 'editor');
+  if (n === 'editor') Editor.open(current, $('tab-editor')); else if (typeof Editor !== 'undefined') Editor.stop(); }
 
 function drawCast(p) {
   const c = p.script?.characters || [];
@@ -201,7 +204,7 @@ $('dl-json').onclick = () => { const p = getP(current); download(p.title + '.jso
 // ---------- Settings ----------
 function fillSel(sel, list, val) { sel.innerHTML = list.map(m => `<option ${m === val ? 'selected' : ''}>${esc(m)}</option>`).join(''); }
 function loadSettings() {
-  const s = AI.get(); $('s-gem').value = s.gem || ''; $('s-groq').value = s.groq || '';
+  const s = AI.get(); $('s-gem').value = s.gem || ''; $('s-groq').value = s.groq || ''; $('s-pol').value = s.pol || '';
   if (s.gemModel) fillSel($('s-gem-model'), s.gemModels || [s.gemModel], s.gemModel);
   if (s.groqModel) fillSel($('s-groq-model'), s.groqModels || [s.groqModel], s.groqModel);
 }
@@ -218,6 +221,6 @@ $('s-groq-load').onclick = async () => {
   } catch (e) { $('s-msg').textContent = '❌ ' + e.message; }
 };
 $('s-save').onclick = () => {
-  const s = AI.get(); s.gem = $('s-gem').value.trim(); s.gemModel = $('s-gem-model').value; s.groq = $('s-groq').value.trim(); s.groqModel = $('s-groq-model').value;
+  const s = AI.get(); s.gem = $('s-gem').value.trim(); s.gemModel = $('s-gem-model').value; s.groq = $('s-groq').value.trim(); s.groqModel = $('s-groq-model').value; s.pol = $('s-pol').value.trim();
   AI.set(s); $('s-msg').textContent = '✅ सेव हो गया';
 };

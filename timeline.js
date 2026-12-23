@@ -1,0 +1,98 @@
+// Smart Video Studio – Step 3: timeline (one track per element, draggable clips, lock, playhead, zoom, keyframes)
+(function (root) {
+  const R = typeof module !== 'undefined' && module.exports ? require('./render.js') : root.SVSRender;
+  const MIN = 0.2;
+  const snap = (v, step = 0.1) => Math.round(v / step) * step;
+
+  // ---- pure helpers (node-tested) ----
+  function moveClip(L, start, sceneDur) {
+    L.start = +R.clamp(snap(start), 0, Math.max(0, sceneDur - MIN)).toFixed(2);
+    if (L.start + L.dur > sceneDur) L.dur = +Math.max(MIN, sceneDur - L.start).toFixed(2);
+    return L;
+  }
+  function resizeClip(L, dur, sceneDur) {
+    L.dur = +R.clamp(snap(dur), MIN, sceneDur - L.start).toFixed(2);
+    L.keys = (L.keys || []).map(k => ({ ...k, t: Math.min(k.t, L.dur) }));
+    return L;
+  }
+  function trimStart(L, newStart, sceneDur) { // left handle: keep end fixed
+    const end = L.start + L.dur, s = R.clamp(snap(newStart), 0, end - MIN), d = s - L.start;
+    L.keys = (L.keys || []).map(k => ({ ...k, t: Math.max(0, +(k.t - d).toFixed(2)) }));
+    L.start = +s.toFixed(2); L.dur = +(end - s).toFixed(2); return L;
+  }
+  // Split one clip at scene time t -> [first, second] (second gets new id from mkId)
+  function splitClip(L, t, mkId) {
+    const lt = t - L.start; if (lt <= MIN || lt >= L.dur - MIN) return null;
+    const mid = R.interpKeys(L.keys, lt);
+    const a = JSON.parse(JSON.stringify(L)), b = JSON.parse(JSON.stringify(L));
+    a.dur = +lt.toFixed(2); a.keys = R.setKey((L.keys || []).filter(k => k.t < lt), lt, mid); a.fadeOut = 0;
+    b.id = mkId(); b.start = +t.toFixed(2); b.dur = +(L.dur - lt).toFixed(2); b.fadeIn = 0;
+    b.keys = R.setKey((L.keys || []).filter(k => k.t > lt).map(k => ({ ...k, t: +(k.t - lt).toFixed(2) })), 0, mid);
+    return [a, b];
+  }
+  function tickStep(pps) { return pps >= 80 ? 1 : pps >= 30 ? 2 : pps >= 12 ? 5 : pps >= 5 ? 10 : 30; }
+
+  // ---- DOM component ----
+  function create(el, o) {
+    // o: {scene(), time(), seek(t), select(id), selected(), before(), changed(), pps}
+    let pps = o.pps || 40;
+    const ACT = { walk: 'चलना', run: 'दौड़ना', sit: 'बैठना', talk: 'बोलना', idle: 'साँस', shiver: 'काँपना', jump: 'कूदना', none: '' };
+    const KIND = { bg: '🏞️', char: '🧑', img: '🖼️', text: '🔤' };
+    function render() {
+      const sc = o.scene(); if (!sc) { el.innerHTML = ''; return; }
+      const D = R.sceneLength(sc), w = Math.max(D * pps, 200), step = tickStep(pps);
+      let ticks = ''; for (let s = 0; s <= D + 0.001; s += step) ticks += `<span style="left:${s * pps}px">${s}</span>`;
+      const rows = sc.layers.slice().reverse().map(L => {
+        const keys = (L.keys || []).length > 1 ? L.keys.map(k => `<i class="kf" style="left:${k.t * pps}px"></i>`).join('') : '';
+        const label = L.kind === 'char' ? (ACT[L.action] || 'कैरेक्टर') : L.kind === 'text' ? (L.text || '').slice(0, 18) : L.kind === 'bg' ? 'बैकग्राउंड' : 'इमेज';
+        return `<div class="tl-row ${o.selected() === L.id ? 'sel' : ''} ${L.locked ? 'locked' : ''}" data-id="${L.id}">
+          <div class="tl-head"><button class="tl-lock" title="लॉक">${L.locked ? '🔒' : '🔓'}</button><button class="tl-eye" title="छिपाएँ">${L.hidden ? '🙈' : '👁'}</button><span>${KIND[L.kind] || ''} ${esc(L.name || '')}</span></div>
+          <div class="tl-lane" style="width:${w}px"><div class="tl-clip k-${L.kind}" style="left:${L.start * pps}px;width:${Math.max(8, L.dur * pps)}px">
+            <b class="h-l"></b><em>${esc(label)}</em>${keys}<b class="h-r"></b></div></div></div>`;
+      }).join('');
+      el.innerHTML = `<div class="tl-scroll"><div class="tl-inner" style="width:${w + 110}px">
+        <div class="tl-ruler" style="width:${w}px">${ticks}</div>${rows}
+        <div class="tl-ph" style="left:${110 + o.time() * pps}px"></div></div></div>`;
+      bind();
+    }
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function setPlayhead(t) { const ph = el.querySelector('.tl-ph'); if (ph) ph.style.left = (110 + t * pps) + 'px'; }
+    function bind() {
+      const sc = o.scene(), D = R.sceneLength(sc);
+      const ruler = el.querySelector('.tl-ruler');
+      const seekAt = e => { const r = ruler.getBoundingClientRect(); o.seek(R.clamp((e.clientX - r.left) / pps, 0, D)); };
+      ruler.onpointerdown = e => { seekAt(e); ruler.setPointerCapture(e.pointerId); ruler.onpointermove = seekAt; };
+      ruler.onpointerup = () => { ruler.onpointermove = null; };
+      el.querySelectorAll('.tl-row').forEach(row => {
+        const id = row.dataset.id, L = sc.layers.find(l => l.id === id);
+        row.querySelector('.tl-lock').onclick = () => { o.before(); L.locked = !L.locked; o.changed(); };
+        row.querySelector('.tl-eye').onclick = () => { o.before(); L.hidden = !L.hidden; o.changed(); };
+        row.querySelector('.tl-head span').onclick = () => o.select(id);
+        const clip = row.querySelector('.tl-clip');
+        clip.onpointerdown = e => {
+          el.querySelectorAll('.tl-row.sel').forEach(r => r.classList.remove('sel')); row.classList.add('sel');
+          o.select(id, true);
+          if (L.locked) return;
+          e.preventDefault(); e.stopPropagation();
+          const mode = e.target.classList.contains('h-r') ? 'r' : e.target.classList.contains('h-l') ? 'l' : 'm';
+          const x0 = e.clientX, s0 = L.start, d0 = L.dur; let moved = false;
+          clip.setPointerCapture(e.pointerId);
+          clip.onpointermove = ev => {
+            const dt = (ev.clientX - x0) / pps;
+            if (!moved && Math.abs(ev.clientX - x0) < 4) return;
+            if (!moved) { o.before(); moved = true; }
+            if (mode === 'm') moveClip(L, s0 + dt, D); else if (mode === 'r') resizeClip(L, d0 + dt, D);
+            else { L.start = s0; L.dur = d0; trimStart(L, s0 + dt, D); }
+            clip.style.left = L.start * pps + 'px'; clip.style.width = Math.max(8, L.dur * pps) + 'px';
+            o.live && o.live();
+          };
+          clip.onpointerup = () => { clip.onpointermove = null; if (moved) o.changed(); };
+        };
+      });
+    }
+    return { render, setPlayhead, zoom(f) { pps = R.clamp(pps * f, 4, 200); render(); }, get pps() { return pps; } };
+  }
+
+  const T = { moveClip, resizeClip, trimStart, splitClip, tickStep, create, snap };
+  if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SVSTimeline = T;
+})(this);
