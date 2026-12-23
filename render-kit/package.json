@@ -1,0 +1,7 @@
+{
+  "name": "svs-render-kit",
+  "private": true,
+  "type": "module",
+  "description": "Smart Video Studio – MP4 render (1080p/4K) with Edge-TTS Hindi voice and lip-sync",
+  "dependencies": { "@napi-rs/canvas": "1.2.1" }
+}

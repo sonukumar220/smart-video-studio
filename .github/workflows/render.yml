@@ -1,0 +1,100 @@
+name: MP4 रेंडर (1080p / 4K)
+# Upload a render file (.json from the editor) to render-jobs/ → this builds the MP4 for free and publishes it in Releases.
+on:
+  push:
+    branches: [main]
+    paths: ['render-jobs/**.json']
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'render-jobs/ में फ़ाइल का नाम (जैसे svs-202612231030-4k.json) या examples/demo-gaon.json'
+        required: true
+      res:
+        description: 'क्वालिटी (खाली = फ़ाइल वाली)'
+        type: choice
+        options: ['', '1080', '4k']
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: render-${{ github.run_id }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      job: ${{ steps.find.outputs.job }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      title: ${{ steps.plan.outputs.title }}
+      res: ${{ steps.plan.outputs.res }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: find
+        name: रेंडर फ़ाइल ढूँढें
+        run: |
+          if [ -n "${{ github.event.inputs.job }}" ]; then J="${{ github.event.inputs.job }}"; [ -f "$J" ] || J="render-jobs/$J";
+          else J=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'render-jobs/*.json' | head -n1); fi
+          [ -f "$J" ] || { echo "::error::रेंडर फ़ाइल नहीं मिली: $J"; exit 1; }
+          echo "job=$J" >> "$GITHUB_OUTPUT"; echo "रेंडर फ़ाइल: $J"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: टूल इंस्टॉल (edge-tts, canvas, Rhubarb)
+        run: |
+          pip install -q edge-tts
+          cd render-kit && npm install --no-audit --no-fund && cd ..
+          curl -sSL -o rh.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip
+          unzip -q rh.zip -d "$RUNNER_TEMP" && echo "RHUBARB=$RUNNER_TEMP/Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb" >> "$GITHUB_ENV"
+      - name: आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल, ऑडियो
+        run: node render-kit/svs-render.mjs prepare "${{ steps.find.outputs.job }}" work ${{ github.event.inputs.res && format('--res {0}', github.event.inputs.res) || '' }}
+      - id: plan
+        run: |
+          node render-kit/gh-output.cjs work/prepared.json
+      - uses: actions/upload-artifact@v4
+        with: { name: prep, path: work, retention-days: 2 }
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd render-kit && npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: work }
+      - name: फ़्रेम बनाना (हिस्सा ${{ matrix.chunk }})
+        run: node render-kit/svs-render.mjs chunk work/prepared.json ${{ matrix.chunk }} chunk_${{ matrix.chunk }}.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: 'chunk-${{ matrix.chunk }}', path: 'chunk_${{ matrix.chunk }}.mp4', retention-days: 1, compression-level: 0 }
+  finish:
+    needs: [prepare, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: work }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'chunk-*', path: chunks, merge-multiple: true }
+      - name: जोड़कर MP4 (H.264 + AAC)
+        run: |
+          FILES=$(ls chunks/chunk_*.mp4 | sort -t_ -k2 -n | tr '\n' ' ')
+          node render-kit/svs-render.mjs finish work out/video.mp4 $FILES
+          ls -la out; ffprobe -v error -show_entries stream=codec_name,width,height:format=duration,size -of compact out/*.mp4
+          cp work/subtitles.srt out/subtitles.srt
+      - name: Release में डालें
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="video-${{ github.run_number }}"
+          gh release create "$TAG" out/* --title "🎬 ${{ needs.prepare.outputs.title }} (${{ needs.prepare.outputs.res }})" \
+            --notes "Smart Video Studio से बना वीडियो · फ़ाइल: ${{ needs.prepare.outputs.job }} · बिना वॉटरमार्क · H.264 + AAC · सबटाइटल: subtitles.srt"
+          echo "### ✅ MP4 तैयार: https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
