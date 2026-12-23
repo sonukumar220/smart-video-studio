@@ -1,0 +1,447 @@
+{
+ "svsJob": 1,
+ "title": "डेमो – गाँव का मेला",
+ "settings": {
+  "res": "4k",
+  "fps": 30,
+  "tts": true,
+  "ratio": "16:9",
+  "subtitles": true
+ },
+ "doc": {
+  "v": 1,
+  "ratio": "16:9",
+  "cast": [
+   {
+    "id": "d1",
+    "name": "रामू",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "kisan",
+     "body": "man",
+     "fem": false,
+     "belly": false,
+     "horror": false,
+     "skin": "#b97a4b",
+     "hair": {
+      "style": "short",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "kurta_dhoti",
+      "top": "#f4f1e6",
+      "bottom": "#fbfaf3",
+      "accent": "#c0392b"
+     },
+     "acc": {
+      "turban": "#e67e22",
+      "mustache": "thick"
+     },
+     "eye": "#2b1a10",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": null
+    },
+    "voice": null
+   },
+   {
+    "id": "d2",
+    "name": "गीता",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "mahila",
+     "body": "woman",
+     "fem": true,
+     "belly": false,
+     "horror": false,
+     "skin": "#cf9160",
+     "hair": {
+      "style": "braid",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "saree",
+      "top": "#e91e63",
+      "bottom": "#e91e63",
+      "accent": "#ffc107"
+     },
+     "acc": {
+      "bindi": true,
+      "earrings": true,
+      "nosering": true
+     },
+     "eye": "#2b1a10",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": null
+    },
+    "voice": null
+   },
+   {
+    "id": "d3",
+    "name": "छोटू",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "ladka",
+     "body": "child",
+     "fem": false,
+     "belly": false,
+     "horror": false,
+     "skin": "#e0a878",
+     "hair": {
+      "style": "spiky",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "school",
+      "top": "#ffffff",
+      "bottom": "#1e3a8a",
+      "accent": "#c62828"
+     },
+     "acc": {
+      "bag": true
+     },
+     "eye": "#2b1a10",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": null
+    },
+    "voice": null
+   },
+   {
+    "id": "d4",
+    "name": "शेरू",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "dog",
+     "preset": "kutta",
+     "body": "man",
+     "fem": false,
+     "belly": false,
+     "horror": false,
+     "skin": "#b5783f",
+     "hair": {
+      "style": "short",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "kurta_dhoti",
+      "top": "#f4f1e6",
+      "bottom": "#fbfaf3",
+      "accent": "#5d3a1a"
+     },
+     "acc": {},
+     "eye": "#2b1a10",
+     "size": 0.85,
+     "wide": 1,
+     "head": 1,
+     "voice": null
+    },
+    "voice": null
+   }
+  ],
+  "media": [],
+  "scenes": [
+   {
+    "id": "d5",
+    "name": "गाँव की सुबह",
+    "dur": 14,
+    "fx": {},
+    "layers": [
+     {
+      "id": "d6",
+      "kind": "bg",
+      "name": "बैकग्राउंड",
+      "proc": "village",
+      "start": 0,
+      "dur": 14,
+      "locked": true,
+      "cam": "lr",
+      "kenburns": true,
+      "keys": []
+     },
+     {
+      "id": "d7",
+      "kind": "char",
+      "castId": "d2",
+      "name": "गीता",
+      "start": 0,
+      "dur": 14,
+      "action": "namaste",
+      "expr": "happy",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.72,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d8",
+      "kind": "char",
+      "castId": "d1",
+      "name": "रामू",
+      "start": 0,
+      "dur": 3.2,
+      "action": "walk",
+      "expr": "neutral",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": -0.12,
+        "y": 0.95,
+        "s": 0.6
+       },
+       {
+        "t": 3.2,
+        "x": 0.33,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d9",
+      "kind": "char",
+      "castId": "d1",
+      "name": "रामू",
+      "start": 3.2,
+      "dur": 10.8,
+      "action": "idle",
+      "expr": "happy",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.33,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     }
+    ],
+    "lines": [
+     {
+      "id": "d10",
+      "castId": null,
+      "speaker": "कथावाचक",
+      "text": "रामपुर गाँव की एक सुहानी सुबह।"
+     },
+     {
+      "id": "d11",
+      "castId": "d1",
+      "speaker": "रामू",
+      "text": "राम राम गीता बहन! आज गाँव में मेला लगा है, चलोगी?"
+     },
+     {
+      "id": "d12",
+      "castId": "d2",
+      "speaker": "गीता",
+      "text": "राम राम रामू भैया! हाँ, छोटू को भी साथ ले चलते हैं।"
+     }
+    ]
+   },
+   {
+    "id": "d13",
+    "name": "चाय की दुकान",
+    "dur": 12,
+    "fx": {},
+    "layers": [
+     {
+      "id": "d14",
+      "kind": "bg",
+      "name": "बैकग्राउंड",
+      "proc": "teashop",
+      "start": 0,
+      "dur": 12,
+      "locked": true,
+      "cam": "rl",
+      "kenburns": true,
+      "keys": []
+     },
+     {
+      "id": "d15",
+      "kind": "char",
+      "castId": "d1",
+      "name": "रामू",
+      "start": 0,
+      "dur": 12,
+      "action": "idle",
+      "expr": "happy",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.22,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d16",
+      "kind": "char",
+      "castId": "d2",
+      "name": "गीता",
+      "start": 0,
+      "dur": 12,
+      "action": "idle",
+      "expr": "neutral",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.84,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d17",
+      "kind": "char",
+      "castId": "d4",
+      "name": "शेरू",
+      "start": 0,
+      "dur": 3,
+      "action": "run",
+      "expr": "neutral",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 1.15,
+        "y": 0.95,
+        "s": 0.6
+       },
+       {
+        "t": 3,
+        "x": 0.66,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d18",
+      "kind": "char",
+      "castId": "d4",
+      "name": "शेरू",
+      "start": 3,
+      "dur": 9,
+      "action": "idle",
+      "expr": "neutral",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.66,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d19",
+      "kind": "char",
+      "castId": "d3",
+      "name": "छोटू",
+      "start": 0,
+      "dur": 2.6,
+      "action": "run",
+      "expr": "happy",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 1.1,
+        "y": 0.95,
+        "s": 0.6
+       },
+       {
+        "t": 2.6,
+        "x": 0.52,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     },
+     {
+      "id": "d20",
+      "kind": "char",
+      "castId": "d3",
+      "name": "छोटू",
+      "start": 2.6,
+      "dur": 9.4,
+      "action": "wave",
+      "expr": "happy",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.52,
+        "y": 0.95,
+        "s": 0.6
+       }
+      ]
+     }
+    ],
+    "lines": [
+     {
+      "id": "d21",
+      "castId": "d3",
+      "speaker": "छोटू",
+      "text": "मैं तैयार हूँ! शेरू भी चलेगा!"
+     },
+     {
+      "id": "d22",
+      "castId": "d1",
+      "speaker": "रामू",
+      "text": "चलो फिर, पहले चाय की दुकान पर एक-एक कप चाय हो जाए!"
+     },
+     {
+      "id": "d23",
+      "castId": "d2",
+      "speaker": "गीता",
+      "text": "हाँ हाँ, चलो!"
+     }
+    ]
+   }
+  ],
+  "styleDefault": "village",
+  "subtitles": true
+ },
+ "assets": {}
+}
