@@ -43,18 +43,41 @@ ok(d[3] === 0 && d[((20 * w) + 20) * 4 + 3] === 255, 'bg transparent, subject ke
 const H = new S.History(3); H.push('a'); H.push('b'); ok(H.undo('c') === 'b' && H.redo('b') === 'c', 'undo/redo');
 H.push('x'); ok(!H.canRedo, 'push clears redo'); H.push('y'); H.push('z'); H.push('w'); ok(H.undoS.length === 3, 'limit');
 // editor: auto-create scenes from Step 2 script (sandboxed)
-const ctx = { SVSRender: R, SVSTimeline: T, SVSStore: S, IMG: { STYLES: {} }, console, getP: () => null };
+const PU = require('../puppet.js'), LS = require('../lipsync.js'), BG = require('../bg.js');
+const ctx = { SVSRender: R, SVSTimeline: T, SVSStore: S, SVSPuppet: PU, SVSLip: LS, SVSBg: BG, IMG: { STYLES: {} }, console, getP: () => null };
 vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '../editor.js'), 'utf8') + ';this.Editor=Editor;', ctx);
 const p = { ratio: '16:9', type: 'cartoon', script: { characters: [{ name: 'रामू', look: 'farmer' }, { name: 'भोला' }], parts: [{ scenes: [
   { no: 1, background: 'गाँव', characters: ['रामू', 'भोला'], narration: 'एक गाँव था', dialogues: [{ speaker: 'रामू', text: 'राम राम भोला!' }], duration_sec: 12, image_prompt: 'village' },
   { no: 2, background: 'भूतिया हवेली', characters: ['भोला', 'चुड़ैल'], emotion: 'डर', narration: 'रात को…', dialogues: [], duration_sec: 9 }] }] } };
 const ed = ctx.Editor.buildFromScript(p);
 ok(ed.scenes.length === 2 && ed.scenes[0].dur === 12, 'scenes from script');
-ok(ed.scenes[0].layers.filter(l => l.kind === 'char').length === 2 && ed.scenes[0].layers.some(l => l.kind === 'text' && l.text === 'राम राम भोला!'), 'chars + subtitle');
-ok(ed.scenes[0].layers.find(l => l.name === 'रामू').action === 'talk', 'speaker talks');
+ok(ed.scenes[0].layers.filter(l => l.kind === 'char').length === 2 && ed.scenes[0].lines.some(l => l.text === 'राम राम भोला!' && l.castId === ed.cast[0].id), 'chars + dialogue line with speaker');
+ok(ed.scenes[0].lines[0].castId === null && ed.scenes[0].lines[0].text === 'एक गाँव था', 'narration line');
+ok(ed.cast.every(c => c.rig && c.rig.kind && c.voice && c.voice.name), 'every cast member gets a vector rig + voice');
+ok(ed.cast.find(c => c.name === 'चुड़ैल').rig.preset === 'chudail', 'chudail auto design');
+ok(ed.scenes[1].layers.find(l => l.name === 'भोला').expr === 'scared', 'scene emotion → expression');
 ok(ed.scenes[1].fx.fog && ed.scenes[1].fx.vignette && ed.scenes[1].layers[0].proc === 'haunted', 'horror scene auto fx');
 ok(ed.cast.length === 3, 'unknown character added to cast');
 ok(ed.scenes.every(s => s.layers.every(l => l.start + l.dur <= s.dur + 1e-9 && l.dur > 0)), 'layers fit scene');
 const empty = ctx.Editor.buildFromScript({ ratio: '9:16', script: null });
-ok(empty.scenes.length === 1 && empty.scenes[0].layers.length === 2, 'template scene when no script');
+ok(empty.scenes.length === 1 && empty.scenes[0].layers.length === 1 && empty.scenes[0].lines.length === 1, 'template scene when no script');
+// ---- Step 4: vector puppets, backgrounds, lip-sync, talk state ----
+ok(PU.autoSpec('दादी माँ').preset === 'dadi' && PU.autoSpec('शेरू').kind === 'dog' && PU.autoSpec('गीता').fem && PU.autoSpec('मास्टर जी').preset === 'masterji' && PU.autoSpec('भूत').kind === 'ghost', 'auto character design from Hindi names');
+ok(PU.autoSpec('छोटू').body === 'child' && PU.autoSpec('छोटू').voice.pitch.startsWith('+'), 'child voice is higher');
+ok(PU.visemeAt([[0, 'X'], [0.5, 'D'], [0.8, 'A']], 0.6) === 'D' && PU.visemeAt([[0.2, 'C']], 0.1) === 'X', 'viseme lookup');
+ok(PU.blinkAt(0, 1) >= 0 && PU.blinkAt(0, 1) <= 1, 'blink range');
+const [a1, a2] = PU.ik([0, 0], [10, 10], 10, 10, 1), ex = 10 * Math.sin(a1) + 10 * Math.sin(a1 + a2), ey = 10 * Math.cos(a1) + 10 * Math.cos(a1 + a2);
+ok(Math.abs(ex - 10) < 1e-6 && Math.abs(ey - 10) < 1e-6, 'two-bone IK reaches target');
+const pw = PU.pose(PU.fromPreset('kisan'), 'walk', 0.25), pw2 = PU.pose(PU.fromPreset('kisan'), 'walk', 0.75);
+ok(Math.sign(pw.leg.f[0]) !== Math.sign(pw2.leg.f[0]) && Math.sign(pw.arm.f[0]) === -Math.sign(pw.leg.f[0]), 'walk cycle swings legs, arms counter-swing');
+ok(PU.pose(PU.fromPreset('kisan'), 'sit', 1).sit && PU.pose(PU.fromPreset('kisan'), 'wave', 1).arm.f[0] > 2, 'sit + wave poses');
+ok(BG.pick('चाय की दुकान पर') === 'teashop' && BG.pick('रात का जंगल') === 'forest_night' && BG.pick('मंदिर') === 'temple' && BG.pick('घर के अंदर रसोई') === 'home', 'background from Hindi place');
+const sr = 16000, sig = new Float32Array(sr * 2); for (let i = sr * 0.5; i < sr * 1.5; i++) sig[i] = Math.sin(i / sr * 2 * Math.PI * 220) * (0.5 + 0.5 * Math.sin(i / sr * 2 * Math.PI * 4));
+const cues = LS.analyze(sig, sr); ok(cues[0][1] === 'X' && cues.some(c => c[1] !== 'X' && c[0] > 0.45 && c[0] < 1.5) && cues[cues.length - 1][1] === 'X', 'lip-sync: silence closed, voice opens mouth');
+ok(LS.fromRhubarb({ mouthCues: [{ start: 0, end: 0.2, value: 'X' }, { start: 0.2, end: 0.5, value: 'D' }] }).length === 3, 'rhubarb json import');
+ok(JSON.stringify(LS.offset([[0, 'A']], 1.5)) === '[[1.5,"A"]]', 'cue offset');
+const scn = { lines: [{ castId: 'c1', start: 1, dur: 2, text: 'हाँ' }], lip: { c1: [[1, 'D']] } };
+ok(R.talkState(scn, { castId: 'c1' }, 1.5).talking && R.talkState(scn, { castId: 'c1' }, 1.5).vis === 'D' && !R.talkState(scn, { castId: 'c2' }, 1.5).talking, 'only the speaker talks, with its visemes');
+ok(R.activeLine(scn, 2.9).text === 'हाँ' && R.activeLine(scn, 3.1) === null, 'subtitle line timing');
+ok(R.camOf({ start: 0, dur: 10, cam: 'lr' }, 0).pan === -1 && R.camOf({ start: 0, dur: 10, cam: 'lr' }, 10).pan === 1, 'camera pan');
 console.log('✅ ' + n + ' tests passed');

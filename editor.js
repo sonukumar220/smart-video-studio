@@ -1,6 +1,7 @@
 // Smart Video Studio – Step 3: Scene Editor (🎬 एडिटर टैब). Uses render.js, timeline.js, store.js, ai.js (IMG)
 const Editor = (() => {
-  const R = SVSRender, S = SVSStore, TL = SVSTimeline;
+  const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg;
+  const REPO = 'sonukumar220/smart-video-studio';
   let pid = null, doc = null, si = 0, t = 0, sel = null, root = null, cv = null, ctx = null, tl = null;
   let playing = false, playMode = 'scene', speed = 1, autoKey = false, hist = new S.History(), saveTimer = null, lastSnap = 0;
   let actx = null, sources = [], playStartWall = 0, playStartT = 0, projOffset = 0;
@@ -11,11 +12,19 @@ const Editor = (() => {
   const layer = id => scene()?.layers.find(l => l.id === id);
   const isV = () => doc.ratio === '9:16';
   const ACTIONS = [['idle', '😮‍💨 साँस (खड़ा)'], ['walk', '🚶 चलना'], ['run', '🏃 दौड़ना'], ['sit', '🪑 बैठना'], ['talk', '🗣️ बोलना'], ['jump', '🤸 कूदना'], ['shiver', '😨 काँपना'], ['none', '— कुछ नहीं']];
+  const EMO = [[/डर|भय|horror|scared|डरावन/i, 'scared'], [/खुश|हँस|हंस|मज़ा|happy|joy/i, 'happy'], [/दुख|उदास|रो|sad/i, 'sad'], [/गुस्स|क्रोध|angry/i, 'angry'], [/हैरान|चौंक|आश्चर्य|surpris/i, 'surprised']];
+  const emoOf = txt => (EMO.find(([re]) => re.test(txt || '')) || [0, 'neutral'])[1];
+  // dialogue lines: estimated timing until real voice exists (Hindi ≈ 13 characters/second)
+  function estimateLines(sc) {
+    let t = 0.4; (sc.lines || []).forEach(l => { l.start = +t.toFixed(2); l.dur = +R.clamp((l.text || '').length / 13 + 0.4, 1.2, 15).toFixed(2); t += l.dur + 0.3; });
+    return t + 0.4;
+  }
+  function newCast(name, look) { const rig = PU.autoSpec(name, look); return { id: S.uid(), name, look: look || '', assetId: null, rig, voice: rig.voice }; }
 
   // ---------- doc building ----------
   function charLayer(castId, name, x, i) {
     return { id: S.uid(), kind: 'char', castId, name, start: 0, dur: 0, action: 'idle', flip: false, fadeIn: 0, fadeOut: 0, locked: false, hidden: false,
-      keys: [{ t: 0, x, y: 0.95, s: isV() ? 0.38 : 0.55 }] };
+      keys: [{ t: 0, x, y: 0.95, s: isV() ? 0.36 : 0.6 }] };
   }
   function textLayer(text, dur) {
     return { id: S.uid(), kind: 'text', name: 'सबटाइटल', text, start: 0, dur, action: 'none', fadeIn: 0, fadeOut: 0, keys: [{ t: 0, x: 0.5, y: 0.88, s: isV() ? 0.032 : 0.05 }] };
@@ -32,7 +41,7 @@ const Editor = (() => {
   function buildFromScript(p) {
     const d = { v: 1, ratio: p.ratio || '16:9', cast: [], media: [], scenes: [], styleDefault: p.type === 'cartoon' ? 'village' : 'kids' };
     doc = d;
-    (p.script?.characters || []).forEach(c => d.cast.push({ id: S.uid(), name: c.name, look: c.look || '', assetId: null }));
+    (p.script?.characters || []).forEach(c => d.cast.push(newCast(c.name, c.look)));
     const all = (p.script?.parts || []).flatMap(x => x.scenes || []);
     all.forEach((s, i) => {
       const loc = s.background || '', proc = R.procFor(loc + ' ' + (s.emotion || '') + ' ' + (s.image_prompt || ''));
@@ -40,14 +49,17 @@ const Editor = (() => {
       const sc = newScene({ name: 'सीन ' + (s.no || i + 1), dur: R.clamp(+s.duration_sec || 8, 2, 180), location: loc, prompt: s.image_prompt || loc,
         text: [s.narration, ...(s.dialogues || []).map(x => x.speaker + ': ' + x.text)].filter(Boolean).join('\n'), proc,
         style: horror ? 'horror' : d.styleDefault, fx: { dark: horror, vignette: horror, flicker: false, fog: horror } });
-      const names = s.characters || [], speakers = new Set((s.dialogues || []).map(x => x.speaker));
+      const names = [...(s.characters || [])]; (s.dialogues || []).forEach(x => { if (x.speaker && !names.includes(x.speaker) && !/कथावाचक|narrator|सूत्रधार/i.test(x.speaker)) names.push(x.speaker); });
+      const expr = emoOf((s.emotion || '') + ' ' + (s.narration || ''));
+      const castId = n => { let c = d.cast.find(c => c.name === n); if (!c) { c = newCast(n, ''); d.cast.push(c); } return c.id; };
       names.forEach((n, k) => {
-        let c = d.cast.find(c => c.name === n); if (!c) { c = { id: S.uid(), name: n, look: '', assetId: null }; d.cast.push(c); }
-        const L = charLayer(c.id, n, (k + 1) / (names.length + 1)); L.action = speakers.has(n) ? 'talk' : 'idle'; if (k >= names.length / 2) L.flip = true;
+        const L = charLayer(castId(n), n, (k + 1) / (names.length + 1)); L.action = 'idle'; L.expr = expr; if (k >= names.length / 2) L.flip = true;
         sc.layers.push(L);
       });
-      const sub = s.dialogues?.[0] ? s.dialogues[0].text : (s.narration || '');
-      if (sub) sc.layers.push(textLayer(sub.slice(0, 110), sc.dur));
+      sc.lines = [];
+      if (s.narration) sc.lines.push({ id: S.uid(), castId: null, speaker: 'कथावाचक', text: s.narration });
+      (s.dialogues || []).forEach(x => { if (x.text) sc.lines.push({ id: S.uid(), castId: names.includes(x.speaker) ? castId(x.speaker) : null, speaker: x.speaker || '', text: x.text }); });
+      const need = estimateLines(sc); if (need > sc.dur) { sc.dur = +need.toFixed(1); sc.layers.forEach(L => L.dur = sc.dur); }
       fitLayers(sc); d.scenes.push(sc);
     });
     if (!d.scenes.length) d.scenes.push(template('village'));
@@ -61,10 +73,15 @@ const Editor = (() => {
       fx: { dark: false, vignette: true, flicker: true, fog: true }, text: 'उस रात हवेली से अजीब आवाज़ें आ रही थीं…' },
     school: { name: '🏫 स्कूल की कक्षा', proc: 'school', style: 'kids', prompt: 'Indian village school classroom, green chalkboard with Hindi letters, wooden benches, windows with sunlight, wide shot, no people',
       fx: {}, text: 'मास्टर जी ने कक्षा में प्रवेश किया।' },
+    teashop: { name: '☕ चाय की दुकान', proc: 'teashop', style: 'village', prompt: 'Indian village tea stall', fx: {}, text: 'चाय की दुकान पर सुबह-सुबह भीड़ थी।' },
+    home: { name: '🏠 घर के अंदर', proc: 'home', style: 'village', prompt: 'inside a village home', fx: {}, text: 'घर में माँ खाना बना रही थी।' },
+    temple: { name: '🛕 मंदिर', proc: 'temple', style: 'village', prompt: 'small Indian village temple at sunrise', fx: {}, text: 'मंदिर में घंटी बजी।' },
+    road: { name: '🛣️ गाँव की सड़क', proc: 'road', style: 'village', prompt: 'village road', fx: {}, text: 'सड़क पर एक बैलगाड़ी जा रही थी।' },
+    forest_night: { name: '🌲 रात का जंगल', proc: 'forest_night', style: 'horror', prompt: 'dark forest at night', fx: { vignette: true, fog: true }, text: 'जंगल में सन्नाटा था…' },
   };
   function template(k) {
     const T = TEMPLATES[k], sc = newScene({ name: T.name.replace(/^\S+\s/, ''), dur: 8, proc: T.proc, prompt: T.prompt, style: T.style, fx: { dark: false, vignette: false, flicker: false, fog: false, ...T.fx } });
-    sc.layers.push(textLayer(T.text, 8)); fitLayers(sc); return sc;
+    sc.lines = [{ id: S.uid(), castId: null, speaker: 'कथावाचक', text: T.text }]; estimateLines(sc); fitLayers(sc); return sc;
   }
 
   // ---------- history / save ----------
@@ -86,9 +103,16 @@ const Editor = (() => {
   function castOf(L) { return L.castId ? doc.cast.find(c => c.id === L.castId) : null; }
   function getImg(L) { if (L.kind === 'char') { const c = castOf(L); return S.img(c?.assetId || L.assetId); } return S.img(L.assetId); }
   const getName = L => castOf(L)?.name || L.name;
+  // vector (4K) character spec for a layer; AI photo only when the user chose it
+  function getSpec(L) {
+    const c = castOf(L); if (!c) return null;
+    if (c.useImage && c.assetId) return null;
+    if (!c.rig) { if (c.assetId && c.useImage !== false) return null; c.rig = PU.autoSpec(c.name, c.look); c.voice = c.voice || c.rig.voice; }
+    return c.rig;
+  }
   function draw() {
     if (!ctx || !scene()) return;
-    R.drawScene(ctx, scene(), t, { getImg, getName, selected: playing ? null : sel });
+    R.drawScene(ctx, scene(), t, { getImg, getName, getSpec, selected: playing ? null : sel });
     q('.ed-time').textContent = t.toFixed(1) + ' / ' + R.sceneLength(scene()).toFixed(1) + 's';
     tl && tl.setPlayhead(t);
   }
@@ -117,7 +141,7 @@ const Editor = (() => {
       <div class="ed-tl"></div>
       <div class="ed-panel" hidden></div>
       <div class="ed-tools">
-        <button data-p="help">📘<small>मदद</small></button><button data-p="cast">🧑<small>कैरेक्टर</small></button><button data-p="media">🖼️<small>मीडिया</small></button>
+        <button data-p="help">📘<small>मदद</small></button><button data-p="cast">🧑<small>कैरेक्टर</small></button><button data-p="lines">🗣️<small>डायलॉग</small></button><button data-p="media">🖼️<small>मीडिया</small></button>
         <button data-p="templates">🧩<small>टेम्पलेट</small></button><button data-p="imagegen">✨<small>इमेज AI</small></button><button data-p="audio">🎵<small>ऑडियो</small></button>
         <button data-p="fx">👻<small>इफ़ेक्ट</small></button><button data-a="addtext">🔤<small>टेक्स्ट</small></button><button data-p="videogen">🎥<small>वीडियो AI</small></button>
       </div></div>`;
@@ -160,15 +184,21 @@ const Editor = (() => {
     const st = R.interpKeys(L.keys, t - L.start);
     el.innerHTML = `<b>${esc(getName(L))}</b>
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
-      ${L.kind === 'char' || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      ${L.kind === 'char' && getSpec(L) ? `<select data-f="action">${Object.entries(PU.ACTIONS).map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select data-f="expr">${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${(L.expr || 'neutral') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>` : ''}
+      ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button>` : ''}
-      ${L.kind === 'bg' ? `<button data-x="genbg">✨ AI बैकग्राउंड</button><label class="chk"><input type="checkbox" data-f="kenburns" ${L.kenburns ? 'checked' : ''}> धीमा ज़ूम</label>` : ''}
+      ${L.kind === 'bg' ? `<select data-f="proc">${Object.entries(BGK.KINDS).map(([k, v]) => `<option value="${k}" ${L.proc === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select data-f="cam"><option value="">🎥 कैमरा स्थिर</option><option value="lr" ${L.cam === 'lr' ? 'selected' : ''}>🎥 बाएँ → दाएँ</option><option value="rl" ${L.cam === 'rl' ? 'selected' : ''}>🎥 दाएँ → बाएँ</option></select>
+        ${L.assetId ? '<button data-x="vecbg">🖌️ वेक्टर बैकग्राउंड (4K)</button>' : ''}<button data-x="genbg">✨ AI बैकग्राउंड</button><label class="chk"><input type="checkbox" data-f="kenburns" ${L.kenburns ? 'checked' : ''}> धीमा ज़ूम</label>` : ''}
       ${L.kind !== 'bg' ? `<button data-x="up">⬆️ आगे</button><button data-x="down">⬇️ पीछे</button><button data-x="key">🔑 कीफ़्रेम (${(L.keys || []).length})</button><button data-x="clearkeys">✖ कीफ़्रेम</button>` : ''}
       <label class="chk"><input type="checkbox" data-f="fadeIn" ${L.fadeIn ? 'checked' : ''}> फ़ेड इन</label><label class="chk"><input type="checkbox" data-f="fadeOut" ${L.fadeOut ? 'checked' : ''}> फ़ेड आउट</label>
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
     el.querySelectorAll('[data-f]').forEach(f => f.onchange = () => {
       before(); const k = f.dataset.f;
       if (f.type === 'checkbox') L[k] = (k === 'fadeIn' || k === 'fadeOut') ? (f.checked ? 0.6 : 0) : f.checked; else L[k] = f.value;
+      if (k === 'proc' && L.assetId && confirm('AI तस्वीर हटाकर यह वेक्टर बैकग्राउंड लगाएँ?')) L.assetId = null;
       changed();
     });
     el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => propAct(b.dataset.x, L));
@@ -176,6 +206,8 @@ const Editor = (() => {
   function propAct(x, L) {
     const sc = scene(), i = sc.layers.indexOf(L);
     if (x === 'genbg') return genBg(sc);
+    if (x === 'build') { builderId = L.castId; return panel('builder', true); }
+    if (x === 'vecbg') { before(); L.assetId = null; return changed(); }
     before();
     if (x === 'flip') L.flip = !L.flip;
     if (x === 'up' && i < sc.layers.length - 1) [sc.layers[i], sc.layers[i + 1]] = [sc.layers[i + 1], sc.layers[i]];
@@ -232,7 +264,7 @@ const Editor = (() => {
     cv.onpointerdown = e => {
       if (playing) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e));
       if (pts.size === 1) {
-        const p = pos(e), L = R.hitTest(ctx, scene(), t, p.x, p.y, getImg);
+        const p = pos(e), L = R.hitTest(ctx, scene(), t, p.x, p.y, getImg, getSpec);
         sel = L ? L.id : null; drawProps(); tl.render(); draw();
         if (L) drag = { L, p0: p, keys0: JSON.parse(JSON.stringify(L.keys)), k0: R.interpKeys(L.keys, t - L.start), started: false };
       } else if (pts.size === 2 && drag) { const [a, b] = [...pts.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y); drag.s0 = R.interpKeys(drag.L.keys, t - drag.L.start).s; drag.keys0 = JSON.parse(JSON.stringify(drag.L.keys)); }
@@ -329,7 +361,7 @@ const Editor = (() => {
       const rawId = await S.addAsset(blob, { name: c.name + ' (मूल)', kind: 'image' });
       const png = await cutout(blob);
       const id = await S.addAsset(png, { name: c.name, kind: 'image' });
-      before(); c.assetId = id; c.rawId = rawId; c.versions = [...(c.versions || []), id].slice(-6); changed(); if (!q('.ed-panel').hidden && curPanel === 'cast') panel('cast', true);
+      before(); c.assetId = id; c.rawId = rawId; c.useImage = true; c.versions = [...(c.versions || []), id].slice(-6); changed(); if (!q('.ed-panel').hidden && curPanel === 'cast') panel('cast', true);
     } catch (e) { alert('❌ ' + e.message); }
   }
 
@@ -342,21 +374,25 @@ const Editor = (() => {
     const sc = scene(), close = '<button class="ed-x">✕</button>';
     const P = {
       help: () => `<h4>📘 एडिटर कैसे चलाएँ</h4><ol class="hint">
-        <li>स्क्रिप्ट बनने के बाद यहाँ हर सीन अपने-आप बन जाता है (जगह, कैरेक्टर, सबटाइटल)।</li>
-        <li>🧑 कैरेक्टर → "AI से बनाएँ" दबाएँ: सफ़ेद बैकग्राउंड पर तस्वीर बनेगी और बैकग्राउंड अपने-आप हटकर कटआउट बनेगा।</li>
-        <li>हर सीन में ⚙️ सीन → "AI बैकग्राउंड" या ✨ इमेज AI → "सभी सीन के बैकग्राउंड"।</li>
-        <li>कैनवास पर कैरेक्टर को खींचें, दो उँगली से छोटा-बड़ा करें। 🔑 चालू करके अलग-अलग समय पर खींचें तो कीफ़्रेम बनते हैं — कैरेक्टर चलता है।</li>
-        <li>"🚶‍♂️ चलकर पार" = एक टैप में कैरेक्टर स्क्रीन के आर-पार चलेगा।</li>
-        <li>टाइमलाइन में क्लिप खींचें (कब आए), किनारे खींचें (कितनी देर), 🔒 से ट्रैक लॉक।</li>
-        <li>🎵 ऑडियो में smartawaaz.me की MP3 और म्यूज़िक डालें। ▶ सीन, 🎬 पूरा प्रोजेक्ट।</li>
-        <li>⬇️ डाउनलोड = WebM वीडियो (720p) फ़ोन में ही बनता है। MP4 सर्वर रेंडर अगले स्टेप में।</li></ol>
-        <p class="hint">मुफ़्त इमेज: 45 सेकंड में 1 (Pollinations)। ⚙️ सेटिंग में अपनी Pollinations key डालें तो तेज़।</p>`,
-      cast: () => `<h4>🧑 कैरेक्टर लाइब्रेरी</h4><p class="hint">स्क्रिप्ट के कैरेक्टर। AI से बनाएँ या फ़ोन से फ़ोटो डालें (सादे हरे/सफ़ेद बैकग्राउंड वाली)। किनारे कटे-फटे लगें तो "कटाई" स्लाइडर बदलकर फिर काटें।</p>` +
-        doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
-          <div><b>${esc(c.name)}</b><textarea data-look rows="2" placeholder="रूप-रंग (अंग्रेज़ी बेहतर): e.g. old Indian farmer, white dhoti, turban">${esc(c.look)}</textarea>
-          <button data-gen>✨ AI से बनाएँ</button><label class="up">📷 फ़ोटो<input type="file" accept="image/*" data-upc hidden></label><button data-add>➕ सीन में डालें</button>${c.rawId ? `<div class="recut">✂️ कटाई <input type="range" min="20" max="130" value="${c.thr || 55}" data-thr> <button data-recut>फिर काटें</button></div>` : ''}
-          ${(c.versions || []).length > 1 ? '<div class="vers">' + c.versions.map(v => `<img data-asset="${v}" data-ver="${v}">`).join('') + '</div>' : ''}</div></div>`).join('') +
-        `<button data-newc>➕ नया कैरेक्टर</button> <button data-allc>✨ सभी कैरेक्टर AI से (कतार)</button>`,
+        <li>स्क्रिप्ट बनने के बाद हर सीन अपने-आप बनता है: जगह के हिसाब से 4K वेक्टर बैकग्राउंड, कैरेक्टर, डायलॉग, सबटाइटल।</li>
+        <li>🧑 कैरेक्टर: हर कैरेक्टर हमारा अपना वेक्टर कार्टून है (4K में भी साफ़)। 🎨 बिल्डर में किसान, महिला, बच्चा, दादा-दादी, मास्टर जी, दुकानदार, चुड़ैल, भूत, कुत्ता, बिल्ली, गाय — रंग, बाल, कपड़े, पगड़ी, चश्मा, मूँछ, बिंदी, लाठी, आवाज़ चुनें। 📚 लाइब्रेरी में सेव करें तो हर प्रोजेक्ट में मिलेगा।</li>
+        <li>कैरेक्टर चुनकर एक्शन (चलना, दौड़ना, बैठना, हाथ हिलाना, इशारा, नमस्ते, डरकर काँपना, कूदना) और भाव (खुश, दुखी, गुस्सा, डरा, हैरान) चुनें। पलकें अपने-आप झपकती हैं।</li>
+        <li>🗣️ डायलॉग: हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। 🎵 ऑडियो में अपनी MP3 (smartawaaz.me) डालें तो 👄 उसी आवाज़ से मुँह चलेगा।</li>
+        <li>बैकग्राउंड चुनकर जगह बदलें (गाँव, चाय की दुकान, हवेली, जंगल, स्कूल, घर, मंदिर, सड़क) और 🎥 कैमरा बाएँ→दाएँ चलाएँ (परतों वाला पैरालैक्स)।</li>
+        <li>कैनवास पर खींचें, दो उँगली से छोटा-बड़ा। 🔑 चालू करके अलग समय पर खींचें = कीफ़्रेम। "🚶‍♂️ चलकर पार" = एक टैप में चलना।</li>
+        <li>⬇️ डाउनलोड → ☁️ <b>MP4 सर्वर रेंडर (1080p/4K)</b>: (1) रेंडर फ़ाइल बनाएँ (2) GitHub पर <i>render-jobs</i> फ़ोल्डर में अपलोड करके Commit दबाएँ (3) Actions में रेंडर चलेगा (4) Releases से MP4 + सबटाइटल डाउनलोड करें। आपकी कोई key वेबसाइट या फ़ाइल में नहीं जाती।</li>
+        <li>कंप्यूटर हो तो: <code>cd render-kit && npm i && pip install edge-tts</code> फिर <code>node render-kit/svs-render.mjs video.json --res 4k</code></li></ol>
+        <p class="hint">AI फ़ोटो (वैकल्पिक): Pollinations मुफ़्त, 45 सेकंड में 1 इमेज, 768px तक — 4K के लिए वेक्टर कैरेक्टर/बैकग्राउंड बेहतर हैं।</p>`,
+      cast: () => `<h4>🧑 कैरेक्टर</h4><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
+        doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${getSpec({ castId: c.id }) ? '<canvas class="pv" width="120" height="150"></canvas>' : c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
+          <div><b>${esc(c.name)}</b> <span class="hint">${c.useImage && c.assetId ? '📷 AI फ़ोटो' : '🖌️ वेक्टर 4K'}${c.voice ? ' · 🔊 ' + (c.voice.name || '').replace('hi-IN-', '').replace('Neural', '') : ''}</span>
+          <div><button data-build>🎨 बिल्डर</button><button data-add>➕ सीन में डालें</button>${c.assetId ? `<button data-mode>${c.useImage ? '🖌️ वेक्टर लगाएँ' : '📷 AI फ़ोटो लगाएँ'}</button>` : ''}</div>
+          <details><summary class="hint">📷 AI फ़ोटो (वैकल्पिक)</summary><textarea data-look rows="2" placeholder="रूप-रंग (अंग्रेज़ी बेहतर): e.g. old Indian farmer, white dhoti, turban">${esc(c.look)}</textarea>
+          <button data-gen>✨ AI से बनाएँ</button><label class="up">📷 फ़ोटो<input type="file" accept="image/*" data-upc hidden></label>${c.rawId ? `<div class="recut">✂️ कटाई <input type="range" min="20" max="130" value="${c.thr || 55}" data-thr> <button data-recut>फिर काटें</button></div>` : ''}
+          ${(c.versions || []).length > 1 ? '<div class="vers">' + c.versions.map(v => `<img data-asset="${v}" data-ver="${v}">`).join('') + '</div>' : ''}</details></div></div>`).join('') +
+        `<button data-newc>➕ नया कैरेक्टर</button> <button data-autoc>🖌️ सबको अपने-आप वेक्टर बनाएँ</button> <button data-allc>✨ सभी AI फ़ोटो (कतार)</button>`,
+      builder: () => builderHTML(),
+      lines: () => linesHTML(sc),
       media: () => `<h4>🖼️ मीडिया</h4><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
         <div class="ed-grid">${doc.media.map(m => `<div class="mi" data-m="${m.id}">${m.kind === 'image' ? `<img data-asset="${m.assetId}">` : '🎵'}<small>${esc(m.name).slice(0, 18)}</small>
           ${m.kind === 'image' ? '<button data-addimg>➕ सीन</button><button data-asbg>🏞️ BG</button><button data-key>✂️ BG हटाएँ</button>' : '<button data-voice>🗣️ आवाज़</button><button data-music>🎶 म्यूज़िक</button>'}</div>`).join('') || '<p class="hint">अभी कुछ नहीं</p>'}</div>`,
@@ -371,7 +407,7 @@ const Editor = (() => {
           ${sc[k]?.assetId ? `<label>आवाज़ <input type="range" min="0" max="1.5" step="0.05" value="${sc[k].vol ?? 1}" data-vol="${k}"></label>
           <label class="chk"><input type="checkbox" data-loop="${k}" ${sc[k].loop ? 'checked' : ''}> दोहराएँ</label><button data-rm="${k}">✖</button>` : ''}</div>`;
         return `<h4>🎵 ऑडियो — ${esc(sc.name)}</h4>${tr('voice', '🗣️ आवाज़ (smartawaaz.me)')}${tr('music', '🎶 बैकग्राउंड म्यूज़िक')}
-          <button data-fit>⏱️ सीन की लंबाई = आवाज़ की लंबाई</button> <button data-musicall>🎶 यही म्यूज़िक सभी सीन में</button>
+          ${sc.voice ? `<button data-lip>👄 आवाज़ से लिप-सिंक ${sc.lipAudio ? '✓' : ''}</button>` : ''} <button data-fit>⏱️ सीन की लंबाई = आवाज़ की लंबाई</button> <button data-musicall>🎶 यही म्यूज़िक सभी सीन में</button>
           <p class="hint">आवाज़ smartawaaz.me पर सीन का टेक्स्ट डालकर MP3 बनाएँ, फिर यहाँ डालें।</p><details><summary>इस सीन का टेक्स्ट</summary><p class="hint" style="white-space:pre-wrap">${esc(sc.text)}</p></details>`; },
       fx: () => `<h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
         .map(([k, v]) => `<label class="chk"><input type="checkbox" data-fx="${k}" ${sc.fx?.[k] ? 'checked' : ''}> ${v}</label>`).join('<br>') +
@@ -385,16 +421,102 @@ const Editor = (() => {
         <button data-rebuild>♻️ स्क्रिप्ट से सारे सीन फिर बनाएँ</button>`,
       frames: () => `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-grid">` + doc.scenes.map((s, i) => `<div class="mi fr" data-i="${i}"><canvas width="160" height="${isV() ? 284 : 90}"></canvas><small>${i + 1}. ${esc(s.name)} · ${s.dur}s</small></div>`).join('') + '</div>',
       history: () => `<h4>🕘 हिस्ट्री</h4><button data-a2="undo">↶ अनडू</button> <button data-a2="redo">↷ रीडू</button><p class="hint">सेव किए वर्ज़न (हर 2 मिनट ऑटो + 💾 दबाने पर):</p><div data-vers>लोड…</div>`,
-      download: () => `<h4>⬇️ डाउनलोड</h4><p><b>WebM वीडियो, 720p</b> — फ़ोन/ब्राउज़र में ही बनता है, असली समय जितना लगता है (${Math.round(R.projectLength(doc))} सेकंड)। स्क्रीन चालू रखें, ऐप बंद न करें।</p>
+      download: () => `<h4>⬇️ डाउनलोड</h4>
+        <div class="box"><b>☁️ MP4 सर्वर रेंडर — 1080p / 4K, बिना वॉटरमार्क (सुझाव)</b>
+        <p class="hint">GitHub पर मुफ़्त बनता है: हर कैरेक्टर की हिंदी आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल (.srt), H.264 + AAC। 5 घंटे तक के वीडियो हिस्सों में बनते हैं।</p>
+        <label>क्वालिटी<select data-sres><option value="1080">1080p (Full HD)</option><option value="4k">4K (3840×2160)</option></select></label>
+        <label>FPS<select data-sfps><option value="30">30</option><option value="25">25</option><option value="24">24</option></select></label>
+        <label class="chk"><input type="checkbox" data-stts checked> आवाज़ अपने-आप (Edge-TTS) — जिन सीन में आपकी MP3 है वहाँ वही चलेगी</label>
+        <button class="primary" data-job>1️⃣ रेंडर फ़ाइल बनाएँ (.json)</button><div class="hint" data-jprog></div>
+        <ol class="hint"><li>ऊपर का बटन दबाएँ — फ़ाइल फ़ोन में सेव होगी।</li>
+          <li><a href="https://github.com/${REPO}/upload/main/render-jobs" target="_blank" rel="noopener">2️⃣ यहाँ GitHub पर अपलोड करें ↗</a> → फ़ाइल चुनें → नीचे हरा <b>Commit changes</b> दबाएँ।</li>
+          <li><a href="https://github.com/${REPO}/actions/workflows/render.yml" target="_blank" rel="noopener">3️⃣ रेंडर चलता दिखेगा ↗</a> (1 मिनट वीडियो ≈ 1080p में 2–4 मिनट, 4K में 8–15 मिनट)।</li>
+          <li><a href="https://github.com/${REPO}/releases" target="_blank" rel="noopener">4️⃣ MP4 यहाँ से डाउनलोड करें ↗</a> (Releases में आपके वीडियो के नाम से)।</li></ol></div>
+        <div class="box"><b>📱 फ़ोन में ही WebM</b> — असली समय जितना लगता है (${Math.round(R.projectLength(doc))} सेकंड)। स्क्रीन चालू रखें।
         <label>कौन से सीन<select data-range><option value="all">सभी सीन</option><option value="one">सिर्फ़ यह सीन</option></select></label>
-        <button class="primary" data-export>🎬 WebM बनाएँ (720p)</button><div class="hint" data-prog></div>
-        <p class="hint">MP4 (YouTube के लिए सबसे सही) सर्वर रेंडर अगले स्टेप में आएगा। WebM भी YouTube पर अपलोड हो जाता है।</p>
-        <button data-json>⬇️ एडिटर प्रोजेक्ट (.json)</button>`,
+        <label>क्वालिटी<select data-wres><option value="720">720p</option><option value="1080">1080p</option><option value="4k">4K (तेज़ फ़ोन/कंप्यूटर पर ही)</option></select></label>
+        <button data-export>🎬 WebM बनाएँ</button><div class="hint" data-prog></div>
+        <p class="hint">फ़ोन वाले वीडियो में आवाज़ सिर्फ़ वही जाती है जो आपने 🎵 ऑडियो में डाली है। Edge-TTS आवाज़ के लिए सर्वर रेंडर चुनें।</p></div>
+        <button data-json>⬇️ एडिटर प्रोजेक्ट (.json, बैकअप)</button>`,
     };
     el.innerHTML = close + P[name]();
     el.querySelector('.ed-x').onclick = () => { el.hidden = true; curPanel = null; };
     el.querySelectorAll('img[data-asset]').forEach(async im => { const a = await S.getAsset(im.dataset.asset); if (a) im.src = URL.createObjectURL(a.blob); });
     bindPanel(name, el, sc);
+  }
+
+
+  // ---------- 🎨 Character Builder (own 4K vector characters) ----------
+  let builderId = null, pvRaf = 0;
+  const LIB = 'svs_charlib';
+  const lib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch (e) { return []; } };
+  const VOICES = [['hi-IN-MadhurNeural', '👨 मधुर (पुरुष)'], ['hi-IN-SwaraNeural', '👩 स्वरा (महिला)']];
+  function builderHTML() {
+    const c = doc.cast.find(x => x.id === builderId) || doc.cast[0]; if (!c) return '<p class="hint">पहले कोई कैरेक्टर जोड़ें</p>';
+    builderId = c.id; if (!c.rig) c.rig = PU.autoSpec(c.name, c.look); const r = PU.normalize(c.rig), v = c.voice || r.voice || PU.defaultVoice(r);
+    const opt = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('');
+    const chk = (k, l) => `<label class="chk"><input type="checkbox" data-acc="${k}" ${r.acc[k] ? 'checked' : ''}> ${l}</label>`;
+    const hum = r.kind === 'human';
+    return `<h4>🎨 कैरेक्टर बिल्डर — ${esc(c.name)}</h4>
+      <div class="bld"><div class="bld-pv"><canvas width="360" height="440"></canvas>
+        <div><select data-pva>${opt(PU.ACTIONS, 'idle')}</select><select data-pve>${opt(PU.EXPR, 'neutral')}</select><label class="chk"><input type="checkbox" data-pvt checked> बोलते हुए</label></div></div>
+      <div class="bld-f">
+        <label>कैरेक्टर<select data-bc>${doc.cast.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <div class="presets">${Object.entries(PU.PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
+        <label>प्रकार<select data-r="kind">${opt(PU.KINDS, r.kind)}</select></label>
+        ${hum ? `<label>शरीर<select data-r="body">${opt(PU.BODIES, r.body)}</select></label><label class="chk"><input type="checkbox" data-r="fem" ${r.fem ? 'checked' : ''}> महिला</label>` : ''}
+        <label>${hum ? 'त्वचा' : 'रंग'}</label><div class="sw">${PU.SKIN.concat(hum ? ['#c8d6c0'] : ['#b5783f', '#f5deb3', '#3e2723', '#9e9e9e', '#ff9800', '#212121', '#fbf7ef', '#f4f6ff']).map(col => `<button data-skin="${col}" style="background:${col}" class="${r.skin === col ? 'on' : ''}"></button>`).join('')}<input type="color" data-r="skin" value="${r.skin}"></div>
+        ${hum ? `<label>बाल<select data-h="style">${opt(PU.HAIRSTYLES, r.hair.style)}</select><input type="color" data-h="color" value="${r.hair.color}"></label>
+        <label>कपड़े<select data-o="style">${opt(PU.OUTFITS, r.outfit.style)}</select></label>
+        <div class="cols">ऊपर <input type="color" data-o="top" value="${r.outfit.top}"> नीचे <input type="color" data-o="bottom" value="${r.outfit.bottom || r.outfit.top}"> किनारी <input type="color" data-o="accent" value="${r.outfit.accent || '#c0392b'}"></div>
+        <div class="accs">${chk('turban', '👳 पगड़ी')}<input type="color" data-tc value="${typeof r.acc.turban === 'string' ? r.acc.turban : '#e67e22'}">${chk('cap', '🧢 टोपी')}${chk('glasses', '👓 चश्मा')}${chk('beard', '🧔 दाढ़ी')}${chk('bindi', '🔴 बिंदी')}${chk('tilak', '🟠 तिलक')}${chk('earrings', '💛 झुमके')}${chk('nosering', '💍 नथ')}${chk('stick', '🦯 लाठी')}${chk('book', '📕 किताब')}${chk('bag', '🎒 बस्ता')}${chk('horror', '👻 डरावना')}
+          <label>मूँछ<select data-mus><option value="">नहीं</option>${[['thin', 'पतली'], ['thick', 'घनी'], ['white', 'सफ़ेद']].map(([k, l]) => `<option value="${k}" ${r.acc.mustache === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+        <label>लंबाई <input type="range" min="0.7" max="1.3" step="0.02" data-n="size" value="${r.size}"></label><label>चौड़ाई <input type="range" min="0.75" max="1.4" step="0.02" data-n="wide" value="${r.wide}"></label><label>सिर <input type="range" min="0.8" max="1.35" step="0.02" data-n="head" value="${r.head}"></label>` : `<label>आकार <input type="range" min="0.6" max="1.6" step="0.02" data-n="size" value="${r.size}"></label>`}
+        <label>🔊 आवाज़ (सर्वर रेंडर, Edge-TTS)<select data-v="name">${VOICES.map(([k, l]) => `<option value="${k}" ${v.name === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>पिच ${v.pitch}<input type="range" min="-60" max="70" step="5" data-v="pitch" value="${parseInt(v.pitch) || 0}"></label><label>रफ़्तार ${v.rate}<input type="range" min="-40" max="40" step="5" data-v="rate" value="${parseInt(v.rate) || 0}"></label>
+        <div class="row"><button class="primary" data-bsave>✅ सेव</button><button data-brand>🎲 रैंडम</button><button data-blib>📚 लाइब्रेरी में डालें</button></div>
+        ${lib().length ? `<p class="hint">📚 मेरी लाइब्रेरी (हर प्रोजेक्ट में):</p><div class="presets">${lib().map((x, i) => `<button data-lib="${i}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      </div></div>`;
+  }
+  function startPreview(el) {
+    cancelAnimationFrame(pvRaf); const cv2 = el.querySelector('.bld-pv canvas'); if (!cv2) return;
+    const x = cv2.getContext('2d'), t0 = performance.now();
+    const loop = () => {
+      if (!cv2.isConnected) return;
+      const c = doc.cast.find(y => y.id === builderId); if (!c) return;
+      const tt = (performance.now() - t0) / 1000, a = el.querySelector('[data-pva]').value, e = el.querySelector('[data-pve]').value, talk = el.querySelector('[data-pvt]').checked;
+      x.clearRect(0, 0, cv2.width, cv2.height); const g = x.createLinearGradient(0, 0, 0, cv2.height); g.addColorStop(0, '#d6efff'); g.addColorStop(0.78, '#f4f9ff'); g.addColorStop(0.78, '#a5d6a7'); g.addColorStop(1, '#81c784'); x.fillStyle = g; x.fillRect(0, 0, cv2.width, cv2.height);
+      PU.draw(x, c.rig, { x: cv2.width / 2, y: cv2.height * 0.9, h: cv2.height * 0.78, action: a, lt: tt, expr: e, talking: talk, seed: 3 });
+      pvRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  function drawThumbs(el) {
+    el.querySelectorAll('[data-c] canvas.pv').forEach(cv2 => { const c = doc.cast.find(y => y.id === cv2.closest('[data-c]').dataset.c); const x = cv2.getContext('2d'); x.fillStyle = '#eef6ff'; x.fillRect(0, 0, cv2.width, cv2.height); PU.draw(x, getSpec({ castId: c.id }), { x: cv2.width / 2, y: cv2.height * 0.95, h: cv2.height * 0.86, action: 'idle', lt: 0.4, seed: 2, noShadow: true }); });
+  }
+
+  // ---------- 🗣️ Dialogue lines (who speaks when → lip-sync + subtitles + server voice) ----------
+  function linesHTML(sc) {
+    sc.lines = sc.lines || [];
+    const opts = id => `<option value="">🎙️ कथावाचक</option>` + doc.cast.map(c => `<option value="${c.id}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    return `<h4>🗣️ डायलॉग — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा, और सर्वर रेंडर में उसी की आवाज़ (Edge-TTS) बनेगी। समय अभी अंदाज़े से है; सर्वर पर असली आवाज़ के हिसाब से अपने-आप ठीक होगा।</p>
+      ${sc.lines.map((l, i) => `<div class="ln" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea>
+        <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s</span>
+        <button data-lplay>🔈</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
+      <button data-ladd>➕ लाइन</button> <button data-ltime>⏱️ समय अपने-आप</button> <label class="chk"><input type="checkbox" data-lsub ${doc.subtitles !== false ? 'checked' : ''}> सबटाइटल दिखाएँ</label>
+      <p class="hint">🔈 = फ़ोन की आवाज़ में सुनें (सिर्फ़ जाँच के लिए; वीडियो में Edge-TTS या smartawaaz.me की आवाज़ जाती है)।</p>`;
+  }
+
+  // ---------- server render job (MP4 1080p/4K on GitHub Actions) ----------
+  const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  async function buildJob(set) {
+    const ids = new Set();
+    doc.cast.forEach(c => { if (c.useImage && c.assetId) ids.add(c.assetId); if (!c.rig && c.assetId) ids.add(c.assetId); });
+    doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); [s.voice, s.music].forEach(tr => tr?.assetId && ids.add(tr.assetId)); });
+    const assets = {}; let bytes = 0;
+    for (const id of ids) { const a = await S.getAsset(id); if (!a) continue; bytes += a.blob.size; assets[id] = { type: a.blob.type || a.type, name: a.name, data: await b64(a.blob) }; }
+    doc.cast.forEach(c => { if (!c.useImage) getSpec({ castId: c.id }); });
+    return { job: { svsJob: 1, title: getP(pid)?.title || 'video', created: new Date().toISOString(), settings: { ratio: doc.ratio, subtitles: doc.subtitles !== false, ...set }, doc, assets }, bytes };
   }
 
   function bindPanel(name, el, sc) {
@@ -404,13 +526,53 @@ const Editor = (() => {
     // cast
     on('[data-look]', 'onchange', (n) => { before(); doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c).look = n.value; scheduleSave(); });
     on('[data-gen]', 'onclick', (n) => { genChar(n.closest('[data-c]').dataset.c); n.textContent = '⏳ कतार में…'; });
-    on('[data-upc]', 'onchange', async (n) => { const f = n.files[0]; if (!f) return; const rawId = await S.addAsset(f, { name: f.name }); const png = await cutout(f); const id = await S.addAsset(png, { name: f.name }); before(); const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); c.assetId = id; c.rawId = rawId; c.versions = [...(c.versions || []), id]; changed(); panel('cast', true); });
+    on('[data-upc]', 'onchange', async (n) => { const f = n.files[0]; if (!f) return; const rawId = await S.addAsset(f, { name: f.name }); const png = await cutout(f); const id = await S.addAsset(png, { name: f.name }); before(); const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); c.assetId = id; c.rawId = rawId; c.useImage = true; c.versions = [...(c.versions || []), id]; changed(); panel('cast', true); });
     on('[data-add]', 'onclick', (n) => { const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); before(); const L = charLayer(c.id, c.name, 0.5); L.start = +t.toFixed(2); L.dur = sc.dur - L.start; sc.layers.push(L); sel = L.id; changed(); });
     on('[data-recut]', 'onclick', async (n) => { const box = n.closest('[data-c]'), c = doc.cast.find(c => c.id === box.dataset.c), thr = +box.querySelector('[data-thr]').value;
       const a = await S.getAsset(c.rawId); if (!a) return; const png = await cutout(a.blob, thr), id = await S.addAsset(png, { name: c.name });
       before(); c.thr = thr; c.assetId = id; c.versions = [...(c.versions || []), id].slice(-6); changed(); panel('cast', true); });
     on('[data-ver]', 'onclick', (n) => { before(); doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c).assetId = n.dataset.ver; changed(); panel('cast', true); });
-    on('[data-newc]', 'onclick', () => { const nm = prompt('कैरेक्टर का नाम'); if (!nm) return; before(); doc.cast.push({ id: S.uid(), name: nm, look: '', assetId: null }); changed(); panel('cast', true); });
+    on('[data-newc]', 'onclick', () => { const nm = prompt('कैरेक्टर का नाम'); if (!nm) return; before(); const c = newCast(nm, ''); doc.cast.push(c); builderId = c.id; changed(); panel('builder', true); });
+    on('[data-build]', 'onclick', n => { builderId = n.closest('[data-c]').dataset.c; panel('builder', true); });
+    on('[data-mode]', 'onclick', n => { before(); const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); c.useImage = !c.useImage; if (!c.rig) c.rig = PU.autoSpec(c.name, c.look); changed(); panel('cast', true); });
+    on('[data-autoc]', 'onclick', () => { if (!confirm('सभी कैरेक्टर नाम/रूप के हिसाब से नए वेक्टर डिज़ाइन से बनें? (आपके बदलाव हटेंगे)')) return; before(); doc.cast.forEach(c => { c.rig = PU.autoSpec(c.name, c.look); c.voice = c.rig.voice; c.useImage = false; }); changed(); panel('cast', true); });
+    if (name === 'cast') drawThumbs(el);
+    // builder
+    if (name === 'builder') {
+      const c = doc.cast.find(x => x.id === builderId); startPreview(el);
+      const upd = (f, keep) => { before(); f(c.rig); c.rig.preset = keep ? c.rig.preset : ''; scheduleSave(); draw(); };
+      on('[data-bc]', 'onchange', n => { builderId = n.value; panel('builder', true); });
+      on('[data-preset]', 'onclick', n => { before(); c.rig = PU.fromPreset(n.dataset.preset); c.voice = c.rig.voice; scheduleSave(); draw(); panel('builder', true); });
+      on('[data-r]', 'onchange', n => { const k = n.dataset.r; upd(r => { r[k] = n.type === 'checkbox' ? n.checked : n.value; if (k === 'kind' && n.value !== 'human') r.size = 1; }); if (k === 'kind' || k === 'body' || k === 'fem') { c.voice = PU.defaultVoice(PU.normalize(c.rig)); panel('builder', true); } });
+      on('[data-skin]', 'onclick', n => { upd(r => r.skin = n.dataset.skin, true); el.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('on', b === n)); });
+      on('[data-h]', 'onchange', n => upd(r => { r.hair = { ...r.hair, [n.dataset.h]: n.value }; }));
+      on('[data-o]', 'onchange', n => upd(r => { r.outfit = { ...r.outfit, [n.dataset.o]: n.value }; }));
+      on('[data-o]', 'oninput', n => { c.rig.outfit = { ...c.rig.outfit, [n.dataset.o]: n.value }; });
+      on('[data-acc]', 'onchange', n => upd(r => { const k = n.dataset.acc; if (k === 'horror') r.horror = n.checked; else r.acc = { ...r.acc, [k]: n.checked ? (k === 'turban' ? el.querySelector('[data-tc]').value : true) : (k === 'turban' ? null : false) }; }));
+      on('[data-tc]', 'onchange', n => upd(r => { r.acc = { ...r.acc, turban: n.value }; }));
+      on('[data-mus]', 'onchange', n => upd(r => { r.acc = { ...r.acc, mustache: n.value || null }; }));
+      on('[data-n]', 'oninput', n => { c.rig[n.dataset.n] = +n.value; });
+      on('[data-n]', 'onchange', n => upd(r => r[n.dataset.n] = +n.value));
+      on('[data-v]', 'onchange', n => { before(); const v = { ...(c.voice || PU.defaultVoice(PU.normalize(c.rig))) }, k = n.dataset.v; v[k] = k === 'name' ? n.value : k === 'pitch' ? (n.value >= 0 ? '+' : '') + n.value + 'Hz' : (n.value >= 0 ? '+' : '') + n.value + '%'; c.voice = v; scheduleSave(); panel('builder', true); });
+      on('[data-bsave]', 'onclick', () => { before(); c.useImage = false; changed(); panel('cast', true); });
+      on('[data-brand]', 'onclick', () => { before(); const r = c.rig; r.skin = PU.SKIN[Math.floor(Math.random() * PU.SKIN.length)]; const rc = () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); r.outfit = { ...r.outfit, top: rc(), accent: rc() }; if (r.outfit.style !== 'kurta_dhoti') r.outfit.bottom = rc(); scheduleSave(); draw(); panel('builder', true); });
+      on('[data-blib]', 'onclick', () => { const L2 = lib().filter(x => x.name !== c.name); L2.unshift({ name: c.name, rig: c.rig, voice: c.voice }); localStorage.setItem(LIB, JSON.stringify(L2.slice(0, 40))); alert('✓ लाइब्रेरी में सेव: ' + c.name); panel('builder', true); });
+      on('[data-lib]', 'onclick', n => { const x = lib()[+n.dataset.lib]; if (!x) return; before(); c.rig = JSON.parse(JSON.stringify(x.rig)); c.voice = x.voice; scheduleSave(); draw(); panel('builder', true); });
+    }
+    // dialogue lines
+    if (name === 'lines') {
+      const li = n => sc.lines[+n.closest('[data-l]').dataset.l];
+      on('[data-ls]', 'onchange', n => { before(); const l = li(n); l.castId = n.value || null; l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
+      on('[data-lt]', 'onchange', n => { before(); li(n).text = n.value; changed(); });
+      on('[data-lst]', 'onchange', n => { before(); li(n).start = Math.max(0, +n.value); changed(); });
+      on('[data-ld]', 'onchange', n => { before(); li(n).dur = Math.max(0.3, +n.value); changed(); });
+      on('[data-ldel]', 'onclick', n => { before(); sc.lines.splice(+n.closest('[data-l]').dataset.l, 1); changed(); panel('lines', true); });
+      on('[data-lup]', 'onclick', n => { const i = +n.closest('[data-l]').dataset.l; if (i < 1) return; before(); [sc.lines[i - 1], sc.lines[i]] = [sc.lines[i], sc.lines[i - 1]]; estimateLines(sc); changed(); panel('lines', true); });
+      on('[data-ladd]', 'onclick', () => { before(); const last = sc.lines[sc.lines.length - 1]; sc.lines.push({ id: S.uid(), castId: doc.cast[0]?.id || null, speaker: doc.cast[0]?.name || '', text: 'नया डायलॉग', start: last ? +(last.start + last.dur + 0.3).toFixed(2) : 0.4, dur: 2 }); changed(); panel('lines', true); });
+      on('[data-ltime]', 'onclick', () => { before(); const need = estimateLines(sc); if (need > sc.dur) { const old = sc.dur; sc.dur = +need.toFixed(1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); } changed(); panel('lines', true); });
+      on('[data-lsub]', 'onchange', n => { before(); doc.subtitles = n.checked; changed(); });
+      on('[data-lplay]', 'onclick', n => { const l = li(n); if (!window.speechSynthesis) return alert('इस फ़ोन में बोलने की सुविधा नहीं'); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l.text); u.lang = 'hi-IN'; speechSynthesis.speak(u); });
+    }
     on('[data-allc]', 'onclick', (n) => { doc.cast.filter(c => !c.assetId).forEach(c => genChar(c.id)); n.textContent = '⏳ कतार में ' + IMG.pending; });
     // media
     on('[data-up]', 'onchange', async (n) => { for (const f of n.files) await addMedia(f); changed(); panel('media', true); });
@@ -437,7 +599,8 @@ const Editor = (() => {
       }
     });
     // audio
-    on('[data-au]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const id = await addMedia(f); before(); const k = n.dataset.au; sc[k] = { assetId: id, name: f.name, vol: k === 'music' ? 0.3 : 1, loop: k === 'music' }; changed(); panel('audio', true); });
+    on('[data-au]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const id = await addMedia(f); before(); const k = n.dataset.au; sc[k] = { assetId: id, name: f.name, vol: k === 'music' ? 0.3 : 1, loop: k === 'music' }; if (k === 'voice') await lipFromVoice(sc); changed(); panel('audio', true); });
+    on('[data-lip]', 'onclick', async () => { await lipFromVoice(sc); changed(); alert('✓ आवाज़ से लिप-सिंक बन गया (' + (sc.lipAudio || []).length + ' मुँह-आकार)'); });
     on('[data-vol]', 'onchange', n => { before(); sc[n.dataset.vol].vol = +n.value; scheduleSave(); });
     on('[data-loop]', 'onchange', n => { before(); sc[n.dataset.loop].loop = n.checked; scheduleSave(); });
     on('[data-rm]', 'onclick', n => { before(); sc[n.dataset.rm] = null; changed(); panel('audio', true); });
@@ -453,27 +616,42 @@ const Editor = (() => {
     on('[data-sl]', 'onclick', () => { if (si < 1) return; before(); [doc.scenes[si - 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si - 1]]; si--; changed(); });
     on('[data-sr]', 'onclick', () => { if (si >= doc.scenes.length - 1) return; before(); [doc.scenes[si + 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si + 1]]; si++; changed(); });
     on('[data-sdel]', 'onclick', () => { if (doc.scenes.length < 2) return alert('कम से कम एक सीन चाहिए'); if (!confirm('यह सीन हटाएँ?')) return; before(); doc.scenes.splice(si, 1); goScene(si - 1 < 0 ? 0 : si - 1); changed(); el.hidden = true; });
-    on('[data-rebuild]', 'onclick', async () => { if (!confirm('एडिटर के सारे बदलाव हटकर स्क्रिप्ट से नए सीन बनेंगे (कैरेक्टर की तस्वीरें रहेंगी)। आगे बढ़ें?')) return; before(); const old = doc.cast; buildFromScript(getP(pid)); doc.cast.forEach(c => { const o = old.find(x => x.name === c.name); if (o) { c.id = o.id; c.assetId = o.assetId; c.versions = o.versions; } }); relinkCast(old); si = 0; changed(); el.hidden = true; });
+    on('[data-rebuild]', 'onclick', async () => { if (!confirm('एडिटर के सारे बदलाव हटकर स्क्रिप्ट से नए सीन बनेंगे (कैरेक्टर की तस्वीरें रहेंगी)। आगे बढ़ें?')) return; before(); const old = doc.cast; buildFromScript(getP(pid)); doc.cast.forEach(c => { const o = old.find(x => x.name === c.name); if (o) { c.id = o.id; c.assetId = o.assetId; c.versions = o.versions; c.rawId = o.rawId; c.useImage = o.useImage; if (o.rig) c.rig = o.rig; if (o.voice) c.voice = o.voice; } }); relinkCast(old); si = 0; changed(); el.hidden = true; });
     // frames
-    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
+    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
     // history
     on('[data-a2]', 'onclick', n => act(n.dataset.a2));
     if (name === 'history') S.versions(pid).then(vs => { const box = el.querySelector('[data-vers]'); box.innerHTML = vs.map((v, i) => `<div class="ver"><span>${new Date(v.at).toLocaleString('hi-IN')} · ${esc(v.label)} · ${v.doc.scenes.length} सीन</span> <button data-vi="${i}">वापस लाएँ</button></div>`).join('') || 'अभी कोई वर्ज़न नहीं';
       box.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { if (!confirm('यह वर्ज़न वापस लाएँ? (अनडू से लौट सकते हैं)')) return; before(); doc = JSON.parse(JSON.stringify(vs[+b.dataset.vi].doc)); si = 0; changed(); }); });
     // download
-    on('[data-export]', 'onclick', n => exportWebM(el.querySelector('[data-range]').value, el.querySelector('[data-prog]'), n));
+    on('[data-export]', 'onclick', n => exportWebM(el.querySelector('[data-range]').value, el.querySelector('[data-prog]'), n, el.querySelector('[data-wres]').value));
+    on('[data-job]', 'onclick', async n => {
+      const pr = el.querySelector('[data-jprog]'); n.disabled = true; pr.textContent = '⏳ फ़ाइल बन रही है…';
+      try {
+        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked });
+        const txt = JSON.stringify(job), mb = txt.length / 1048576;
+        if (mb > 24) { pr.innerHTML = `❌ फ़ाइल ${mb.toFixed(1)} MB है — GitHub वेबसाइट पर 25 MB तक ही अपलोड होता है। AI फ़ोटो/MP3 कम करें, या आवाज़ Edge-TTS से बनवाएँ (MP3 हटाएँ)।`; n.disabled = false; return; }
+        const slug = 'svs-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '-' + (job.settings.res) + '.json';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = slug; a.click();
+        pr.innerHTML = `✅ ${slug} (${mb.toFixed(2)} MB) सेव हुई। अब स्टेप 2 पर जाएँ।`;
+      } catch (e) { pr.textContent = '❌ ' + e.message; }
+      n.disabled = false;
+    });
     on('[data-json]', 'onclick', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' })); a.download = (getP(pid)?.title || 'project') + '-editor.json'; a.click(); });
+  }
+  async function lipFromVoice(sc) { // in-browser lip-sync from the scene's voice track
+    if (!sc.voice?.assetId) return; try { const b = await S.audio(sc.voice.assetId, ac()); sc.lipAudio = LS.fromAudioBuffer(b).map(([t, v]) => [+(t + (sc.voice.offset || 0)).toFixed(3), v]); } catch (e) { console.warn(e); }
   }
   function relinkCast(old) { // keep char layers pointing to existing cast ids by name
     doc.scenes.forEach(s => s.layers.forEach(L => { if (L.kind === 'char') { const c = doc.cast.find(c => c.name === L.name); if (c) L.castId = c.id; } }));
   }
 
   // ---------- export WebM (canvas.captureStream + MediaRecorder + WebAudio mix) ----------
-  async function exportWebM(range, prog, btn) {
+  async function exportWebM(range, prog, btn, res) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
     const scenes = range === 'one' ? [scene()] : doc.scenes;
-    const W = isV() ? 720 : 1280, H = isV() ? 1280 : 720;
+    const [bw, bh] = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : bw, H = isV() ? bw : bh;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     btn.disabled = true; prog.textContent = '⏳ तस्वीरें व आवाज़ तैयार हो रही है…';
     const a = ac();
@@ -486,7 +664,7 @@ const Editor = (() => {
     const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     const mime = types.find(tp => MediaRecorder.isTypeSupported(tp)) || '';
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 }), chunks = [];
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 4e6 ? 40_000_000 : W * H > 1.5e6 ? 12_000_000 : 5_000_000 }), chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     const total = scenes.reduce((s, sc) => s + R.sceneLength(sc), 0);
     const starts = []; let acc = 0; scenes.forEach(sc => { starts.push(acc); acc += R.sceneLength(sc); });
@@ -499,7 +677,7 @@ const Editor = (() => {
         const T = a.currentTime - t0;
         if (T >= total) return res();
         let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
-        R.drawScene(x, scenes[i], Math.max(0, T - starts[i]), { getImg, getName });
+        R.drawScene(x, scenes[i], Math.max(0, T - starts[i]), { getImg, getName, getSpec });
         prog.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड (सीन ${i + 1}/${scenes.length}) — स्क्रीन चालू रखें`;
         setTimeout(tick, 1000 / 30);
       };
@@ -509,8 +687,8 @@ const Editor = (() => {
     srcs.forEach(s => { try { s.stop(); } catch (e) {} });
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     const blob = new Blob(chunks, { type: mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
-    l.href = u; l.download = `${getP(pid)?.title || 'video'}-720p.${ext}`; l.click();
-    prog.innerHTML = `✅ बन गया: ${(blob.size / 1048576).toFixed(1)} MB ${ext.toUpperCase()} (720p)। डाउनलोड न हुआ हो तो <a href="${u}" download="video-720p.${ext}">यहाँ दबाएँ</a>`;
+    l.href = u; l.download = `${getP(pid)?.title || 'video'}-${res || '720'}.${ext}`; l.click();
+    prog.innerHTML = `✅ बन गया: ${(blob.size / 1048576).toFixed(1)} MB ${ext.toUpperCase()} (${W}×${H})। डाउनलोड न हुआ हो तो <a href="${u}" download="video.${ext}">यहाँ दबाएँ</a>`;
     btn.disabled = false;
   }
 

@@ -1,5 +1,7 @@
 // Smart Video Studio – Step 3: canvas renderer (pure helpers + drawing). Works in browser and in node (tests).
 (function (root) {
+  const NODE = typeof module !== 'undefined' && module.exports;
+  const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -52,14 +54,15 @@
   }
 
   // Full state of a layer at scene time t (for draw + hit-test). Positions in pixels.
-  function layerState(L, t, W, H, ar) {
-    const lt = t - L.start, k = interpKeys(L.keys, lt), fx = actionFx(L.action, lt);
+  function layerState(L, t, W, H, ar, puppet) {
+    const lt = t - L.start, k = interpKeys(L.keys, lt), fx = puppet ? { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0 } : actionFx(L.action, lt);
     const h = k.s * H * fx.sy, w = (L.kind === 'text' ? 0 : k.s * H * (ar || 0.6)) * fx.sx;
     return { x: (k.x + fx.dx) * W, y: (k.y + fx.dy) * H, w, h, rot: fx.rot * (L.flip ? -1 : 1), alpha: fadeAlpha(L, t), s: k.s, base: k };
   }
 
   // Axis-aligned box (bottom-centre anchor for images, centre for text)
-  function layerBox(L, st, ctx) {
+  function layerBox(L, st, ctx, pbox) {
+    if (pbox) { const w = st.h * pbox.w, h = st.h * pbox.h; return { x: st.x - w / 2, y: st.y - h, w, h }; }
     if (L.kind === 'text') {
       const tw = ctx ? measureText(ctx, L.text || '', st.s, ctx.canvas.width, ctx.canvas.height) : { w: 300, h: st.s * 720 * 1.8 };
       return { x: st.x - tw.w / 2, y: st.y - tw.h / 2, w: tw.w, h: tw.h };
@@ -194,6 +197,7 @@
   }
 
   function procFor(text) {
+    if (BG()) return BG().pick(text);
     const s = String(text || '');
     if (/भूत|हवेली|डरावन|haunt|horror|श्मशान|कब्र/i.test(s)) return 'haunted';
     if (/रात|अँधेर|अंधेर|night/i.test(s)) return 'night';
@@ -248,7 +252,30 @@
     ctx.restore();
   }
 
-  // getImg(layer) -> HTMLImageElement/ImageBitmap or null ; getName(layer) -> label for placeholders
+  // ---- dialogue lines: who talks when, subtitles, mouth shapes ----
+  function activeLine(scene, t) { return (scene.lines || []).find(l => t >= l.start && t < l.start + l.dur) || null; }
+  function talkState(scene, L, t) {
+    const line = (scene.lines || []).find(l => l.castId && l.castId === L.castId && t >= l.start && t < l.start + l.dur);
+    if (line) {
+      const P = PUP(), own = scene.lip && scene.lip[L.castId];
+      if (own && own.length) return { talking: true, vis: P.visemeAt(own, t) };
+      if (scene.lipAudio && scene.lipAudio.length) return { talking: true, vis: P.visemeAt(scene.lipAudio, t) };
+      return { talking: true, vis: null };
+    }
+    if (!(scene.lines || []).some(l => l.castId) && L.action === 'talk') return { talking: true, vis: null };
+    return { talking: false, vis: 'X' };
+  }
+  function drawSubtitle(ctx, text, W, H, vert) {
+    const s = vert ? 0.03 : 0.045, L = { text, color: '#fff' };
+    drawText(ctx, L, { x: W / 2, y: H * (vert ? 0.8 : 0.88), s, alpha: 1 }, W, H);
+  }
+  function camOf(L, t) { // background camera: pan left/right + slow zoom
+    const p = clamp((t - L.start) / Math.max(L.dur, 0.1), 0, 1), e = p * p * (3 - 2 * p);
+    const pan = L.cam === 'lr' ? -1 + 2 * e : L.cam === 'rl' ? 1 - 2 * e : (L.pan || 0);
+    return { pan, zoom: (L.zoom || 1) * (L.kenburns ? 1 + 0.08 * e : 1) };
+  }
+
+  // getImg(layer) -> HTMLImageElement/ImageBitmap or null ; getName(layer) -> label for placeholders ; getSpec(layer) -> vector character spec or null
   function drawScene(ctx, scene, t, opt) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     ctx.save(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -261,8 +288,16 @@
           const iw = img.width, ih = img.height, sc = Math.max(W / iw, H / ih) * (L.zoom || 1);
           const z = L.kenburns ? 1 + 0.06 * ((t - L.start) / Math.max(L.dur, 0.1)) : 1;
           const dw = iw * sc * z, dh = ih * sc * z; ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        } else drawProc(ctx, L.proc || 'village', W, H, t);
+        } else if (BG()) BG().draw(ctx, L.proc || 'village', W, H, t, camOf(L, t));
+        else drawProc(ctx, L.proc || 'village', W, H, t);
         ctx.restore(); continue;
+      }
+      const spec = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
+      if (spec && PUP()) {
+        const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
+        const act = ts.talking && (L.action === 'idle' || !L.action) ? 'talk' : (L.action || 'idle');
+        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: L.expr || 'neutral', talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1 });
+        continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
       const ar = img ? img.width / img.height : 0.45;
@@ -273,11 +308,13 @@
       ctx.drawImage(img, -st.w / 2, -st.h, st.w, st.h); ctx.restore();
     }
     drawEffects(ctx, scene.fx, W, H, t);
+    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, (ln.speaker && ln.castId ? '' : '') + ln.text, W, H, H > W); }
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
-        const img = L.kind === 'text' ? null : opt.getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45);
-        const b = layerBox(L, st, ctx);
+        const sp = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
+        const img = L.kind === 'text' || sp ? null : opt.getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
+        const b = layerBox(L, st, ctx, sp && PUP().box(sp));
         ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
       }
     }
@@ -285,17 +322,18 @@
   }
 
   // top-most hit at canvas point (px)
-  function hitTest(ctx, scene, t, px, py, getImg) {
+  function hitTest(ctx, scene, t, px, py, getImg, getSpec) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     for (let i = scene.layers.length - 1; i >= 0; i--) {
       const L = scene.layers[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
-      const img = L.kind === 'text' ? null : getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45);
-      const b = layerBox(L, st, ctx);
+      const sp = L.kind === 'char' && getSpec ? getSpec(L) : null;
+      const img = L.kind === 'text' || sp ? null : getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
+      const b = layerBox(L, st, ctx, sp && PUP().box(sp));
       if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L;
     }
     return null;
   }
 
-  const R = { clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
-  if (typeof module !== 'undefined' && module.exports) module.exports = R; else root.SVSRender = R;
+  const R = { activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

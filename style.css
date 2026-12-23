@@ -74,3 +74,14 @@ footer{text-align:center;font-size:.8rem;color:#666;padding:20px}
 .ed.fs{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;overflow:auto}body.ed-lock{overflow:hidden}
 @media(min-width:900px){.ed.fs .ed-stage canvas{max-height:60vh;width:auto;margin:0 auto}}
 .recut{font-size:.8rem;margin-top:4px}.recut input{width:110px;display:inline-block;vertical-align:middle}
+
+/* 4K vector character builder, dialogue, download boxes */
+.bld{display:flex;flex-wrap:wrap;gap:12px}
+.bld-pv{flex:0 0 auto}.bld-pv canvas{width:min(80vw,300px);height:auto;border-radius:12px;border:1px solid #0002;display:block}
+.bld-f{flex:1 1 260px;min-width:240px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.presets button{font-size:13px;padding:6px 8px}.presets button.on{outline:3px solid #ff9800}
+.sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.sw button{width:30px;height:30px;border-radius:50%;border:2px solid #0003;padding:0}.sw button.on{outline:3px solid #ff9800}
+.cols{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.accs{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:6px 0}
+.ln{border:1px solid #0002;border-radius:10px;padding:6px;margin:6px 0}.ln textarea{width:100%}.ln input[type=number]{width:64px}
+.ed-panel .box{border:1px solid #fff3;border-radius:12px;padding:10px;margin:8px 0;background:rgba(255,255,255,0.06)}
+.ed-cast .thumb canvas{width:72px;height:90px;border-radius:8px}
