@@ -44,7 +44,7 @@ const H = new S.History(3); H.push('a'); H.push('b'); ok(H.undo('c') === 'b' && 
 H.push('x'); ok(!H.canRedo, 'push clears redo'); H.push('y'); H.push('z'); H.push('w'); ok(H.undoS.length === 3, 'limit');
 // editor: auto-create scenes from Step 2 script (sandboxed)
 const PU = require('../puppet.js'), LS = require('../lipsync.js'), BG = require('../bg.js');
-const ctx = { SVSRender: R, SVSTimeline: T, SVSStore: S, SVSPuppet: PU, SVSLip: LS, SVSBg: BG, IMG: { STYLES: {} }, console, getP: () => null };
+const ctx = { SVSRender: R, SVSTimeline: T, SVSStore: S, SVSPuppet: PU, SVSLip: LS, SVSBg: BG, SVSTTS: require('../tts.js'), IMG: { STYLES: {} }, console, getP: () => null };
 vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '../editor.js'), 'utf8') + ';this.Editor=Editor;', ctx);
 const p = { ratio: '16:9', type: 'cartoon', script: { characters: [{ name: 'रामू', look: 'farmer' }, { name: 'भोला' }], parts: [{ scenes: [
   { no: 1, background: 'गाँव', characters: ['रामू', 'भोला'], narration: 'एक गाँव था', dialogues: [{ speaker: 'रामू', text: 'राम राम भोला!' }], duration_sec: 12, image_prompt: 'village' },

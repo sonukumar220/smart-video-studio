@@ -241,7 +241,7 @@ $('dl-json').onclick = () => { const p = getP(current); download(p.title + '.jso
 // ---------- Settings ----------
 function fillSel(sel, list, val) { sel.innerHTML = list.map(m => `<option ${m === val ? 'selected' : ''}>${esc(m)}</option>`).join(''); }
 function loadSettings() {
-  const s = AI.get(); $('s-gem').value = s.gem || ''; $('s-groq').value = s.groq || ''; $('s-pol').value = s.pol || '';
+  const s = AI.get(); $('s-gem').value = s.gem || ''; $('s-groq').value = s.groq || ''; $('s-pol').value = s.pol || ''; $('s-tts').value = s.ttsUrl || ''; $('s-eng').value = s.ttsEngine || 'smart';
   if (s.gemModel) fillSel($('s-gem-model'), s.gemModels || [s.gemModel], s.gemModel);
   if (s.groqModel) fillSel($('s-groq-model'), s.groqModels || [s.groqModel], s.groqModel);
 }
@@ -258,8 +258,15 @@ $('s-groq-load').onclick = async () => {
   } catch (e) { $('s-msg').textContent = '❌ ' + e.message; }
 };
 $('s-save').onclick = () => {
-  const s = AI.get(); s.gem = $('s-gem').value.trim(); s.gemModel = $('s-gem-model').value; s.groq = $('s-groq').value.trim(); s.groqModel = $('s-groq-model').value; s.pol = $('s-pol').value.trim();
+  const s = AI.get(); s.gem = $('s-gem').value.trim(); s.gemModel = $('s-gem-model').value; s.groq = $('s-groq').value.trim(); s.groqModel = $('s-groq-model').value; s.pol = $('s-pol').value.trim(); s.ttsUrl = $('s-tts').value.trim(); s.ttsEngine = $('s-eng').value;
   AI.set(s); $('s-msg').textContent = '✅ सेव हो गया';
+};
+
+$('s-tts-test').onclick = async () => {
+  $('s-msg').textContent = '⏳ आवाज़ बन रही है…';
+  try { const r = await SVSTTS.synth('नमस्ते! स्मार्ट वीडियो स्टूडियो में आपका स्वागत है।', { name: 'hi-IN-SwaraNeural' }, { engine: $('s-eng').value === 'upload' ? 'smart' : $('s-eng').value, workerUrl: $('s-tts').value.trim() });
+    new Audio(URL.createObjectURL(r.blob)).play(); $('s-msg').textContent = '✅ आवाज़ चल रही है (' + (r.engine === 'smart' ? '🟣 Smart Awaaz' : '🔷 Edge-TTS') + ', ' + r.dur.toFixed(1) + ' सेकंड) — सेव करना न भूलें';
+  } catch (e) { $('s-msg').textContent = '❌ ' + e.message + ($('s-eng').value === 'edge' ? ' — Worker URL डालें, Edge ब्राउज़र आज़माएँ या 🟣 Smart Awaaz चुनें।' : ' — इंटरनेट जाँचकर फिर दबाएँ।'); }
 };
 
 document.addEventListener("DOMContentLoaded", route);

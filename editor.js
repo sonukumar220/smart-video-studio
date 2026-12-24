@@ -1,6 +1,6 @@
 // Smart Video Studio – Step 3: Scene Editor (🎬 एडिटर टैब). Uses render.js, timeline.js, store.js, ai.js (IMG)
 const Editor = (() => {
-  const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg;
+  const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg, TT = SVSTTS;
   const REPO = 'sonukumar220/smart-video-studio';
   let pid = null, doc = null, si = 0, t = 0, sel = null, root = null, cv = null, ctx = null, tl = null;
   let playing = false, playMode = 'scene', speed = 1, autoKey = false, hist = new S.History(), saveTimer = null, lastSnap = 0;
@@ -304,7 +304,7 @@ const Editor = (() => {
   function stopAudio() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; }
   async function startSceneAudio(sc, offset, dest, rate = speed, when) {
     const a = ac(), out = [];
-    for (const tr of [sc.voice, sc.music]) {
+    for (const tr of sceneTracks(sc)) {
       if (!tr?.assetId) continue;
       const buf = await S.audio(tr.assetId, a); if (!buf) continue;
       const off = offset - (tr.offset || 0); if (off >= buf.duration && !tr.loop) continue;
@@ -317,6 +317,8 @@ const Editor = (() => {
     }
     return out;
   }
+  // scene voice + music + every dialogue line that has its own audio (🎙️ बनी या अपनी MP3)
+  function sceneTracks(sc) { return [sc.voice, sc.music, ...(sc.lines || []).filter(l => l.audioId).map(l => ({ assetId: l.audioId, offset: l.start || 0, vol: l.vol ?? 1 }))]; }
   async function restartAudio() { stopAudio(); playStartWall = performance.now(); playStartT = t; sources = await startSceneAudio(scene(), t); }
   async function play(mode) {
     playMode = mode; playing = true; ac();
@@ -460,8 +462,9 @@ const Editor = (() => {
   let builderId = null, pvRaf = 0;
   const LIB = 'svs_charlib';
   const lib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch (e) { return []; } };
-  const VOICES = [['hi-IN-MadhurNeural', '👨 मधुर (पुरुष)'], ['hi-IN-SwaraNeural', '👩 स्वरा (महिला)']];
+  const VOICES = TT.VOICES;
   function builderHTML() {
+    loadSaVoices();
     const c = doc.cast.find(x => x.id === builderId) || doc.cast[0]; if (!c) return '<p class="hint">पहले कोई कैरेक्टर जोड़ें</p>';
     builderId = c.id; if (!c.rig) c.rig = PU.autoSpec(c.name, c.look); const r = PU.normalize(c.rig), v = c.voice || r.voice || PU.defaultVoice(r);
     const opt = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('');
@@ -491,7 +494,9 @@ const Editor = (() => {
         <div class="accs">${chk('turban', '👳 पगड़ी')}<input type="color" data-tc value="${typeof r.acc.turban === 'string' ? r.acc.turban : '#e67e22'}">${chk('cap', '🧢 टोपी')}${chk('glasses', '👓 चश्मा')}${chk('beard', '🧔 दाढ़ी')}${chk('bindi', '🔴 बिंदी')}${chk('tilak', '🟠 तिलक')}${chk('earrings', '💛 झुमके')}${chk('nosering', '💍 नथ')}${chk('stick', '🦯 लाठी')}${chk('book', '📕 किताब')}${chk('bag', '🎒 बस्ता')}${chk('horror', '👻 डरावना')}
           <label>मूँछ<select data-mus><option value="">नहीं</option>${[['thin', 'पतली'], ['thick', 'घनी'], ['white', 'सफ़ेद']].map(([k, l]) => `<option value="${k}" ${r.acc.mustache === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
         <label>लंबाई <input type="range" min="0.7" max="1.3" step="0.02" data-n="size" value="${r.size}"></label><label>चौड़ाई <input type="range" min="0.75" max="1.4" step="0.02" data-n="wide" value="${r.wide}"></label><label>सिर <input type="range" min="0.8" max="1.35" step="0.02" data-n="head" value="${r.head}"></label>` : `<label>आकार <input type="range" min="0.6" max="1.6" step="0.02" data-n="size" value="${r.size}"></label>`}
-        <label>🔊 आवाज़ (सर्वर रेंडर, Edge-TTS)<select data-v="name">${VOICES.map(([k, l]) => `<option value="${k}" ${v.name === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <div class="presets">${Object.entries(TT.PRESETS).map(([k, p]) => `<button data-vp="${k}">${p.label}</button>`).join('')}</div>
+        <label>🔊 आवाज़ (${{ smart: '🟣 Smart Awaaz', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3' }[engine()]}) <button data-vsample>🔈 नमूना सुनें</button><select data-v="name">${voiceOptions(v)}</select></label>
+        ${TT.isGemini(v) ? `<label>⭐ अंदाज़<select data-v="style">${TT.STYLES.map(([k, l]) => `<option value="${esc(k)}" ${(v.style || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         <label>पिच ${v.pitch}<input type="range" min="-60" max="70" step="5" data-v="pitch" value="${parseInt(v.pitch) || 0}"></label><label>रफ़्तार ${v.rate}<input type="range" min="-40" max="40" step="5" data-v="rate" value="${parseInt(v.rate) || 0}"></label>
         <div class="row"><button class="primary" data-bsave>✅ सेव</button><button data-brand>🎲 रैंडम</button><button data-blib>📚 लाइब्रेरी में डालें</button></div>
         ${lib().length ? `<p class="hint">📚 मेरी लाइब्रेरी (हर प्रोजेक्ट में):</p><div class="presets">${lib().map((x, i) => `<button data-lib="${i}">${esc(x.name)}</button>`).join('')}</div>` : ''}
@@ -518,22 +523,73 @@ const Editor = (() => {
   function linesHTML(sc) {
     sc.lines = sc.lines || [];
     const opts = id => `<option value="">🎙️ कथावाचक</option>` + doc.cast.map(c => `<option value="${c.id}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-    return `<h4>🗣️ डायलॉग — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा, और सर्वर रेंडर में उसी की आवाज़ (Edge-TTS) बनेगी। समय अभी अंदाज़े से है; सर्वर पर असली आवाज़ के हिसाब से अपने-आप ठीक होगा।</p>
-      ${sc.lines.map((l, i) => `<div class="ln" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea>
-        <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s</span>
-        <button data-lplay>🔈</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
+    const nv = doc.narratorVoice || TT.NARRATOR, voiced = sc.lines.filter(l => l.audioId).length;
+    return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
+      <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
+      <div class="hint" data-vprog></div>
+      ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea>
+        <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी MP3' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
+        <button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? '<button data-lhear title="बनी आवाज़ सुनें">▶️</button>' : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
+        <button data-lplay title="फ़ोन की आवाज़ में जल्दी सुनें">🔈</button><button data-lsa title="टेक्स्ट कॉपी करके smartawaaz.me खोलें">🌐</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
       <button data-ladd>➕ लाइन</button> <button data-ltime>⏱️ समय अपने-आप</button> <label class="chk"><input type="checkbox" data-lsub ${doc.subtitles !== false ? 'checked' : ''}> सबटाइटल दिखाएँ</label>
-      <p class="hint">🔈 = फ़ोन की आवाज़ में सुनें (सिर्फ़ जाँच के लिए; वीडियो में Edge-TTS या smartawaaz.me की आवाज़ जाती है)।</p>
-      <div class="row"><button data-p2="audio">🎵 इस सीन में अपनी MP3 / म्यूज़िक</button><button data-p2="fx">👻 इफ़ेक्ट</button></div>
-      <div class="box"><b>🔊 कैरेक्टर की आवाज़ें (Edge-TTS, सर्वर रेंडर)</b>${doc.cast.map(c => `<div class="vrow">${esc(c.name)} <span class="hint">${esc(((c.voice || {}).name || 'hi-IN-MadhurNeural').replace('hi-IN-', '').replace('Neural', ''))} · पिच ${esc((c.voice || {}).pitch || '+0Hz')} · रफ़्तार ${esc((c.voice || {}).rate || '+0%')}</span> <button data-vb="${c.id}">🎨 बदलें</button></div>`).join('') || '<p class="hint">कोई कैरेक्टर नहीं</p>'}</div>`;
+      <label class="chk"><input type="checkbox" data-lfit ${doc.autoFit !== false ? 'checked' : ''}> ⏱️ सीन की लंबाई = आवाज़ की लंबाई (अपने-आप)</label>
+      <p class="hint">🎙️ = असली हिंदी आवाज़ (वीडियो में जाती है) · 📤 = smartawaaz.me या कहीं की अपनी MP3 इस लाइन पर · 🌐 = लाइन कॉपी करके <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me ↗</a> खोलें · 🔈 = फ़ोन की आवाज़ (सिर्फ़ जाँच)।</p>
+      <div class="row"><button data-p2="audio">🎵 पूरे सीन की MP3 / म्यूज़िक</button><button data-p2="fx">👻 इफ़ेक्ट</button></div>
+      <div class="box"><b>🔊 आवाज़ें (हर कैरेक्टर की अपनी)</b>
+        <div class="vrow">🎙️ कथावाचक <span class="hint">${esc(TT.voiceLabel(nv))}</span> <select data-nvp><option value="">बदलें…</option>${Object.entries(TT.PRESETS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join('')}<optgroup label="⭐ भावपूर्ण कथावाचक">${TT.GEMINI.filter(g => ['Charon', 'Rasalgethi', 'Sulafat', 'Aoede', 'Schedar', 'Gacrux'].includes(g[0])).map(g => `<option value="g:${g[0]}">⭐ ${g[1]} (${g[3]})</option>`).join('')}</optgroup></select></div>
+        ${doc.cast.map(c => `<div class="vrow">${esc(c.name)} <span class="hint">${esc(TT.voiceLabel(c.voice))}</span> <button data-vb="${c.id}">🎨 बदलें</button></div>`).join('') || '<p class="hint">कोई कैरेक्टर नहीं</p>'}
+        <p class="hint">आवाज़ बदलने के बाद "🎙️ आवाज़ें बनाएँ" फिर दबाएँ।</p></div>`;
   }
 
+  // ---------- 🎙️ voice in the browser (Edge-TTS) ----------
+  const engine = () => AI.get().ttsEngine || 'smart';
+  const ttsOpt = () => ({ engine: engine(), workerUrl: (AI.get().ttsUrl || '').trim() });
+  let saList = null; // Smart Awaaz voice list (Hindi + multilingual), loaded once
+  function loadSaVoices() { if (saList) return; saList = []; TT.saVoices().then(l => { saList = l; if (curPanel === 'builder') panel('builder', true); }).catch(() => { saList = null; }); }
+  function voiceOptions(v) {
+    v = v || {}; const g = TT.isGemini(v), seen = new Set();
+    const o = (id, l) => { if (seen.has(id)) return ''; seen.add(id); return `<option value="${id}" ${!g && v.name === id ? 'selected' : ''}>${esc(l)}</option>`; };
+    return `<optgroup label="🟣 Smart Awaaz / Edge (हिंदी)">${VOICES.map(([k, l]) => o(k, l)).join('')}${(saList || []).map(x => o(x.id, x.label)).join('')}</optgroup>
+      <optgroup label="⭐ भावपूर्ण (Smart Awaaz, रोज़ की मुफ़्त सीमा)">${TT.GEMINI.map(([id, nm, gd, mood]) => `<option value="${id}" ${g && v.name === id ? 'selected' : ''}>⭐ ${nm} (${gd === 'F' ? 'महिला' : 'पुरुष'}, ${mood})</option>`).join('')}</optgroup>`;
+  }
+  function lineVoice(l) { const c = l.castId && doc.cast.find(x => x.id === l.castId); return (c && (c.voice || c.rig?.voice)) || doc.narratorVoice || TT.NARRATOR; }
+  const lineKey = l => JSON.stringify([TT.clean(l.text), TT.normVoice(lineVoice(l)), engine() === 'edge' ? 'e' : '']);
+  async function attachLineAudio(l, blob, src, words) {
+    const id = await S.addAsset(blob, { name: (l.speaker || 'आवाज़') + ': ' + (l.text || '').slice(0, 24), kind: 'audio' });
+    const buf = await S.audio(id, ac());
+    l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = words || []; l.voiceSrc = src; l.voiceKey = src === 'tts' ? lineKey(l) : null;
+    try { l.lip = LS.fromAudioBuffer(buf); } catch (e) { l.lip = null; }
+  }
+  async function voiceLine(sc, l) {
+    if (!TT.clean(l.text)) return false;
+    const r = await TT.synth(l.text, lineVoice(l), ttsOpt());
+    await attachLineAudio(l, r.blob, 'tts', r.words); return true;
+  }
+  function retime(sc) { TT.applyLineTiming(sc, { fit: doc.autoFit !== false, LS }); }
+  function voiceErr(e) {
+    const m = '❌ ' + esc(e.message || e);
+    if (engine() === 'upload') return m + ' — हर लाइन पर 📤 से MP3 डालें, या <a href="#settings">⚙️ सेटिंग</a> → आवाज़ इंजन → 🟣 Smart Awaaz चुनें।';
+    if (engine() === 'smart') return m + ' — Smart Awaaz से आवाज़ नहीं बनी। उपाय: (1) इंटरनेट जाँचकर फिर दबाएँ (2) ⭐ भावपूर्ण आवाज़ की रोज़ की सीमा पूरी हो तो सामान्य आवाज़ चुनें (3) <a href="#settings">⚙️ सेटिंग</a> में अपना Worker URL डालें (4) 📤 से <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a> की MP3 डालें।';
+    return m + ` — ब्राउज़र सीधे Edge आवाज़ सर्वर से नहीं जुड़ पाया। उपाय: (1) <a href="#settings">⚙️ सेटिंग</a> में आवाज़ इंजन 🟣 Smart Awaaz चुनें (हर ब्राउज़र में चलता है) (2) अपना मुफ़्त Cloudflare Worker URL डालें (3) Microsoft Edge ब्राउज़र (4) 📤 MP3।`;
+  }
+
+  async function voiceScenes(list, prog, force) {
+    let n = 0, total = list.reduce((a, s2) => a + (s2.lines || []).length, 0);
+    for (const s2 of list) {
+      for (const l of s2.lines || []) {
+        n++; if (!force && l.audioId && (l.voiceSrc === 'upload' || l.voiceKey === lineKey(l))) continue;
+        if (prog) prog.textContent = `🎙️ आवाज़ बन रही है ${n}/${total} — ${s2.name}`;
+        await voiceLine(s2, l);
+      }
+      retime(s2); scheduleSave();
+    }
+  }
   // ---------- server render job (MP4 1080p/4K on GitHub Actions) ----------
   const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   async function buildJob(set) {
     const ids = new Set();
     doc.cast.forEach(c => { if (c.useImage && c.assetId) ids.add(c.assetId); if (!c.rig && c.assetId) ids.add(c.assetId); });
-    doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); [s.voice, s.music].forEach(tr => tr?.assetId && ids.add(tr.assetId)); });
+    doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); sceneTracks(s).forEach(tr => tr?.assetId && ids.add(tr.assetId)); });
     const assets = {}; let bytes = 0;
     for (const id of ids) { const a = await S.getAsset(id); if (!a) continue; bytes += a.blob.size; assets[id] = { type: a.blob.type || a.type, name: a.name, data: await b64(a.blob) }; }
     doc.cast.forEach(c => { if (!c.useImage) getSpec({ castId: c.id }); });
@@ -598,7 +654,9 @@ const Editor = (() => {
       on('[data-mus]', 'onchange', n => upd(r => { r.acc = { ...r.acc, mustache: n.value || null }; }));
       on('[data-n]', 'oninput', n => { c.rig[n.dataset.n] = +n.value; });
       on('[data-n]', 'onchange', n => upd(r => r[n.dataset.n] = +n.value));
-      on('[data-v]', 'onchange', n => { before(); const v = { ...(c.voice || PU.defaultVoice(PU.normalize(c.rig))) }, k = n.dataset.v; v[k] = k === 'name' ? n.value : k === 'pitch' ? (n.value >= 0 ? '+' : '') + n.value + 'Hz' : (n.value >= 0 ? '+' : '') + n.value + '%'; c.voice = v; scheduleSave(); panel('builder', true); });
+      on('[data-v]', 'onchange', n => { before(); const v = { ...(c.voice || PU.defaultVoice(PU.normalize(c.rig))) }, k = n.dataset.v; if (k === 'name') { if (TT.isGemini({ name: n.value })) { v.engine = 'gemini'; v.style = v.style || ''; } else { delete v.engine; delete v.style; } } v[k] = k === 'name' || k === 'style' ? n.value : k === 'pitch' ? (n.value >= 0 ? '+' : '') + n.value + 'Hz' : (n.value >= 0 ? '+' : '') + n.value + '%'; c.voice = v; scheduleSave(); panel('builder', true); });
+      on('[data-vp]', 'onclick', n => { before(); const p2 = TT.PRESETS[n.dataset.vp]; c.voice = { name: p2.name, pitch: p2.pitch, rate: p2.rate }; scheduleSave(); panel('builder', true); });
+      on('[data-vsample]', 'onclick', async n => { n.disabled = true; n.textContent = '⏳'; try { const r = await TT.synth(`नमस्ते, मेरा नाम ${c.name} है।`, c.voice || PU.defaultVoice(PU.normalize(c.rig)), ttsOpt()); const au = new Audio(URL.createObjectURL(r.blob)); au.play(); n.textContent = '🔈 नमूना सुनें'; } catch (e) { aist(voiceErr(e)); n.textContent = '🔈 नमूना सुनें'; } n.disabled = false; });
       on('[data-bsave]', 'onclick', () => { before(); c.useImage = false; changed(); panel('cast', true); });
       on('[data-brand]', 'onclick', () => { before(); const r = c.rig; r.skin = PU.SKIN[Math.floor(Math.random() * PU.SKIN.length)]; const rc = () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); r.outfit = { ...r.outfit, top: rc(), accent: rc() }; if (r.outfit.style !== 'kurta_dhoti') r.outfit.bottom = rc(); scheduleSave(); draw(); panel('builder', true); });
       on('[data-blib]', 'onclick', () => { const L2 = lib().filter(x => x.name !== c.name); L2.unshift({ name: c.name, rig: c.rig, voice: c.voice }); localStorage.setItem(LIB, JSON.stringify(L2.slice(0, 40))); alert('✓ लाइब्रेरी में सेव: ' + c.name); panel('builder', true); });
@@ -607,15 +665,27 @@ const Editor = (() => {
     // dialogue lines
     if (name === 'lines') {
       const li = n => sc.lines[+n.closest('[data-l]').dataset.l];
-      on('[data-ls]', 'onchange', n => { before(); const l = li(n); l.castId = n.value || null; l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
-      on('[data-lt]', 'onchange', n => { before(); li(n).text = n.value; changed(); });
-      on('[data-lst]', 'onchange', n => { before(); li(n).start = Math.max(0, +n.value); changed(); });
+      const dropStale = (l, f) => { f(); if (l.audioId && l.voiceSrc === 'tts' && l.voiceKey !== lineKey(l)) { l.audioId = null; l.words = null; l.lip = null; l.audioDur = 0; } };
+      on('[data-ls]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.castId = n.value || null; }); l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
+      on('[data-lt]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.text = n.value; }); changed(); });
+      on('[data-lst]', 'onchange', n => { before(); li(n).start = Math.max(0, +n.value); TT.lipTracks(sc, LS); changed(); });
       on('[data-ld]', 'onchange', n => { before(); li(n).dur = Math.max(0.3, +n.value); changed(); });
       on('[data-ldel]', 'onclick', n => { before(); sc.lines.splice(+n.closest('[data-l]').dataset.l, 1); changed(); panel('lines', true); });
       on('[data-lup]', 'onclick', n => { const i = +n.closest('[data-l]').dataset.l; if (i < 1) return; before(); [sc.lines[i - 1], sc.lines[i]] = [sc.lines[i], sc.lines[i - 1]]; estimateLines(sc); changed(); panel('lines', true); });
       on('[data-ladd]', 'onclick', () => { before(); const last = sc.lines[sc.lines.length - 1]; sc.lines.push({ id: S.uid(), castId: doc.cast[0]?.id || null, speaker: doc.cast[0]?.name || '', text: 'नया डायलॉग', start: last ? +(last.start + last.dur + 0.3).toFixed(2) : 0.4, dur: 2 }); changed(); panel('lines', true); });
-      on('[data-ltime]', 'onclick', () => { before(); const need = estimateLines(sc); if (need > sc.dur) { const old = sc.dur; sc.dur = +need.toFixed(1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); } changed(); panel('lines', true); });
+      on('[data-ltime]', 'onclick', () => { before(); if (sc.lines.some(l => l.audioId)) { retime(sc); changed(); return panel('lines', true); } const need = estimateLines(sc); if (need > sc.dur) { const old = sc.dur; sc.dur = +need.toFixed(1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); } changed(); panel('lines', true); });
       on('[data-lsub]', 'onchange', n => { before(); doc.subtitles = n.checked; changed(); });
+      const vprog = el.querySelector('[data-vprog]'), busy = on2 => el.querySelectorAll('[data-vscene],[data-vall],[data-lvoice]').forEach(b => b.disabled = on2);
+      const runVoice = async (list, force) => { busy(true); try { await voiceScenes(list, vprog, force); changed(); panel('lines', true); } catch (e) { vprog.innerHTML = voiceErr(e); busy(false); changed(); } };
+      on('[data-vscene]', 'onclick', () => { before(); runVoice([sc], false); });
+      on('[data-vall]', 'onclick', () => { if (!confirm('सभी ' + doc.scenes.length + ' सीन की आवाज़ें बनें? (बनी हुई आवाज़ें दोबारा नहीं बनेंगी)')) return; before(); runVoice(doc.scenes, false); });
+      on('[data-vclear]', 'onclick', () => { if (!confirm('इस सीन की सभी लाइनों की आवाज़ हटाएँ?')) return; before(); sc.lines.forEach(l => { l.audioId = null; l.audioDur = 0; l.words = null; l.lip = null; l.voiceKey = null; }); sc.lip = {}; changed(); panel('lines', true); });
+      on('[data-lvoice]', 'onclick', async n => { const l = li(n); before(); n.disabled = true; n.textContent = '⏳'; try { await voiceLine(sc, l); retime(sc); changed(); panel('lines', true); } catch (e) { vprog.innerHTML = voiceErr(e); n.disabled = false; n.textContent = '🎙️'; } });
+      on('[data-lhear]', 'onclick', async n => { const l = li(n), b = await S.audio(l.audioId, ac()); if (!b) return; const src = ac().createBufferSource(); src.buffer = b; src.connect(ac().destination); src.start(); });
+      on('[data-lup2]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const l = li(n); before(); await attachLineAudio(l, f, 'upload'); retime(sc); changed(); panel('lines', true); });
+      on('[data-lsa]', 'onclick', async n => { const l = li(n); try { await navigator.clipboard.writeText(l.text || ''); } catch (e) {} window.open('https://smartawaaz.me/', '_blank', 'noopener'); vprog.textContent = '📋 लाइन कॉपी हो गई — smartawaaz.me पर पेस्ट करके MP3 बनाएँ, फिर 📤 से यहाँ डालें।'; });
+      on('[data-lfit]', 'onchange', n => { before(); doc.autoFit = n.checked; retime(sc); changed(); });
+      on('[data-nvp]', 'onchange', n => { if (!n.value) return; before(); if (n.value.startsWith('g:')) doc.narratorVoice = { engine: 'gemini', name: n.value.slice(2), style: TT.STYLES[1][0], pitch: '+0Hz', rate: '+0%' }; else { const p2 = TT.PRESETS[n.value]; doc.narratorVoice = { name: p2.name, pitch: p2.pitch, rate: p2.rate }; } scheduleSave(); panel('lines', true); });
       on('[data-lplay]', 'onclick', n => { const l = li(n); if (!window.speechSynthesis) return alert('इस फ़ोन में बोलने की सुविधा नहीं'); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l.text); u.lang = 'hi-IN'; speechSynthesis.speak(u); });
     }
     on('[data-allc]', 'onclick', (n) => { doc.cast.filter(c => !c.assetId).forEach(c => genChar(c.id)); n.textContent = '⏳ कतार में ' + IMG.pending; });
@@ -673,7 +743,7 @@ const Editor = (() => {
     on('[data-job]', 'onclick', async n => {
       const pr = el.querySelector('[data-jprog]'); n.disabled = true; pr.textContent = '⏳ फ़ाइल बन रही है…';
       try {
-        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked });
+        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked, ttsEngine: engine() === 'edge' ? 'edge' : 'smart' });
         const txt = JSON.stringify(job), mb = txt.length / 1048576;
         if (mb > 24) { pr.innerHTML = `❌ फ़ाइल ${mb.toFixed(1)} MB है — GitHub वेबसाइट पर 25 MB तक ही अपलोड होता है। AI फ़ोटो/MP3 कम करें, या आवाज़ Edge-TTS से बनवाएँ (MP3 हटाएँ)।`; n.disabled = false; return; }
         const slug = 'svs-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '-' + (job.settings.res) + '.json';
@@ -704,7 +774,7 @@ const Editor = (() => {
     const ids = new Set(); doc.cast.forEach(cc => cc.assetId && ids.add(cc.assetId));
     scenes.forEach(s => s.layers.forEach(L => L.assetId && ids.add(L.assetId)));
     await Promise.all([...ids].map(id => S.imgAsync(id)));
-    for (const s of scenes) for (const tr of [s.voice, s.music]) if (tr?.assetId) await S.audio(tr.assetId, a);
+    for (const s of scenes) for (const tr of sceneTracks(s)) if (tr?.assetId) await S.audio(tr.assetId, a);
     const dest = a.createMediaStreamDestination();
     const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
@@ -713,7 +783,7 @@ const Editor = (() => {
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     const total = scenes.reduce((s, sc) => s + R.sceneLength(sc), 0);
     const starts = []; let acc = 0; scenes.forEach(sc => { starts.push(acc); acc += R.sceneLength(sc); });
-    const t0 = a.currentTime + 0.3; let srcs = [];
+    const t0 = a.currentTime + 0.5; let srcs = [];
     for (let i = 0; i < scenes.length; i++) srcs.push(...await startSceneAudio(scenes[i], 0, dest, 1, t0 + starts[i]));
     // also monitor on speakers quietly? keep silent to avoid echo; audio goes only to the file
     rec.start(1000);

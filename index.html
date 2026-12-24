@@ -122,7 +122,7 @@
       <li><b>1 📝 स्क्रिप्ट:</b> "AI से स्क्रिप्ट बनाएँ" — लंबी कहानी 5-5 मिनट के हिस्सों में बनती है। रुक जाए तो "जहाँ रुका वहीं से आगे"। हर सीन का डायलॉग खुद भी बदल सकते हैं।</li>
       <li><b>2 🧑 कैरेक्टर:</b> हर कैरेक्टर हमारा अपना 4K वेक्टर कार्टून है। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें — या <b>🤖 AI से कैरेक्टर बनाएँ</b> में लिखें "50 साल का किसान, मूँछ, सफ़ेद धोती, पगड़ी"। AI सहायक से "साड़ी लाल करो" जैसे बदलाव। "📋 स्क्रिप्ट से पूरी कास्ट" एक बार में सब बना देता है।</li>
       <li><b>3 🎬 एडिटर:</b> सीन चुनें, कैरेक्टर को खींचकर जगह दें, दो उँगली से छोटा-बड़ा। कैरेक्टर छूकर एक्शन (चलना, बैठना, नमस्ते, डरना…) और भाव चुनें। ▶ से प्रीव्यू।</li>
-      <li><b>4 🎙️ आवाज़:</b> हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। सर्वर रेंडर में हर कैरेक्टर की अपनी Edge-TTS हिंदी आवाज़ बनती है; चाहें तो smartawaaz.me की MP3 डालें।</li>
+      <li><b>4 🎙️ आवाज़:</b> हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। 🎙️ दबाते ही हर कैरेक्टर की अपनी हिंदी आवाज़ <b>Smart Awaaz</b> (smartawaaz.me) से बनती है — ⭐ भावपूर्ण आवाज़ें भी; सर्वर रेंडर में भी यही। चाहें तो 📤 से अपनी MP3 डालें।</li>
       <li><b>5 ⬇️ रेंडर:</b> "रेंडर फ़ाइल बनाएँ" → GitHub पर <i>render-jobs</i> में अपलोड → कुछ मिनट में 1080p/4K MP4 + सबटाइटल Releases में। या फ़ोन में ही WebM।</li>
     </ol>
     <p class="hint">नेविगेशन: नीचे की पट्टी से 🏠 होम, 📁 प्रोजेक्ट, ➕ नया, 📘 गाइड, ⚙️ सेटिंग। प्रोजेक्ट के अंदर ऊपर 1–5 स्टेप और नीचे "← पीछे / आगे →"। फ़ोन का Back बटन भी काम करता है।</p>
@@ -150,6 +150,19 @@
       <select id="s-groq-model"><option value="">key डालकर "मॉडल लाएँ" दबाएँ</option></select>
     </label>
     <button id="s-groq-load">मॉडल लाएँ</button>
+    <label>🎙️ आवाज़ इंजन
+      <select id="s-eng">
+        <option value="smart">🟣 Smart Awaaz (smartawaaz.me) — सुझाया, हर ब्राउज़र में</option>
+        <option value="edge">🔷 Edge-TTS सीधे / अपना Worker रिले</option>
+        <option value="upload">📤 सिर्फ़ अपनी MP3 अपलोड</option>
+      </select>
+    </label>
+    <p class="hint">🟣 Smart Awaaz हमारी अपनी आवाज़ साइट है — Chrome/Android सब में बिना किसी सेटअप के चलती है, ⭐ भावपूर्ण आवाज़ें भी (रोज़ की मुफ़्त सीमा)। न चले तो अपने-आप Edge-TTS आज़माया जाता है।</p>
+    <label>🎙️ आवाज़ सर्वर (वैकल्पिक, मुफ़्त Cloudflare Worker URL) – <a href="https://github.com/sonukumar220/smart-video-studio/tree/main/worker" target="_blank" rel="noopener">कैसे बनाएँ ↗</a>
+      <input id="s-tts" type="url" placeholder="https://smart-video-studio-api.<आपका-नाम>.workers.dev" autocomplete="off">
+    </label>
+    <p class="hint">सिर्फ़ 🔷 Edge-TTS के लिए: Microsoft यह आवाज़ सीधे सिर्फ़ Edge ब्राउज़र को देता है — Chrome में अपना मुफ़्त Cloudflare Worker URL डालें (Smart Awaaz न चलने पर भी यही बैकअप बनता है)।</p>
+    <button id="s-tts-test">🔈 आवाज़ जाँचें</button>
     <button id="s-save" class="primary">सेव करें</button>
     <p id="s-msg" class="hint"></p>
   </section>
@@ -169,6 +182,7 @@
 <script src="puppet.js"></script>
 <script src="charai.js"></script>
 <script src="lipsync.js"></script>
+<script src="tts.js"></script>
 <script src="render.js"></script>
 <script src="store.js"></script>
 <script src="timeline.js"></script>

@@ -1,5 +1,5 @@
 // Smart Video Studio – server/PC render kit. Same drawing code as the website (render.js, puppet.js, bg.js),
-// so the MP4 matches the editor preview. Steps: prepare (assets, Edge-TTS Hindi voice, lip-sync, audio mix, SRT, chunk plan)
+// so the MP4 matches the editor preview. Steps: prepare (assets, Smart Awaaz / Edge-TTS Hindi voice, lip-sync, audio mix, SRT, chunk plan)
 // → render (frames → ffmpeg H.264) → finish (join chunks + AAC audio → MP4).
 import { createRequire } from 'module';
 import { spawn, spawnSync } from 'child_process';
@@ -50,6 +50,28 @@ function tts(text, v, out) {
   throw new Error('Edge-TTS failed for: ' + text.slice(0, 40));
 }
 
+// 🟣 Smart Awaaz (smartawaaz.me API) — default engine; ⭐ expressive voices return WAV. Falls back to Edge-TTS.
+const SA_API = 'https://sonu-awaaz.vercel.app/api';
+const GEM = /^(Kore|Zephyr|Leda|Aoede|Callirrhoe|Autonoe|Despina|Erinome|Laomedeia|Achernar|Gacrux|Pulcherrima|Vindemiatrix|Sulafat|Puck|Charon|Fenrir|Orus|Enceladus|Iapetus|Umbriel|Algieba|Algenib|Rasalgethi|Alnilam|Schedar|Achird|Zubenelgenubi|Sadachbia|Sadaltager)$/;
+async function ttsSmart(text, v, out) {
+  const g = v.engine === 'gemini' || GEM.test(v.name || ''), n = x => Math.round(parseFloat(x) || 0);
+  const body = g ? { text, voice: GEM.test(v.name || '') ? v.name : 'Kore', style: v.style || '' } : { text, voice: v.name || 'hi-IN-MadhurNeural', rate: n(v.rate), pitch: n(v.pitch), volume: n(v.volume) };
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(SA_API + (g ? '/gemini' : '/tts'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 500) { const f = b.slice(0, 4).toString() === 'RIFF' ? out.replace(/\.mp3$/, '.wav') : out; fs.writeFileSync(f, b); return f; } }
+      log('smart-awaaz retry', i + 1, r.status);
+    } catch (e) { log('smart-awaaz retry', i + 1, e.message); }
+    await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+  }
+  return null;
+}
+async function voiceFile(text, v, out, engine) {
+  if (engine !== 'edge') { const f = await ttsSmart(text, v, out); if (f) return f; log('Smart Awaaz failed → Edge-TTS'); }
+  const g = v.engine === 'gemini' || GEM.test(v.name || '');
+  tts(text, g ? { name: 'hi-IN-MadhurNeural', rate: v.rate, pitch: v.pitch } : v, out); return out;
+}
+
 function stretchScene(sc, newDur) {
   const old = sc.dur;
   sc.layers.forEach(L => {
@@ -75,12 +97,13 @@ export async function prepare(jobFile, work, o = {}) {
       sc.lipAudio = lipFor(files[sc.voice.assetId], work, rh).map(([t, v]) => [+(t + (sc.voice.offset || 0)).toFixed(3), v]);
       sc._clips.push({ file: files[sc.voice.assetId], at: sc.voice.offset || 0, vol: sc.voice.vol ?? 1 });
       const d = dur(files[sc.voice.assetId]) + (sc.voice.offset || 0) + 0.4; if (set.fit && d > sc.dur) stretchScene(sc, d);
-    } else if (set.tts && (sc.lines || []).some(l => (l.text || '').trim())) {
+    } else if ((set.tts || (sc.lines || []).some(l => l.audioId && files[l.audioId])) && (sc.lines || []).some(l => (l.text || '').trim() || (l.audioId && files[l.audioId]))) {
       let t = 0.35; const lists = {};
       for (const ln of sc.lines) {
-        if (!(ln.text || '').trim()) continue;
-        const f = path.join(work, 'voice', `s${si + 1}_${++lineNo}.mp3`);
-        if (!fs.existsSync(f) || !o.cache) tts(ln.text.trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || narrator), f);
+        const own = ln.audioId && files[ln.audioId]; // voice made in the browser (🎙️) or the user's MP3 for this line
+        if (!own && (!(ln.text || '').trim() || !set.tts)) continue;
+        let f = own || path.join(work, 'voice', `s${si + 1}_${++lineNo}.mp3`);
+        if (!own) { const wv = f.replace(/\.mp3$/, '.wav'); if (o.cache && fs.existsSync(wv)) f = wv; else if (!fs.existsSync(f) || !o.cache) f = await voiceFile(ln.text.trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || doc.narratorVoice || narrator), f, set.ttsEngine); }
         const d = dur(f); ln.start = +t.toFixed(2); ln.dur = +(d + 0.05).toFixed(2); t += d + (set.gap ?? 0.3);
         sc._clips.push({ file: f, at: ln.start, vol: 1 });
         if (ln.castId) (lists[ln.castId] = lists[ln.castId] || []).push(LIP.offset(lipFor(f, work, rh), ln.start));
