@@ -99,7 +99,7 @@ export async function prepare(jobFile, work, o = {}) {
     const ins = ['[0:a]', ...Array.from({ length: n - 1 }, (_, i) => `[a${i + 1}]`)].join('');
     fl.push(`${ins}amix=inputs=${n}:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
     run('ffmpeg', [...args, '-filter_complex', fl.join(';'), '-map', '[out]', '-ac', '2', '-ar', '48000', out]);
-    list.push(`file '${out}'`); delete sc._clips; delete sc._music;
+    list.push(`file '${path.resolve(out)}'`); delete sc._clips; delete sc._music;
   }
   fs.writeFileSync(path.join(work, 'aud.txt'), list.join('\n'));
   run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(work, 'aud.txt'), '-c:a', 'aac', '-b:a', '192k', path.join(work, 'audio.m4a')]);
