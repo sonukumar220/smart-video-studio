@@ -1,0 +1,42 @@
+{
+  "name": "मंगल सिंह",
+  "kind": "human",
+  "body": "elder",
+  "fem": false,
+  "face": "round",
+  "skin": "#a67c52",
+  "horror": false,
+  "size": 1.05,
+  "wide": 1.0,
+  "belly": true,
+  "hair": {
+    "style": "short",
+    "color": "#e0e0e0"
+  },
+  "outfit": {
+    "style": "kurta_dhoti",
+    "top": "#ffffff",
+    "bottom": "#f5f5f5",
+    "accent": "#d4af37"
+  },
+  "acc": {
+    "turban": "#ff4500",
+    "cap": false,
+    "glasses": false,
+    "beard": false,
+    "mustache": "thick",
+    "bindi": false,
+    "tilak": true,
+    "earrings": false,
+    "nosering": false,
+    "stick": true,
+    "book": false,
+    "bag": false,
+    "shawl": "#dcdcdc"
+  },
+  "voice": {
+    "name": "hi-IN-MadhurNeural",
+    "pitch": "-12Hz",
+    "rate": "-10%"
+  }
+}

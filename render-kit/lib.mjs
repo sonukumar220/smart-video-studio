@@ -44,7 +44,9 @@ function lipFor(audioFile, work, rh) {
 function tts(text, v, out) {
   const args = ['-m', 'edge_tts', '--voice', v.name || 'hi-IN-MadhurNeural', '--text', text, '--write-media', out];
   if (v.rate && v.rate !== '+0%') args.push('--rate=' + v.rate); if (v.pitch && v.pitch !== '+0Hz') args.push('--pitch=' + v.pitch);
-  for (let i = 0; i < 4; i++) { const r = spawnSync('python3', args, { encoding: 'utf8' }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; log('edge-tts retry', i + 1, (r.stderr || '').slice(-200)); spawnSync('sleep', [String(2 + i * 3)]); }
+  // some networks set an HTTP(S)_PROXY that aiohttp can't parse (e.g. a ':' inside the login) → retry with a direct connection
+  const direct = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(https?|all)_proxy$/i.test(k)));
+  for (let i = 0; i < 4; i++) { const r = spawnSync('python3', args, { encoding: 'utf8', env: i % 2 ? direct : process.env }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; log('edge-tts retry', i + 1, (r.stderr || '').slice(-200)); spawnSync('sleep', [String(2 + i * 3)]); }
   throw new Error('Edge-TTS failed for: ' + text.slice(0, 40));
 }
 

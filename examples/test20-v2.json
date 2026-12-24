@@ -1,0 +1,404 @@
+{
+ "svsJob": 1,
+ "title": "टेस्ट क्लिप – नए कैरेक्टर (v2)",
+ "settings": {
+  "res": "1080",
+  "fps": 30,
+  "tts": true,
+  "ratio": "16:9",
+  "subtitles": true
+ },
+ "doc": {
+  "v": 1,
+  "ratio": "16:9",
+  "cast": [
+   {
+    "id": "t1",
+    "name": "रामू",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "kisan",
+     "body": "man",
+     "fem": false,
+     "belly": false,
+     "horror": false,
+     "skin": "#b97a4b",
+     "hair": {
+      "style": "short",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "kurta_dhoti",
+      "top": "#f4f1e6",
+      "bottom": "#fbfaf3",
+      "accent": "#c0392b"
+     },
+     "acc": {
+      "turban": "#e67e22",
+      "mustache": "thick"
+     },
+     "eye": "#2b1a10",
+     "face": "",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-MadhurNeural",
+      "pitch": "+0Hz",
+      "rate": "+0%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-MadhurNeural",
+     "pitch": "+0Hz",
+     "rate": "+0%"
+    }
+   },
+   {
+    "id": "t2",
+    "name": "गीता",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "mahila",
+     "body": "woman",
+     "fem": true,
+     "belly": false,
+     "horror": false,
+     "skin": "#cf9160",
+     "hair": {
+      "style": "braid",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "saree",
+      "top": "#e91e63",
+      "bottom": "#e91e63",
+      "accent": "#ffc107"
+     },
+     "acc": {
+      "bindi": true,
+      "earrings": true,
+      "nosering": true
+     },
+     "eye": "#2b1a10",
+     "face": "",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-SwaraNeural",
+      "pitch": "+0Hz",
+      "rate": "+0%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-SwaraNeural",
+     "pitch": "+0Hz",
+     "rate": "+0%"
+    }
+   },
+   {
+    "id": "t3",
+    "name": "मुनिया",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "human",
+     "preset": "ladki",
+     "body": "child",
+     "fem": true,
+     "belly": false,
+     "horror": false,
+     "skin": "#e0a878",
+     "hair": {
+      "style": "twotails",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "frock",
+      "top": "#ff7043",
+      "bottom": "#ff7043",
+      "accent": "#ffeb3b"
+     },
+     "acc": {
+      "bindi": true
+     },
+     "eye": "#2b1a10",
+     "face": "",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-SwaraNeural",
+      "pitch": "+45Hz",
+      "rate": "+8%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-SwaraNeural",
+     "pitch": "+45Hz",
+     "rate": "+8%"
+    }
+   },
+   {
+    "id": "t4",
+    "name": "भोलू",
+    "look": "",
+    "assetId": null,
+    "rig": {
+     "kind": "ghost",
+     "preset": "bhoot",
+     "body": "man",
+     "fem": false,
+     "belly": false,
+     "horror": false,
+     "skin": "#f4f6ff",
+     "hair": {
+      "style": "short",
+      "color": "#1b1210"
+     },
+     "outfit": {
+      "style": "kurta_dhoti",
+      "top": "#f4f6ff",
+      "bottom": "#fbfaf3",
+      "accent": "#c0392b"
+     },
+     "acc": {},
+     "eye": "#2b1a10",
+     "face": "",
+     "size": 0.72,
+     "wide": 1,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-MadhurNeural",
+      "pitch": "-30Hz",
+      "rate": "-15%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-MadhurNeural",
+     "pitch": "-30Hz",
+     "rate": "-15%"
+    }
+   }
+  ],
+  "media": [],
+  "scenes": [
+   {
+    "id": "t5",
+    "name": "गाँव की सुबह",
+    "dur": 9,
+    "fx": {},
+    "layers": [
+     {
+      "id": "t6",
+      "kind": "bg",
+      "name": "बैकग्राउंड",
+      "proc": "village",
+      "start": 0,
+      "dur": 9,
+      "locked": true,
+      "cam": "lr",
+      "kenburns": true,
+      "keys": []
+     },
+     {
+      "id": "t7",
+      "kind": "text",
+      "name": "टाइटल",
+      "text": "भूतिया बरगद का राज़",
+      "start": 0,
+      "dur": 2.6,
+      "action": "none",
+      "fadeIn": 0.4,
+      "fadeOut": 0.6,
+      "color": "#ffe082",
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.5,
+        "y": 0.2,
+        "s": 0.075
+       }
+      ]
+     },
+     {
+      "id": "t8",
+      "kind": "char",
+      "castId": "t2",
+      "name": "गीता",
+      "start": 0,
+      "dur": 9,
+      "action": "namaste",
+      "expr": "happy",
+      "flip": true,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.7,
+        "y": 0.95,
+        "s": 0.62
+       }
+      ]
+     },
+     {
+      "id": "t9",
+      "kind": "char",
+      "castId": "t1",
+      "name": "रामू",
+      "start": 0,
+      "dur": 2.6,
+      "action": "walk",
+      "expr": "neutral",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": -0.1,
+        "y": 0.95,
+        "s": 0.62
+       },
+       {
+        "t": 2.6,
+        "x": 0.34,
+        "y": 0.95,
+        "s": 0.62
+       }
+      ]
+     },
+     {
+      "id": "t10",
+      "kind": "char",
+      "castId": "t1",
+      "name": "रामू",
+      "start": 2.6,
+      "dur": 6.4,
+      "action": "idle",
+      "expr": "happy",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.34,
+        "y": 0.95,
+        "s": 0.62
+       }
+      ]
+     }
+    ],
+    "lines": [
+     {
+      "id": "t11",
+      "castId": "t1",
+      "speaker": "रामू",
+      "text": "राम राम गीता! मुनिया कहाँ है?"
+     },
+     {
+      "id": "t12",
+      "castId": "t2",
+      "speaker": "गीता",
+      "text": "बरगद के पास खेल रही है, भैया।"
+     }
+    ]
+   },
+   {
+    "id": "t13",
+    "name": "बरगद (रात)",
+    "dur": 10,
+    "fx": {
+     "vignette": true,
+     "fog": true
+    },
+    "layers": [
+     {
+      "id": "t14",
+      "kind": "bg",
+      "name": "बैकग्राउंड",
+      "proc": "forest_night",
+      "start": 0,
+      "dur": 10,
+      "locked": true,
+      "cam": "rl",
+      "kenburns": true,
+      "keys": []
+     },
+     {
+      "id": "t15",
+      "kind": "char",
+      "castId": "t3",
+      "name": "मुनिया",
+      "start": 0,
+      "dur": 10,
+      "action": "scared",
+      "expr": "scared",
+      "flip": false,
+      "fadeIn": 0,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.32,
+        "y": 0.95,
+        "s": 0.5
+       }
+      ]
+     },
+     {
+      "id": "t16",
+      "kind": "char",
+      "castId": "t4",
+      "name": "भोलू",
+      "start": 0,
+      "dur": 10,
+      "action": "wave",
+      "expr": "happy",
+      "flip": true,
+      "fadeIn": 1.2,
+      "fadeOut": 0,
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.7,
+        "y": 0.95,
+        "s": 0.55
+       }
+      ]
+     }
+    ],
+    "lines": [
+     {
+      "id": "t17",
+      "castId": "t3",
+      "speaker": "मुनिया",
+      "text": "क… कौन है वहाँ?"
+     },
+     {
+      "id": "t18",
+      "castId": "t4",
+      "speaker": "भोलू",
+      "text": "डरो मत! मैं भोलू हूँ, तुम्हारा दोस्त।"
+     },
+     {
+      "id": "t19",
+      "castId": "t3",
+      "speaker": "मुनिया",
+      "text": "सच में? चलो खेलें!"
+     }
+    ]
+   }
+  ],
+  "styleDefault": "village",
+  "subtitles": true
+ },
+ "assets": {}
+}

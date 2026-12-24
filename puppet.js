@@ -34,7 +34,7 @@
     masterji: { label: '👨‍🏫 मास्टर जी', kind: 'human', body: 'man', skin: SKIN[3], hair: { style: 'side', color: HAIR[0] }, outfit: { style: 'shirt_pant', top: '#90caf9', bottom: '#5d4037', accent: '#3e2723' }, acc: { glasses: true, mustache: 'thin', book: true } },
     dukandar: { label: '🧔 दुकानदार / लाला', kind: 'human', body: 'man', belly: true, skin: SKIN[2], hair: { style: 'bald', color: HAIR[1] }, outfit: { style: 'vest_lungi', top: '#ffffff', bottom: '#2e7d32', accent: '#1b5e20' }, acc: { mustache: 'thick', cap: true, tilak: true } },
     chudail: { label: '🧟‍♀️ चुड़ैल (उल्टे पैर)', kind: 'human', body: 'woman', fem: true, horror: true, skin: '#c8d6c0', hair: { style: 'long', color: '#0b0b0b' }, outfit: { style: 'saree', top: '#e8e6df', bottom: '#e8e6df', accent: '#7a0000' }, acc: {} },
-    bhoot: { label: '👻 भूत (चादर)', kind: 'ghost', skin: '#f4f6ff', outfit: { top: '#f4f6ff' } },
+    bhoot: { label: '👻 भूत (चादर)', kind: 'ghost', size: 0.72, skin: '#f4f6ff', outfit: { top: '#f4f6ff' } },
     kutta: { label: '🐕 कुत्ता (शेरू)', kind: 'dog', size: 0.85, skin: '#b5783f', outfit: { accent: '#5d3a1a' } },
     billi: { label: '🐈 बिल्ली', kind: 'cat', size: 0.9, skin: '#9e9e9e', outfit: { accent: '#616161' } },
     gaay: { label: '🐄 गाय', kind: 'cow', skin: '#fbf7ef', outfit: { accent: '#5d4037' } },
@@ -452,6 +452,7 @@
       shape(c, cc => cc.rect(-sw, sy, sw * 2, 3), vgrad(c, sy, sy + 3, shade(wood, 0.15), shade(wood, -0.2)), OL, lineOf(wood));
     }
     const lean = (fn) => { c.save(); c.translate(0, g.hipY); c.rotate(P.lean); c.translate(0, -g.hipY); fn(); c.restore(); };
+    if (sp.acc.stick && (P.gesture || P.arm.f[0] > 1)) { const t2 = P.arm.f; P.arm.f = [0.12, 0.2]; P.arm.b = [-t2[0], t2[1]]; } // keep the walking stick on the ground, gesture with the other hand
     const A = {}; ['f', 'b'].forEach(k => { A[k] = chain(shs[k], P.arm[k], g.ua, g.fa); });
     if (P.namaste) { const T = [g.shX * 0.35, g.shY + (g.hipY - g.shY) * 0.36]; A.f = chain(shs.f, ik(shs.f, [T[0] + 0.4, T[1]], g.ua, g.fa, 1), g.ua, g.fa); A.b = chain(shs.b, ik(shs.b, [T[0] - 0.4, T[1]], g.ua, g.fa, -1), g.ua, g.fa); }
     const [ra0, ra1, ra2] = g.rA, [rl0, rl1, rl2] = g.rL;

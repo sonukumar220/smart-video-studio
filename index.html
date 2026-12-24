@@ -2,24 +2,43 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0d16">
 <title>Smart Video Studio – हिंदी AI कार्टून व वीडियो स्टूडियो</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>🎬 Smart Video Studio</h1>
-  <p>हिंदी कार्टून, पढ़ाई, भक्ति कथा — 5 घंटे तक का वीडियो</p>
-  <nav>
-    <button data-page="new" class="active">➕ नया</button>
-    <button data-page="projects">📁 प्रोजेक्ट</button>
-    <button data-page="settings">⚙️ सेटिंग</button>
-  </nav>
+<header class="appbar">
+  <button id="back" class="icon" aria-label="पीछे" hidden>←</button>
+  <div class="brand"><h1 id="title">🎬 Smart Video Studio</h1><small id="subtitle">हिंदी कार्टून स्टूडियो</small></div>
+  <button id="help-btn" class="icon" aria-label="कैसे चलाएँ">❓</button>
 </header>
 
 <main>
-  <section id="page-new">
-    <h2>नया वीडियो प्रोजेक्ट</h2>
+  <!-- 🏠 होम / डैशबोर्ड -->
+  <section id="page-home" class="page">
+    <div class="hero">
+      <h2>नमस्ते! 🎬 अपना हिंदी कार्टून बनाएँ</h2>
+      <p>कहानी लिखें → कैरेक्टर चुनें → सीन सजाएँ → आवाज़ → 1080p / 4K MP4 — सब मुफ़्त, बिना वॉटरमार्क।</p>
+      <button class="primary" data-go="new">➕ नया प्रोजेक्ट बनाएँ</button>
+    </div>
+    <div class="flow" aria-label="काम का क्रम">
+      <span>➕ नया</span><i>→</i><span>📝 स्क्रिप्ट</span><i>→</i><span>🧑 कैरेक्टर</span><i>→</i><span>🎬 एडिटर</span><i>→</i><span>🎙️ आवाज़</span><i>→</i><span>⬇️ रेंडर</span>
+    </div>
+    <div id="home-status" class="card"></div>
+    <h3 class="sec">📁 हाल के प्रोजेक्ट <a href="#projects" class="more">सभी देखें →</a></h3>
+    <div id="home-recent"></div>
+    <div class="grid2">
+      <button class="tile" data-go="guide">📘<b>कैसे चलाएँ</b><small>5 मिनट की गाइड</small></button>
+      <button class="tile" data-go="settings">⚙️<b>सेटिंग</b><small>Gemini / Pollinations key</small></button>
+      <a class="tile" href="https://github.com/sonukumar220/smart-video-studio/releases" target="_blank" rel="noopener">🎞️<b>बने वीडियो</b><small>GitHub Releases ↗</small></a>
+      <a class="tile" href="https://smartawaaz.me/" target="_blank" rel="noopener">🎙️<b>smartawaaz.me</b><small>अपनी हिंदी आवाज़ ↗</small></a>
+    </div>
+  </section>
+
+  <!-- ➕ नया प्रोजेक्ट -->
+  <section id="page-new" class="page" hidden>
+    <h2>➕ नया वीडियो प्रोजेक्ट</h2>
     <label>नाम
       <input id="p-title" placeholder="जैसे: लालची कुत्ता – एपिसोड 1" maxlength="120">
     </label>
@@ -53,24 +72,28 @@
         <option value="बड़े">बड़े</option>
       </select>
     </label>
-    <button id="create" class="primary">प्रोजेक्ट बनाएँ</button>
+    <button id="create" class="primary">प्रोजेक्ट बनाएँ → स्क्रिप्ट</button>
   </section>
 
-  <section id="page-projects" hidden>
-    <h2>मेरे प्रोजेक्ट</h2>
+  <!-- 📁 प्रोजेक्ट सूची -->
+  <section id="page-projects" class="page" hidden>
+    <h2>📁 मेरे प्रोजेक्ट</h2>
     <div id="list"></div>
+    <button class="primary" data-go="new">➕ नया प्रोजेक्ट</button>
   </section>
 
-  <section id="page-project" hidden>
-    <button class="back" data-page="projects">← प्रोजेक्ट</button>
-    <h2 id="d-title"></h2>
-    <p class="hint" id="d-meta"></p>
-    <div class="tabs">
-      <button class="tab active" data-tab="script">📝 स्क्रिप्ट</button>
-      <button class="tab" data-tab="cast">🧑 कैरेक्टर</button>
-      <button class="tab" data-tab="editor">🎬 एडिटर</button>
-    </div>
-    <div id="tab-script">
+  <!-- 🎬 एक प्रोजेक्ट: 5 स्टेप -->
+  <section id="page-project" class="page" hidden>
+    <div class="proj-head"><b id="d-title"></b><small id="d-meta"></small></div>
+    <nav class="stepper" aria-label="स्टेप">
+      <button data-step="script"><em>1</em>📝<small>स्क्रिप्ट</small></button>
+      <button data-step="cast"><em>2</em>🧑<small>कैरेक्टर</small></button>
+      <button data-step="editor"><em>3</em>🎬<small>एडिटर</small></button>
+      <button data-step="voice"><em>4</em>🎙️<small>आवाज़</small></button>
+      <button data-step="render"><em>5</em>⬇️<small>रेंडर</small></button>
+    </nav>
+    <p class="step-hint" id="step-hint"></p>
+    <div id="step-script">
       <div class="row">
         <button id="gen" class="primary">✨ AI से स्क्रिप्ट बनाएँ</button>
       </div>
@@ -83,27 +106,45 @@
       <div id="progress" class="hint"></div>
       <div id="parts"></div>
     </div>
-    <div id="tab-cast" hidden>
-      <div id="cast"></div>
+    <div id="step-studio" hidden></div>
+    <div class="step-nav">
+      <button id="step-prev">← पीछे</button>
+      <button id="step-next" class="primary">आगे →</button>
     </div>
-    <div id="tab-editor" hidden></div>
   </section>
 
-  <section id="page-settings" hidden>
+  <!-- 📘 कैसे चलाएँ -->
+  <section id="page-guide" class="page" hidden>
+    <h2>📘 कैसे चलाएँ</h2>
+    <ol class="guide">
+      <li><b>⚙️ सेटिंग (एक बार):</b> Google AI Studio से मुफ़्त <b>Gemini key</b> बनाकर डालें → "मॉडल लाएँ" → <i>gemini-3.5-flash-lite</i> चुनें → सेव। key सिर्फ़ इसी फ़ोन में रहती है।</li>
+      <li><b>➕ नया प्रोजेक्ट:</b> नाम, प्रकार, लंबाई (कार्टून 20 मिनट), 16:9 या 9:16 और कहानी का आइडिया लिखें → "प्रोजेक्ट बनाएँ"।</li>
+      <li><b>1 📝 स्क्रिप्ट:</b> "AI से स्क्रिप्ट बनाएँ" — लंबी कहानी 5-5 मिनट के हिस्सों में बनती है। रुक जाए तो "जहाँ रुका वहीं से आगे"। हर सीन का डायलॉग खुद भी बदल सकते हैं।</li>
+      <li><b>2 🧑 कैरेक्टर:</b> हर कैरेक्टर हमारा अपना 4K वेक्टर कार्टून है। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें — या <b>🤖 AI से कैरेक्टर बनाएँ</b> में लिखें "50 साल का किसान, मूँछ, सफ़ेद धोती, पगड़ी"। AI सहायक से "साड़ी लाल करो" जैसे बदलाव। "📋 स्क्रिप्ट से पूरी कास्ट" एक बार में सब बना देता है।</li>
+      <li><b>3 🎬 एडिटर:</b> सीन चुनें, कैरेक्टर को खींचकर जगह दें, दो उँगली से छोटा-बड़ा। कैरेक्टर छूकर एक्शन (चलना, बैठना, नमस्ते, डरना…) और भाव चुनें। ▶ से प्रीव्यू।</li>
+      <li><b>4 🎙️ आवाज़:</b> हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। सर्वर रेंडर में हर कैरेक्टर की अपनी Edge-TTS हिंदी आवाज़ बनती है; चाहें तो smartawaaz.me की MP3 डालें।</li>
+      <li><b>5 ⬇️ रेंडर:</b> "रेंडर फ़ाइल बनाएँ" → GitHub पर <i>render-jobs</i> में अपलोड → कुछ मिनट में 1080p/4K MP4 + सबटाइटल Releases में। या फ़ोन में ही WebM।</li>
+    </ol>
+    <p class="hint">नेविगेशन: नीचे की पट्टी से 🏠 होम, 📁 प्रोजेक्ट, ➕ नया, 📘 गाइड, ⚙️ सेटिंग। प्रोजेक्ट के अंदर ऊपर 1–5 स्टेप और नीचे "← पीछे / आगे →"। फ़ोन का Back बटन भी काम करता है।</p>
+    <button class="primary" data-go="new">➕ शुरू करें</button>
+  </section>
+
+  <!-- ⚙️ सेटिंग -->
+  <section id="page-settings" class="page" hidden>
     <h2>⚙️ सेटिंग</h2>
-    <p class="hint">आपकी API key सिर्फ़ इसी फ़ोन/ब्राउज़र में सेव होती है, कहीं और नहीं भेजी जाती (सिर्फ़ Google/Groq को)।</p>
-    <label>Gemini API key (मुफ़्त) – <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">यहाँ से बनाएँ</a>
-      <input id="s-gem" type="password" placeholder="AIza…">
+    <p class="hint">आपकी API key सिर्फ़ इसी फ़ोन/ब्राउज़र में सेव होती है, कहीं और नहीं भेजी जाती (सिर्फ़ Google/Groq/Pollinations को)।</p>
+    <label>Gemini API key (मुफ़्त) – <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">यहाँ से बनाएँ ↗</a>
+      <input id="s-gem" type="password" placeholder="AIza…" autocomplete="off">
     </label>
     <label>Gemini मॉडल
       <select id="s-gem-model"><option value="">पहले key डालकर "मॉडल लाएँ" दबाएँ</option></select>
     </label>
     <button id="s-gem-load">मॉडल लाएँ</button>
-    <label>Pollinations API key (वैकल्पिक, तेज़ इमेज) – <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener">यहाँ से</a>
-      <input id="s-pol" type="password" placeholder="sk_… (खाली = मुफ़्त, 45 सेकंड में 1 इमेज)">
+    <label>Pollinations API key (वैकल्पिक, तेज़ इमेज) – <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener">यहाँ से ↗</a>
+      <input id="s-pol" type="password" placeholder="sk_… (खाली = मुफ़्त, 45 सेकंड में 1 इमेज)" autocomplete="off">
     </label>
-    <label>Groq API key (बैकअप, मुफ़्त) – <a href="https://console.groq.com/keys" target="_blank" rel="noopener">यहाँ से बनाएँ</a>
-      <input id="s-groq" type="password" placeholder="gsk_…">
+    <label>Groq API key (बैकअप, मुफ़्त) – <a href="https://console.groq.com/keys" target="_blank" rel="noopener">यहाँ से बनाएँ ↗</a>
+      <input id="s-groq" type="password" placeholder="gsk_…" autocomplete="off">
     </label>
     <label>Groq मॉडल
       <select id="s-groq-model"><option value="">key डालकर "मॉडल लाएँ" दबाएँ</option></select>
@@ -112,12 +153,21 @@
     <button id="s-save" class="primary">सेव करें</button>
     <p id="s-msg" class="hint"></p>
   </section>
+  <footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
 </main>
 
-<footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
+<nav class="bottom" aria-label="मुख्य मेनू">
+  <button data-go="home">🏠<small>होम</small></button>
+  <button data-go="projects">📁<small>प्रोजेक्ट</small></button>
+  <button data-go="new" class="fab">➕<small>नया</small></button>
+  <button data-go="guide">📘<small>गाइड</small></button>
+  <button data-go="settings">⚙️<small>सेटिंग</small></button>
+</nav>
+
 <script src="ai.js"></script>
 <script src="bg.js"></script>
 <script src="puppet.js"></script>
+<script src="charai.js"></script>
 <script src="lipsync.js"></script>
 <script src="render.js"></script>
 <script src="store.js"></script>

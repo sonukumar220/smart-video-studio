@@ -19,68 +19,105 @@ $('p-len').oninput = updLen;
 $('p-type').onchange = () => { if ($('p-type').value === 'cartoon') $('p-len').value = 20; updLen(); };
 updLen();
 
-let current = null;
+let current = null, curStep = 'script';
+// ---------- Router (hash → page). Android Back works because every screen is a history entry. ----------
+// #home · #new · #projects · #guide · #settings · #p/<id>/<script|cast|editor|voice|render>
+const PAGES = ['home', 'new', 'projects', 'project', 'guide', 'settings'];
+const TITLES = { home: '🎬 Smart Video Studio', new: '➕ नया प्रोजेक्ट', projects: '📁 प्रोजेक्ट', guide: '📘 कैसे चलाएँ', settings: '⚙️ सेटिंग' };
+const STEPS = ['script', 'cast', 'editor', 'voice', 'render'];
+const STEP_INFO = {
+  script: ['📝 स्क्रिप्ट', 'AI से कहानी बनाएँ या खुद लिखें/बदलें। फिर "आगे →" दबाकर कैरेक्टर पर जाएँ।'],
+  cast: ['🧑 कैरेक्टर', 'हर कैरेक्टर का रूप बनाएँ — 🎨 बिल्डर या 🤖 AI से। "📋 स्क्रिप्ट से पूरी कास्ट" एक बार में सब बनाता है।'],
+  editor: ['🎬 एडिटर', 'सीन चुनें, कैरेक्टर को खींचें, छूकर एक्शन/भाव चुनें, ▶ से प्रीव्यू। नीचे के औज़ार: टेम्पलेट, मीडिया, इफ़ेक्ट।'],
+  voice: ['🎙️ आवाज़', 'हर लाइन किसकी है चुनें (लिप-सिंक), टेक्स्ट सुधारें। ऊपर सीन बदलें। अपनी MP3 भी डाल सकते हैं।'],
+  render: ['⬇️ रेंडर', 'MP4 (1080p/4K) सर्वर पर मुफ़्त बनाएँ या फ़ोन में WebM। बैकअप .json भी यहीं।'],
+};
+function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+function route() {
+  const h = (location.hash || '#home').slice(1), parts = h.split('/');
+  let page = parts[0] || 'home';
+  if (page === 'p') { const p = getP(parts[1]); if (!p) return go('projects'); return openProject(p.id, STEPS.includes(parts[2]) ? parts[2] : 'script'); }
+  if (!PAGES.includes(page) || page === 'project') page = 'home';
+  show(page);
+}
+window.addEventListener('hashchange', route);
 function show(page) {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-  ['new', 'projects', 'project', 'settings'].forEach(n => $('page-' + n).hidden = n !== page);
+  PAGES.forEach(n => $('page-' + n).hidden = n !== page);
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.go === page || (page === 'project' && b.dataset.go === 'projects')));
   if (page !== 'project' && typeof Editor !== 'undefined') Editor.stop();
+  document.body.dataset.page = page;
+  $('back').hidden = page === 'home';
+  if (page !== 'project') { $('title').textContent = TITLES[page]; $('subtitle').textContent = page === 'home' ? 'हिंदी कार्टून स्टूडियो' : ''; }
   if (page === 'projects') render();
+  if (page === 'home') renderHome();
   if (page === 'settings') loadSettings();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('nav button, .back').forEach(b => b.onclick = () => show(b.dataset.page));
+$('back').onclick = () => { const h = location.hash; if (h.startsWith('#p/')) { const st = h.split('/')[2], i = STEPS.indexOf(st); return go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); } go('home'); };
+$('help-btn').onclick = () => go('guide');
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
 
 $('create').onclick = () => {
-  const title = $('p-title').value.trim(); if (!title) { alert('प्रोजेक्ट का नाम लिखें'); return; }
+  const title = $('p-title').value.trim(); if (!title) { alert('प्रोजेक्ट का नाम लिखें'); $('p-title').focus(); return; }
   const p = { id: Date.now().toString(36), title, type: $('p-type').value, minutes: Math.min(+$('p-len').value, MAX_MIN),
     ratio: $('p-ratio').value, idea: $('p-idea').value.trim(), audience: $('p-aud').value, status: 'ड्राफ़्ट',
     created: new Date().toISOString(), script: null };
-  putP(p); $('p-title').value = ''; $('p-idea').value = ''; openProject(p.id);
+  putP(p); $('p-title').value = ''; $('p-idea').value = ''; go(`p/${p.id}/script`);
 };
 
+function projCard(p, compact) {
+  const d = document.createElement('div'); d.className = 'card proj';
+  const n = p.script ? p.script.parts.reduce((a, x) => a + (x.scenes?.length || 0), 0) : 0;
+  d.innerHTML = `<h3></h3><small>${TYPES[p.type]} · ${fmt(p.minutes)} · ${p.ratio} · ${n ? n + ' सीन' : esc(p.status)}</small>${compact ? '' : '<p></p>'}
+    <div class="row"><button class="open primary-s">▶ खोलें</button>${compact ? '' : '<button class="dup">⧉ कॉपी</button><button class="del">🗑️ हटाएँ</button>'}</div>`;
+  d.querySelector('h3').textContent = p.title; if (!compact) d.querySelector('p').textContent = (p.idea || '').slice(0, 140);
+  d.querySelector('.open').onclick = () => go(`p/${p.id}/${p.step || 'script'}`);
+  if (!compact) {
+    d.querySelector('.del').onclick = () => { if (confirm('यह प्रोजेक्ट हटाएँ?')) { save(load().filter(x => x.id !== p.id)); render(); } };
+    d.querySelector('.dup').onclick = () => { const c = JSON.parse(JSON.stringify(p)); c.id = Date.now().toString(36); c.title += ' (कॉपी)'; c.step = 'script'; putP(c); render(); };
+  }
+  return d;
+}
 function render() {
   const l = load(), el = $('list');
-  if (!l.length) { el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं। "नया" से शुरू करें।</p>'; return; }
-  el.innerHTML = '';
-  l.forEach(p => {
-    const d = document.createElement('div'); d.className = 'card';
-    const n = p.script ? p.script.parts.reduce((a, x) => a + (x.scenes?.length || 0), 0) : 0;
-    d.innerHTML = `<h3></h3><small>${TYPES[p.type]} · ${fmt(p.minutes)} · ${p.ratio} · ${n ? n + ' सीन' : p.status}</small><p></p>
-      <button class="open">खोलें</button> <button class="del">हटाएँ</button>`;
-    d.querySelector('h3').textContent = p.title; d.querySelector('p').textContent = (p.idea || '').slice(0, 140);
-    d.querySelector('.open').onclick = () => openProject(p.id);
-    d.querySelector('.open').style.cssText = 'background:#efe7ff;color:#7b3fe4';
-    d.querySelector('.del').onclick = () => { if (confirm('यह प्रोजेक्ट हटाएँ?')) { save(load().filter(x => x.id !== p.id)); render(); } };
-    el.appendChild(d);
-  });
+  if (!l.length) { el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं। नीचे "➕ नया प्रोजेक्ट" दबाएँ।</p>'; return; }
+  el.innerHTML = ''; l.forEach(p => el.appendChild(projCard(p)));
+}
+function renderHome() {
+  const l = load(), el = $('home-recent'); el.innerHTML = '';
+  if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — ऊपर "➕ नया प्रोजेक्ट बनाएँ" से शुरू करें।</p>';
+  l.slice(0, 3).forEach(p => el.appendChild(projCard(p, true)));
+  const s = AI.get(), ok = s.gem && s.gemModel;
+  $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(s.gemModel)}</b>${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
+    : `⚠️ AI स्क्रिप्ट/कैरेक्टर के लिए पहले मुफ़्त Gemini key डालें। <button data-go="settings">⚙️ सेटिंग खोलें</button>`;
+  $('home-status').className = 'card status ' + (ok ? 'ok' : 'warn');
 }
 
-// ---------- Project page ----------
-function openProject(id) {
-  current = id; const p = getP(id); show('project');
+// ---------- Project page: 5 steps ----------
+function openProject(id, step) {
+  const p = getP(id); const first = current !== id; current = id; show('project');
+  $('title').textContent = p.title; $('subtitle').textContent = STEP_INFO[step][0];
   $('d-title').textContent = p.title;
   $('d-meta').textContent = `${TYPES[p.type]} · ${fmt(p.minutes)} · ${p.ratio} · दर्शक: ${p.audience || '—'}`;
-  drawScript(p); drawCast(p); tab('script');
+  if (first || step === 'script') drawScript(p);
+  setStep(step);
+  if (p.step !== step) { p.step = step; putP(p); }
 }
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => tab(t.dataset.tab));
-function tab(n) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === n));
-  $('tab-script').hidden = n !== 'script'; $('tab-cast').hidden = n !== 'cast'; $('tab-editor').hidden = n !== 'editor';
-  $('page-project').classList.toggle('wide', n === 'editor');
-  if (n === 'editor') Editor.open(current, $('tab-editor')); else if (typeof Editor !== 'undefined') Editor.stop(); }
-
-function drawCast(p) {
-  const c = p.script?.characters || [];
-  $('cast').innerHTML = c.length ? '' : '<p class="hint">स्क्रिप्ट बनने पर कैरेक्टर यहाँ दिखेंगे। (स्टेप 7 में इनकी तस्वीर बनेगी)</p>';
-  c.forEach((ch, i) => {
-    const d = document.createElement('div'); d.className = 'cast';
-    d.innerHTML = `<b>${esc(ch.name)}</b> <small>(${esc(ch.gender || '')}, ${esc(ch.age || '')})</small>
-      <label>रूप-रंग<textarea data-k="look">${esc(ch.look)}</textarea></label>
-      <label>स्वभाव<textarea data-k="personality">${esc(ch.personality)}</textarea></label>
-      <label>आवाज़ का अंदाज़<input data-k="voice" value="${esc(ch.voice)}"></label>`;
-    d.querySelectorAll('[data-k]').forEach(f => f.onchange = () => { const q = getP(current); q.script.characters[i][f.dataset.k] = f.value; putP(q); });
-    $('cast').appendChild(d);
-  });
+function setStep(n) {
+  curStep = n; const i = STEPS.indexOf(n);
+  document.querySelectorAll('.stepper button').forEach((b, k) => { b.classList.toggle('active', b.dataset.step === n); b.classList.toggle('done', k < i); });
+  const on = document.querySelector('.stepper .active'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('step-hint').textContent = STEP_INFO[n][1];
+  $('step-script').hidden = n !== 'script'; $('step-studio').hidden = n === 'script';
+  $('page-project').classList.toggle('wide', n !== 'script');
+  $('step-prev').textContent = i > 0 ? '← ' + STEP_INFO[STEPS[i - 1]][0] : '← प्रोजेक्ट';
+  $('step-next').textContent = i < STEPS.length - 1 ? STEP_INFO[STEPS[i + 1]][0] + ' →' : '✅ हो गया (होम)';
+  if (n === 'script') { if (typeof Editor !== 'undefined') Editor.stop(); }
+  else Editor.open(current, $('step-studio'), n);
 }
+document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => go(`p/${current}/${b.dataset.step}`));
+$('step-prev').onclick = () => { const i = STEPS.indexOf(curStep); go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); };
+$('step-next').onclick = () => { const i = STEPS.indexOf(curStep); go(i < STEPS.length - 1 ? `p/${current}/${STEPS[i + 1]}` : 'home'); };
 
 function drawScript(p) {
   const el = $('parts'); el.innerHTML = '';
@@ -158,7 +195,7 @@ async function generate(resume) {
       const o = await AI.json(outlinePrompt(p), onWait);
       if (!o.parts?.length) throw new Error('ढाँचा नहीं बना');
       p = getP(current); p.script = { title: o.title || p.title, characters: o.characters || [], backgrounds: o.backgrounds || [], parts: o.parts.map(x => ({ title: x.title, summary: x.summary })) };
-      p.status = 'स्क्रिप्ट बन रही'; putP(p); drawScript(p); drawCast(p);
+      p.status = 'स्क्रिप्ट बन रही'; putP(p); drawScript(p);
     }
     let no = 0;
     for (let i = 0; i < p.script.parts.length; i++) {
@@ -224,3 +261,5 @@ $('s-save').onclick = () => {
   const s = AI.get(); s.gem = $('s-gem').value.trim(); s.gemModel = $('s-gem-model').value; s.groq = $('s-groq').value.trim(); s.groqModel = $('s-groq-model').value; s.pol = $('s-pol').value.trim();
   AI.set(s); $('s-msg').textContent = '✅ सेव हो गया';
 };
+
+document.addEventListener("DOMContentLoaded", route);

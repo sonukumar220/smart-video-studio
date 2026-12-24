@@ -131,7 +131,7 @@ const Editor = (() => {
         <button data-a="prev">⏮</button><button data-a="play" class="big">▶</button><button data-a="playall" title="पूरा प्रोजेक्ट चलाएँ">🎬</button><button data-a="next">⏭</button>
         <button data-a="speed">1x</button><button data-a="zout">🔍−</button><button data-a="zin">🔍+</button><button data-a="reset">↺</button><span class="ed-time"></span>
       </div>
-      <div class="ed-bar">
+ <div class="ed-bar ed-bar2">
         <button data-a="dup" title="डुप्लिकेट">⧉</button><button data-a="cut" title="प्लेहेड पर काटें">✂️</button><button data-p="media" title="जोड़ें">➕</button>
         <button data-a="undo">↶</button><button data-a="redo">↷</button><button data-a="smaller">➖</button><button data-a="bigger">➕</button>
         <button data-a="autokey" title="ऑटो कीफ़्रेम">🔑</button><button data-a="del" title="हटाएँ">🗑️</button>
@@ -154,7 +154,10 @@ const Editor = (() => {
     IMG.onStatus = s => { const e = root && q('.ed-q'); if (e) { e.textContent = s; e.hidden = !s; } };
   }
 
-  async function open(projectId, el) {
+  let mode = 'editor';
+  async function open(projectId, el, m) {
+    m = m || 'editor';
+    if (root && el.contains(root.querySelector('.ed')) && pid === projectId && doc) { setMode(m); return; }
     stop();
     if (!root || !el.contains(root.querySelector('.ed'))) mount(el);
     pid = projectId; si = 0; t = 0; sel = null; hist.clear();
@@ -165,10 +168,17 @@ const Editor = (() => {
     cv.width = isV() ? 540 : 960; cv.height = isV() ? 960 : 540;
     root.querySelector('.ed').classList.toggle('vert', isV());
     q('.ed-saved').textContent = '✓ सेव';
-    q('.ed-panel').hidden = true;
-    changed(); 
+    q('.ed-panel').hidden = true; curPanel = null;
+    changed();
+    setMode(m);
   }
-
+  // one editor, four views: 🧑 कैरेक्टर (cast), 🎬 एडिटर (editor), 🎙️ आवाज़ (voice), ⬇️ रेंडर (render)
+  function setMode(m) {
+    mode = m; stop(); const ed = root.querySelector('.ed'); ed.dataset.mode = m; ed.classList.remove('fs'); document.body.classList.remove('ed-lock');
+    const P = { cast: 'cast', voice: 'lines', render: 'download' }[m];
+    if (P) panel(P, true); else { q('.ed-panel').hidden = true; curPanel = null; }
+    draw();
+  }
   function drawTabs() {
     const el = q('.ed-scenes');
     el.innerHTML = doc.scenes.map((s, i) => `<button class="${i === si ? 'on' : ''}" data-i="${i}">${i + 1}. ${esc(s.name).slice(0, 14)}</button>`).join('') + '<button data-add>＋</button>';
@@ -176,7 +186,7 @@ const Editor = (() => {
     el.querySelector('[data-add]').onclick = () => { before(); doc.scenes.splice(si + 1, 0, newScene({ name: 'नया सीन', proc: 'village' })); goScene(si + 1); changed(); };
     const on = el.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); }
+  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['lines', 'audio', 'scene', 'fx'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
 
   function drawProps() {
     const el = q('.ed-props'), L = sel && layer(sel);
@@ -406,10 +416,10 @@ const Editor = (() => {
           <label class="up">📤 MP3 डालें<input type="file" accept="audio/*" data-au="${k}" hidden></label>
           ${sc[k]?.assetId ? `<label>आवाज़ <input type="range" min="0" max="1.5" step="0.05" value="${sc[k].vol ?? 1}" data-vol="${k}"></label>
           <label class="chk"><input type="checkbox" data-loop="${k}" ${sc[k].loop ? 'checked' : ''}> दोहराएँ</label><button data-rm="${k}">✖</button>` : ''}</div>`;
-        return `<h4>🎵 ऑडियो — ${esc(sc.name)}</h4>${tr('voice', '🗣️ आवाज़ (smartawaaz.me)')}${tr('music', '🎶 बैकग्राउंड म्यूज़िक')}
+        return `<button class="back2" data-p2="lines">← डायलॉग</button><h4>🎵 ऑडियो — ${esc(sc.name)}</h4>${tr('voice', '🗣️ आवाज़ (smartawaaz.me)')}${tr('music', '🎶 बैकग्राउंड म्यूज़िक')}
           ${sc.voice ? `<button data-lip>👄 आवाज़ से लिप-सिंक ${sc.lipAudio ? '✓' : ''}</button>` : ''} <button data-fit>⏱️ सीन की लंबाई = आवाज़ की लंबाई</button> <button data-musicall>🎶 यही म्यूज़िक सभी सीन में</button>
           <p class="hint">आवाज़ smartawaaz.me पर सीन का टेक्स्ट डालकर MP3 बनाएँ, फिर यहाँ डालें।</p><details><summary>इस सीन का टेक्स्ट</summary><p class="hint" style="white-space:pre-wrap">${esc(sc.text)}</p></details>`; },
-      fx: () => `<h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
+      fx: () => `<button class="back2" data-p2="lines">← डायलॉग</button><h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
         .map(([k, v]) => `<label class="chk"><input type="checkbox" data-fx="${k}" ${sc.fx?.[k] ? 'checked' : ''}> ${v}</label>`).join('<br>') +
         `<br><button data-horror>👻 पूरा हॉरर मोड</button> <button data-fxall>सभी सीन में लगाएँ</button>`,
       videogen: () => `<h4>🎥 वीडियो AI</h4><p class="hint">AI से असली वीडियो क्लिप बनाना अगले स्टेप में आएगा (मुफ़्त सर्वर ढूँढ़ रहे हैं)। अभी के लिए: बैकग्राउंड पर "धीमा ज़ूम", कैरेक्टर के एक्शन (चलना, बोलना, कूदना) और कीफ़्रेम से हलचल बनाएँ।</p>`,
@@ -457,7 +467,16 @@ const Editor = (() => {
     const opt = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('');
     const chk = (k, l) => `<label class="chk"><input type="checkbox" data-acc="${k}" ${r.acc[k] ? 'checked' : ''}> ${l}</label>`;
     const hum = r.kind === 'human';
-    return `<h4>🎨 कैरेक्टर बिल्डर — ${esc(c.name)}</h4>
+    const chat = (c.aiChat || []).slice(-6).map(m => `<div class="msg u">🧑 ${esc(m.u)}</div><div class="msg a">🤖 ${esc(m.a)}</div>`).join('');
+    return `<button class="back2" data-backcast>← सभी कैरेक्टर</button><h4>🎨 कैरेक्टर बिल्डर — ${esc(c.name)}</h4>
+      <div class="box ai-box"><b>🤖 AI से कैरेक्टर बनाएँ</b><p class="hint">हिंदी या English में लिखें — Gemini (आपकी अपनी मुफ़्त key, ⚙️ सेटिंग) पैरामीटर चुनेगा, कैरेक्टर हमारा अपना वेक्टर (4K) बनेगा।</p>
+        <textarea data-aidesc rows="2" placeholder="जैसे: 50 साल का किसान, मूँछ, सफ़ेद धोती, पगड़ी">${esc(c.aiDesc || c.look || '')}</textarea>
+        <div class="row"><button class="primary" data-aimake>🤖 AI से बनाएँ</button><button data-aicast>📋 स्क्रिप्ट से पूरी कास्ट</button></div>
+        <div class="aichat">${chat || '<div class="hint">💬 AI सहायक: नीचे लिखें कि क्या बदलना है — "बाल लंबे करो", "साड़ी लाल करो", "चश्मा लगाओ"।</div>'}</div>
+        <div class="row nowrap"><input data-aimsg placeholder="बदलाव लिखें… जैसे: साड़ी लाल करो"><button data-aisend>➤ भेजें</button></div>
+        <details><summary class="hint">🖼️ रेफ़रेंस पोर्ट्रेट (Pollinations, वैकल्पिक)</summary><p class="hint">सिर्फ़ देखने के लिए तस्वीर — आपकी Pollinations key (⚙️ सेटिंग) से, या बिना key मुफ़्त (धीमा)। वीडियो में वेक्टर कैरेक्टर ही जाएगा।</p>
+          <button data-aiportrait>🖼️ पोर्ट्रेट बनाएँ</button><div class="ai-ref">${c.refId ? `<img data-asset="${c.refId}">` : ''}</div></details>
+        <p class="hint" data-aist></p></div>
       <div class="bld"><div class="bld-pv"><canvas width="360" height="440"></canvas>
         <div><select data-pva>${opt(PU.ACTIONS, 'idle')}</select><select data-pve>${opt(PU.EXPR, 'neutral')}</select><label class="chk"><input type="checkbox" data-pvt checked> बोलते हुए</label></div></div>
       <div class="bld-f">
@@ -504,7 +523,9 @@ const Editor = (() => {
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s</span>
         <button data-lplay>🔈</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
       <button data-ladd>➕ लाइन</button> <button data-ltime>⏱️ समय अपने-आप</button> <label class="chk"><input type="checkbox" data-lsub ${doc.subtitles !== false ? 'checked' : ''}> सबटाइटल दिखाएँ</label>
-      <p class="hint">🔈 = फ़ोन की आवाज़ में सुनें (सिर्फ़ जाँच के लिए; वीडियो में Edge-TTS या smartawaaz.me की आवाज़ जाती है)।</p>`;
+      <p class="hint">🔈 = फ़ोन की आवाज़ में सुनें (सिर्फ़ जाँच के लिए; वीडियो में Edge-TTS या smartawaaz.me की आवाज़ जाती है)।</p>
+      <div class="row"><button data-p2="audio">🎵 इस सीन में अपनी MP3 / म्यूज़िक</button><button data-p2="fx">👻 इफ़ेक्ट</button></div>
+      <div class="box"><b>🔊 कैरेक्टर की आवाज़ें (Edge-TTS, सर्वर रेंडर)</b>${doc.cast.map(c => `<div class="vrow">${esc(c.name)} <span class="hint">${esc(((c.voice || {}).name || 'hi-IN-MadhurNeural').replace('hi-IN-', '').replace('Neural', ''))} · पिच ${esc((c.voice || {}).pitch || '+0Hz')} · रफ़्तार ${esc((c.voice || {}).rate || '+0%')}</span> <button data-vb="${c.id}">🎨 बदलें</button></div>`).join('') || '<p class="hint">कोई कैरेक्टर नहीं</p>'}</div>`;
   }
 
   // ---------- server render job (MP4 1080p/4K on GitHub Actions) ----------
@@ -521,6 +542,8 @@ const Editor = (() => {
 
   function bindPanel(name, el, sc) {
     const on = (sel, ev, f) => el.querySelectorAll(sel).forEach(n => n[ev] = e => f(n, e));
+    on('[data-p2]', 'onclick', n => panel(n.dataset.p2, true));
+    on('[data-vb]', 'onclick', n => { builderId = n.dataset.vb; panel('builder', true); });
     const addMedia = async (file) => { const kind = file.type.startsWith('audio') ? 'audio' : 'image'; const id = await S.addAsset(file, { name: file.name, kind }); doc.media.push({ id: S.uid(), assetId: id, kind, name: file.name }); return id; };
     const addImgLayer = (assetId, name) => { before(); const L = charLayer(null, name || 'इमेज', 0.5); L.kind = 'img'; L.castId = null; L.assetId = assetId; L.action = 'none'; L.start = +t.toFixed(2); L.dur = sc.dur - L.start; sc.layers.push(L); sel = L.id; changed(); };
     // cast
@@ -542,6 +565,28 @@ const Editor = (() => {
       const c = doc.cast.find(x => x.id === builderId); startPreview(el);
       const upd = (f, keep) => { before(); f(c.rig); c.rig.preset = keep ? c.rig.preset : ''; scheduleSave(); draw(); };
       on('[data-bc]', 'onchange', n => { builderId = n.value; panel('builder', true); });
+      on('[data-backcast]', 'onclick', () => panel('cast', true));
+      const CA = SVSCharAI, aist = t2 => { const e = el.querySelector('[data-aist]'); if (e) e.innerHTML = t2; };
+      const aiErr = e => aist('❌ ' + esc(e.message || e) + (/सेटिंग/.test(e.message || '') ? ' <a href="#settings">⚙️ सेटिंग खोलें</a>' : ''));
+      const aiBusy = (n, on2) => { el.querySelectorAll('[data-aimake],[data-aisend],[data-aicast]').forEach(b => b.disabled = on2); if (on2) aist('⏳ AI सोच रहा है…'); };
+      const onWait = (sec, e) => aist(`⏳ AI सीमा/त्रुटि (${esc(e?.message || '')}) — ${sec} सेकंड बाद फिर कोशिश…`);
+      on('[data-aimake]', 'onclick', async n => { const d = el.querySelector('[data-aidesc]').value.trim(); if (!d) return aist('पहले विवरण लिखें');
+        aiBusy(n, true); try { const j = await AI.json(CA.describePrompt(d), onWait); before(); c.aiDesc = d; c.look = c.look || d; c.rig = CA.applyAI(c.rig, j); c.voice = c.rig.voice;
+          if (j.name && /^(नया|new|कैरेक्टर)/i.test(c.name)) c.name = String(j.name).slice(0, 40); (c.aiChat = c.aiChat || []).push({ u: d, a: 'नया कैरेक्टर बना दिया ✓' }); scheduleSave(); draw(); panel('builder', true); }
+        catch (e) { aiErr(e); aiBusy(n, false); } });
+      const send = async () => { const m = el.querySelector('[data-aimsg]').value.trim(); if (!m) return; aiBusy(null, true);
+        try { const j = await AI.json(CA.editPrompt(c.rig, c.name, m), onWait); before(); c.rig = CA.applyAI(c.rig, j); c.voice = c.rig.voice; (c.aiChat = c.aiChat || []).push({ u: m, a: String(j.reply || 'बदल दिया ✓').slice(0, 200) }); scheduleSave(); draw(); panel('builder', true); }
+        catch (e) { aiErr(e); aiBusy(null, false); } };
+      on('[data-aisend]', 'onclick', send); on('[data-aimsg]', 'onkeydown', (n, e) => { if (e.key === 'Enter') send(); });
+      on('[data-aicast]', 'onclick', async () => { const p = getP(pid) || {}; aiBusy(null, true);
+        try { const j = await AI.json(CA.castPrompt(p.script?.characters || [], p.idea || p.title), onWait); const list = Array.isArray(j.cast) ? j.cast.slice(0, 12) : []; if (!list.length) throw new Error('AI ने कोई कैरेक्टर नहीं लौटाया');
+          before(); list.forEach(x => { const nm = String(x.name || 'कैरेक्टर').slice(0, 40); let cc = doc.cast.find(y => y.name === nm); if (!cc) { cc = newCast(nm, ''); doc.cast.push(cc); } cc.rig = CA.applyAI(cc.rig, x); cc.voice = cc.rig.voice; cc.useImage = false; });
+          changed(); aist(`✅ ${list.length} कैरेक्टर बने/अपडेट हुए`); panel('cast', true); }
+        catch (e) { aiErr(e); aiBusy(null, false); } });
+      on('[data-aiportrait]', 'onclick', async n => { n.disabled = true; aist('🎨 पोर्ट्रेट कतार में… (बिना key ~45 सेकंड)'); const r = PU.normalize(c.rig);
+        const prompt = `${c.aiDesc || c.look || c.name}, original Indian cartoon character portrait, ${r.body}, ${r.outfit.style.replace('_', ' ')}, soft 2.5D shading, clean lines, plain light background, head and shoulders`;
+        try { const blob = await IMG.request({ prompt, width: 512, height: 512, label: c.name + ' पोर्ट्रेट' }); const id = await S.addAsset(blob, { name: c.name + ' पोर्ट्रेट', kind: 'image' }); before(); c.refId = id; scheduleSave(); panel('builder', true); }
+        catch (e) { aiErr(e); n.disabled = false; } });
       on('[data-preset]', 'onclick', n => { before(); c.rig = PU.fromPreset(n.dataset.preset); c.voice = c.rig.voice; scheduleSave(); draw(); panel('builder', true); });
       on('[data-r]', 'onchange', n => { const k = n.dataset.r; upd(r => { r[k] = n.type === 'checkbox' ? n.checked : n.value; if (k === 'kind' && n.value !== 'human') r.size = 1; }); if (k === 'kind' || k === 'body' || k === 'fem') { c.voice = PU.defaultVoice(PU.normalize(c.rig)); panel('builder', true); } });
       on('[data-skin]', 'onclick', n => { upd(r => r.skin = n.dataset.skin, true); el.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('on', b === n)); });
@@ -692,5 +737,5 @@ const Editor = (() => {
     btn.disabled = false;
   }
 
-  return { open, stop, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
+  return { open, stop, setMode, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
 })();
