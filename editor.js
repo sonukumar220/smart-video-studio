@@ -1,6 +1,7 @@
 // Smart Video Studio – Step 3: Scene Editor (🎬 एडिटर टैब). Uses render.js, timeline.js, store.js, ai.js (IMG)
 const Editor = (() => {
   const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg, TT = SVSTTS, PR = globalThis.SVSProps;
+  const ACT = globalThis.SVSActor; // 🧑 Actor बिल्डर (actor.js)
   const AUTO = globalThis.SVSAuto; // script words → animals / props / place (autoscene.js)
   const REPO = 'sonukumar220/smart-video-studio';
   let pid = null, doc = null, si = 0, t = 0, sel = null, root = null, cv = null, ctx = null, tl = null;
@@ -513,7 +514,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
 
 
   // ---------- 🎨 Character Builder (own 4K vector characters) ----------
-  let builderId = null, pvRaf = 0;
+  let builderId = null, pvRaf = 0; const openDet = new Set();
   const LIB = 'svs_charlib';
   const lib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch (e) { return []; } };
   const VOICES = TT.VOICES;
@@ -522,40 +523,32 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const c = doc.cast.find(x => x.id === builderId) || doc.cast[0]; if (!c) return '<p class="hint">पहले कोई कैरेक्टर जोड़ें</p>';
     builderId = c.id; if (!c.rig) c.rig = PU.autoSpec(c.name, c.look); const r = PU.normalize(c.rig), v = c.voice || r.voice || PU.defaultVoice(r);
     const opt = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('');
-    const chk = (k, l) => `<label class="chk"><input type="checkbox" data-acc="${k}" ${r.acc[k] ? 'checked' : ''}> ${l}</label>`;
-    const hum = r.kind === 'human';
     const chat = (c.aiChat || []).slice(-6).map(m => `<div class="msg u">🧑 ${esc(m.u)}</div><div class="msg a">🤖 ${esc(m.a)}</div>`).join('');
-    return `<button class="back2" data-backcast>← सभी कैरेक्टर</button><h4>🎨 कैरेक्टर बिल्डर — ${esc(c.name)}</h4>
-      <div class="box ai-box"><b>🤖 AI से कैरेक्टर बनाएँ</b><p class="hint">हिंदी या English में लिखें — Gemini (आपकी अपनी मुफ़्त key, ⚙️ सेटिंग) पैरामीटर चुनेगा, कैरेक्टर हमारा अपना वेक्टर (4K) बनेगा।</p>
+    return `<div class="act-host"></div>
+      ${ACT ? '' : '<p class="hint">⚠️ Actor बिल्डर लोड नहीं हुआ — पेज रीफ़्रेश करें</p>'}
+      <details class="box ai-box" data-dk="ai"><summary><b>🤖 AI से कैरेक्टर बनाएँ / बदलें</b></summary><p class="hint">हिंदी या English में लिखें — Gemini (आपकी अपनी मुफ़्त key, ⚙️ सेटिंग) पैरामीटर चुनेगा, कैरेक्टर हमारा अपना वेक्टर (4K) बनेगा।</p>
         <textarea data-aidesc rows="2" placeholder="जैसे: 50 साल का किसान, मूँछ, सफ़ेद धोती, पगड़ी">${esc(c.aiDesc || c.look || '')}</textarea>
         <div class="row"><button class="primary" data-aimake>🤖 AI से बनाएँ</button><button data-aicast>📋 स्क्रिप्ट से पूरी कास्ट</button></div>
         <div class="aichat">${chat || '<div class="hint">💬 AI सहायक: नीचे लिखें कि क्या बदलना है — "बाल लंबे करो", "साड़ी लाल करो", "चश्मा लगाओ"।</div>'}</div>
         <div class="row nowrap"><input data-aimsg placeholder="बदलाव लिखें… जैसे: साड़ी लाल करो"><button data-aisend>➤ भेजें</button></div>
         <details><summary class="hint">🖼️ रेफ़रेंस पोर्ट्रेट (Pollinations, वैकल्पिक)</summary><p class="hint">सिर्फ़ देखने के लिए तस्वीर — आपकी Pollinations key (⚙️ सेटिंग) से, या बिना key मुफ़्त (धीमा)। वीडियो में वेक्टर कैरेक्टर ही जाएगा।</p>
           <button data-aiportrait>🖼️ पोर्ट्रेट बनाएँ</button><div class="ai-ref">${c.refId ? `<img data-asset="${c.refId}">` : ''}</div></details>
-        <p class="hint" data-aist></p></div>
-      <div class="bld"><div class="bld-pv"><canvas width="360" height="440"></canvas>
-        <div><select data-pva>${opt(PU.ACTIONS, 'idle')}</select><select data-pve>${opt(PU.EXPR, 'neutral')}</select><label class="chk"><input type="checkbox" data-pvt checked> बोलते हुए</label></div></div>
-      <div class="bld-f">
-        <label>कैरेक्टर<select data-bc>${doc.cast.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-        <div class="presets">${Object.entries(PU.PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
-        <label>🎨 स्टाइल<select data-r="style"><option value="">प्रोजेक्ट जैसा (${PU.STYLES[doc.charStyle || '25d']})</option>${opt(PU.STYLES, r.style)}</select></label>
-        <label>प्रकार<select data-r="kind">${opt(PU.KINDS, r.kind)}</select></label>
-        ${hum ? `<label>शरीर<select data-r="body">${opt(PU.BODIES, r.body)}</select></label><label class="chk"><input type="checkbox" data-r="fem" ${r.fem ? 'checked' : ''}> महिला</label>` : ''}
-        <label>${hum ? 'त्वचा' : 'रंग'}</label><div class="sw">${PU.SKIN.concat(hum ? ['#c8d6c0'] : ['#b5783f', '#f5deb3', '#3e2723', '#9e9e9e', '#ff9800', '#212121', '#fbf7ef', '#f4f6ff']).map(col => `<button data-skin="${col}" style="background:${col}" class="${r.skin === col ? 'on' : ''}"></button>`).join('')}<input type="color" data-r="skin" value="${r.skin}"></div>
-        ${hum ? `<label>बाल<select data-h="style">${opt(PU.HAIRSTYLES, r.hair.style)}</select><input type="color" data-h="color" value="${r.hair.color}"></label>
-        <label>कपड़े<select data-o="style">${opt(PU.OUTFITS, r.outfit.style)}</select></label>
-        <div class="cols">ऊपर <input type="color" data-o="top" value="${r.outfit.top}"> नीचे <input type="color" data-o="bottom" value="${r.outfit.bottom || r.outfit.top}"> किनारी <input type="color" data-o="accent" value="${r.outfit.accent || '#c0392b'}"></div>
-        <div class="accs">${chk('turban', '👳 पगड़ी')}<input type="color" data-tc value="${typeof r.acc.turban === 'string' ? r.acc.turban : '#e67e22'}">${chk('cap', '🧢 टोपी')}${chk('glasses', '👓 चश्मा')}${chk('beard', '🧔 दाढ़ी')}${chk('bindi', '🔴 बिंदी')}${chk('tilak', '🟠 तिलक')}${chk('earrings', '💛 झुमके')}${chk('nosering', '💍 नथ')}${chk('stick', '🦯 लाठी')}${chk('book', '📕 किताब')}${chk('bag', '🎒 बस्ता')}${chk('horror', '👻 डरावना')}${chk('gamchha', '🧣 गमछा')}<input type="color" data-gc value="${typeof r.acc.gamchha === 'string' ? r.acc.gamchha : '#d32f2f'}"><select data-gs><option value="shoulder" ${r.acc.gamchhaStyle !== 'neck' ? 'selected' : ''}>कंधे पर</option><option value="neck" ${r.acc.gamchhaStyle === 'neck' ? 'selected' : ''}>गले में</option></select>
-          <label>मूँछ<select data-mus><option value="">नहीं</option>${[['thin', 'पतली'], ['thick', 'घनी'], ['white', 'सफ़ेद']].map(([k, l]) => `<option value="${k}" ${r.acc.mustache === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-        <label>लंबाई <input type="range" min="0.7" max="1.3" step="0.02" data-n="size" value="${r.size}"></label><label>चौड़ाई <input type="range" min="0.75" max="1.4" step="0.02" data-n="wide" value="${r.wide}"></label><label>सिर <input type="range" min="0.8" max="1.35" step="0.02" data-n="head" value="${r.head}"></label>` : `<label>आकार <input type="range" min="0.6" max="1.6" step="0.02" data-n="size" value="${r.size}"></label>`}
+        <p class="hint" data-aist></p></details>
+      <details class="box" data-dk="voice"><summary><b>🔊 आवाज़</b> <span class="hint">${esc(TT.voiceLabel ? TT.voiceLabel(v) : v.name)}</span></summary>
         <div class="presets">${Object.entries(TT.PRESETS).map(([k, p]) => `<button data-vp="${k}">${p.label}</button>`).join('')}</div>
         <label>🔊 आवाज़ (${{ smart: '🟣 Smart Awaaz', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3' }[engine()]}) <button data-vsample>🔈 नमूना सुनें</button><select data-v="name">${voiceOptions(v)}</select></label>
         ${TT.isGemini(v) ? `<label>⭐ अंदाज़<select data-v="style">${TT.STYLES.map(([k, l]) => `<option value="${esc(k)}" ${(v.style || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         <label>पिच ${v.pitch}<input type="range" min="-60" max="70" step="5" data-v="pitch" value="${parseInt(v.pitch) || 0}"></label><label>रफ़्तार ${v.rate}<input type="range" min="-40" max="40" step="5" data-v="rate" value="${parseInt(v.rate) || 0}"></label>
-        <div class="row"><button class="primary" data-bsave>✅ सेव</button><button data-brand>🎲 रैंडम</button><button data-blib>📚 लाइब्रेरी में डालें</button></div>
+      </details>
+      <details class="box" data-dk="more"><summary><b>⚙️ स्टाइल, प्रकार, तैयार कैरेक्टर, लाइब्रेरी</b></summary>
+        <label>कैरेक्टर<select data-bc>${doc.cast.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label>🎨 स्टाइल<select data-r="style"><option value="">प्रोजेक्ट जैसा (${PU.STYLES[doc.charStyle || '25d']})</option>${opt(PU.STYLES, r.style)}</select></label>
+        <label>प्रकार<select data-r="kind">${opt(PU.KINDS, r.kind)}</select></label>
+        <p class="hint">🧩 तैयार कैरेक्टर (एक टैप में पूरा रूप):</p>
+        <div class="presets">${Object.entries(PU.PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
+        <div class="row"><button data-blib>📚 मेरी लाइब्रेरी में सेव</button></div>
         ${lib().length ? `<p class="hint">📚 मेरी लाइब्रेरी (हर प्रोजेक्ट में):</p><div class="presets">${lib().map((x, i) => `<button data-lib="${i}">${esc(x.name)}</button>`).join('')}</div>` : ''}
-      </div></div>`;
+      </details>`;
   }
   function startPreview(el) {
     cancelAnimationFrame(pvRaf); const cv2 = el.querySelector('.bld-pv canvas'); if (!cv2) return;
@@ -696,6 +689,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     // builder
     if (name === 'builder') {
       const c = doc.cast.find(x => x.id === builderId); startPreview(el);
+      el.querySelectorAll('details[data-dk]').forEach(d => { if (openDet.has(d.dataset.dk)) d.open = true; d.ontoggle = () => { if (d.open) openDet.add(d.dataset.dk); else openDet.delete(d.dataset.dk); }; });
+      const host = el.querySelector('.act-host');
+      if (host && ACT && c) ACT.mount(host, { cast: c, style: () => c.rig.style || doc.charStyle || '', before,
+        changed: () => { c.voice = c.voice || PU.defaultVoice(PU.normalize(c.rig)); scheduleSave(); draw(); },
+        rename: nm => { before(); c.name = nm; changed(); },
+        back: () => panel('cast', true),
+        save: () => { before(); c.useImage = false; changed(); panel('cast', true); } });
       const upd = (f, keep) => { before(); f(c.rig); c.rig.preset = keep ? c.rig.preset : ''; scheduleSave(); draw(); };
       on('[data-bc]', 'onchange', n => { builderId = n.value; panel('builder', true); });
       on('[data-backcast]', 'onclick', () => panel('cast', true));

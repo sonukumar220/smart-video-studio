@@ -52,7 +52,7 @@
     s = s || {}; const d = PRESETS.kisan;
     return { kind: s.kind || 'human', preset: s.preset || '', body: s.body || 'man', fem: !!s.fem, belly: !!s.belly, horror: !!s.horror,
       skin: s.skin || d.skin, hair: { ...d.hair, ...(s.hair || {}) }, outfit: { ...d.outfit, ...(s.outfit || {}) },
-      acc: { ...(s.acc || {}) }, style: STYLES[s.style] ? s.style : '', eye: s.eye || '#2b1a10', face: s.face || '', size: s.size || 1, wide: s.wide || 1, head: s.head || 1, voice: s.voice || null };
+      acc: { ...(s.acc || {}) }, style: STYLES[s.style] ? s.style : '', eye: s.eye || '#2b1a10', face: s.face || '', size: s.size || 1, wide: s.wide || 1, head: s.head || 1, waist: s.waist || 1, parts: { ...(s.parts || {}) }, voice: s.voice || null };
   }
 
   // Auto design from a cast name + look text (Hindi/English words). Colours vary by name so cast members differ.
@@ -117,7 +117,7 @@
       ? { hw: 10.4, hh: 12.3, headY: -86.8, neck: -73.6, shY: -70, shX: 8.8, hipY: -40, hipX: 4.8, thigh: 19, shin: 18.2, ua: 14.2, fa: 12.4, rA: [2.6, 2.05, 1.65], rL: [4.0, 3.0, 2.2], torsoW: 17, waist: 0.95, hand: 1.2, foot: 6.6 }
       : { hw: 8.2, hh: 10.1, headY: -88.6, neck: -78.2, shY: -74, shX: fem ? 7.6 : 8.9, hipY: -44.5, hipX: fem ? 4.7 : 4.6, thigh: 21.8, shin: 20.6, ua: 15.6, fa: 13.2,
           rA: fem ? [2.05, 1.6, 1.25] : [2.5, 1.95, 1.5], rL: fem ? [3.7, 2.6, 1.8] : [4.0, 2.9, 2.0], torsoW: fem ? 15 : 17.5, waist: fem ? 0.8 : 0.93, hand: fem ? 1.05 : 1.18, foot: fem ? 6 : 6.8 });
-    const hs = sp.head || 1; g.hw *= hs; g.hh *= hs;
+    const hs = sp.head || 1; g.hw *= hs; g.hh *= hs; g.waist *= (sp.waist || 1);
     g.mul = (child ? 0.72 : fem ? 0.95 : elder ? 0.95 : 1) * (sp.size || 1);
     g.wide = sp.wide || 1; g.child = child; g.fem = fem; g.elder = elder;
     g.hr = g.hh; // legacy name (used by long hair & older callers)
@@ -726,6 +726,13 @@
     headTf(() => drawHead2(c, sp, g, o));
     if (P.front) drawArm('b', false);
     drawArm('f', false);
+    if (o.skel) { // 🦴 skeleton mode: bones + joints over the character (builder preview)
+      const bone = (pts, col) => { c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1.5; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+        c.strokeStyle = col; c.lineWidth = 0.8; c.stroke(); pts.forEach(p => { c.fillStyle = '#fff'; c.beginPath(); c.arc(p[0], p[1], 0.95, 0, 2 * PI); c.fill(); c.strokeStyle = col; c.lineWidth = 0.45; c.stroke(); }); c.restore(); };
+      ['b', 'f'].forEach(k => bone(L[k], k === 'f' ? '#00e5ff' : '#ff4081'));
+      lean(() => { bone([hips.b, [0, g.hipY], hips.f], '#ffeb3b'); bone([[0, g.hipY], [0, g.shY], [g.hw * 0.12, g.neck - 3]], '#ffeb3b'); bone([shs.b, [0, g.shY], shs.f], '#ffeb3b'); ['b', 'f'].forEach(k => bone(A[k], k === 'f' ? '#00e5ff' : '#ff4081')); });
+      headTf(() => { c.save(); c.strokeStyle = 'rgba(255,235,59,0.9)'; c.lineWidth = 0.7; c.setLineDash([1.2, 0.9]); c.beginPath(); c.ellipse(0, 0, g.hw, g.hh, 0, 0, 2 * PI); c.stroke(); c.setLineDash([]); c.restore(); bone([[0, 0], [g.hw * 0.9, 0]], '#ffeb3b'); });
+    }
     c.restore();
   }
 
@@ -806,7 +813,7 @@
     ctx.save(); ctx.globalAlpha = st.alpha ?? 1; ctx.translate(st.x, st.y); ctx.scale(st.flip ? -k : k, k);
     if (st.rot) ctx.rotate(st.rot);
     const lt = st.lt || 0, seed = st.seed || 1;
-    const o = { OL: sp.kind === 'human' ? (FLAT ? 0.6 : 0.42) : 1.0, olc: sp.horror ? '#1a1a1a' : '#3a2418', expr: st.expr || 'neutral', blink: blinkAt(lt, seed), t: lt, look: st.look || 0 };
+    const o = { OL: sp.kind === 'human' ? (FLAT ? 0.6 : 0.42) : 1.0, olc: sp.horror ? '#1a1a1a' : '#3a2418', expr: st.expr || 'neutral', blink: st.blink != null ? st.blink : blinkAt(lt, seed), t: lt, look: st.look || 0, skel: !!st.skeleton };
     o.vis = st.vis || (st.talking ? procViseme(lt, seed) : 'X');
     if (st.action === 'scared' && o.expr === 'neutral') o.expr = 'scared';
     // soft ground shadow
@@ -831,10 +838,21 @@
     return { w: dim[0] * m, h: dim[1] * m };
   }
 
+  // camera framing for builder thumbnails/preview: fit a body part into a W×H box → {x, y, h} for draw()
+  // view: 'full' | 'head' | 'torso' | 'legs' | 'feet'
+  function frame(spec, view, W, H, style) {
+    const sp0 = spec.kind ? spec : normalize(spec), sty = (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[style] ? style : '25d');
+    if (sp0.kind !== 'human') { const b = box(sp0), m = sp0.size || 1, hh = Math.min(H * 0.86 / Math.max(b.h, 0.3), W * 0.86 / Math.max(b.w, 0.3)); return { x: W / 2, y: H * 0.93, h: hh }; }
+    const g = geo(Object.assign({}, sp0, { _flat: sty === 'desi2d' })), m = g.mul;
+    const V = { head: [g.headY - g.hh * 0.2, g.hh * 3.3, g.hw * 0.1, 0.9], torso: [(g.shY + g.hipY) / 2 + 4, 64, 0, 1], legs: [g.hipY / 2 + 2, -g.hipY + 14, 0, 1], feet: [-5, 24, 1.5, 1.3], full: [-50, 112, 0, 0.55] }[view] || [-50, 112, 0, 0.55];
+    const kk = Math.min(H * 0.9 / V[1], W * 0.9 / (V[1] * V[3])); // px per rig unit
+    return { x: W / 2 - V[2] * kk, y: H / 2 - V[0] * kk, h: kk * 100 / m };
+  }
+
   // internals shared with animals.js (same ink, cel shading and mouth shapes as the rest of the cast)
   const KIT = { blob, limb, fillPath, shape, shade, mix, rgba, MOUTH, INK, hash, clamp, get FLAT() { return FLAT; }, get G25() { return G25; } };
   function registerAnimal(kind, def) { EXTRA[kind] = def; KINDS[kind] = def.label; if (def.preset) PRESETS[kind] = Object.assign({ label: def.label, kind }, def.preset); (def.words || []).forEach(re => EXTRA_WORDS.push([re, def.presetKey || kind])); }
   function animalsIn(text) { const s = String(text || ''), out = []; EXTRA_WORDS.forEach(([re, k]) => { const m = re.exec(s); if (m && !out.some(x => x.k === k)) out.push({ k, i: m.index }); }); return out.sort((a, b) => a.i - b.i).map(x => x.k); }
-  const P = { KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
+  const P = { KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, frame, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
   if (typeof module !== 'undefined' && module.exports) { module.exports = P; require('./animals.js'); } else root.SVSPuppet = P;
 })(this);

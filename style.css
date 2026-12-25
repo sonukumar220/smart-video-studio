@@ -136,3 +136,55 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 .ed-panel .primary{margin:4px 0}
 .ed .primary,.ed button.primary{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:700;padding:11px 14px}
 @media(min-width:900px){.ed[data-mode=editor] .ed-stage canvas{max-height:60vh;width:auto;max-width:100%;margin:0 auto}}
+/* ---------- 🧑 Actor बिल्डर (actor.js) ---------- */
+.act{margin:-2px 0 8px}
+.act-top{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px}
+.act-top button{margin:0;padding:7px 10px;min-height:38px}
+.act-name{flex:1 1 120px;min-width:90px;font-weight:700;font-size:1rem;padding:7px 9px;border-radius:9px;border:1px solid #fff3;background:#151220;color:inherit}
+.act-main{display:flex;gap:12px;align-items:flex-start}
+.act-pv{flex:0 0 340px;position:sticky;top:6px;z-index:3;background:#211d2c;border-radius:14px;padding:6px}
+.act-pv canvas{width:100%;height:auto;border-radius:12px;display:block;border:1px solid #0003}
+.act-ctl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.act-ctl button{margin:0;padding:6px 10px;min-height:36px;font-size:.85rem}
+.act-ctl button.on{background:#ff9800;color:#1b1208;border-color:#ff9800}
+.act-al{min-width:120px;text-align:center;font-weight:700;font-size:.9rem}
+.act-pvh{text-align:center;margin:4px 0 0;font-size:.75rem}
+.act-side{flex:1 1 auto;min-width:0}
+.act-tabs{display:flex;gap:6px;margin-bottom:8px}
+.act-tabs button{flex:1;margin:0;padding:9px 6px;border-radius:10px}
+.act-tabs button.on{background:#ff9800;color:#1b1208;border-color:#ff9800;font-weight:700}
+.act-n:empty{display:none}.act-n{background:#1b1208;color:#ffb74d;border-radius:10px;padding:0 6px;margin-left:4px;font-size:.75rem}
+.act-cat{border:1px solid #fff2;border-radius:12px;margin-bottom:6px;overflow:hidden;background:rgba(255,255,255,.03)}
+.act-cat.open{border-color:#ff980088}
+.act-ch{display:flex;justify-content:space-between;width:100%;margin:0!important;padding:11px 12px;border:0;border-radius:0;background:transparent;font-weight:700;font-size:.95rem;text-align:left}
+.act-cat.open .act-ch{background:rgba(255,152,0,.12)}
+.act-feats{display:flex;gap:6px;overflow-x:auto;padding:8px 8px 4px;scrollbar-width:thin}
+.act-feats button{flex:0 0 auto;margin:0;padding:6px 10px;border-radius:18px;font-size:.82rem;white-space:nowrap}
+.act-feats button.on{background:#ffe0b2;color:#3e2723;border-color:#ff9800;font-weight:700}
+.act-fbody{padding:6px 8px 10px}
+.act-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.act-grid button{margin:0!important;padding:3px;border-radius:10px;background:#fffaf0;color:#3e2723;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.act-grid button canvas{width:100%;height:auto;aspect-ratio:1;border-radius:8px;display:block}
+.act-grid button small{font-size:.7rem;line-height:1.15;margin-top:2px;text-align:center;min-height:1.6em}
+.act-grid button.on{border-color:#ff9800;box-shadow:0 0 0 2px #ff980066}
+.act-sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
+.act-sw .hint{width:100%;margin:0}
+.act-sw button[data-col]{width:30px;height:30px;border-radius:50%;border:2px solid #0004;padding:0;margin:0}
+.act-sw button.on{outline:3px solid #ff9800;outline-offset:1px}
+.act-sw button.on2{background:#ff9800;color:#1b1208}
+.act-sw input[type=color]{width:36px;height:32px;padding:0;border:0;background:none}
+.act-sl{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:.85rem}
+.act-sl input{flex:1}.act-sl button{margin:0!important;padding:4px 8px}
+.act-used{display:flex;flex-wrap:wrap;gap:6px}
+.act-used .chip{display:inline-flex;border:1px solid #ff980088;border-radius:18px;overflow:hidden}
+.act-used .chip button{margin:0;border:0;border-radius:0;padding:6px 10px;font-size:.82rem}
+.act-used .chip button+button{background:#5d1f1f;color:#ffcdd2}
+.ed-panel details.box>summary{cursor:pointer;padding:2px 0}
+@media(max-width:760px){
+  .act-main{flex-direction:column;gap:8px}
+  .act-pv{flex:none;width:100%;top:0;padding:4px}
+  .act-pv canvas{max-height:38vh;width:auto;max-width:100%;margin:0 auto}
+  .act-al{min-width:96px}
+  .act-ctl button{padding:5px 8px;font-size:.78rem;min-height:34px}
+  .act-pvh{display:none}
+}
