@@ -38,7 +38,8 @@ const Editor = (() => {
   }
   function fitLayers(sc) { sc.layers.forEach(L => { if (!L.dur || L.start + L.dur > sc.dur) { L.start = Math.min(L.start, sc.dur - 0.2); L.dur = sc.dur - L.start; } }); }
 
-  function camFromScript(c) { c = String(c || ''); return /close|क्लोज़|क्लोज/i.test(c) ? { mode: 'speaker', zoom: 1.35 } : /zoom.?out|ज़ूम.?आउट/i.test(c) ? { mode: 'out', zoom: 1.25 } : /zoom|ज़ूम/i.test(c) ? { mode: 'in', zoom: 1.25 } : /pan|पैन/i.test(c) ? { mode: 'pan', zoom: 1.2 } : { mode: 'none', zoom: 1.3 }; }
+  const camFromScript = c => R.camFromScript(c);
+  const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   function buildFromScript(p) {
     const d = { v: 1, ratio: p.ratio || '16:9', cast: [], media: [], scenes: [], styleDefault: p.type === 'cartoon' ? 'village' : 'kids', charStyle: p.charStyle || 'desi2d' };
     doc = d;
@@ -114,7 +115,10 @@ const Editor = (() => {
   }
   function draw() {
     if (!ctx || !scene()) return;
-    R.drawScene(ctx, scene(), t, { getImg, getName, getSpec, selected: playing ? null : sel, charStyle: doc.charStyle || '' });
+    const o = { getImg, getName, getSpec, selected: playing ? null : sel, charStyle: doc.charStyle || '' };
+    if (playing && si > 0 && scene().trans?.type && scene().trans.type !== 'none' && t < (+scene().trans.dur || 0.6)) { // show the transition while playing
+      const sl = doc.scenes.slice(si - 1, si + 1); R.drawFrame(ctx, sl, [0, R.sceneLength(sl[0])], R.sceneLength(sl[0]) + t, o, mkCanvas);
+    } else R.drawScene(ctx, scene(), t, o);
     q('.ed-time').textContent = t.toFixed(1) + ' / ' + R.sceneLength(scene()).toFixed(1) + 's';
     tl && tl.setPlayhead(t);
   }
@@ -441,6 +445,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
+        <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams value="${+sc.cam?.shake || 0}"></label>
+        <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>ट्रांज़िशन समय ${(+sc.trans?.dur || 0.6).toFixed(1)} s <input type="range" min="0.2" max="2" step="0.1" data-trd value="${+sc.trans?.dur || 0.6}"></label>
+        <button data-trall>🎞️ यही ट्रांज़िशन सभी सीन में</button> <button data-dlg>🎬 सभी सीन: डायलॉग मोड कैमरा</button>
         <label>बैकग्राउंड<select data-sproc>${Object.entries(window.SVSBg ? SVSBg.KINDS : {}).map(([k, v]) => `<option value="${k}" ${(sc.layers.find(l => l.kind === 'bg')?.proc) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>जगह<input data-s="location" value="${esc(sc.location)}"></label><label>बैकग्राउंड प्रॉम्प्ट (AI)<textarea data-s="prompt" rows="2">${esc(sc.prompt)}</textarea></label>
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
@@ -774,6 +782,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     // scene settings
     on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); });
     on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
+    on('[data-cams]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'none', zoom: 1.3 }), shake: +n.value }; changed(); panel('scene', true); });
+    on('[data-tr]', 'onchange', n => { before(); sc.trans = { ...(sc.trans || { dur: 0.6 }), type: n.value }; changed(); });
+    on('[data-trd]', 'onchange', n => { before(); sc.trans = { ...(sc.trans || { type: 'dissolve' }), dur: +n.value }; changed(); panel('scene', true); });
+    on('[data-trall]', 'onclick', () => { before(); doc.scenes.forEach((s2, k) => { if (k) s2.trans = { ...(sc.trans || { type: 'dissolve', dur: 0.6 }) }; }); changed(); alert('✓ सभी सीन में ट्रांज़िशन'); });
+    on('[data-dlg]', 'onclick', () => { before(); doc.scenes.forEach(s2 => { if ((s2.lines || []).some(l => l.castId)) s2.cam = { ...(s2.cam || {}), mode: 'dialogue', zoom: Math.max(1.35, +s2.cam?.zoom || 1.45) }; }); changed(); alert('✓ डायलॉग वाले सीन में कैमरा बोलने वाले पर कट करेगा'); });
     on('[data-sproc]', 'onchange', n => { before(); const b = sc.layers.find(l => l.kind === 'bg'); if (b) { b.proc = n.value; b.assetId = null; } changed(); });
     on('[data-docstyle]', 'onchange', n => { before(); doc.charStyle = n.value; changed(); panel('cast', true); });
     on('[data-desibg]', 'onclick', () => { if (!SVSBg.pickDesi) return; before(); doc.scenes.forEach(s2 => { const b = s2.layers.find(l => l.kind === 'bg'); if (b && !b.assetId) b.proc = SVSBg.pickDesi((s2.location || '') + ' ' + (s2.text || '') + ' ' + (b.proc || '')); }); changed(); alert('✓ सभी सीन में देसी बैकग्राउंड'); });
@@ -843,7 +856,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const T = a.currentTime - t0;
         if (T >= total) return res();
         let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
-        R.drawScene(x, scenes[i], Math.max(0, T - starts[i]), { getImg, getName, getSpec, charStyle: doc.charStyle || '' });
+        R.drawFrame(x, scenes, starts, Math.max(0, T), { getImg, getName, getSpec, charStyle: doc.charStyle || '' }, mkCanvas);
         prog.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड (सीन ${i + 1}/${scenes.length}) — स्क्रीन चालू रखें`;
         setTimeout(tick, 1000 / 30);
       };

@@ -277,7 +277,9 @@
   }
 
   // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
-  const CAMS = { none: '— कोई नहीं', in: '🔍 धीरे ज़ूम-इन', out: '🔭 ज़ूम-आउट', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम', pan: '↔️ पैन (बाएँ→दाएँ)' };
+  const CAMS = { none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
+  // ---- transitions between scenes (drawn in canvas → same in editor and server MP4)
+  const TRANS = { none: '— सीधा कट', fade: '⚫ काले से फ़ेड', dissolve: '🌫️ डिज़ॉल्व', wipe: '➡️ वाइप', slide: '⏩ स्लाइड', zoom: '🔍 ज़ूम', whip: '💨 व्हिप पैन', circle: '⭕ गोल (आइरिस)' };
   const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
   function camAt(scene, t, W, H, getSpec) {
     const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
@@ -286,13 +288,24 @@
     else if (mode === 'out') z = Z - (Z - 1) * ease(p);
     else if (mode === 'punch') z = 1 + (Z - 1) * ease(t / 0.35);
     else if (mode === 'pan') { z = Z; fx = 0.3 + 0.4 * ease(p); }
+    else if (mode === 'panr') { z = Z; fx = 0.7 - 0.4 * ease(p); }
+    else if (mode === 'drift') { z = 1 + (Z - 1) * 0.6; fx = 0.5 + 0.08 * Math.sin(t * 0.5); fy = 0.55 + 0.04 * Math.sin(t * 0.37 + 1); }
+    else if (mode === 'medium') { const cs = scene.layers.filter(x => x.kind === 'char' && isActive(x, t)); z = Z; if (cs.length) { const xs = cs.map(x => interpKeys(x.keys, t - x.start).x); fx = (Math.min(...xs) + Math.max(...xs)) / 2; fy = 0.6; } }
+    else if (mode === 'dialogue') { // hard cut to whoever speaks; wide between lines
+      const ln = (scene.lines || []).find(l => l.castId && t >= l.start - 0.1 && t < l.start + l.dur + 0.2);
+      const L = ln && scene.layers.find(x => x.kind === 'char' && x.castId === ln.castId && isActive(x, t));
+      if (L) { const st = interpKeys(L.keys, t - L.start); z = Z; fx = st.x; fy = Math.max(0.3, st.y - st.s * 0.55); }
+    }
     else if (mode === 'speaker') {
       const ln = (scene.lines || []).find(l => l.castId && t >= l.start - 0.35 && t < l.start + l.dur + 0.35);
       const L = ln && scene.layers.find(x => x.kind === 'char' && x.castId === ln.castId && isActive(x, t));
       if (ln && L) { const k = Math.min(ease((t - ln.start + 0.35) / 0.45), ease((ln.start + ln.dur + 0.35 - t) / 0.45)); const st = interpKeys(L.keys, t - L.start); z = 1 + (Z - 1) * k; fx = 0.5 + (st.x - 0.5) * k; fy = 0.5 + (Math.max(0.3, st.y - st.s * 0.55) - 0.5) * k; }
     }
+    const shake = mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
+    if (shake > 0) { z = Math.max(z, 1 + 0.04 * shake + 0.02); }
     if (z <= 1.0001) return null;
-    const tx = clamp(W / 2 - fx * W * z, W - W * z, 0), ty = clamp(H / 2 - fy * H * z, H - H * z, 0);
+    let tx = clamp(W / 2 - fx * W * z, W - W * z, 0), ty = clamp(H / 2 - fy * H * z, H - H * z, 0);
+    if (shake > 0) { const a = shake * W * 0.012; tx = clamp(tx + a * (Math.sin(t * 37) + Math.sin(t * 23.3)) / 2, W - W * z, 0); ty = clamp(ty + a * (Math.sin(t * 31.7 + 1) + Math.sin(t * 19.1)) / 2, H - H * z, 0); }
     return { z, tx, ty };
   }
 
@@ -361,6 +374,46 @@
     return null;
   }
 
-  const R = { CAMS, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  // Whole-timeline frame with scene transitions. scene.trans = {type, dur} = how THIS scene comes in (over the previous scene's last frame).
+  // mk(W,H) → offscreen canvas (browser: document.createElement; node: createCanvas). Audio timing is unchanged.
+  function transAt(scenes, starts, T) {
+    let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
+    const sc = scenes[i], tr = sc.trans || {}, td = clamp(+tr.dur || 0.6, 0.1, 3), t = T - starts[i];
+    if (i > 0 && tr.type && tr.type !== 'none' && t < td) return { i, t, type: tr.type, p: t / td };
+    return { i, t, type: null, p: 1 };
+  }
+  let _off = {};
+  function drawFrame(ctx, scenes, starts, T, opt, mk) {
+    const W = ctx.canvas.width, H = ctx.canvas.height, a = transAt(scenes, starts, T), sc = scenes[a.i];
+    const tIn = Math.min(a.t, sceneLength(sc) - 1e-3);
+    if (!a.type || !mk) return drawScene(ctx, sc, tIn, opt);
+    const prev = scenes[a.i - 1], key = W + 'x' + H;
+    if (!_off[key]) _off = { [key]: [mk(W, H), mk(W, H)] };
+    const [A, B] = _off[key], ax = A.getContext('2d'), bx = B.getContext('2d');
+    drawScene(ax, prev, Math.max(0, sceneLength(prev) - 1e-3), opt); drawScene(bx, sc, tIn, opt);
+    const p = ease(a.p);
+    ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    switch (a.type) {
+      case 'fade': if (p < 0.5) { ctx.globalAlpha = 1 - p * 2; ctx.drawImage(A, 0, 0); } else { ctx.globalAlpha = (p - 0.5) * 2; ctx.drawImage(B, 0, 0); } break;
+      case 'wipe': ctx.drawImage(A, 0, 0); ctx.beginPath(); ctx.rect(0, 0, W * p, H); ctx.clip(); ctx.drawImage(B, 0, 0); break;
+      case 'slide': ctx.drawImage(A, -W * p, 0); ctx.drawImage(B, W * (1 - p), 0); break;
+      case 'whip': { const off = W * p; ctx.globalAlpha = 1; ctx.drawImage(A, -off, 0); ctx.drawImage(B, W - off, 0); const blur = Math.sin(Math.PI * p); if (blur > 0.05) { ctx.globalAlpha = 0.35 * blur; for (let k = 1; k <= 4; k++) { ctx.drawImage(A, -off - k * W * 0.03, 0); ctx.drawImage(B, W - off - k * W * 0.03, 0); } } break; }
+      case 'zoom': { ctx.drawImage(A, 0, 0); const z = 0.6 + 0.4 * p; ctx.globalAlpha = p; ctx.drawImage(B, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); break; }
+      case 'circle': ctx.drawImage(A, 0, 0); ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.hypot(W, H) / 2 * p, 0, 2 * Math.PI); ctx.clip(); ctx.drawImage(B, 0, 0); break;
+      default: ctx.drawImage(A, 0, 0); ctx.globalAlpha = p; ctx.drawImage(B, 0, 0); // dissolve
+    }
+    ctx.restore();
+  }
+  function camFromScript(c) { c = String(c || '');
+    if (/dialog|डायलॉग|कट/i.test(c)) return { mode: 'dialogue', zoom: 1.45 };
+    if (/close|क्लोज़|क्लोज/i.test(c)) return { mode: 'speaker', zoom: 1.45 };
+    if (/medium|मीडियम/i.test(c)) return { mode: 'medium', zoom: 1.25 };
+    if (/shake|झटका|भूकंप/i.test(c)) return { mode: 'shake', zoom: 1.1, shake: 0.7 };
+    if (/zoom.?out|ज़ूम.?आउट|pull/i.test(c)) return { mode: 'out', zoom: 1.25 };
+    if (/zoom|ज़ूम|push/i.test(c)) return { mode: 'in', zoom: 1.25 };
+    if (/pan|पैन/i.test(c)) return { mode: 'pan', zoom: 1.2 };
+    if (/drift|बहाव/i.test(c)) return { mode: 'drift', zoom: 1.15 };
+    return { mode: 'none', zoom: 1.3 }; }
+  const R = { CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
