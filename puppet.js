@@ -14,7 +14,28 @@
 
   const SKIN = ['#f6d5b1', '#eebf94', '#e0a878', '#cf9160', '#b97a4b', '#9c6038', '#7a4626'];
   const HAIR = ['#1b1210', '#3b2416', '#6b4423', '#9a9a9a', '#e8e8e8', '#7b1d12'];
-  const EXPR = { neutral: 'सामान्य', happy: '😊 खुश', sad: '😢 दुखी', angry: '😠 गुस्सा', scared: '😨 डरा', surprised: '😲 हैरान' };
+  const EXPR = { neutral: 'सामान्य', happy: '😊 खुश', sad: '😢 दुखी', angry: '😠 गुस्सा', scared: '😨 डरा', surprised: '😲 हैरान',
+    thinking: '🤔 सोचते हुए', laugh: '😂 ठहाका', cry: '😭 रोना', shy: '😳 शर्माना', confused: '😕 उलझन', smirk: '😏 चालाक मुस्कान', sleepy: '😴 नींद', proud: '😎 गर्व' };
+  // B3 emotion presets: each extra mood is drawn from one of the 6 base faces + small changes (eyes, brows, head tilt) + an overlay (tears, blush, bubbles …)
+  // look: eyes sideways (-1..1) · lid: max eye openness · brow: [raise(-)/lower(+), inner tilt] added to the base brows · tilt: head roll · bob: laugh shake · smile: mouth corner shift · fx: overlay
+  const MOODS = {
+    thinking: { base: 'neutral', look: -0.9, lid: 0.8, brow: [-0.35, -0.25], tilt: -0.07, fx: 'think' },
+    laugh: { base: 'happy', lid: 0.35, brow: [-0.3, 0.1], tilt: 0.06, bob: 1, open: 0.45, fx: 'joy' },
+    cry: { base: 'sad', lid: 0.55, brow: [0.1, -0.35], tilt: 0.05, open: 0.2, fx: 'tears' },
+    shy: { base: 'happy', look: -0.6, lid: 0.7, tilt: 0.1, fx: 'blush' },
+    confused: { base: 'neutral', look: 0.4, brow: [-0.45, -0.5], tilt: -0.1, smile: -0.04, fx: 'question' },
+    smirk: { base: 'happy', look: 0.3, lid: 0.65, brow: [0.15, 0.25], tilt: -0.04, smile: 0.04 },
+    sleepy: { base: 'neutral', lid: 0.22, brow: [0.25, 0], tilt: 0.12, fx: 'zzz' },
+    proud: { base: 'happy', lid: 0.7, brow: [-0.2, 0], tilt: -0.09 },
+  };
+  // micro-expressions: tiny eye darts, brow flicks while talking and small head nods — alive but subtle. Deterministic (same frame in preview, WebM, MP4).
+  function microAt(t, seed, talking) {
+    const per = 1.6 + hash(seed * 1.7) * 1.4, k = Math.floor((t + hash(seed) * per) / per), ph = ((t + hash(seed) * per) % per) / per;
+    const look = (hash(k * 5.3 + seed) - 0.5) * 0.7 * (hash(k * 2.1 + seed) < 0.55 ? 1 : 0);
+    let brow = 0, nod = 0;
+    if (talking) { const bk = Math.floor(t / 1.9), bp = t - bk * 1.9; if (hash(bk * 3.7 + seed) < 0.6 && bp < 0.45) brow = -0.35 * sin(bp / 0.45 * PI); nod = 0.025 * sin(t * 4.1 + seed); }
+    return { look: ph < 0.06 ? look * ph / 0.06 : look, brow, nod };
+  }
   const ACTIONS = { idle: '😮‍💨 खड़ा (साँस)', walk: '🚶 चलना', run: '🏃 दौड़ना', sit: '🪑 बैठना', talk: '🗣️ बोलना (हाथ हिलाकर)', wave: '👋 हाथ हिलाना',
     point: '👉 इशारा', namaste: '🙏 नमस्ते', scared: '😱 डरकर काँपना', jump: '🤸 कूदना', none: '— स्थिर' };
   const VISEMES = 'ABCDEFGHX';
@@ -260,14 +281,14 @@
 
   // ---------- face (3/4 view, facing +x) ----------
   const FACES = { oval: [1, 1, 0.62], round: [1.06, 0.96, 0.8], square: [1.02, 1, 0.92], long: [0.95, 1.08, 0.6], heart: [1.02, 1, 0.45] };
-  function headPath(c, hw, hh, sp) {
-    const [fw, fh, jw] = FACES[sp.face] || FACES[sp.body === 'child' ? 'round' : 'oval'], w = hw * fw, h = hh * fh;
+  function headPath(c, hw, hh, sp, jaw) { // jaw: extra chin drop for lip-sync (px in head units); 0 = old shape
+    const [fw, fh, jw] = FACES[sp.face] || FACES[sp.body === 'child' ? 'round' : 'oval'], w = hw * fw, h = hh * fh, J = jaw || 0;
     c.moveTo(-w * 0.98, -h * 0.1);
     c.bezierCurveTo(-w * 1.02, -h * 0.85, -w * 0.45, -h * 1.03, w * 0.08, -h * 1.0);
     c.bezierCurveTo(w * 0.72, -h * 0.97, w * 1.03, -h * 0.58, w * 1.0, -h * 0.12);
-    c.bezierCurveTo(w * 0.99, h * 0.25, w * (0.78 + jw * 0.18), h * 0.55, w * (0.4 + jw * 0.3), h * 0.82);
-    c.bezierCurveTo(w * 0.32, h * 0.96, w * 0.22, h * 1.02, w * 0.1, h * 1.01);
-    c.bezierCurveTo(-w * (0.1 + jw * 0.2), h * 1.0, -w * (0.45 + jw * 0.25), h * 0.82, -w * 0.78, h * 0.5);
+    c.bezierCurveTo(w * 0.99, h * 0.25, w * (0.78 + jw * 0.18), h * 0.55 + J * 0.4, w * (0.4 + jw * 0.3), h * 0.82 + J);
+    c.bezierCurveTo(w * 0.32, h * 0.96 + J, w * 0.22, h * 1.02 + J, w * 0.1, h * 1.01 + J);
+    c.bezierCurveTo(-w * (0.1 + jw * 0.2), h * 1.0 + J, -w * (0.45 + jw * 0.25), h * 0.82 + J, -w * 0.78, h * 0.5 + J * 0.3);
     c.bezierCurveTo(-w * 0.92, h * 0.3, -w * 0.98, h * 0.12, -w * 0.98, -h * 0.1); c.closePath();
   }
   function hairCols(sp) { const hc = FLAT ? mix(sp.hair.color, '#ffffff', 0.1) : sp.hair.color; return { hc, lt: shade(hc, 0.22), dk: shade(hc, -0.35), line: FLAT ? INK : shade(hc, -0.5) }; }
@@ -363,7 +384,7 @@
     const hw = g.hw, hh = g.hh, OL = o.OL, skin = sp.skin, ex = o.expr, child = g.child, ox = hw * 0.16, olc = lineOf(skin);
     drawBackHair(c, sp, g, o);
     // head base
-    c.beginPath(); headPath(c, hw, hh, sp); c.lineWidth = OL * 2; c.strokeStyle = olc; c.lineJoin = 'round'; c.stroke();
+    c.beginPath(); headPath(c, hw, hh, sp, o.jaw * hh); c.lineWidth = OL * 2; c.strokeStyle = olc; c.lineJoin = 'round'; c.stroke();
     const fg = c.createRadialGradient(hw * 0.35, -hh * 0.3, hw * 0.15, hw * 0.1, 0, hw * 1.45);
     fg.addColorStop(0, shade(skin, 0.12)); fg.addColorStop(0.55, skin); fg.addColorStop(1, shade(skin, -0.2)); c.fillStyle = fg; c.fill();
     c.save(); c.clip();
@@ -386,7 +407,7 @@
     const eF = [ox + hw * 0.47, 1, 1], eB = [ox - hw * 0.35, 0.84, -1];
     [eB, eF].forEach(([x, sc, s]) => drawEye(c, x, eyeY, ew * sc, eh * (sc > 0.9 ? 1 : 0.97), s, sp, o, s > 0));
     // brows
-    const bsx = { neutral: [0, 0], happy: [-0.25, 0.1], sad: [0.1, -0.55], angry: [0.25, 0.75], scared: [-0.55, -0.45], surprised: [-0.7, 0] }[ex] || [0, 0];
+    const bsx = addBrow({ neutral: [0, 0], happy: [-0.25, 0.1], sad: [0.1, -0.55], angry: [0.25, 0.75], scared: [-0.55, -0.45], surprised: [-0.7, 0] }[ex], o);
     const bc = sp.horror ? '#111' : (sp.hair.style === 'bald' || sp.hair.color === HAIR[4] || sp.hair.color === HAIR[3]) ? shade(sp.hair.color, -0.15) : shade(sp.hair.color, -0.1);
     [eB, eF].forEach(([x, sc, s]) => { const by = eyeY - eh * 2.1 + bsx[0] * eh, w = ew * sc * 1.25, th = eh * (sp.fem || child ? 0.6 : 0.85), inn = x - s * w * 0.85, out = x + s * w;
       shape(c, cc => { cc.moveTo(inn, by + bsx[1] * eh * 0.8 + th * 0.4); cc.quadraticCurveTo(x, by - th * 1.1 - bsx[1] * eh * 0.1, out, by + th * 0.3 - bsx[1] * eh * 0.3); cc.quadraticCurveTo(x, by - th * 0.2 - bsx[1] * eh * 0.1, inn, by + bsx[1] * eh * 0.8 - th * 0.5); cc.closePath(); }, bc, 0); });
@@ -405,8 +426,9 @@
     if (sp.acc.nosering) { c.strokeStyle = '#f9a825'; c.lineWidth = OL * 0.6; c.beginPath(); c.arc(nx + hw * 0.04, ny + hh * 0.12, hw * 0.065, -0.9, 3.4); c.stroke(); }
     // mouth
     const mus = sp.acc.mustache;
-    drawMouth2(c, sp, g, o, ox + hw * 0.12, hh * (child ? 0.62 : mus && mus !== 'thin' ? 0.62 : 0.6));
+    drawMouth2(c, sp, g, o, ox + hw * 0.12, hh * (child ? 0.62 : mus && mus !== 'thin' ? 0.62 : 0.6) + o.jaw * hh * 0.45);
     headTop(c, sp, g, o, ox, eyeY, eh);
+    moodFx(c, sp, g, o, ox, eyeY, eh);
   }
 
   // ================= Style A "देसी 2D" face: flat skin + one cel tone, big white-sclera eyes, simple nose & mouth =================
@@ -438,9 +460,9 @@
   function drawMouthA(c, sp, g, o, mx, my) {
     const hw = g.hw, OL = o.OL, ex = o.expr;
     let [op, w, rnd] = MOUTH[o.vis] || MOUTH.X;
-    if (o.vis === 'X') { if (ex === 'surprised') { op = 0.34; w = 0.26; rnd = 1; } if (ex === 'scared') { op = 0.2; w = 0.36; } if (ex === 'happy') { op = 0.2; w = 0.5; } if (ex === 'angry') { op = 0.08; w = 0.42; } }
+    if (o.vis === 'X' && o.open) { op = o.open; w = 0.5; } else if (o.vis === 'X') { if (ex === 'surprised') { op = 0.34; w = 0.26; rnd = 1; } if (ex === 'scared') { op = 0.2; w = 0.36; } if (ex === 'happy') { op = 0.2; w = 0.5; } if (ex === 'angry') { op = 0.08; w = 0.42; } }
     if (sp.horror && o.vis === 'X') { op = 0.12; w = 0.46; }
-    const smile = { happy: 0.17, sad: -0.13, angry: -0.07, scared: -0.05, surprised: 0, neutral: 0.05 }[ex] ?? 0.05;
+    const smile = ({ happy: 0.17, sad: -0.13, angry: -0.07, scared: -0.05, surprised: 0, neutral: 0.05 }[ex] ?? 0.05) + (o.smile || 0);
     const W = hw * w * 0.9, Hh = hw * op * 0.78, sy = smile * hw, L0 = [mx - W / 2, my - sy], R0 = [mx + W / 2, my - sy];
     c.lineCap = 'round'; c.lineJoin = 'round';
     if (op < 0.03) {
@@ -460,7 +482,7 @@
   function drawHeadA(c, sp, g, o) {
     const hw = g.hw, hh = g.hh, OL = o.OL, skin = sp.skin, ex = o.expr, child = g.child, ox = hw * 0.14;
     drawBackHair(c, sp, g, o);
-    c.beginPath(); headPath(c, hw, hh, sp); c.lineWidth = OL * 2; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.fillStyle = skin; c.fill();
+    c.beginPath(); headPath(c, hw, hh, sp, o.jaw * hh); c.lineWidth = OL * 2; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.fillStyle = skin; c.fill();
     c.save(); c.clip(); c.fillStyle = shade(skin, -0.13);
     c.beginPath(); c.ellipse(-hw * 1.3, hh * 0.1, hw * 0.66, hh * 1.35, 0, 0, 2 * PI); c.fill(); // back-side cel shade
     if (sp.horror) { c.fillStyle = 'rgba(70,110,80,0.25)'; c.fillRect(-hw * 1.2, -hh * 1.2, hw * 2.4, hh * 2.4); [ox + hw * 0.46, ox - hw * 0.17].forEach(x => { c.fillStyle = 'rgba(40,10,30,0.35)'; c.beginPath(); c.ellipse(x, -hh * 0.04, hw * 0.3, hw * 0.34, 0, 0, 2 * PI); c.fill(); }); }
@@ -476,7 +498,7 @@
     const eF = [ox + hw * 0.47, 1, 1], eB = [ox - hw * 0.16, 0.84, -1];
     [eB, eF].forEach(([x, sc, s]) => drawEyeA(c, x, eyeY, ew * sc, eh * (sc < 1 ? 0.97 : 1), s, sp, o));
     // brows (thick tapered strokes)
-    const bsx = { neutral: [0, 0], happy: [-0.2, 0.15], sad: [0.15, -0.6], angry: [0.35, 0.8], scared: [-0.5, -0.5], surprised: [-0.65, 0] }[ex] || [0, 0];
+    const bsx = addBrow({ neutral: [0, 0], happy: [-0.2, 0.15], sad: [0.15, -0.6], angry: [0.35, 0.8], scared: [-0.5, -0.5], surprised: [-0.65, 0] }[ex], o);
     const white = sp.hair.color === HAIR[4] || sp.hair.color === HAIR[3] || sp.acc.mustache === 'white', bc = sp.horror ? '#111' : white ? '#e6e4df' : '#1d120c';
     [eB, eF].forEach(([x, sc, s]) => { const by = eyeY - eh * 1.42 + bsx[0] * eh * 0.45, w = ew * sc * 1.2, th = eh * (sp.fem || child ? 0.2 : white ? 0.36 : 0.3), inn = x - s * w, out = x + s * w * 1.05, ti = bsx[1] * eh * 0.4;
       shape(c, cc => { cc.moveTo(inn, by + ti + th * 0.5); cc.quadraticCurveTo(x, by - th * 1.3 - ti * 0.2, out, by + th * 0.4 - ti * 0.4); cc.quadraticCurveTo(x, by - th * 0.15 - ti * 0.2, inn, by + ti - th * 0.4); cc.closePath(); }, bc, white ? OL * 0.45 : 0, INK); });
@@ -488,8 +510,9 @@
     c.save(); c.strokeStyle = INK; c.lineWidth = OL * 0.95; c.lineCap = 'round'; c.beginPath(); c.moveTo(nx - hw * 0.02, ny - hh * 0.17); c.quadraticCurveTo(nx + hw * (child ? 0.15 : 0.22), ny + hh * 0.02, nx + hw * 0.06, ny + hh * 0.095); c.quadraticCurveTo(nx - hw * 0.03, ny + hh * 0.12, nx - hw * 0.1, ny + hh * 0.07); c.stroke();
     c.fillStyle = rgba(INK, 0.7); c.beginPath(); c.ellipse(nx + hw * 0.0, ny + hh * 0.065, hw * 0.035, hh * 0.018, 0.2, 0, 2 * PI); c.fill(); c.restore();
     if (sp.acc.nosering) { c.strokeStyle = '#e0a800'; c.lineWidth = OL * 0.7; c.beginPath(); c.arc(nx + hw * 0.06, ny + hh * 0.13, hw * 0.07, -0.9, 3.4); c.stroke(); }
-    drawMouthA(c, sp, g, o, ox + hw * 0.16, hh * (child ? 0.6 : 0.6));
+    drawMouthA(c, sp, g, o, ox + hw * 0.16, hh * 0.6 + o.jaw * hh * 0.45);
     headTop(c, sp, g, o, ox, eyeY, eh);
+    moodFx(c, sp, g, o, ox, eyeY, eh);
   }
 
   function headTop(c, sp, g, o, ox, eyeY, eh) { // beard, mustache, forehead marks, front hair, headwear (shared by both styles)
@@ -520,9 +543,9 @@
   function drawMouth2(c, sp, g, o, mx, my) {
     const hw = g.hw, OL = o.OL, ex = o.expr, skin = sp.skin;
     let [op, w, rnd] = MOUTH[o.vis] || MOUTH.X;
-    if (o.vis === 'X') { if (ex === 'surprised') { op = 0.32; w = 0.26; rnd = 1; } if (ex === 'scared') { op = 0.18; w = 0.4; } if (ex === 'happy') { op = 0.12; w = 0.55; } }
+    if (o.vis === 'X' && o.open) { op = o.open * 0.9; w = 0.52; } else if (o.vis === 'X') { if (ex === 'surprised') { op = 0.32; w = 0.26; rnd = 1; } if (ex === 'scared') { op = 0.18; w = 0.4; } if (ex === 'happy') { op = 0.12; w = 0.55; } }
     if (sp.horror && o.vis === 'X') { op = 0.1; w = 0.5; }
-    const smile = { happy: 0.16, sad: -0.12, angry: -0.08, scared: -0.04, surprised: 0, neutral: 0.04 }[ex] ?? 0.04;
+    const smile = ({ happy: 0.16, sad: -0.12, angry: -0.08, scared: -0.04, surprised: 0, neutral: 0.04 }[ex] ?? 0.04) + (o.smile || 0);
     const W = hw * w * 0.95, Hh = hw * op * 0.62, sy = smile * hw, lip = mix(skin, sp.fem && !g.child ? '#b8324a' : '#a8504a', sp.fem && !g.child ? 0.62 : 0.4), lineC = shade(lip, -0.45);
     const L0 = [mx - W / 2, my - sy], R0 = [mx + W / 2, my - sy];
     if (op < 0.03) { // closed: upper lip, lower lip, line
@@ -601,7 +624,7 @@
         c.strokeStyle = st === 'saree' || st === 'frock' ? '#8e2430' : '#5d4037'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(fx - dir * fl * 0.15, fy - fl * 0.18); c.lineTo(fx + dir * fl * 0.25, fy - fl * 0.05); c.stroke();
         if (sp.fem && !g.child) { c.strokeStyle = '#cfd8dc'; c.lineWidth = 0.45; c.beginPath(); c.ellipse(An[0], An[1] - 0.2, rl2 * 1.15, 0.45, 0, 0, 2 * PI); c.stroke(); } }
     };
-    const headTf = fn => lean(() => { c.save(); c.translate(0, g.neck); c.rotate(P.head); c.translate(0, g.headY - g.neck); fn(); c.restore(); });
+    const headTf = fn => lean(() => { c.save(); c.translate(0, g.neck); c.rotate(P.head + (o.tilt || 0)); c.translate(0, g.headY - g.neck); fn(); c.restore(); });
     // ---- back layer ----
     if (sp.hair.style === 'long' || sp.hair.style === 'braid') headTf(() => { const hw = g.hw, hh = g.hh, H = hairCols(sp);
       if (sp.hair.style === 'long') shape(c, cc => { cc.moveTo(-hw * 1.02, -hh * 0.4); cc.bezierCurveTo(-hw * 1.5 + sin(o.t * 1.7) * 0.4, hh * 1.4, -hw * 1.3, hh * 3.2, -hw * 0.6, hh * 3.5); cc.lineTo(hw * 0.9, hh * 3.2); cc.bezierCurveTo(hw * 1.2, hh * 1.8, hw * 1.15, hh * 0.4, hw * 1.0, -hh * 0.3); cc.bezierCurveTo(hw * 0.5, -hh * 1.2, -hw * 0.6, -hh * 1.2, -hw * 1.02, -hh * 0.4); }, vgrad(c, -hh, hh * 3.5, H.hc, H.dk), OL, H.line);
@@ -797,6 +820,48 @@
     c.restore(); c.restore();
   }
 
+  // ---------- B3: moods, micro-expressions, jaw ----------
+  function addBrow(b, o) { b = b || [0, 0]; const m = o.brow; return m ? [b[0] + m[0], b[1] + m[1]] : b; }
+  function applyMood(o, st, lt, seed) {
+    const M = MOODS[o.expr]; o.mood = M ? o.expr : ''; o.tilt = 0; o.smile = 0; o.open = 0; o.brow = null;
+    if (M) { o.expr = M.base; if (M.look) o.look += M.look; if (M.lid != null) o.blink = Math.min(o.blink, M.lid); if (M.brow) o.brow = M.brow.slice(); o.tilt = M.tilt || 0; o.smile = M.smile || 0; o.open = M.open || 0;
+      if (M.bob) o.tilt += 0.05 * sin(lt * 14); if (o.mood === 'cry') o.tilt += 0.02 * sin(lt * 9); if (o.mood === 'sleepy') o.tilt += 0.05 * sin(lt * 0.8); }
+    if (st.micro !== false) { const m = microAt(lt, seed, !!st.talking); o.look += M && M.look ? m.look * 0.3 : m.look; if (m.brow) o.brow = addBrow(o.brow, { brow: [m.brow, 0] }); o.tilt += m.nod; }
+    o.jaw = st.jaw === false ? 0 : (MOUTH[o.vis] || MOUTH.X)[0] * 0.075; // chin drops with the open mouth (jaw lip-sync)
+  }
+  function moodFx(c, sp, g, o, ox, eyeY, eh) {
+    const fx = (MOODS[o.mood] || {}).fx; if (!fx || sp.horror) return;
+    const hw = g.hw, hh = g.hh, OL = o.OL, t = o.t || 0, ln = FLAT ? INK : '#3a2418';
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (fx === 'tears' || fx === 'joy') { const n = fx === 'joy' ? 1 : 2, ex = [ox + hw * 0.47, ox - hw * 0.2];
+      for (let i = 0; i < n; i++) { const x = ex[i], y0 = eyeY + eh * 0.9, a0 = c.globalAlpha; c.fillStyle = 'rgba(120,200,255,0.85)'; c.strokeStyle = 'rgba(40,120,200,0.9)'; c.lineWidth = OL * 0.4;
+        c.beginPath(); c.moveTo(x - hw * 0.05, y0); c.quadraticCurveTo(x - hw * 0.08, y0 + hh * 0.35, x, y0 + hh * 0.45); c.quadraticCurveTo(x + hw * 0.08, y0 + hh * 0.35, x + hw * 0.05, y0); c.closePath(); c.fill(); c.stroke();
+        const d = (t * (0.9 + i * 0.3)) % 1, dy = y0 + hh * (0.45 + d * 0.5); c.globalAlpha = a0 * (1 - d); c.beginPath(); c.ellipse(x, dy, hw * 0.045, hh * 0.06, 0, 0, 2 * PI); c.fill(); c.globalAlpha = a0; } }
+    if (fx === 'blush') [[ox + hw * 0.6, 1], [ox - hw * 0.3, 0.7]].forEach(([x, a]) => { c.fillStyle = `rgba(240,80,100,${0.45 * a})`; c.beginPath(); c.ellipse(x, hh * 0.3, hw * 0.2, hh * 0.09, 0, 0, 2 * PI); c.fill();
+      c.strokeStyle = `rgba(200,40,70,${0.6 * a})`; c.lineWidth = OL * 0.5; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x + k * hw * 0.08 - hw * 0.03, hh * 0.34); c.lineTo(x + k * hw * 0.08 + hw * 0.03, hh * 0.26); c.stroke(); } });
+    if (fx === 'think') { const b = 0.06 * sin(t * 2.5); c.fillStyle = 'rgba(255,255,255,0.92)'; c.strokeStyle = ln; c.lineWidth = OL * 0.7;
+      [[0.85, -1.05, 0.07], [1.05, -1.35, 0.11], [1.35, -1.75 + b, 0.22]].forEach(([x, y, r]) => { c.beginPath(); c.arc(hw * x, hh * y, hw * r, 0, 2 * PI); c.fill(); c.stroke(); });
+      c.fillStyle = ln; [-1, 0, 1].forEach(k => { c.beginPath(); c.arc(hw * (1.35 + k * 0.09), hh * (-1.75 + b), hw * 0.025, 0, 2 * PI); c.fill(); }); }
+    if (fx === 'question') { const x = hw * 1.05, y = -hh * 1.25 + 0.04 * hh * sin(t * 3); c.strokeStyle = '#ff9800'; c.lineWidth = OL * 2.2; c.beginPath(); c.arc(x, y, hw * 0.16, PI * 1.05, PI * 2.45); c.quadraticCurveTo(x, y + hh * 0.15, x, y + hh * 0.26); c.stroke();
+      c.fillStyle = '#ff9800'; c.beginPath(); c.arc(x, y + hh * 0.4, hw * 0.05, 0, 2 * PI); c.fill(); }
+    if (fx === 'zzz') { const a0 = c.globalAlpha; c.strokeStyle = '#5c6bc0'; c.lineWidth = OL * 1.6; [0, 1, 2].forEach(i => { const ph = (t * 0.5 + i / 3) % 1, s = hw * (0.1 + ph * 0.12), x = hw * (0.9 + ph * 0.6), y = -hh * (0.9 + ph * 1.1); c.globalAlpha = a0 * Math.min(1, (1 - ph) * 1.6);
+      c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y - s); c.lineTo(x - s, y + s); c.lineTo(x + s, y + s); c.stroke(); }); }
+    c.restore();
+  }
+  // B3 dialogue tags: "(हँसते हुए) …", "[गुस्से में] …", "*रोते हुए*", or an emoji in the line pick the face for that line
+  const TAGS = [[/हँस|हंस|ठहाक|laugh|😂|🤣/i, 'laugh'], [/रोत|रोन|रोई|सिसक|cry|crying|😭/i, 'cry'], [/सोच|think|🤔/i, 'thinking'], [/शर्म|शरमा|shy|😳|☺️/i, 'shy'], [/उलझ|confus|😕|🤨/i, 'confused'],
+    [/चालाक|शरारत|smirk|😏/i, 'smirk'], [/नींद|उबास|sleepy|yawn|😴|🥱/i, 'sleepy'], [/गर्व|घमंड|proud|😎/i, 'proud'], [/गुस्स|क्रोध|चिल्ला|angry|😠|😡/i, 'angry'], [/डर|घबरा|काँप|कांप|scared|afraid|😨|😱/i, 'scared'],
+    [/हैरा|चौंक|आश्चर्य|surpris|😲|😮/i, 'surprised'], [/उदास|दुख|दुःख|sad|😢|😞/i, 'sad'], [/खुश|मुस्कुरा|मुस्करा|happy|smil|😊|😄|😀/i, 'happy']];
+  const TAG_RE = /^\s*(?:\(([^)]{1,30})\)|\[([^\]]{1,30})\]|\*([^*]{1,30})\*)\s*/;
+  function tagExpr(text) { // → { expr, text (tag removed) }; expr '' when no tag
+    let s = String(text || ''), m = TAG_RE.exec(s), tag = '';
+    if (m) { tag = m[1] || m[2] || m[3]; s = s.slice(m[0].length); }
+    const hit = txt => (TAGS.find(([re]) => re.test(txt)) || [0, ''])[1];
+    let expr = tag ? hit(tag) : '';
+    if (!expr) { const em = s.match(/\p{Extended_Pictographic}/u); if (em) expr = hit(em[0]); }
+    return { expr, text: tag && expr ? s : String(text || '') };
+  }
+
   // ---------- public: draw a character ----------
   // st: {x, y, h (px, layer height), flip, alpha, action, lt (local time), expr, vis (viseme letter or null), talking, seed}
   function draw(ctx, spec, st) {
@@ -809,6 +874,7 @@
     const o = { OL: sp.kind === 'human' ? (FLAT ? 0.6 : 0.42) : 1.0, olc: sp.horror ? '#1a1a1a' : '#3a2418', expr: st.expr || 'neutral', blink: blinkAt(lt, seed), t: lt, look: st.look || 0 };
     o.vis = st.vis || (st.talking ? procViseme(lt, seed) : 'X');
     if (st.action === 'scared' && o.expr === 'neutral') o.expr = 'scared';
+    applyMood(o, st, lt, seed);
     // soft ground shadow
     const XA = EXTRA[sp.kind], xsw = XA ? (XA.shadow || 18) : 0, xsx = XA ? (XA.shadowX || 0) : 0;
     if (XA && XA.noShadow) st = Object.assign({}, st, { noShadow: true });
@@ -835,6 +901,6 @@
   const KIT = { blob, limb, fillPath, shape, shade, mix, rgba, MOUTH, INK, hash, clamp, get FLAT() { return FLAT; }, get G25() { return G25; } };
   function registerAnimal(kind, def) { EXTRA[kind] = def; KINDS[kind] = def.label; if (def.preset) PRESETS[kind] = Object.assign({ label: def.label, kind }, def.preset); (def.words || []).forEach(re => EXTRA_WORDS.push([re, def.presetKey || kind])); }
   function animalsIn(text) { const s = String(text || ''), out = []; EXTRA_WORDS.forEach(([re, k]) => { const m = re.exec(s); if (m && !out.some(x => x.k === k)) out.push({ k, i: m.index }); }); return out.sort((a, b) => a.i - b.i).map(x => x.k); }
-  const P = { KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
+  const P = { MOODS, microAt, tagExpr, TAGS, KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
   if (typeof module !== 'undefined' && module.exports) { module.exports = P; require('./animals.js'); } else root.SVSPuppet = P;
 })(this);
