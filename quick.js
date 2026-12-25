@@ -163,7 +163,7 @@ const Quick = (() => {
   function stopPlay() { if (play) play.stop(); play = null; }
   function drawOpt(doc) {
     const castOf = L => doc.cast.find(c => c.id === L.castId);
-    return { getImg: L => S.img(L.kind === 'char' ? castOf(L)?.assetId : L.assetId), getName: L => castOf(L)?.name || L.name, getSpec: L => { const c = castOf(L); return c && !c.useImage ? c.rig : null; }, charStyle: doc.charStyle || '' };
+    return { getImg: L => S.img(L.kind === 'char' ? castOf(L)?.assetId : L.assetId), getName: L => castOf(L)?.name || L.name, getSpec: L => { const c = castOf(L); return c && !c.useImage ? c.rig : null; }, charStyle: doc.charStyle || '', look: doc.look || '' };
   }
   let actx = null;
   const ac = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; };

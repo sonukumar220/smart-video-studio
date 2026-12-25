@@ -312,6 +312,36 @@
   }
 
   // getImg(layer) -> HTMLImageElement/ImageBitmap or null ; getName(layer) -> label for placeholders ; getSpec(layer) -> vector character spec or null
+  // 🎨 आर्ट लुक: whole-frame grading with plain canvas blend modes (same in browser preview, WebM and server MP4)
+  const LOOKS = { '': '🎬 सामान्य', watercolor: '🎨 जलरंग (वॉटरकलर)', anime: '✨ एनीमे चमक', sketch: '✏️ व्हाइटबोर्ड / स्केच', vintage: '📜 पुरानी फ़िल्म', comic: '💥 कॉमिक पॉप' };
+  function grain(ctx, W, H, n, col, seed) { ctx.fillStyle = col; const s = Math.max(1, Math.round(W / 640)); for (let i = 0; i < n; i++) ctx.fillRect(hash(i + seed) * W, hash(i * 1.7 + seed + 3) * H, s, s); }
+  function applyLook(ctx, look, W, H, t) {
+    if (!look || !LOOKS[look]) return false;
+    ctx.save();
+    if (look === 'watercolor') {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = '#fff3e0'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgba(255,250,240,0.22)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; for (let i = 0; i < 9; i++) { const cx = hash(i + 11) * W, cy = hash(i + 23) * H, r = Math.max(W, H) * (0.15 + hash(i + 5) * 0.2), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(230,200,170,0.18)'); g.addColorStop(1, 'rgba(230,200,170,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+      ctx.globalCompositeOperation = 'source-over'; grain(ctx, W, H, Math.round(W * H / 2600), 'rgba(120,90,60,0.10)', 7);
+    } else if (look === 'anime') {
+      ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(120,120,140,0.35)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(0, 0, 0, H * 0.6); g.addColorStop(0, 'rgba(255,240,250,0.28)'); g.addColorStop(1, 'rgba(255,240,250,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(80,140,255,0.25)'; ctx.fillRect(0, 0, W, H);
+    } else if (look === 'sketch') {
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgba(150,150,150,0.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; ctx.strokeStyle = 'rgba(90,90,100,0.10)'; ctx.lineWidth = Math.max(1, W / 1200); ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = hash(i + 2) * W, y = hash(i + 9) * H, l = W * 0.05; ctx.moveTo(x, y); ctx.lineTo(x + l, y - l * 0.6); } ctx.stroke();
+    } else if (look === 'vintage') {
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,0.7)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'color'; ctx.fillStyle = 'rgba(170,120,60,0.35)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over'; const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75); v.addColorStop(0, 'rgba(30,15,0,0)'); v.addColorStop(1, 'rgba(30,15,0,0.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      grain(ctx, W, H, Math.round(W * H / 3000), 'rgba(40,25,10,0.18)', Math.floor(t * 12) * 97);
+    } else if (look === 'comic') {
+      ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = 'rgba(128,128,128,0.5)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(0,0,0,0.12)'; const d = Math.max(4, Math.round(W / 220)); for (let y = 0; y < H; y += d * 2) for (let x = (y / d) % 2 ? d : 0; x < W; x += d * 2) ctx.fillRect(x, y, d * 0.6, d * 0.6);
+    }
+    ctx.restore(); return true;
+  }
   function drawScene(ctx, scene, t, opt) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     ctx.save(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -355,6 +385,7 @@
     }
     if (camOn) ctx.restore();
     drawEffects(ctx, scene.fx, W, H, t);
+    applyLook(ctx, scene.look || opt.look || '', W, H, t);
     if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, (ln.speaker && ln.castId ? '' : '') + ln.text, W, H, H > W); }
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
@@ -421,6 +452,6 @@
     if (/pan|पैन/i.test(c)) return { mode: 'pan', zoom: 1.2 };
     if (/drift|बहाव/i.test(c)) return { mode: 'drift', zoom: 1.15 };
     return { mode: 'none', zoom: 1.3 }; }
-  const R = { propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
