@@ -22,6 +22,8 @@
   const OUTFITS = { kurta_dhoti: 'कुर्ता-धोती', kurta_pajama: 'कुर्ता-पजामा', shirt_pant: 'शर्ट-पैंट', school: 'स्कूल ड्रेस', vest_lungi: 'बनियान-लुंगी', saree: 'साड़ी', frock: 'फ़्रॉक', salwar: 'सलवार-कुर्ता' };
   const KINDS = { human: '🧑 इंसान', ghost: '👻 भूत (चादर)', dog: '🐕 कुत्ता', cat: '🐈 बिल्ली', cow: '🐄 गाय' };
   const BODIES = { man: 'आदमी', woman: 'औरत', child: 'बच्चा', elder: 'बुज़ुर्ग' };
+  // more animals are registered by animals.js (goat, elephant, lion, birds, fish, snake …): { draw(c, sp, o, action, lt), box: [w, h], shadow, voice, words }
+  const EXTRA = {}, EXTRA_WORDS = [];
 
   // ---------- presets (all original designs) ----------
   const PRESETS = {
@@ -63,6 +65,7 @@
     else if (has(/कुत्त|शेरू|मोती|डॉगी|dog|puppy/i)) key = 'kutta';
     else if (has(/बिल्ली|मिनी|cat|kitten/i)) key = 'billi';
     else if (has(/गाय|गैया|बछ|cow|calf/i)) key = 'gaay';
+    else if (EXTRA_WORDS.some(([re, k]) => re.test(s) && (key = k))) { /* animal from animals.js */ }
     else if (has(/दादी|नानी|बुढ़िया|बूढ़ी|grandma|old woman/i)) key = 'dadi';
     else if (has(/दादा|नाना|बाबा|बूढ़ा|बुज़ुर्ग|बुजुर्ग|grandpa|old man|elder/i)) key = 'dada';
     else if (has(/मास्टर|शिक्षक|टीचर|गुरु ?जी|प्रिंसिपल|teacher|master/i)) key = 'masterji';
@@ -98,6 +101,7 @@
     if (sp.body === 'elder') { v.pitch = '-12Hz'; v.rate = '-10%'; }
     if (sp.horror || sp.kind === 'ghost') { v.pitch = '-30Hz'; v.rate = '-15%'; }
     if (sp.kind === 'dog' || sp.kind === 'cow') { v.pitch = '-20Hz'; }
+    if (EXTRA[sp.kind] && EXTRA[sp.kind].voice) Object.assign(v, EXTRA[sp.kind].voice);
     return v;
   }
 
@@ -806,22 +810,31 @@
     o.vis = st.vis || (st.talking ? procViseme(lt, seed) : 'X');
     if (st.action === 'scared' && o.expr === 'neutral') o.expr = 'scared';
     // soft ground shadow
-    if (!st.noShadow && FLAT) { const sw = sp.kind === 'cow' ? 40 : sp.kind === 'human' ? 15 : 17; ctx.fillStyle = 'rgba(40,25,10,0.28)'; ctx.beginPath(); ctx.ellipse(sp.kind === 'cow' ? 8 : 0, 0, sw, sw * 0.16, 0, 0, 2 * PI); ctx.fill(); }
+    const XA = EXTRA[sp.kind], xsw = XA ? (XA.shadow || 18) : 0, xsx = XA ? (XA.shadowX || 0) : 0;
+    if (XA && XA.noShadow) st = Object.assign({}, st, { noShadow: true });
+    if (!st.noShadow && XA && FLAT) { ctx.fillStyle = 'rgba(40,25,10,0.28)'; ctx.beginPath(); ctx.ellipse(xsx, 0, xsw, xsw * 0.16, 0, 0, 2 * PI); ctx.fill(); }
+    else if (!st.noShadow && XA) { ctx.save(); ctx.translate(xsx, 0); ctx.scale(1, 0.16); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, xsw); sg.addColorStop(0, 'rgba(0,0,0,0.32)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.16)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, xsw, 0, 2 * PI); ctx.fill(); ctx.restore(); }
+    else if (!st.noShadow && FLAT) { const sw = sp.kind === 'cow' ? 40 : sp.kind === 'human' ? 15 : 17; ctx.fillStyle = 'rgba(40,25,10,0.28)'; ctx.beginPath(); ctx.ellipse(sp.kind === 'cow' ? 8 : 0, 0, sw, sw * 0.16, 0, 0, 2 * PI); ctx.fill(); }
     else if (!st.noShadow) { const sw = sp.kind === 'cow' ? 42 : sp.kind === 'human' ? 16 : 18, sx = sp.kind === 'cow' ? 8 : 0; ctx.save(); ctx.translate(sx, 0); ctx.scale(1, 0.16); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sw); sg.addColorStop(0, 'rgba(0,0,0,0.32)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.16)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sw, 0, 2 * PI); ctx.fill(); ctx.restore(); }
     G25 = sp.kind !== 'human' && !FLAT; if (G25) { o.OL = 0.75; o.olc = sp.kind === 'ghost' ? '#5c6b80' : shade(sp.skin, -0.6); }
     if (FLAT && sp.kind !== 'human') { o.OL = 1.05; o.olc = sp.kind === 'ghost' ? '#3d4a63' : INK; }
     if (sp.kind === 'ghost') drawGhost(ctx, sp, o, lt);
     else if (sp.kind === 'human') drawHuman(ctx, sp, g, pose(sp, st.action || 'idle', lt, g), o);
+    else if (XA) XA.draw(ctx, sp, o, st.action || 'idle', lt);
     else drawAnimal(ctx, sp, { breathe: sin(lt * 2) }, o, st.action || 'idle', lt);
     ctx.restore();
   }
   // bounding box of a character relative to its layer height (for hit test / selection): w,h fractions
   function box(spec) {
     const sp = spec.kind ? spec : normalize(spec), m = sp.kind === 'human' ? geo(sp).mul : sp.size || 1;
-    const dim = { human: [0.5, 1.05], ghost: [0.7, 1.1], dog: [0.62, 0.5], cat: [0.45, 0.36], cow: [1.05, 0.9] }[sp.kind] || [0.5, 1];
+    const dim = { human: [0.5, 1.05], ghost: [0.7, 1.1], dog: [0.62, 0.5], cat: [0.45, 0.36], cow: [1.05, 0.9] }[sp.kind] || (EXTRA[sp.kind] && EXTRA[sp.kind].box) || [0.5, 1];
     return { w: dim[0] * m, h: dim[1] * m };
   }
 
-  const P = { STYLES, draw, box, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
-  if (typeof module !== 'undefined' && module.exports) module.exports = P; else root.SVSPuppet = P;
+  // internals shared with animals.js (same ink, cel shading and mouth shapes as the rest of the cast)
+  const KIT = { blob, limb, fillPath, shape, shade, mix, rgba, MOUTH, INK, hash, clamp, get FLAT() { return FLAT; }, get G25() { return G25; } };
+  function registerAnimal(kind, def) { EXTRA[kind] = def; KINDS[kind] = def.label; if (def.preset) PRESETS[kind] = Object.assign({ label: def.label, kind }, def.preset); (def.words || []).forEach(re => EXTRA_WORDS.push([re, def.presetKey || kind])); }
+  function animalsIn(text) { const s = String(text || ''), out = []; EXTRA_WORDS.forEach(([re, k]) => { const m = re.exec(s); if (m && !out.some(x => x.k === k)) out.push({ k, i: m.index }); }); return out.sort((a, b) => a.i - b.i).map(x => x.k); }
+  const P = { KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = P; require('./animals.js'); } else root.SVSPuppet = P;
 })(this);

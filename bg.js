@@ -177,7 +177,11 @@
     const f = SCENES[ALIAS[kind] || kind] || SCENES.village, zoom = opt.zoom || 1;
     const k = Math.max(W / DW, H / DH) * zoom, ox = (W - DW * k) / 2, oy = (H - DH * k) / 2 + (zoom > 1 ? (H - DH * k) * 0.3 : 0);
     ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+    B.TOD = opt.tod || ''; // time of day for scenes that draw their own sky (bgmore.js)
     for (const L of f(t || 0)) { ctx.save(); ctx.translate(-(opt.pan || 0) * L.d * 160, 0); L.draw(ctx); ctx.restore(); }
+    if (opt.tod === 'evening') { ctx.fillStyle = 'rgba(255,110,40,0.16)'; ctx.fillRect(-400, 0, DW + 800, DH); }
+    else if (opt.tod === 'night' && !(B.NIGHT_OK || []).includes(kind)) { ctx.fillStyle = 'rgba(10,18,60,0.42)'; ctx.fillRect(-400, 0, DW + 800, DH); }
+    B.TOD = '';
     ctx.restore();
   }
   function pick(text) {
@@ -186,12 +190,12 @@
     if (/चाय|ढाबा|दुकान|बाज़ार|बाजार|tea|shop|market/i.test(s)) return 'teashop';
     if (/स्कूल|कक्षा|क्लास|पाठशाला|school|class/i.test(s)) return 'school';
     if (/मंदिर|पूजा|भगवान|temple|mandir/i.test(s)) return 'temple';
-    if (/जंगल|वन|पेड़ों|forest|jungle/i.test(s)) return night ? 'forest_night' : 'forest';
+    if (/जंगल|(?:^|[^\u0900-\u097F])वन(?![\u0900-\u097F])|पेड़ों|forest|jungle/i.test(s)) return night ? 'forest_night' : 'forest';
     if (/सड़क|रास्त|road|highway|पुल/i.test(s)) return 'road';
     if (/घर के अंदर|कमरा|कमरे|रसोई|आँगन|आंगन|room|kitchen|inside|indoor/i.test(s)) return 'home';
     if (night) return 'night';
     return 'village';
   }
-  const B = { draw, pick, KINDS, SCENES, P, DW, DH };
+  const B = { draw, pick, KINDS, SCENES, P, DW, DH, TOD: '', NIGHT_OK: ['night', 'haunted', 'forest_night', 'desi_night'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = B; else root.SVSBg = B;
 })(this);

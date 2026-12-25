@@ -1,6 +1,7 @@
 // Smart Video Studio – Step 3: Scene Editor (🎬 एडिटर टैब). Uses render.js, timeline.js, store.js, ai.js (IMG)
 const Editor = (() => {
-  const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg, TT = SVSTTS;
+  const R = SVSRender, S = SVSStore, TL = SVSTimeline, PU = SVSPuppet, LS = SVSLip, BGK = SVSBg, TT = SVSTTS, PR = globalThis.SVSProps;
+  const AUTO = globalThis.SVSAuto; // script words → animals / props / place (autoscene.js)
   const REPO = 'sonukumar220/smart-video-studio';
   let pid = null, doc = null, si = 0, t = 0, sel = null, root = null, cv = null, ctx = null, tl = null;
   let playing = false, playMode = 'scene', speed = 1, autoKey = false, hist = new S.History(), saveTimer = null, lastSnap = 0;
@@ -11,6 +12,9 @@ const Editor = (() => {
   const scene = () => doc && doc.scenes[si];
   const layer = id => scene()?.layers.find(l => l.id === id);
   const isV = () => doc.ratio === '9:16', isSq = () => doc.ratio === '1:1';
+  const PROP_ACTIONS = [['none', '— कोई एक्शन नहीं'], ['jump', '🤸 उछलना'], ['shiver', '📳 काँपना'], ['walk', '↕️ हिलते हुए'], ['talk', '💓 धड़कना']];
+  const TODS = [['', '☀️ दिन (जैसा है)'], ['evening', '🌇 शाम'], ['night', '🌙 रात']];
+  let propSwap = null, propCat = 'all', propQ = '', bgCat = 'all';
   const ACTIONS = [['idle', '😮‍💨 साँस (खड़ा)'], ['walk', '🚶 चलना'], ['run', '🏃 दौड़ना'], ['sit', '🪑 बैठना'], ['talk', '🗣️ बोलना'], ['jump', '🤸 कूदना'], ['shiver', '😨 काँपना'], ['none', '— कुछ नहीं']];
   const EMO = [[/डर|भय|horror|scared|डरावन/i, 'scared'], [/खुश|हँस|हंस|मज़ा|happy|joy/i, 'happy'], [/दुख|उदास|रो|sad/i, 'sad'], [/गुस्स|क्रोध|angry/i, 'angry'], [/हैरान|चौंक|आश्चर्य|surpris/i, 'surprised']];
   const emoOf = txt => (EMO.find(([re]) => re.test(txt || '')) || [0, 'neutral'])[1];
@@ -59,6 +63,7 @@ const Editor = (() => {
         const L = charLayer(castId(n), n, (k + 1) / (names.length + 1)); L.action = 'idle'; L.expr = expr; if (k >= names.length / 2) L.flip = true;
         sc.layers.push(L);
       });
+      if (AUTO) AUTO.decorate(sc, s, { uid: S.uid, ratio: d.ratio, castId, has: n => names.includes(n), cast: d.cast, charLayer: (cid, nm, x) => charLayer(cid, nm, x) }); // 🐾 animals + 🧺 props named in the scene
       sc.lines = [];
       if (s.narration) sc.lines.push({ id: S.uid(), castId: null, speaker: 'कथावाचक', text: s.narration });
       (s.dialogues || []).forEach(x => { if (x.text) sc.lines.push({ id: S.uid(), castId: names.includes(x.speaker) ? castId(x.speaker) : null, speaker: x.speaker || '', text: x.text }); });
@@ -147,7 +152,7 @@ const Editor = (() => {
       <div class="ed-tl"></div>
       <div class="ed-panel" hidden></div>
       <div class="ed-tools">
-        <button data-p="help">📘<small>मदद</small></button><button data-p="cast">🧑<small>कैरेक्टर</small></button><button data-p="lines">🗣️<small>डायलॉग</small></button><button data-p="media">🖼️<small>मीडिया</small></button>
+        <button data-p="help">📘<small>मदद</small></button><button data-p="cast">🧑<small>कैरेक्टर</small></button><button data-p="lines">🗣️<small>डायलॉग</small></button><button data-p="media">🖼️<small>मीडिया</small></button><button data-p="props">🧺<small>➕ सामान</small></button><button data-p="bgpick">🏞️<small>बैकग्राउंड</small></button>
         <button data-p="templates">🧩<small>टेम्पलेट</small></button><button data-p="imagegen">✨<small>इमेज AI</small></button><button data-p="audio">🎵<small>ऑडियो</small></button>
         <button data-p="fx">👻<small>इफ़ेक्ट</small></button><button data-a="addtext">🔤<small>टेक्स्ट</small></button><button data-p="videogen">🎥<small>वीडियो AI</small></button>
       </div></div>`;
@@ -205,7 +210,10 @@ const Editor = (() => {
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>` : ''}
       ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button>` : ''}
-      ${L.kind === 'bg' ? `<select data-f="proc">${Object.entries(BGK.KINDS).map(([k, v]) => `<option value="${k}" ${L.proc === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      ${L.kind === 'prop' ? `<select data-f="anim">${Object.entries(PR ? PR.ANIMS : {}).map(([k, v]) => `<option value="${k}" ${(L.anim || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select data-f="action">${PROP_ACTIONS.map(([k, v]) => `<option value="${k}" ${(L.action || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button data-x="flip">↔️ पलटें</button><button data-x="rotl">⟲</button><button data-x="rotr">⟳</button><button data-x="walk">➡️ खिसकाकर पार</button><button data-x="swap">🔄 बदलें</button>` : ''}
+      ${L.kind === 'bg' ? `<button data-x="bgpick">🏞️ बैकग्राउंड बदलें</button><select data-f="tod">${TODS.map(([k, v]) => `<option value="${k}" ${(L.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><select data-f="proc">${Object.entries(BGK.KINDS).map(([k, v]) => `<option value="${k}" ${L.proc === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="cam"><option value="">🎥 कैमरा स्थिर</option><option value="lr" ${L.cam === 'lr' ? 'selected' : ''}>🎥 बाएँ → दाएँ</option><option value="rl" ${L.cam === 'rl' ? 'selected' : ''}>🎥 दाएँ → बाएँ</option></select>
         ${L.assetId ? '<button data-x="vecbg">🖌️ वेक्टर बैकग्राउंड (4K)</button>' : ''}<button data-x="genbg">✨ AI बैकग्राउंड</button><label class="chk"><input type="checkbox" data-f="kenburns" ${L.kenburns ? 'checked' : ''}> धीमा ज़ूम</label>` : ''}
       ${L.kind !== 'bg' ? `<button data-x="up">⬆️ आगे</button><button data-x="down">⬇️ पीछे</button><button data-x="key">🔑 कीफ़्रेम (${(L.keys || []).length})</button><button data-x="clearkeys">✖ कीफ़्रेम</button>` : ''}
@@ -222,6 +230,9 @@ const Editor = (() => {
   function propAct(x, L) {
     const sc = scene(), i = sc.layers.indexOf(L);
     if (x === 'genbg') return genBg(sc);
+    if (x === 'bgpick') return panel('bgpick', true);
+    if (x === 'swap') { propSwap = L.id; return panel('props', true); }
+    if (x === 'rotl' || x === 'rotr') { before(); L.rot = ((L.rot || 0) + (x === 'rotl' ? -10 : 10)) % 360; return changed(); }
     if (x === 'build') { builderId = L.castId; return panel('builder', true); }
     if (x === 'vecbg') { before(); L.assetId = null; return changed(); }
     before();
@@ -401,7 +412,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <li>🧑 कैरेक्टर: हर कैरेक्टर हमारा अपना वेक्टर कार्टून है (4K में भी साफ़)। 🎨 बिल्डर में किसान, महिला, बच्चा, दादा-दादी, मास्टर जी, दुकानदार, चुड़ैल, भूत, कुत्ता, बिल्ली, गाय — रंग, बाल, कपड़े, पगड़ी, चश्मा, मूँछ, बिंदी, लाठी, आवाज़ चुनें। 📚 लाइब्रेरी में सेव करें तो हर प्रोजेक्ट में मिलेगा।</li>
         <li>कैरेक्टर चुनकर एक्शन (चलना, दौड़ना, बैठना, हाथ हिलाना, इशारा, नमस्ते, डरकर काँपना, कूदना) और भाव (खुश, दुखी, गुस्सा, डरा, हैरान) चुनें। पलकें अपने-आप झपकती हैं।</li>
         <li>🗣️ डायलॉग: हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। 🎵 ऑडियो में अपनी MP3 (smartawaaz.me) डालें तो 👄 उसी आवाज़ से मुँह चलेगा।</li>
-        <li>बैकग्राउंड चुनकर जगह बदलें (गाँव, चाय की दुकान, हवेली, जंगल, स्कूल, घर, मंदिर, सड़क) और 🎥 कैमरा बाएँ→दाएँ चलाएँ (परतों वाला पैरालैक्स)।</li>
+        <li>🏞️ बैकग्राउंड: नीचे 🏞️ या ⚙️ सीन → "बैकग्राउंड बदलें" — 40+ जगहें (गाँव, खेत दिन/रात, बाज़ार, स्कूल, मंदिर, घाट, जंगल, शहर, रेलवे स्टेशन, अस्पताल, पुलिस थाना, महल, पहाड़, समुद्र तट, बैठक, बेडरूम, आँगन, दुकान, दफ़्तर, पार्क, रेगिस्तान, बर्फ़, बारिश, शादी)। दिन/शाम/रात चुनें, 📤 अपनी तस्वीर भी लगा सकते हैं। 🎥 कैमरा बाएँ→दाएँ = परतों वाला पैरालैक्स।</li>
+        <li>🧺 ➕ सामान: 130+ चीज़ें (फल, सब्ज़ी, बर्तन, घर का सामान, पढ़ाई, गाँव/बाहर) — खोजें, टैप करके डालें, खींचें, छोटा-बड़ा, ↔️ पलटें, ⟲⟳ घुमाएँ, 🔄 बदलें। 🐾 जानवर: 🧑 कैरेक्टर → "जानवर जोड़ें"।</li>
+        <li>🤖 स्क्रिप्ट में "खेत में भैंस", "मटके से पानी", "रेलवे स्टेशन पर" जैसे शब्द हों तो जानवर, सामान और बैकग्राउंड अपने-आप लगते हैं।</li>
         <li>कैनवास पर खींचें, दो उँगली से छोटा-बड़ा। 🔑 चालू करके अलग समय पर खींचें = कीफ़्रेम। "🚶‍♂️ चलकर पार" = एक टैप में चलना।</li>
         <li>⬇️ डाउनलोड → ☁️ <b>MP4 सर्वर रेंडर (1080p/4K)</b>: (1) रेंडर फ़ाइल बनाएँ (2) GitHub पर <i>render-jobs</i> फ़ोल्डर में अपलोड करके Commit दबाएँ (3) Actions में रेंडर चलेगा (4) Releases से MP4 + सबटाइटल डाउनलोड करें। आपकी कोई key वेबसाइट या फ़ाइल में नहीं जाती।</li>
         <li>कंप्यूटर हो तो: <code>cd render-kit && npm i && pip install edge-tts</code> फिर <code>node render-kit/svs-render.mjs video.json --res 4k</code></li></ol>
@@ -414,8 +427,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <details><summary class="hint">📷 AI फ़ोटो (वैकल्पिक)</summary><textarea data-look rows="2" placeholder="रूप-रंग (अंग्रेज़ी बेहतर): e.g. old Indian farmer, white dhoti, turban">${esc(c.look)}</textarea>
           <button data-gen>✨ AI से बनाएँ</button><label class="up">📷 फ़ोटो<input type="file" accept="image/*" data-upc hidden></label>${c.rawId ? `<div class="recut">✂️ कटाई <input type="range" min="20" max="130" value="${c.thr || 55}" data-thr> <button data-recut>फिर काटें</button></div>` : ''}
           ${(c.versions || []).length > 1 ? '<div class="vers">' + c.versions.map(v => `<img data-asset="${v}" data-ver="${v}">`).join('') + '</div>' : ''}</details></div></div>`).join('') +
-        `<button data-newc>➕ नया कैरेक्टर</button> <button data-autoc>🖌️ सबको अपने-आप वेक्टर बनाएँ</button> <button data-allc>✨ सभी AI फ़ोटो (कतार)</button>`,
+        `<button data-newc>➕ नया कैरेक्टर</button> <button data-autoc>🖌️ सबको अपने-आप वेक्टर बनाएँ</button> <button data-allc>✨ सभी AI फ़ोटो (कतार)</button>
+        <div class="box"><b>🐾 जानवर जोड़ें</b> <span class="hint">(${Object.keys(PU.KINDS).length - 2} जानवर/पक्षी — चलना, दौड़ना, बैठना, बोलना, कूदना, पलक, मुँह)</span><div class="presets">${['kutta', 'billi', 'gaay', ...(PU.ANIMAL_KEYS || []), 'bhediya'].filter(k => PU.PRESETS[k]).map(k => `<button data-animal="${k}">${PU.PRESETS[k].label}</button>`).join('')}</div></div>`,
       builder: () => builderHTML(),
+      props: () => { if (!PR) return '<p class="hint">सामान लाइब्रेरी लोड नहीं हुई</p>'; const ql = propQ.trim().toLowerCase();
+        const list = PR.keys().filter(k => (propCat === 'all' || PR.LIB[k].cat === propCat) && (!ql || [PR.LIB[k].hi, PR.LIB[k].en, ...(PR.LIB[k].kw || [])].join(' ').toLowerCase().includes(ql)));
+        return `<h4>🧺 ${propSwap ? 'सामान बदलें' : 'सामान जोड़ें'} <span class="hint">(${PR.keys().length} चीज़ें · 4K वेक्टर)</span></h4>
+        <div class="row nowrap"><input data-pq placeholder="🔍 खोजें: आम, मटका, साइकिल, lantern…" value="${esc(propQ)}"></div>
+        <div class="presets">${[['all', '✨ सभी'], ...Object.entries(PR.CATS)].map(([k, v]) => `<button data-pcat="${k}" class="${propCat === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+        <div class="ed-grid">${list.map(k => `<button class="mi" data-pk="${k}" title="${esc(PR.LIB[k].en)}"><canvas width="96" height="80"></canvas><small>${PR.LIB[k].e || ''} ${esc(PR.LIB[k].hi)}</small></button>`).join('') || '<p class="hint">कुछ नहीं मिला</p>'}</div>
+        <p class="hint">टैप करें = सीन में जुड़ेगा (प्लेहेड से सीन के अंत तक)। फिर कैनवास पर खींचें, दो उँगली से छोटा-बड़ा, ↔️ पलटें, ⟲⟳ घुमाएँ, 🗑️ हटाएँ। झूलना/भाप/लौ अपने-आप चलती है।</p>`; },
+      bgpick: () => { const BG = BGK, cur = sc.layers.find(l => l.kind === 'bg'), cats = BG.CATS || {};
+        const list = Object.keys(BG.KINDS).filter(k => bgCat === 'all' || (BG.CAT_OF || {})[k] === bgCat);
+        return `<button class="back2" data-p2="scene">← सीन सेटिंग</button><h4>🏞️ बैकग्राउंड बदलें — ${esc(sc.name)} <span class="hint">(${Object.keys(BG.KINDS).length} वेक्टर बैकग्राउंड, 4K)</span></h4>
+        <div class="row"><label class="up">📤 अपनी तस्वीर को बैकग्राउंड बनाएँ<input type="file" accept="image/*" data-bgup hidden></label>
+        <label>समय<select data-btod>${TODS.map(([k, v]) => `<option value="${k}" ${(cur?.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <button data-bgall>📚 यही बैकग्राउंड सभी सीन में</button></div>
+        <div class="presets">${[['all', '✨ सभी'], ...Object.entries(cats)].map(([k, v]) => `<button data-bcat="${k}" class="${bgCat === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+        <div class="ed-grid">${list.map(k => `<button class="mi fr ${cur && !cur.assetId && cur.proc === k ? 'on' : ''}" data-bk="${k}"><canvas width="160" height="90"></canvas><small>${esc(BG.KINDS[k])}</small></button>`).join('')}</div>
+        <p class="hint">हर बैकग्राउंड कोड से बनता है — 1080p और 4K दोनों में एकदम साफ़। कैमरा चलाने पर परतें (पैरालैक्स) अलग-अलग चलती हैं।</p>`; },
       lines: () => linesHTML(sc),
       media: () => `<h4>🖼️ मीडिया</h4><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
         <div class="ed-grid">${doc.media.map(m => `<div class="mi" data-m="${m.id}">${m.kind === 'image' ? `<img data-asset="${m.assetId}">` : '🎵'}<small>${esc(m.name).slice(0, 18)}</small>
@@ -449,6 +479,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>ट्रांज़िशन समय ${(+sc.trans?.dur || 0.6).toFixed(1)} s <input type="range" min="0.2" max="2" step="0.1" data-trd value="${+sc.trans?.dur || 0.6}"></label>
         <button data-trall>🎞️ यही ट्रांज़िशन सभी सीन में</button> <button data-dlg>🎬 सभी सीन: डायलॉग मोड कैमरा</button>
+        <button class="primary" data-p2="bgpick">🏞️ बैकग्राउंड बदलें</button>
         <label>बैकग्राउंड<select data-sproc>${Object.entries(window.SVSBg ? SVSBg.KINDS : {}).map(([k, v]) => `<option value="${k}" ${(sc.layers.find(l => l.kind === 'bg')?.proc) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>जगह<input data-s="location" value="${esc(sc.location)}"></label><label>बैकग्राउंड प्रॉम्प्ट (AI)<textarea data-s="prompt" rows="2">${esc(sc.prompt)}</textarea></label>
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
@@ -459,7 +490,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       download: () => `<h4>⬇️ डाउनलोड</h4>
         <div class="box"><b>☁️ MP4 सर्वर रेंडर — 1080p / 4K, बिना वॉटरमार्क (सुझाव)</b>
         <p class="hint">GitHub पर मुफ़्त बनता है: हर कैरेक्टर की हिंदी आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल (.srt), H.264 + AAC। 5 घंटे तक के वीडियो हिस्सों में बनते हैं।</p>
-        <label>क्वालिटी<select data-sres><option value="1080">1080p (Full HD)</option><option value="4k">4K (3840×2160)</option></select></label>
+        <label>क्वालिटी<select data-sres><option value="1080">1080p (Full HD)</option><option value="4k">4K (3840×2160 · 9:16 में 2160×3840)</option></select></label>
         <label>FPS<select data-sfps><option value="30">30</option><option value="25">25</option><option value="24">24</option></select></label>
         <label class="chk"><input type="checkbox" data-stts checked> आवाज़ अपने-आप (Edge-TTS) — जिन सीन में आपकी MP3 है वहाँ वही चलेगी</label>
         <button class="primary" data-job>1️⃣ रेंडर फ़ाइल बनाएँ (.json)</button><div class="hint" data-jprog></div>
@@ -640,6 +671,28 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-mode]', 'onclick', n => { before(); const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); c.useImage = !c.useImage; if (!c.rig) c.rig = PU.autoSpec(c.name, c.look); changed(); panel('cast', true); });
     on('[data-autoc]', 'onclick', () => { if (!confirm('सभी कैरेक्टर नाम/रूप के हिसाब से नए वेक्टर डिज़ाइन से बनें? (आपके बदलाव हटेंगे)')) return; before(); doc.cast.forEach(c => { c.rig = PU.autoSpec(c.name, c.look); c.voice = c.rig.voice; c.useImage = false; }); changed(); panel('cast', true); });
     if (name === 'cast') drawThumbs(el);
+    on('[data-animal]', 'onclick', n => { const k = n.dataset.animal, nm0 = (globalThis.SVSAuto ? SVSAuto.label(k) : k); let nm = nm0, i = 2; while (doc.cast.some(c => c.name === nm)) nm = nm0 + ' ' + i++;
+      before(); const rig = PU.fromPreset(k); rig.voice = PU.defaultVoice(rig); const c = { id: S.uid(), name: nm, look: '', assetId: null, rig, voice: rig.voice }; doc.cast.push(c);
+      const L = charLayer(c.id, nm, 0.5); L.start = +t.toFixed(2); L.dur = sc.dur - L.start; sc.layers.push(L); sel = L.id; changed(); panel('cast', true); });
+    // 🧺 props
+    if (name === 'props' && PR) {
+      el.querySelectorAll('[data-pk] canvas').forEach(cv2 => { const k = cv2.parentNode.dataset.pk, x = cv2.getContext('2d'), b = PR.box(k), h = Math.min(66, 86 / Math.max(b.w, 0.01)) / Math.max(1, b.h); x.clearRect(0, 0, cv2.width, cv2.height); PR.draw(x, k, cv2.width / 2, cv2.height - 6, h, { t: 1, H: 150, shadow: false }); });
+      on('[data-pcat]', 'onclick', n => { propCat = n.dataset.pcat; panel('props', true); });
+      on('[data-pq]', 'oninput', n => { propQ = n.value; clearTimeout(n._t); n._t = setTimeout(() => { panel('props', true); const i2 = q('.ed-panel [data-pq]'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 250); });
+      on('[data-pk]', 'onclick', n => { const k = n.dataset.pk; before(); const old = propSwap && layer(propSwap);
+        if (old && old.kind === 'prop') { old.prop = k; old.name = (PR.LIB[k].e ? PR.LIB[k].e + ' ' : '') + PR.LIB[k].hi; sel = old.id; propSwap = null; changed(); el.hidden = true; curPanel = null; return; }
+        const L = PR.layer(k, { id: S.uid(), ratio: doc.ratio, start: +t.toFixed(2), dur: +(sc.dur - t).toFixed(2), x: 0.5, y: 0.95 }); sc.layers.push(L); sel = L.id; changed(); });
+    }
+    // 🏞️ background picker
+    if (name === 'bgpick') {
+      const cards = [...el.querySelectorAll('[data-bk]')]; let ci = 0; const paint = () => { const end = Math.min(cards.length, ci + 4); for (; ci < end; ci++) { const cv2 = cards[ci].querySelector('canvas'); SVSBg.draw(cv2.getContext('2d'), cards[ci].dataset.bk, cv2.width, cv2.height, 2, {}); } if (ci < cards.length && curPanel === 'bgpick') requestAnimationFrame(paint); }; requestAnimationFrame(paint);
+      const bgOf = s2 => { let b = s2.layers.find(l => l.kind === 'bg'); if (!b) { b = bgLayer('village', s2.dur); s2.layers.unshift(b); } return b; };
+      on('[data-bcat]', 'onclick', n => { bgCat = n.dataset.bcat; panel('bgpick', true); });
+      on('[data-bk]', 'onclick', n => { before(); const b = bgOf(sc); b.proc = n.dataset.bk; b.assetId = null; b.illus = false; changed(); el.querySelectorAll('[data-bk]').forEach(x2 => x2.classList.toggle('on', x2 === n)); });
+      on('[data-btod]', 'onchange', n => { before(); bgOf(sc).tod = n.value; changed(); });
+      on('[data-bgall]', 'onclick', () => { const b = bgOf(sc); before(); doc.scenes.forEach(s2 => { const b2 = bgOf(s2); b2.proc = b.proc; b2.assetId = b.assetId; b2.tod = b.tod; }); changed(); alert('✓ सभी सीन में यही बैकग्राउंड'); });
+      on('[data-bgup]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const id = await S.addAsset(f, { name: f.name, kind: 'image' }); doc.media.push({ id: S.uid(), assetId: id, kind: 'image', name: f.name }); before(); bgOf(sc).assetId = id; changed(); panel('bgpick', true); });
+    }
     // builder
     if (name === 'builder') {
       const c = doc.cast.find(x => x.id === builderId); startPreview(el);

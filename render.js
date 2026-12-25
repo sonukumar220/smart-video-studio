@@ -2,6 +2,8 @@
 (function (root) {
   const NODE = typeof module !== 'undefined' && module.exports;
   const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
+  const PROPS = () => NODE ? require('./props.js') : root.SVSProps; // 🧺 सामान layers (kind 'prop', key in L.prop)
+  const propBox = L => (PROPS() && PROPS().LIB[L.prop] ? PROPS().box(L.prop) : { w: 0.8, h: 1 });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -327,9 +329,14 @@
           const iw = img.width, ih = img.height, sc = Math.max(W / iw, H / ih) * (L.zoom || 1);
           const z = L.kenburns ? 1 + 0.06 * ((t - L.start) / Math.max(L.dur, 0.1)) : 1;
           const dw = iw * sc * z, dh = ih * sc * z; ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        } else if (BG()) BG().draw(ctx, L.proc || 'village', W, H, t, camOf(L, t));
+        } else if (BG()) BG().draw(ctx, L.proc || 'village', W, H, t, L.tod ? Object.assign(camOf(L, t), { tod: L.tod }) : camOf(L, t));
         else drawProc(ctx, L.proc || 'village', W, H, t);
         ctx.restore(); continue;
+      }
+      if (L.kind === 'prop') { // vector prop from props.js — same drawing in editor, WebM and server MP4
+        const pb = propBox(L), st = layerState(L, t, W, H, pb.w, false);
+        if (PROPS()) PROPS().draw(ctx, L.prop, st.x, st.y, st.h, { flip: L.flip, alpha: st.alpha, rot: (L.rot || 0) + st.rot * 57.3, t: t - L.start, anim: L.anim, H, seed: (L.id || '').length, col: L.col, text: L.text });
+        continue;
       }
       const spec = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
       if (spec && PUP()) {
@@ -352,9 +359,9 @@
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
-        const sp = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
-        const img = L.kind === 'text' || sp ? null : opt.getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
-        const b = layerBox(L, st, ctx, sp && PUP().box(sp));
+        const sp = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
+        const img = L.kind === 'text' || sp || pr ? null : opt.getImg(L), st = layerState(L, t, W, H, pr ? pr.w : img ? img.width / img.height : 0.45, !!sp);
+        const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
         ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
       }
     }
@@ -366,9 +373,9 @@
     const W = ctx.canvas.width, H = ctx.canvas.height;
     for (let i = scene.layers.length - 1; i >= 0; i--) {
       const L = scene.layers[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
-      const sp = L.kind === 'char' && getSpec ? getSpec(L) : null;
-      const img = L.kind === 'text' || sp ? null : getImg(L), st = layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
-      const b = layerBox(L, st, ctx, sp && PUP().box(sp));
+      const sp = L.kind === 'char' && getSpec ? getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
+      const img = L.kind === 'text' || sp || pr ? null : getImg(L), st = layerState(L, t, W, H, pr ? pr.w : img ? img.width / img.height : 0.45, !!sp);
+      const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
       if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L;
     }
     return null;
@@ -414,6 +421,6 @@
     if (/pan|पैन/i.test(c)) return { mode: 'pan', zoom: 1.2 };
     if (/drift|बहाव/i.test(c)) return { mode: 'drift', zoom: 1.15 };
     return { mode: 'none', zoom: 1.3 }; }
-  const R = { CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

@@ -247,6 +247,7 @@
     desi_mandir: '🛕 देसी: गाँव का मंदिर', desi_school: '🏫 देसी: गाँव का स्कूल', desi_night: '🌙 देसी: रात का गाँव' };
   Object.assign(BG.SCENES, SC); Object.assign(BG.KINDS, NAMES);
   BG.DESI = Object.keys(SC);
+  BG.desiKit = { S, R, E, poly, texture, wall, floor, plankDoor, barWindow, curtain, pot, shelf, wheel, veg, thela, plant, tree, sky, cloud, light, vignette, hut, stars, grassTufts, chabutra, sh, rgba, lg, rg, INK, hash };
   // pick(): देसी versions when the project style is देसी 2D
   BG.pickDesi = text => { const k = BG.pick(text), s = String(text || '');
     if (/सब्ज़ी|सब्जी|ठेला|गली|बाज़ार|बाजार/i.test(s)) return 'desi_street';

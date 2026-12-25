@@ -20,7 +20,7 @@
   const pitch = (v, d) => { const m = /^([+-]?\d{1,3})\s*hz$/i.exec(String(v || '').trim()); return m ? (m[1] >= 0 ? '+' : '') + Math.max(-60, Math.min(70, +m[1])) + 'Hz' : d; };
   const rate = (v, d) => { const m = /^([+-]?\d{1,3})\s*%$/.exec(String(v || '').trim()); return m ? (m[1] >= 0 ? '+' : '') + Math.max(-40, Math.min(40, +m[1])) + '%' : d; };
 
-  const SCHEMA = `{"name":"नाम","kind":"human|ghost|dog|cat|cow","body":"man|woman|child|elder","fem":true/false,"face":"oval|round|square|long|heart",
+  const SCHEMA = `{"name":"नाम","kind":"${Object.keys(PU.KINDS).join('|')} (human = इंसान; बाकी जानवर/पक्षी: bakri बकरी, bhains भैंस, bail बैल, ghoda घोड़ा, gadha गधा, hathi हाथी, oont ऊँट, sher शेर, baagh बाघ, lomdi लोमड़ी, khargosh खरगोश, hiran हिरन, bhalu भालू, suar सूअर, bhed भेड़, chuha चूहा, bandar बंदर, murgi मुर्गी, murga मुर्गा, tota तोता, kauwa कौआ, chidiya चिड़िया, batakh बत्तख, mor मोर, machhli मछली, saanp साँप, mendhak मेंढक, kachhua कछुआ)","body":"man|woman|child|elder","fem":true/false,"face":"oval|round|square|long|heart",
 "skin":"#hex (भारतीय त्वचा: #f6d5b1 गोरा … #7a4626 साँवला)","horror":false,"size":0.85-1.15 (लंबाई),"wide":0.8-1.35 (मोटापा/चौड़ाई),"belly":false,
 "hair":{"style":"${Object.keys(PU.HAIRSTYLES).join('|')}","color":"#hex"},
 "outfit":{"style":"${Object.keys(PU.OUTFITS).join('|')}","top":"#hex","bottom":"#hex","accent":"#hex (किनारी/बॉर्डर)"},
@@ -53,6 +53,7 @@ ${idea ? 'कहानी: """' + String(idea).slice(0, 1500) + '"""\n' : ''}${l
     j = j && typeof j === 'object' ? j : {};
     const b = PU.normalize(base || PU.fromPreset('kisan')), r = JSON.parse(JSON.stringify(b));
     r.kind = pick(j.kind, Object.keys(PU.KINDS), b.kind);
+    if (r.kind !== b.kind && PU.EXTRA && PU.EXTRA[r.kind] && PU.PRESETS[r.kind]) { const ap = PU.PRESETS[r.kind]; b.skin = ap.skin; b.outfit = { ...ap.outfit }; b.size = 1; } // animal: start from its own colours
     r.body = pick(j.body, Object.keys(PU.BODIES), b.body);
     if (typeof j.fem === 'boolean') r.fem = j.fem; else if (j.body === 'woman') r.fem = true;
     if (r.body === 'woman') r.fem = true;

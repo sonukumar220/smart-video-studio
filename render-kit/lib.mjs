@@ -14,6 +14,8 @@ export const PUP = require(path.join(ROOT, 'puppet.js'));
 export const LIP = require(path.join(ROOT, 'lipsync.js'));
 require(path.join(ROOT, 'bg.js'));
 require(path.join(ROOT, 'bgdesi.js'));
+require(path.join(ROOT, 'props.js'));   // 🧺 सामान layers (kind 'prop')
+require(path.join(ROOT, 'bgmore.js'));  // 25 more देसी 2D backgrounds (bazaar, station, palace …); animals.js loads with puppet.js
 
 export const RES = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] };
 export function size(res, ratio) { const [w, h] = RES[res] || RES['1080']; return ratio === '9:16' ? [h, w] : ratio === '1:1' ? [h, h] : [w, h]; }

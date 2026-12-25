@@ -74,7 +74,7 @@
   }
 
   // ---------- prompts (Gemini, JSON answers) ----------
-  const SCENE_SCHEMA = `{"background":"जगह (हिंदी, जैसे: गाँव की गली, रसोई, खेत, मंदिर, स्कूल, रात का गाँव)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/medium/close-up/dialogue/zoom-in/zoom-out/pan/shake","narration":"कथावाचक का हिंदी टेक्स्ट (छोटा, ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग","emotion":"happy/sad/angry/scared/surprised/neutral"}],"image_prompt":"English: setting and action for a picture, no text","duration_sec":10}`;
+  const SCENE_SCHEMA = `{"background":"जगह (हिंदी, जैसे: गाँव की गली, रसोई, खेत, मंदिर, स्कूल, रात का गाँव)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/medium/close-up/dialogue/zoom-in/zoom-out/pan/shake","narration":"कथावाचक का हिंदी टेक्स्ट (छोटा, ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग","emotion":"happy/sad/angry/scared/surprised/neutral"}],"image_prompt":"English: setting and action for a picture, no text","props":["सीन में दिखने वाली 0–4 चीज़ें/जानवर, हिंदी शब्द (जैसे: आम, मटका, लालटेन, साइकिल, चारपाई, बकरी, तोता)"],"duration_sec":10}`;
   function quickPrompt(o) {
     const st = QSTYLES[o.style] || QSTYLES.desi2d, p = plan(o.seconds);
     return `तुम हिंदी कार्टून वीडियो के स्क्रिप्ट राइटर हो। अंदाज़: ${st.tone}।
@@ -126,7 +126,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
     const per = plan(o.seconds).secPerScene;
     const dialogues = (Array.isArray(s.dialogues) ? s.dialogues : []).map(d => ({ speaker: str(d && d.speaker, 40) || 'कथावाचक', text: str(d && d.text, 500), emotion: str(d && d.emotion, 20) })).filter(d => d.text).slice(0, 12);
     return { no: i + 1, background: str(s.background, 80) || (QSTYLES[o.style] || {}).label || 'गाँव', characters: (Array.isArray(s.characters) ? s.characters : []).map(x => str(x, 40)).filter(Boolean).slice(0, 4),
-      emotion: str(s.emotion, 30), camera: str(s.camera, 30), narration: str(s.narration, 600), dialogues, image_prompt: str(s.image_prompt, 400),
+      emotion: str(s.emotion, 30), camera: str(s.camera, 30), narration: str(s.narration, 600), dialogues, image_prompt: str(s.image_prompt, 400), props: (Array.isArray(s.props) ? s.props : []).map(x => str(x, 30)).filter(Boolean).slice(0, 6),
       duration_sec: clamp(Math.round(+s.duration_sec || per), 3, 60) };
   }
   function normalizeScript(raw, o) {
@@ -167,6 +167,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
   }
   function buildDoc(script, o, deps) {
     const PU = deps.PU, R = deps.R, st = QSTYLES[o.style] || QSTYLES.desi2d, ratio = o.ratio || '16:9';
+    const AUTO = deps.AUTO !== undefined ? deps.AUTO : (NODE ? require('./autoscene.js') : root.SVSAuto); // 🐾 animals + 🧺 props from the scene's words
     let n = 0; const id = () => (deps.uid ? deps.uid() : 'q' + (++n));
     const sScale = ratio === '9:16' ? 0.36 : ratio === '1:1' ? 0.46 : 0.6, tScale = ratio === '9:16' ? 0.032 : ratio === '1:1' ? 0.04 : 0.05;
     const cast = script.characters.map((c, i) => { const rig = castSpec(PU, c, st.charStyle, i); return { id: id(), name: c.name, look: c.look || '', assetId: null, rig, voice: rig.voice }; });
@@ -189,6 +190,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
         sc.layers.push({ id: id(), kind: 'char', castId: castId(nm), name: nm, start: 0, dur: s.duration_sec, action: k === 0 && i === 0 && arr.length === 1 ? 'walk' : 'idle', expr, flip: k >= arr.length / 2,
           fadeIn: 0, fadeOut: 0, locked: false, hidden: false, keys: k === 0 && i === 0 && arr.length === 1 ? [{ t: 0, x: 0.15, y: 0.95, s: sScale }, { t: Math.min(3, s.duration_sec * 0.5), x, y: 0.95, s: sScale }] : [{ t: 0, x, y: 0.95, s: sScale }] });
       });
+      if (AUTO) AUTO.decorate(sc, s, { uid: id, ratio, cast, castId, charLayer: (cid, nm, x) => ({ id: id(), kind: 'char', castId: cid, name: nm, start: 0, dur: s.duration_sec, action: 'idle', expr: 'neutral', flip: x > 0.5, fadeIn: 0, fadeOut: 0, locked: false, hidden: false, keys: [{ t: 0, x, y: 0.95, s: sScale }] }) });
       if (i === 0) sc.layers.push({ id: id(), kind: 'text', name: 'टाइटल', text: script.title, start: 0, dur: Math.min(2.5, s.duration_sec), action: 'none', fadeIn: 0.3, fadeOut: 0.5, color: '#ffe082', keys: [{ t: 0, x: 0.5, y: 0.16, s: tScale * 1.5 }] });
       sc.lines = [];
       if (s.narration) sc.lines.push({ id: id(), castId: null, speaker: 'कथावाचक', text: s.narration });

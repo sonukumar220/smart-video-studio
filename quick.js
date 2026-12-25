@@ -76,7 +76,7 @@ const Quick = (() => {
       setStatus('🎭 2/3 कास्ट और सीन सज रहे हैं…');
       const script = C.normalizeScript(raw, o), proj = C.scriptToProject(script, o, Date.now());
       proj.title = '⚡ ' + proj.title; putP(proj);
-      const doc = C.buildDoc(script, o, { PU, R, uid: S.uid });
+      const doc = C.buildDoc(script, o, { PU, R, uid: S.uid, AUTO: window.SVSAuto || null });
       await S.saveDoc(proj.id, doc); await S.snapshot(proj.id, doc, 'क्विक स्टूडियो');
       const v = store().add({ title: script.title, style: o.style, seconds: Math.round(C.docLength(doc)), ratio: o.ratio, quality: o.quality, projectId: proj.id, idea, scenes: doc.scenes.length });
       setStatus(`✅ 3/3 तैयार: ${doc.scenes.length} सीन, ~${Math.round(C.docLength(doc))} सेकंड। ▶ प्रीव्यू देखें।`);

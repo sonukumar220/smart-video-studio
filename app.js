@@ -183,7 +183,7 @@ ${prev ? 'पिछला हिस्सा: ' + prev.summary + (lastScene ? ' 
 अब हिस्सा ${i + 1}/${s.parts.length} "${part.title}" लिखो: ${part.summary}
 इस हिस्से में लगभग ${n} सीन हों, कुल बोला गया टेक्स्ट लगभग ${secs} सेकंड का (लगभग ${Math.round(secs * 2.3)} शब्द)।
 सिर्फ़ यह JSON लौटाओ:
-{"scenes":[{"background":"जगह (हिंदी)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/close-up/zoom-in/pan","narration":"कथावाचक का हिंदी टेक्स्ट (ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग"}],"image_prompt":"English prompt for the scene picture: setting, characters with their look, action, ${p.ratio} cartoon style","duration_sec":25}]}`;
+{"scenes":[{"background":"जगह (हिंदी)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/close-up/zoom-in/pan","narration":"कथावाचक का हिंदी टेक्स्ट (ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग"}],"image_prompt":"English prompt for the scene picture: setting, characters with their look, action, ${p.ratio} cartoon style","props":["सीन में दिखने वाली 0–4 चीज़ें/जानवर, हिंदी शब्द (जैसे: आम, मटका, लालटेन, साइकिल, चारपाई, बकरी)"],"duration_sec":25}]}`;
 }
 
 async function generate(resume) {
