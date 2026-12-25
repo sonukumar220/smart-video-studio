@@ -196,7 +196,8 @@
     }
   }
 
-  function procFor(text) {
+  function procFor(text, style) {
+    if (BG() && style === 'desi2d' && BG().pickDesi) return BG().pickDesi(text);
     if (BG()) return BG().pick(text);
     const s = String(text || '');
     if (/भूत|हवेली|डरावन|haunt|horror|श्मशान|कब्र/i.test(s)) return 'haunted';
@@ -258,9 +259,9 @@
     const line = (scene.lines || []).find(l => l.castId && l.castId === L.castId && t >= l.start && t < l.start + l.dur);
     if (line) {
       const P = PUP(), own = scene.lip && scene.lip[L.castId];
-      if (own && own.length) return { talking: true, vis: P.visemeAt(own, t) };
-      if (scene.lipAudio && scene.lipAudio.length) return { talking: true, vis: P.visemeAt(scene.lipAudio, t) };
-      return { talking: true, vis: null };
+      if (own && own.length) return { talking: true, vis: P.visemeAt(own, t), line };
+      if (scene.lipAudio && scene.lipAudio.length) return { talking: true, vis: P.visemeAt(scene.lipAudio, t), line };
+      return { talking: true, vis: null, line };
     }
     if (!(scene.lines || []).some(l => l.castId) && L.action === 'talk') return { talking: true, vis: null };
     return { talking: false, vis: 'X' };
@@ -275,12 +276,37 @@
     return { pan, zoom: (L.zoom || 1) * (L.kenburns ? 1 + 0.08 * e : 1) };
   }
 
+  // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
+  const CAMS = { none: '— कोई नहीं', in: '🔍 धीरे ज़ूम-इन', out: '🔭 ज़ूम-आउट', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम', pan: '↔️ पैन (बाएँ→दाएँ)' };
+  const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+  function camAt(scene, t, W, H, getSpec) {
+    const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
+    let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
+    if (mode === 'in') z = 1 + (Z - 1) * ease(p);
+    else if (mode === 'out') z = Z - (Z - 1) * ease(p);
+    else if (mode === 'punch') z = 1 + (Z - 1) * ease(t / 0.35);
+    else if (mode === 'pan') { z = Z; fx = 0.3 + 0.4 * ease(p); }
+    else if (mode === 'speaker') {
+      const ln = (scene.lines || []).find(l => l.castId && t >= l.start - 0.35 && t < l.start + l.dur + 0.35);
+      const L = ln && scene.layers.find(x => x.kind === 'char' && x.castId === ln.castId && isActive(x, t));
+      if (ln && L) { const k = Math.min(ease((t - ln.start + 0.35) / 0.45), ease((ln.start + ln.dur + 0.35 - t) / 0.45)); const st = interpKeys(L.keys, t - L.start); z = 1 + (Z - 1) * k; fx = 0.5 + (st.x - 0.5) * k; fy = 0.5 + (Math.max(0.3, st.y - st.s * 0.55) - 0.5) * k; }
+    }
+    if (z <= 1.0001) return null;
+    const tx = clamp(W / 2 - fx * W * z, W - W * z, 0), ty = clamp(H / 2 - fy * H * z, H - H * z, 0);
+    return { z, tx, ty };
+  }
+
   // getImg(layer) -> HTMLImageElement/ImageBitmap or null ; getName(layer) -> label for placeholders ; getSpec(layer) -> vector character spec or null
   function drawScene(ctx, scene, t, opt) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     ctx.save(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    for (const L of scene.layers) {
+    const cam = camAt(scene, t, W, H), style = scene.charStyle || opt.charStyle || '';
+    if (cam) { ctx.save(); ctx.translate(cam.tx, cam.ty); ctx.scale(cam.z, cam.z); }
+    let camOn = !!cam;
+    const order = cam ? [...scene.layers.filter(l => l.kind !== 'text'), ...scene.layers.filter(l => l.kind === 'text')] : scene.layers;
+    for (const L of order) {
       if (!isActive(L, t)) continue;
+      if (camOn && L.kind === 'text') { ctx.restore(); camOn = false; }
       if (L.kind === 'bg') {
         const img = opt.getImg(L), a = fadeAlpha(L, t);
         ctx.save(); ctx.globalAlpha = a;
@@ -296,7 +322,7 @@
       if (spec && PUP()) {
         const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
         const act = ts.talking && (L.action === 'idle' || !L.action) ? 'talk' : (L.action || 'idle');
-        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: L.expr || 'neutral', talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1 });
+        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: (ts.line && ts.line.expr) || L.expr || 'neutral', talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -307,6 +333,7 @@
       ctx.save(); ctx.globalAlpha = st.alpha; ctx.translate(st.x, st.y); ctx.rotate(st.rot); if (L.flip) ctx.scale(-1, 1);
       ctx.drawImage(img, -st.w / 2, -st.h, st.w, st.h); ctx.restore();
     }
+    if (camOn) ctx.restore();
     drawEffects(ctx, scene.fx, W, H, t);
     if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, (ln.speaker && ln.castId ? '' : '') + ln.text, W, H, H > W); }
     if (opt.selected) {
@@ -334,6 +361,6 @@
     return null;
   }
 
-  const R = { activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { CAMS, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

@@ -79,6 +79,7 @@ const IMG = (() => {
   const STYLES = {
     village: 'Indian 2D cartoon animation style, colorful rural Indian village, flat vector art, vibrant, clean lines',
     horror: 'dark horror cartoon style, spooky eerie atmosphere, moonlight, blue and purple tones, 2D animation',
+    desi2d: 'Indian TV cartoon style 2D illustration, flat bright colors, thick clean dark outlines, simple cel shading, rural Indian village, original characters, no text',
     kids: 'kids storybook illustration, cute soft cartoon, warm pastel colors, children book art',
   };
   let queue = [], busy = false, lastAt = 0, status = () => {};

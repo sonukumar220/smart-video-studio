@@ -13,6 +13,7 @@ export const R = require(path.join(ROOT, 'render.js'));
 export const PUP = require(path.join(ROOT, 'puppet.js'));
 export const LIP = require(path.join(ROOT, 'lipsync.js'));
 require(path.join(ROOT, 'bg.js'));
+require(path.join(ROOT, 'bgdesi.js'));
 
 export const RES = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] };
 export function size(res, ratio) { const [w, h] = RES[res] || RES['1080']; return ratio === '9:16' ? [h, w] : [w, h]; }
@@ -171,7 +172,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   const t0 = Date.now(), N = ch.f1 - ch.f0; let si = 0; while (si < doc.scenes.length - 1 && ch.f0 / fps >= starts[si + 1]) si++;
   for (let f = ch.f0; f < ch.f1; f++) {
     const T = f / fps; while (si < doc.scenes.length - 1 && T >= starts[si + 1]) si++;
-    R.drawScene(ctx, doc.scenes[si], Math.min(T - starts[si], R.sceneLength(doc.scenes[si]) - 1e-3), { getImg, getName, getSpec, subtitles: set.subtitles !== false });
+    R.drawScene(ctx, doc.scenes[si], Math.min(T - starts[si], R.sceneLength(doc.scenes[si]) - 1e-3), { getImg, getName, getSpec, subtitles: set.subtitles !== false, charStyle: doc.charStyle || '' });
     await write(Buffer.from(ctx.getImageData(0, 0, W, H).data.buffer));
     if ((f - ch.f0) % (fps * 5) === 0) { const el = (Date.now() - t0) / 1000, k = f - ch.f0 + 1; log(`chunk ${chunkId}: frame ${k}/${N} · ${(k / el).toFixed(1)} fps · ETA ${Math.round((N - k) / (k / el))} s`); }
   }

@@ -38,17 +38,19 @@ const Editor = (() => {
   }
   function fitLayers(sc) { sc.layers.forEach(L => { if (!L.dur || L.start + L.dur > sc.dur) { L.start = Math.min(L.start, sc.dur - 0.2); L.dur = sc.dur - L.start; } }); }
 
+  function camFromScript(c) { c = String(c || ''); return /close|क्लोज़|क्लोज/i.test(c) ? { mode: 'speaker', zoom: 1.35 } : /zoom.?out|ज़ूम.?आउट/i.test(c) ? { mode: 'out', zoom: 1.25 } : /zoom|ज़ूम/i.test(c) ? { mode: 'in', zoom: 1.25 } : /pan|पैन/i.test(c) ? { mode: 'pan', zoom: 1.2 } : { mode: 'none', zoom: 1.3 }; }
   function buildFromScript(p) {
-    const d = { v: 1, ratio: p.ratio || '16:9', cast: [], media: [], scenes: [], styleDefault: p.type === 'cartoon' ? 'village' : 'kids' };
+    const d = { v: 1, ratio: p.ratio || '16:9', cast: [], media: [], scenes: [], styleDefault: p.type === 'cartoon' ? 'village' : 'kids', charStyle: p.charStyle || 'desi2d' };
     doc = d;
     (p.script?.characters || []).forEach(c => d.cast.push(newCast(c.name, c.look)));
     const all = (p.script?.parts || []).flatMap(x => x.scenes || []);
     all.forEach((s, i) => {
-      const loc = s.background || '', proc = R.procFor(loc + ' ' + (s.emotion || '') + ' ' + (s.image_prompt || ''));
+      const loc = s.background || '', proc = R.procFor(loc + ' ' + (s.emotion || '') + ' ' + (s.image_prompt || ''), d.charStyle);
       const horror = proc === 'haunted' || /डर|horror/i.test(s.emotion || '');
       const sc = newScene({ name: 'सीन ' + (s.no || i + 1), dur: R.clamp(+s.duration_sec || 8, 2, 180), location: loc, prompt: s.image_prompt || loc,
         text: [s.narration, ...(s.dialogues || []).map(x => x.speaker + ': ' + x.text)].filter(Boolean).join('\n'), proc,
         style: horror ? 'horror' : d.styleDefault, fx: { dark: horror, vignette: horror, flicker: false, fog: horror } });
+      sc.cam = camFromScript(s.camera);
       const names = [...(s.characters || [])]; (s.dialogues || []).forEach(x => { if (x.speaker && !names.includes(x.speaker) && !/कथावाचक|narrator|सूत्रधार/i.test(x.speaker)) names.push(x.speaker); });
       const expr = emoOf((s.emotion || '') + ' ' + (s.narration || ''));
       const castId = n => { let c = d.cast.find(c => c.name === n); if (!c) { c = newCast(n, ''); d.cast.push(c); } return c.id; };
@@ -112,7 +114,7 @@ const Editor = (() => {
   }
   function draw() {
     if (!ctx || !scene()) return;
-    R.drawScene(ctx, scene(), t, { getImg, getName, getSpec, selected: playing ? null : sel });
+    R.drawScene(ctx, scene(), t, { getImg, getName, getSpec, selected: playing ? null : sel, charStyle: doc.charStyle || '' });
     q('.ed-time').textContent = t.toFixed(1) + ' / ' + R.sceneLength(scene()).toFixed(1) + 's';
     tl && tl.setPlayhead(t);
   }
@@ -352,6 +354,11 @@ const Editor = (() => {
       doc.media.push({ id: S.uid(), assetId: id, kind: 'image', name: s2.name + ' BG' }); changed();
     } catch (e) { alert('❌ ' + e.message); }
   }
+  function illusPrompt(list, full, castTxt) {
+    return `You are an art director for an original Indian 2D TV-cartoon (flat colours, thick outlines, rural village). For each scene below write ONE English image prompt (max 60 words) describing ${full ? 'the full scene with the characters, their poses and expressions' : 'only the background location (no people)'}; include place, time of day, light and 3-5 concrete props. Do not copy any existing show or channel. Cast: ${castTxt || 'none'}.
+Scenes:\n${list.map((s2, i) => `${i}. ${s2.name} | जगह: ${s2.location || ''} | ${String(s2.text || '').slice(0, 300)}`).join('\n')}
+Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
+  }
   async function cropBottom(blob, f = 0.05) { // free images carry a small logo at the bottom-right
     const bmp = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = bmp.width; c.height = Math.round(bmp.height * (1 - f));
     c.getContext('2d').drawImage(bmp, 0, 0); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
@@ -395,7 +402,8 @@ const Editor = (() => {
         <li>⬇️ डाउनलोड → ☁️ <b>MP4 सर्वर रेंडर (1080p/4K)</b>: (1) रेंडर फ़ाइल बनाएँ (2) GitHub पर <i>render-jobs</i> फ़ोल्डर में अपलोड करके Commit दबाएँ (3) Actions में रेंडर चलेगा (4) Releases से MP4 + सबटाइटल डाउनलोड करें। आपकी कोई key वेबसाइट या फ़ाइल में नहीं जाती।</li>
         <li>कंप्यूटर हो तो: <code>cd render-kit && npm i && pip install edge-tts</code> फिर <code>node render-kit/svs-render.mjs video.json --res 4k</code></li></ol>
         <p class="hint">AI फ़ोटो (वैकल्पिक): Pollinations मुफ़्त, 45 सेकंड में 1 इमेज, 768px तक — 4K के लिए वेक्टर कैरेक्टर/बैकग्राउंड बेहतर हैं।</p>`,
-      cast: () => `<h4>🧑 कैरेक्टर</h4><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
+      cast: () => `<h4>🧑 कैरेक्टर</h4><div class="box"><b>🎨 प्रोजेक्ट स्टाइल</b> <select data-docstyle>${Object.entries(PU.STYLES).map(([k, v]) => `<option value="${k}" ${(doc.charStyle || '25d') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button data-desibg>🏞️ सभी सीन में देसी बैकग्राउंड</button> <button data-p2="illus">🖼️ AI इलस्ट्रेशन मोड</button><p class="hint">देसी 2D = TV कार्टून जैसा: मोटी साफ़ लाइन, सपाट रंग + एक छाया, बड़ी आँखें। हर कैरेक्टर का अपना स्टाइल 🎨 बिल्डर में भी चुन सकते हैं।</p></div><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
         doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${getSpec({ castId: c.id }) ? '<canvas class="pv" width="120" height="150"></canvas>' : c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
           <div><b>${esc(c.name)}</b> <span class="hint">${c.useImage && c.assetId ? '📷 AI फ़ोटो' : '🖌️ वेक्टर 4K'}${c.voice ? ' · 🔊 ' + (c.voice.name || '').replace('hi-IN-', '').replace('Neural', '') : ''}</span>
           <div><button data-build>🎨 बिल्डर</button><button data-add>➕ सीन में डालें</button>${c.assetId ? `<button data-mode>${c.useImage ? '🖌️ वेक्टर लगाएँ' : '📷 AI फ़ोटो लगाएँ'}</button>` : ''}</div>
@@ -424,9 +432,16 @@ const Editor = (() => {
       fx: () => `<button class="back2" data-p2="lines">← डायलॉग</button><h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
         .map(([k, v]) => `<label class="chk"><input type="checkbox" data-fx="${k}" ${sc.fx?.[k] ? 'checked' : ''}> ${v}</label>`).join('<br>') +
         `<br><button data-horror>👻 पूरा हॉरर मोड</button> <button data-fxall>सभी सीन में लगाएँ</button>`,
+      illus: () => `<button class="back2" data-p2="cast">← कैरेक्टर</button><h4>🖼️ AI इलस्ट्रेशन मोड</h4><p class="hint">हर सीन के लिए AI (Gemini) पहले देसी TV-कार्टून स्टाइल में चित्र का विवरण लिखेगा, फिर Pollinations (मुफ़्त) से चित्र बनेगा और वीडियो में धीमा ज़ूम (Ken Burns) चलेगा। मुफ़्त सीमा: लगभग 45 सेकंड में 1 चित्र, 768px तक — 4K के लिए वेक्टर कैरेक्टर बेहतर हैं।</p>
+        <label>किन सीन में<select data-iw><option value="one">सिर्फ़ यह सीन (${esc(sc.name)})</option><option value="all">सभी सीन (${doc.scenes.length})</option></select></label>
+        <label>चित्र में<select data-im><option value="bg">सिर्फ़ बैकग्राउंड (कैरेक्टर वेक्टर ही रहें, लिप-सिंक चलेगा)</option><option value="full">पूरा दृश्य कैरेक्टर समेत (वेक्टर कैरेक्टर छिपेंगे)</option></select></label>
+        <button data-illus>✨ इलस्ट्रेशन बनाएँ</button> <button data-illusoff>↩️ वेक्टर पर वापस</button><p class="hint" data-ist></p>`,
       videogen: () => `<h4>🎥 वीडियो AI</h4><p class="hint">AI से असली वीडियो क्लिप बनाना अगले स्टेप में आएगा (मुफ़्त सर्वर ढूँढ़ रहे हैं)। अभी के लिए: बैकग्राउंड पर "धीमा ज़ूम", कैरेक्टर के एक्शन (चलना, बोलना, कूदना) और कीफ़्रेम से हलचल बनाएँ।</p>`,
       scene: () => `<h4>⚙️ सीन सेटिंग</h4><label>नाम<input data-s="name" value="${esc(sc.name)}"></label>
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
+        <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
+        <label>बैकग्राउंड<select data-sproc>${Object.entries(window.SVSBg ? SVSBg.KINDS : {}).map(([k, v]) => `<option value="${k}" ${(sc.layers.find(l => l.kind === 'bg')?.proc) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>जगह<input data-s="location" value="${esc(sc.location)}"></label><label>बैकग्राउंड प्रॉम्प्ट (AI)<textarea data-s="prompt" rows="2">${esc(sc.prompt)}</textarea></label>
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
         <button data-g="bg">✨ AI बैकग्राउंड</button> <button data-sdup>⧉ सीन डुप्लिकेट</button> <button data-sl>◀ खिसकाएँ</button> <button data-sr>खिसकाएँ ▶</button> <button data-sdel>🗑️ सीन हटाएँ</button>
@@ -485,13 +500,14 @@ const Editor = (() => {
       <div class="bld-f">
         <label>कैरेक्टर<select data-bc>${doc.cast.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
         <div class="presets">${Object.entries(PU.PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
+        <label>🎨 स्टाइल<select data-r="style"><option value="">प्रोजेक्ट जैसा (${PU.STYLES[doc.charStyle || '25d']})</option>${opt(PU.STYLES, r.style)}</select></label>
         <label>प्रकार<select data-r="kind">${opt(PU.KINDS, r.kind)}</select></label>
         ${hum ? `<label>शरीर<select data-r="body">${opt(PU.BODIES, r.body)}</select></label><label class="chk"><input type="checkbox" data-r="fem" ${r.fem ? 'checked' : ''}> महिला</label>` : ''}
         <label>${hum ? 'त्वचा' : 'रंग'}</label><div class="sw">${PU.SKIN.concat(hum ? ['#c8d6c0'] : ['#b5783f', '#f5deb3', '#3e2723', '#9e9e9e', '#ff9800', '#212121', '#fbf7ef', '#f4f6ff']).map(col => `<button data-skin="${col}" style="background:${col}" class="${r.skin === col ? 'on' : ''}"></button>`).join('')}<input type="color" data-r="skin" value="${r.skin}"></div>
         ${hum ? `<label>बाल<select data-h="style">${opt(PU.HAIRSTYLES, r.hair.style)}</select><input type="color" data-h="color" value="${r.hair.color}"></label>
         <label>कपड़े<select data-o="style">${opt(PU.OUTFITS, r.outfit.style)}</select></label>
         <div class="cols">ऊपर <input type="color" data-o="top" value="${r.outfit.top}"> नीचे <input type="color" data-o="bottom" value="${r.outfit.bottom || r.outfit.top}"> किनारी <input type="color" data-o="accent" value="${r.outfit.accent || '#c0392b'}"></div>
-        <div class="accs">${chk('turban', '👳 पगड़ी')}<input type="color" data-tc value="${typeof r.acc.turban === 'string' ? r.acc.turban : '#e67e22'}">${chk('cap', '🧢 टोपी')}${chk('glasses', '👓 चश्मा')}${chk('beard', '🧔 दाढ़ी')}${chk('bindi', '🔴 बिंदी')}${chk('tilak', '🟠 तिलक')}${chk('earrings', '💛 झुमके')}${chk('nosering', '💍 नथ')}${chk('stick', '🦯 लाठी')}${chk('book', '📕 किताब')}${chk('bag', '🎒 बस्ता')}${chk('horror', '👻 डरावना')}
+        <div class="accs">${chk('turban', '👳 पगड़ी')}<input type="color" data-tc value="${typeof r.acc.turban === 'string' ? r.acc.turban : '#e67e22'}">${chk('cap', '🧢 टोपी')}${chk('glasses', '👓 चश्मा')}${chk('beard', '🧔 दाढ़ी')}${chk('bindi', '🔴 बिंदी')}${chk('tilak', '🟠 तिलक')}${chk('earrings', '💛 झुमके')}${chk('nosering', '💍 नथ')}${chk('stick', '🦯 लाठी')}${chk('book', '📕 किताब')}${chk('bag', '🎒 बस्ता')}${chk('horror', '👻 डरावना')}${chk('gamchha', '🧣 गमछा')}<input type="color" data-gc value="${typeof r.acc.gamchha === 'string' ? r.acc.gamchha : '#d32f2f'}"><select data-gs><option value="shoulder" ${r.acc.gamchhaStyle !== 'neck' ? 'selected' : ''}>कंधे पर</option><option value="neck" ${r.acc.gamchhaStyle === 'neck' ? 'selected' : ''}>गले में</option></select>
           <label>मूँछ<select data-mus><option value="">नहीं</option>${[['thin', 'पतली'], ['thick', 'घनी'], ['white', 'सफ़ेद']].map(([k, l]) => `<option value="${k}" ${r.acc.mustache === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
         <label>लंबाई <input type="range" min="0.7" max="1.3" step="0.02" data-n="size" value="${r.size}"></label><label>चौड़ाई <input type="range" min="0.75" max="1.4" step="0.02" data-n="wide" value="${r.wide}"></label><label>सिर <input type="range" min="0.8" max="1.35" step="0.02" data-n="head" value="${r.head}"></label>` : `<label>आकार <input type="range" min="0.6" max="1.6" step="0.02" data-n="size" value="${r.size}"></label>`}
         <div class="presets">${Object.entries(TT.PRESETS).map(([k, p]) => `<button data-vp="${k}">${p.label}</button>`).join('')}</div>
@@ -510,13 +526,13 @@ const Editor = (() => {
       const c = doc.cast.find(y => y.id === builderId); if (!c) return;
       const tt = (performance.now() - t0) / 1000, a = el.querySelector('[data-pva]').value, e = el.querySelector('[data-pve]').value, talk = el.querySelector('[data-pvt]').checked;
       x.clearRect(0, 0, cv2.width, cv2.height); const g = x.createLinearGradient(0, 0, 0, cv2.height); g.addColorStop(0, '#d6efff'); g.addColorStop(0.78, '#f4f9ff'); g.addColorStop(0.78, '#a5d6a7'); g.addColorStop(1, '#81c784'); x.fillStyle = g; x.fillRect(0, 0, cv2.width, cv2.height);
-      PU.draw(x, c.rig, { x: cv2.width / 2, y: cv2.height * 0.9, h: cv2.height * 0.78, action: a, lt: tt, expr: e, talking: talk, seed: 3 });
+      PU.draw(x, c.rig, { x: cv2.width / 2, y: cv2.height * 0.9, h: cv2.height * 0.78, action: a, lt: tt, expr: e, talking: talk, seed: 3, style: doc.charStyle || '' });
       pvRaf = requestAnimationFrame(loop);
     };
     loop();
   }
   function drawThumbs(el) {
-    el.querySelectorAll('[data-c] canvas.pv').forEach(cv2 => { const c = doc.cast.find(y => y.id === cv2.closest('[data-c]').dataset.c); const x = cv2.getContext('2d'); x.fillStyle = '#eef6ff'; x.fillRect(0, 0, cv2.width, cv2.height); PU.draw(x, getSpec({ castId: c.id }), { x: cv2.width / 2, y: cv2.height * 0.95, h: cv2.height * 0.86, action: 'idle', lt: 0.4, seed: 2, noShadow: true }); });
+    el.querySelectorAll('[data-c] canvas.pv').forEach(cv2 => { const c = doc.cast.find(y => y.id === cv2.closest('[data-c]').dataset.c); const x = cv2.getContext('2d'); x.fillStyle = '#eef6ff'; x.fillRect(0, 0, cv2.width, cv2.height); PU.draw(x, getSpec({ castId: c.id }), { x: cv2.width / 2, y: cv2.height * 0.95, h: cv2.height * 0.86, action: 'idle', lt: 0.4, seed: 2, noShadow: true, style: doc.charStyle || '' }); });
   }
 
   // ---------- 🗣️ Dialogue lines (who speaks when → lip-sync + subtitles + server voice) ----------
@@ -527,7 +543,7 @@ const Editor = (() => {
     return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
       <div class="hint" data-vprog></div>
-      ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea>
+      ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea><select data-lx title="इस लाइन पर चेहरे का भाव"><option value="">🙂 भाव: अपने-आप</option>${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${l.expr === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी MP3' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
         <button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? '<button data-lhear title="बनी आवाज़ सुनें">▶️</button>' : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
         <button data-lplay title="फ़ोन की आवाज़ में जल्दी सुनें">🔈</button><button data-lsa title="टेक्स्ट कॉपी करके smartawaaz.me खोलें">🌐</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
@@ -649,7 +665,9 @@ const Editor = (() => {
       on('[data-h]', 'onchange', n => upd(r => { r.hair = { ...r.hair, [n.dataset.h]: n.value }; }));
       on('[data-o]', 'onchange', n => upd(r => { r.outfit = { ...r.outfit, [n.dataset.o]: n.value }; }));
       on('[data-o]', 'oninput', n => { c.rig.outfit = { ...c.rig.outfit, [n.dataset.o]: n.value }; });
-      on('[data-acc]', 'onchange', n => upd(r => { const k = n.dataset.acc; if (k === 'horror') r.horror = n.checked; else r.acc = { ...r.acc, [k]: n.checked ? (k === 'turban' ? el.querySelector('[data-tc]').value : true) : (k === 'turban' ? null : false) }; }));
+      on('[data-acc]', 'onchange', n => upd(r => { const k = n.dataset.acc; if (k === 'horror') r.horror = n.checked; else r.acc = { ...r.acc, [k]: n.checked ? (k === 'turban' ? el.querySelector('[data-tc]').value : k === 'gamchha' ? el.querySelector('[data-gc]').value : true) : (k === 'turban' ? null : false) }; }));
+      on('[data-gc]', 'onchange', n => upd(r => { r.acc = { ...r.acc, gamchha: n.value }; }));
+      on('[data-gs]', 'onchange', n => upd(r => { r.acc = { ...r.acc, gamchha: r.acc.gamchha || el.querySelector('[data-gc]').value, gamchhaStyle: n.value }; }));
       on('[data-tc]', 'onchange', n => upd(r => { r.acc = { ...r.acc, turban: n.value }; }));
       on('[data-mus]', 'onchange', n => upd(r => { r.acc = { ...r.acc, mustache: n.value || null }; }));
       on('[data-n]', 'oninput', n => { c.rig[n.dataset.n] = +n.value; });
@@ -668,6 +686,7 @@ const Editor = (() => {
       const dropStale = (l, f) => { f(); if (l.audioId && l.voiceSrc === 'tts' && l.voiceKey !== lineKey(l)) { l.audioId = null; l.words = null; l.lip = null; l.audioDur = 0; } };
       on('[data-ls]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.castId = n.value || null; }); l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
       on('[data-lt]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.text = n.value; }); changed(); });
+      on('[data-lx]', 'onchange', n => { before(); const l = li(n); if (n.value) l.expr = n.value; else delete l.expr; changed(); });
       on('[data-lst]', 'onchange', n => { before(); li(n).start = Math.max(0, +n.value); TT.lipTracks(sc, LS); changed(); });
       on('[data-ld]', 'onchange', n => { before(); li(n).dur = Math.max(0.3, +n.value); changed(); });
       on('[data-ldel]', 'onclick', n => { before(); sc.lines.splice(+n.closest('[data-l]').dataset.l, 1); changed(); panel('lines', true); });
@@ -725,7 +744,39 @@ const Editor = (() => {
     on('[data-fx]', 'onchange', n => { before(); sc.fx = { ...(sc.fx || {}), [n.dataset.fx]: n.checked }; changed(); });
     on('[data-horror]', 'onclick', () => { before(); sc.fx = { dark: true, vignette: true, flicker: true, fog: true }; sc.style = 'horror'; changed(); panel('fx', true); });
     on('[data-fxall]', 'onclick', () => { before(); doc.scenes.forEach(s => s.fx = { ...sc.fx }); changed(); });
+    // 🖼️ AI illustration mode: Gemini writes the picture description → Pollinations draws it → Ken Burns zoom
+    on('[data-illus]', 'onclick', async n => {
+      const list = el.querySelector('[data-iw]').value === 'all' ? doc.scenes.slice() : [sc], full = el.querySelector('[data-im]').value === 'full', st = el.querySelector('[data-ist]');
+      n.disabled = true; st.textContent = '🤖 AI चित्रों का विवरण लिख रहा है…';
+      let desc = [];
+      try {
+        const castTxt = doc.cast.map(c => c.name + (c.look ? ' (' + c.look + ')' : '')).join('; ');
+        const r = await AI.json(illusPrompt(list, full, castTxt), s2 => { st.textContent = `⏳ AI सीमा — ${s2} सेकंड बाद फिर कोशिश…`; });
+        desc = (r.scenes || []).map(x => String(x.prompt || ''));
+      } catch (e) { st.textContent = '⚠️ AI विवरण नहीं मिला, सीन के टेक्स्ट से सीधे चित्र बनाएँगे (' + e.message + ')'; }
+      const [w, h] = isV() ? [720, 1280] : [1280, 720];
+      for (let i = 0; i < list.length; i++) {
+        const s2 = list[i], p = (desc[i] || (s2.prompt || s2.location || s2.name)) + ', ' + (full ? 'characters in scene, ' : 'background only, no people, ') + 'wide shot, ' + IMG.STYLES.desi2d;
+        st.textContent = `🎨 चित्र ${i + 1}/${list.length}: ${s2.name}`;
+        try {
+          const blob = await cropBottom(await IMG.request({ prompt: p, width: w, height: h, label: s2.name }));
+          const id = await S.addAsset(blob, { name: s2.name + ' इलस्ट्रेशन', kind: 'image' });
+          before(); let bg = s2.layers.find(l => l.kind === 'bg'); if (!bg) { bg = bgLayer('village', s2.dur); s2.layers.unshift(bg); }
+          bg.assetId = id; bg.kenburns = true; bg.illus = true; s2.illusPrompt = p;
+          s2.layers.forEach(l => { if (l.kind === 'char') l.hidden = full; });
+          doc.media.push({ id: S.uid(), assetId: id, kind: 'image', name: s2.name + ' चित्र' }); changed();
+        } catch (e) { st.textContent = '❌ ' + s2.name + ': ' + e.message; }
+      }
+      n.disabled = false; st.textContent = '✓ इलस्ट्रेशन तैयार — ▶ चलाकर देखें';
+    });
+    on('[data-illusoff]', 'onclick', () => { const list = el.querySelector('[data-iw]').value === 'all' ? doc.scenes : [sc]; before();
+      list.forEach(s2 => { const bg = s2.layers.find(l => l.kind === 'bg'); if (bg && bg.illus) { bg.assetId = null; bg.illus = false; } s2.layers.forEach(l => { if (l.kind === 'char') l.hidden = false; }); }); changed(); el.querySelector('[data-ist]').textContent = '✓ वेक्टर पर वापस'; });
     // scene settings
+    on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); });
+    on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
+    on('[data-sproc]', 'onchange', n => { before(); const b = sc.layers.find(l => l.kind === 'bg'); if (b) { b.proc = n.value; b.assetId = null; } changed(); });
+    on('[data-docstyle]', 'onchange', n => { before(); doc.charStyle = n.value; changed(); panel('cast', true); });
+    on('[data-desibg]', 'onclick', () => { if (!SVSBg.pickDesi) return; before(); doc.scenes.forEach(s2 => { const b = s2.layers.find(l => l.kind === 'bg'); if (b && !b.assetId) b.proc = SVSBg.pickDesi((s2.location || '') + ' ' + (s2.text || '') + ' ' + (b.proc || '')); }); changed(); alert('✓ सभी सीन में देसी बैकग्राउंड'); });
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur; sc.dur = Math.max(1, +n.value || 1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; c.layers.forEach(l => l.id = S.uid()); doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });
     on('[data-sl]', 'onclick', () => { if (si < 1) return; before(); [doc.scenes[si - 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si - 1]]; si--; changed(); });
@@ -733,7 +784,7 @@ const Editor = (() => {
     on('[data-sdel]', 'onclick', () => { if (doc.scenes.length < 2) return alert('कम से कम एक सीन चाहिए'); if (!confirm('यह सीन हटाएँ?')) return; before(); doc.scenes.splice(si, 1); goScene(si - 1 < 0 ? 0 : si - 1); changed(); el.hidden = true; });
     on('[data-rebuild]', 'onclick', async () => { if (!confirm('एडिटर के सारे बदलाव हटकर स्क्रिप्ट से नए सीन बनेंगे (कैरेक्टर की तस्वीरें रहेंगी)। आगे बढ़ें?')) return; before(); const old = doc.cast; buildFromScript(getP(pid)); doc.cast.forEach(c => { const o = old.find(x => x.name === c.name); if (o) { c.id = o.id; c.assetId = o.assetId; c.versions = o.versions; c.rawId = o.rawId; c.useImage = o.useImage; if (o.rig) c.rig = o.rig; if (o.voice) c.voice = o.voice; } }); relinkCast(old); si = 0; changed(); el.hidden = true; });
     // frames
-    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
+    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec, charStyle: doc.charStyle || '' }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
     // history
     on('[data-a2]', 'onclick', n => act(n.dataset.a2));
     if (name === 'history') S.versions(pid).then(vs => { const box = el.querySelector('[data-vers]'); box.innerHTML = vs.map((v, i) => `<div class="ver"><span>${new Date(v.at).toLocaleString('hi-IN')} · ${esc(v.label)} · ${v.doc.scenes.length} सीन</span> <button data-vi="${i}">वापस लाएँ</button></div>`).join('') || 'अभी कोई वर्ज़न नहीं';
@@ -792,7 +843,7 @@ const Editor = (() => {
         const T = a.currentTime - t0;
         if (T >= total) return res();
         let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
-        R.drawScene(x, scenes[i], Math.max(0, T - starts[i]), { getImg, getName, getSpec });
+        R.drawScene(x, scenes[i], Math.max(0, T - starts[i]), { getImg, getName, getSpec, charStyle: doc.charStyle || '' });
         prog.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड (सीन ${i + 1}/${scenes.length}) — स्क्रीन चालू रखें`;
         setTimeout(tick, 1000 / 30);
       };
