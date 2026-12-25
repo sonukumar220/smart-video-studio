@@ -268,6 +268,9 @@
     if (!(scene.lines || []).some(l => l.castId) && L.action === 'talk') return { talking: true, vis: null };
     return { talking: false, vis: 'X' };
   }
+  // B3: a line's face = its own 🙂 भाव, else its tag "(हँसते हुए) …"/emoji; spoken/subtitle text drops the tag
+  function lineExpr(l) { if (!l) return ''; if (l.expr) return l.expr; const P = PUP(); return P && P.tagExpr ? P.tagExpr(l.text).expr : ''; }
+  function spoken(text) { const P = PUP(); return P && P.tagExpr ? P.tagExpr(text).text : String(text || ''); }
   function drawSubtitle(ctx, text, W, H, vert) {
     const s = vert ? 0.03 : 0.045, L = { text, color: '#fff' };
     drawText(ctx, L, { x: W / 2, y: H * (vert ? 0.8 : 0.88), s, alpha: 1 }, W, H);
@@ -372,7 +375,7 @@
       if (spec && PUP()) {
         const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
         const act = ts.talking && (L.action === 'idle' || !L.action) ? 'talk' : (L.action || 'idle');
-        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: (ts.line && ts.line.expr) || L.expr || 'neutral', talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
+        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -386,7 +389,7 @@
     if (camOn) ctx.restore();
     drawEffects(ctx, scene.fx, W, H, t);
     applyLook(ctx, scene.look || opt.look || '', W, H, t);
-    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, (ln.speaker && ln.castId ? '' : '') + ln.text, W, H, H > W); }
+    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, spoken(ln.text), W, H, H > W); }
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
@@ -452,6 +455,6 @@
     if (/pan|पैन/i.test(c)) return { mode: 'pan', zoom: 1.2 };
     if (/drift|बहाव/i.test(c)) return { mode: 'drift', zoom: 1.15 };
     return { mode: 'none', zoom: 1.3 }; }
-  const R = { LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

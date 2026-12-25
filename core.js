@@ -74,7 +74,7 @@
   }
 
   // ---------- prompts (Gemini, JSON answers) ----------
-  const SCENE_SCHEMA = `{"background":"जगह (हिंदी, जैसे: गाँव की गली, रसोई, खेत, मंदिर, स्कूल, रात का गाँव)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/medium/close-up/dialogue/zoom-in/zoom-out/pan/shake","narration":"कथावाचक का हिंदी टेक्स्ट (छोटा, ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग","emotion":"happy/sad/angry/scared/surprised/neutral"}],"image_prompt":"English: setting and action for a picture, no text","props":["सीन में दिखने वाली 0–4 चीज़ें/जानवर, हिंदी शब्द (जैसे: आम, मटका, लालटेन, साइकिल, चारपाई, बकरी, तोता)"],"duration_sec":10}`;
+  const SCENE_SCHEMA = `{"background":"जगह (हिंदी, जैसे: गाँव की गली, रसोई, खेत, मंदिर, स्कूल, रात का गाँव)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/medium/close-up/dialogue/zoom-in/zoom-out/pan/shake","narration":"कथावाचक का हिंदी टेक्स्ट (छोटा, ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग","emotion":"happy/sad/angry/scared/surprised/thinking/laugh/cry/shy/confused/smirk/sleepy/proud/neutral"}],"image_prompt":"English: setting and action for a picture, no text","props":["सीन में दिखने वाली 0–4 चीज़ें/जानवर, हिंदी शब्द (जैसे: आम, मटका, लालटेन, साइकिल, चारपाई, बकरी, तोता)"],"duration_sec":10}`;
   function quickPrompt(o) {
     const st = QSTYLES[o.style] || QSTYLES.desi2d, p = plan(o.seconds);
     return `तुम हिंदी कार्टून वीडियो के स्क्रिप्ट राइटर हो। अंदाज़: ${st.tone}।
@@ -153,7 +153,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
   const TOPS = ['#eaa41c', '#3fae5c', '#8fd0ec', '#e2574c', '#9c6ade', '#f2d24b', '#4f8fd8'];
   const EMO = [[/डर|भय|scared|डरावन|घबरा/i, 'scared'], [/खुश|हँस|हंस|मज़ा|मजा|happy|joy|ख़ुशी|खुशी/i, 'happy'], [/दुख|उदास|रो|sad/i, 'sad'], [/गुस्स|क्रोध|angry|नाराज़/i, 'angry'], [/हैरान|चौंक|आश्चर्य|surpris/i, 'surprised']];
   const emoOf = t => (EMO.find(([re]) => re.test(t || '')) || [0, 'neutral'])[1];
-  const EXPR_OK = ['happy', 'sad', 'angry', 'scared', 'surprised', 'neutral'];
+  const EXPR_OK = ['happy', 'sad', 'angry', 'scared', 'surprised', 'neutral', 'thinking', 'laugh', 'cry', 'shy', 'confused', 'smirk', 'sleepy', 'proud'];
   function castSpec(PU, c, style, i) {
     const look = [c.look, c.gender, c.age].filter(Boolean).join(' ');
     let sp = PU.autoSpec(c.name, look);

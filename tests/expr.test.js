@@ -41,3 +41,29 @@ ok(T('सामान्य बात').expr === '' && T('सामान्य 
 ok(T('(रामू) नमस्ते').expr === '' && T('(रामू) नमस्ते').text === '(रामू) नमस्ते', 'unknown bracket left alone');
 ok(T('').expr === '' && T(null).text === '', 'empty safe');
 console.log(`✅ ${n} expression tests passed`);
+// ---- part 2: wiring (render face, subtitles, TTS, server SRT) ----
+{
+  const R = require('../render.js'), TT = require('../tts.js');
+  ok(R.lineExpr({ text: '(हँसते हुए) वाह' }) === 'laugh', 'render: tag → face');
+  ok(R.lineExpr({ text: '(हँसते हुए) वाह', expr: 'angry' }) === 'angry', 'render: chosen 🙂 भाव wins over tag');
+  ok(R.lineExpr({ text: 'वाह' }) === '' && R.lineExpr(null) === '', 'render: no tag');
+  ok(R.spoken('[गुस्से में] चुप!') === 'चुप!', 'subtitle/SRT/voice text without tag');
+  ok(TT.untag('(रोते हुए) माँ').text === 'माँ' && TT.untag('(रोते हुए) माँ').expr === 'cry', 'tts untag');
+  ok(Object.keys(PU.EXPR).every(k => k === 'neutral' || TT.MOOD_STYLE[k]), 'every mood has a voice style');
+  // synth: tag stripped before sending; Gemini voice gets mood style; own style kept
+  const sent = []; const fakeFetch = async (u, o) => { sent.push(JSON.parse(o.body)); const wav = new Uint8Array(44 + 4800); const dv = new DataView(wav.buffer);
+    [82, 73, 70, 70].forEach((b, i) => wav[i] = b); [87, 65, 86, 69].forEach((b, i) => wav[8 + i] = b); [102, 109, 116, 32].forEach((b, i) => wav[12 + i] = b); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 24000, true); dv.setUint32(28, 48000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    [100, 97, 116, 97].forEach((b, i) => wav[36 + i] = b); dv.setUint32(40, 4800, true);
+    return { ok: true, status: 200, arrayBuffer: async () => wav.buffer, text: async () => '' }; };
+  (async () => {
+    const g = TT.GEMINI[0][0];
+    try { await TT.synth('(हँसते हुए) अरे वाह', { engine: 'gemini', name: g }, { fetch: fakeFetch, fallback: false, direct: false }); } catch (e) {}
+    ok(sent.length && sent[0].text === 'अरे वाह', 'synth sends text without tag: ' + JSON.stringify(sent[0] && sent[0].text));
+    ok(sent[0].style === TT.MOOD_STYLE.laugh, 'gemini voice laughs');
+    sent.length = 0; try { await TT.synth('(हँसते हुए) अरे', { engine: 'gemini', name: g, style: 'Read slowly and softly' }, { fetch: fakeFetch, fallback: false, direct: false }); } catch (e) {}
+    ok(sent[0].style === 'Read slowly and softly', 'own voice style kept');
+    sent.length = 0; try { await TT.synth('ठीक है', { engine: 'gemini', name: g }, { fetch: fakeFetch, fallback: false, direct: false, expr: 'cry' }); } catch (e) {}
+    ok(sent[0].style === TT.MOOD_STYLE.cry, 'chosen line mood → style');
+    console.log(`✅ ${n} expression tests passed (with wiring)`);
+  })().catch(e => { console.error(e); process.exit(1); });
+}

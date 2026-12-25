@@ -106,7 +106,7 @@ export async function prepare(jobFile, work, o = {}) {
         const own = ln.audioId && files[ln.audioId]; // voice made in the browser (🎙️) or the user's MP3 for this line
         if (!own && (!(ln.text || '').trim() || !set.tts)) continue;
         let f = own || path.join(work, 'voice', `s${si + 1}_${++lineNo}.mp3`);
-        if (!own) { const wv = f.replace(/\.mp3$/, '.wav'); if (o.cache && fs.existsSync(wv)) f = wv; else if (!fs.existsSync(f) || !o.cache) f = await voiceFile(ln.text.trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || doc.narratorVoice || narrator), f, set.ttsEngine); }
+        if (!own) { const wv = f.replace(/\.mp3$/, '.wav'); if (o.cache && fs.existsSync(wv)) f = wv; else if (!fs.existsSync(f) || !o.cache) f = await voiceFile(R.spoken(ln.text).trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || doc.narratorVoice || narrator), f, set.ttsEngine); }
         const d = dur(f); ln.start = +t.toFixed(2); ln.dur = +(d + 0.05).toFixed(2); t += d + (set.gap ?? 0.3);
         sc._clips.push({ file: f, at: ln.start, vol: 1 });
         if (ln.castId) (lists[ln.castId] = lists[ln.castId] || []).push(LIP.offset(lipFor(f, work, rh), ln.start));
@@ -133,7 +133,7 @@ export async function prepare(jobFile, work, o = {}) {
   run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(work, 'aud.txt'), '-c:a', 'aac', '-b:a', '192k', path.join(work, 'audio.m4a')]);
   // subtitles (SRT) over the whole video
   let T = 0, k = 0; const srt = [];
-  doc.scenes.forEach(sc => { (sc.lines || []).forEach(ln => { if ((ln.text || '').trim()) srt.push(`${++k}\n${fmt(T + ln.start)} --> ${fmt(T + ln.start + ln.dur)}\n${ln.text.trim()}\n`); }); T += R.sceneLength(sc); });
+  doc.scenes.forEach(sc => { (sc.lines || []).forEach(ln => { if ((ln.text || '').trim()) srt.push(`${++k}\n${fmt(T + ln.start)} --> ${fmt(T + ln.start + ln.dur)}\n${R.spoken(ln.text).trim()}\n`); }); T += R.sceneLength(sc); });
   fs.writeFileSync(path.join(work, 'subtitles.srt'), srt.join('\n'));
   // asset paths for the renderer
   const prep = { title: job.title || 'video', settings: set, doc, files, total: R.projectLength(doc) };

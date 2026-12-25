@@ -38,6 +38,14 @@
   const STYLES = [['', 'सामान्य'], ['Read in Hindi like a calm devotional storyteller, with warmth and pauses', 'कथा/भक्ति'], ['Read cheerfully and energetically', 'खुशी से'],
     ['Read slowly and softly', 'धीरे, नरमी से'], ['Read with a sad, emotional tone', 'भावुक'], ['Read in a scary, whispering horror voice', 'डरावनी'], ['Read angrily and loudly', 'गुस्से में'],
     ['Read like a teacher explaining to students, clear and friendly', 'टीचर'], ['Read like a news anchor, clear and confident', 'न्यूज़ एंकर'], ['Read like an excited YouTuber', 'यूट्यूबर']];
+  // B3: line mood → ⭐ भावपूर्ण (Gemini) voice style, used only when the voice has no style of its own
+  const MOOD_STYLE = { happy: 'Read cheerfully and energetically', laugh: 'Read while laughing happily, cheerful and amused', cry: 'Read while crying, sad and emotional, voice breaking',
+    sad: 'Read with a sad, emotional tone', angry: 'Read angrily and loudly', scared: 'Read in a scared, trembling, whispering voice', surprised: 'Read with surprise and amazement',
+    thinking: 'Read slowly and thoughtfully, like thinking aloud', shy: 'Read shyly and softly', confused: 'Read in a confused, puzzled tone', smirk: 'Read in a sly, teasing tone',
+    sleepy: 'Read sleepily and slowly, with a yawn', proud: 'Read proudly and confidently' };
+  const PUPT = () => root.SVSPuppet || (typeof require !== 'undefined' ? (() => { try { return require('./puppet.js'); } catch (e) { return null; } })() : null);
+  // "(हँसते हुए) अरे!" → speak "अरे!" (the tag only sets the face/voice mood)
+  function untag(text) { const P = PUPT(); return P && P.tagExpr ? P.tagExpr(text) : { expr: '', text: String(text || '') }; }
   const isGemini = v => !!v && (v.engine === 'gemini' || GEMINI.some(g => g[0] === v.name));
   const num = v => Math.round(parseFloat(v) || 0);
 
@@ -182,7 +190,8 @@
 
   // engine: 'smart' (default, smartawaaz.me) → falls back to Edge (worker / direct); 'edge' → worker / direct; 'upload' → no synthesis
   async function synth(text, voice, opt = {}) {
-    const engine = opt.engine || 'smart';
+    const engine = opt.engine || 'smart', tg = untag(text), mood = opt.expr || tg.expr; text = tg.text;
+    if (mood && MOOD_STYLE[mood] && isGemini(voice) && !(voice.style || '').trim()) voice = Object.assign({}, voice, { style: MOOD_STYLE[mood] });
     if (engine === 'upload') throw new Error('आवाज़ इंजन "📤 अपनी MP3" चुना है — 📤 से MP3 डालें या ⚙️ सेटिंग में Smart Awaaz चुनें');
     const v = normVoice(voice), g = v.engine === 'gemini';
     const parts = chunks(text, g ? 2500 : 900); if (!parts.length) throw new Error('टेक्स्ट खाली है');
@@ -248,6 +257,6 @@
   const voiceLabel = v => { v = v || {}; if (isGemini(v)) { const g = GEMINI.find(x => x[0] === v.name) || GEMINI[0]; const st = STYLES.find(x => x[0] === (v.style || '')); return `⭐ ${g[1]} (भावपूर्ण${st && st[0] ? ', ' + st[1] : ''})`; }
     const n = v.name || 'hi-IN-MadhurNeural'; const f = VOICES.find(x => x[0] === n); return (f ? f[1] : n) + ' · पिच ' + (v.pitch || '+0Hz') + ' · रफ़्तार ' + (v.rate || '+0%'); };
 
-  const T = { VOICES, PRESETS, NARRATOR, SA_API, ENGINES, GEMINI, STYLES, isGemini, synthSA, saVoices, estimateWords, wavInfo, joinWav, synthWorker, normVoice, ssml, chunks, secMsGec, wsUrl, parseBinary, parseText, wordsFromMeta, configMsg, ssmlMsg, synth, synthWS, layoutLines, applyLineTiming, lipTracks, stretchScene, wordAt, mp3Dur, voiceLabel, clean };
+  const T = { MOOD_STYLE, untag, VOICES, PRESETS, NARRATOR, SA_API, ENGINES, GEMINI, STYLES, isGemini, synthSA, saVoices, estimateWords, wavInfo, joinWav, synthWorker, normVoice, ssml, chunks, secMsGec, wsUrl, parseBinary, parseText, wordsFromMeta, configMsg, ssmlMsg, synth, synthWS, layoutLines, applyLineTiming, lipTracks, stretchScene, wordAt, mp3Dur, voiceLabel, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SVSTTS = T;
 })(typeof window !== 'undefined' ? window : this);

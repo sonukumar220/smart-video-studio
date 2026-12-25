@@ -592,6 +592,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const nv = doc.narratorVoice || TT.NARRATOR, voiced = sc.lines.filter(l => l.audioId).length;
     return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
+      <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
       ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea><select data-lx title="इस लाइन पर चेहरे का भाव"><option value="">🙂 भाव: अपने-आप</option>${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${l.expr === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी MP3' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
@@ -628,7 +629,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
   async function voiceLine(sc, l) {
     if (!TT.clean(l.text)) return false;
-    const r = await TT.synth(l.text, lineVoice(l), ttsOpt());
+    const r = await TT.synth(l.text, lineVoice(l), Object.assign(ttsOpt(), { expr: l.expr }));
     await attachLineAudio(l, r.blob, 'tts', r.words); return true;
   }
   function retime(sc) { TT.applyLineTiming(sc, { fit: doc.autoFit !== false, LS }); }
