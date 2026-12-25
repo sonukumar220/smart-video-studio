@@ -6,34 +6,65 @@
 <meta name="theme-color" content="#0f0d16">
 <title>Smart Video Studio – हिंदी AI कार्टून व वीडियो स्टूडियो</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
+<meta name="description" content="मुफ़्त हिंदी AI कार्टून स्टूडियो: एक लाइन के आइडिया से कार्टून वीडियो, अपने कैरेक्टर, हिंदी आवाज़, लिप-सिंक, 1080p/4K MP4 — बिना क्रेडिट, बिना वॉटरमार्क।">
 </head>
 <body>
+<a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
 <header class="appbar">
+  <button id="menu-btn" class="icon" aria-label="मेनू खोलें" aria-controls="side" aria-expanded="false">☰</button>
   <button id="back" class="icon" aria-label="पीछे" hidden>←</button>
   <div class="brand"><h1 id="title">🎬 Smart Video Studio</h1><small id="subtitle">हिंदी कार्टून स्टूडियो</small></div>
-  <button id="help-btn" class="icon" aria-label="कैसे चलाएँ">❓</button>
+  <button id="help-btn" class="icon" aria-label="मदद">❓</button>
 </header>
 
-<main>
-  <!-- 🏠 होम / डैशबोर्ड -->
+<aside id="side" class="side" aria-label="साइड मेनू">
+  <a class="side-brand" href="#landing"><span class="logo" aria-hidden="true">🎬</span><b>Smart Video Studio</b></a>
+  <nav>
+    <a href="#home" data-nav="home">🏠 डैशबोर्ड</a>
+    <a href="#projects" data-nav="projects">📁 प्रोजेक्ट</a>
+    <a href="#quick" data-nav="quick">⚡ क्विक पपेट स्टूडियो</a>
+    <a href="#templates" data-nav="templates">🎨 टेम्पलेट</a>
+    <p class="side-h">AI टूल</p>
+    <a href="#tool/image" data-nav="tool/image">🖼️ इमेज बनाएँ</a>
+    <a href="#tool/voice" data-nav="tool/voice">🎙️ आवाज़ बनाएँ</a>
+    <a href="#quick" data-nav="quick2">🎞️ AI वीडियो</a>
+    <a href="#tool/story" data-nav="tool/story">📖 कहानी लेखक</a>
+    <a href="#tool/seo" data-nav="tool/seo">🔎 SEO लेखक</a>
+    <a href="#tool/thumb" data-nav="tool/thumb">🖌️ थंबनेल मेकर</a>
+    <p class="side-h">और</p>
+    <a href="#trash" data-nav="trash">🗑️ ट्रैश</a>
+    <a href="#guide" data-nav="guide">📘 कैसे चलाएँ</a>
+    <a href="#help" data-nav="help">🆘 मदद व रिपोर्ट</a>
+    <a href="#settings" data-nav="settings">⚙️ सेटिंग</a>
+  </nav>
+  <p class="side-foot">सब मुफ़्त · कोई क्रेडिट नहीं<br>आपका काम इसी ब्राउज़र में</p>
+</aside>
+<div id="side-scrim" class="scrim" hidden></div>
+
+<main id="main-content">
+  <!-- 🌟 लैंडिंग -->
+  <section id="page-landing" class="page landing" hidden></section>
+
+  <!-- 🏠 डैशबोर्ड -->
   <section id="page-home" class="page">
-    <div class="hero">
-      <h2>नमस्ते! 🎬 अपना हिंदी कार्टून बनाएँ</h2>
-      <p>कहानी लिखें → कैरेक्टर चुनें → सीन सजाएँ → आवाज़ → 1080p / 4K MP4 — सब मुफ़्त, बिना वॉटरमार्क।</p>
-      <button class="primary" data-go="new">➕ नया प्रोजेक्ट बनाएँ</button>
-    </div>
-    <div class="flow" aria-label="काम का क्रम">
-      <span>➕ नया</span><i>→</i><span>📝 स्क्रिप्ट</span><i>→</i><span>🧑 कैरेक्टर</span><i>→</i><span>🎬 एडिटर</span><i>→</i><span>🎙️ आवाज़</span><i>→</i><span>⬇️ रेंडर</span>
+    <div class="dash-hero">
+      <h2>नमस्ते! आज कौन-सी कहानी बनाएँ? 🎬</h2>
+      <form id="dash-ask" class="ask" role="search">
+        <label class="sr" for="dash-idea">वीडियो का आइडिया</label>
+        <input id="dash-idea" placeholder="जैसे: लालची कुत्ता और रोटी — बच्चों के लिए" autocomplete="off">
+        <button class="primary" type="submit">⚡ बनाएँ</button>
+      </form>
     </div>
     <div id="home-status" class="card"></div>
+    <h3 class="sec">🎬 मुख्य स्टूडियो</h3>
+    <div id="dash-studios" class="studios"></div>
+    <h3 class="sec">🧰 और टूल</h3>
+    <div id="dash-tools" class="tools-grid"></div>
     <h3 class="sec">📁 हाल के प्रोजेक्ट <a href="#projects" class="more">सभी देखें →</a></h3>
-    <div id="home-recent"></div>
-    <div class="grid2">
-      <button class="tile" data-go="guide">📘<b>कैसे चलाएँ</b><small>5 मिनट की गाइड</small></button>
-      <button class="tile" data-go="settings">⚙️<b>सेटिंग</b><small>Gemini / Pollinations key</small></button>
-      <a class="tile" href="https://github.com/sonukumar220/smart-video-studio/releases" target="_blank" rel="noopener">🎞️<b>बने वीडियो</b><small>GitHub Releases ↗</small></a>
-      <a class="tile" href="https://smartawaaz.me/" target="_blank" rel="noopener">🎙️<b>smartawaaz.me</b><small>अपनी हिंदी आवाज़ ↗</small></a>
-    </div>
+    <div id="home-recent" class="recent"></div>
+    <h3 class="sec">⚡ हाल के क्विक वीडियो <a href="#quick" class="more">स्टूडियो →</a></h3>
+    <div id="dash-videos" class="recent"></div>
   </section>
 
   <!-- ➕ नया प्रोजेक्ट -->
@@ -59,6 +90,7 @@
       <select id="p-ratio">
         <option value="16:9">16:9 (YouTube पूरा वीडियो)</option>
         <option value="9:16">9:16 (Shorts / Reels)</option>
+        <option value="1:1">1:1 (पोस्ट)</option>
       </select>
     </label>
     <label>कहानी का आइडिया या पूरी स्क्रिप्ट
@@ -166,17 +198,40 @@
     <button id="s-save" class="primary">सेव करें</button>
     <p id="s-msg" class="hint"></p>
   </section>
-  <footer>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
+  <!-- ⚡ क्विक पपेट स्टूडियो -->
+  <section id="page-quick" class="page wide-page" hidden></section>
+  <!-- 🎨 टेम्पलेट -->
+  <section id="page-templates" class="page wide-page" hidden></section>
+  <!-- ✨ फ़ीचर / गाइड -->
+  <section id="page-feature" class="page" hidden></section>
+  <!-- 🧰 टूल (इमेज, आवाज़, कहानी, SEO, थंबनेल) -->
+  <section id="page-tool" class="page" hidden></section>
+  <!-- 🆘 मदद / रिपोर्ट -->
+  <section id="page-help" class="page" hidden></section>
+  <!-- 🗑️ ट्रैश -->
+  <section id="page-trash" class="page" hidden></section>
+  <!-- 🤔 404 -->
+  <section id="page-notfound" class="page" hidden></section>
+  <footer>© 2026 Smart Video Studio · <a href="#help">मदद</a> · <a href="#templates">टेम्पलेट</a> · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></footer>
 </main>
 
 <nav class="bottom" aria-label="मुख्य मेनू">
   <button data-go="home">🏠<small>होम</small></button>
   <button data-go="projects">📁<small>प्रोजेक्ट</small></button>
-  <button data-go="new" class="fab">➕<small>नया</small></button>
-  <button data-go="guide">📘<small>गाइड</small></button>
+  <button data-go="quick" class="fab">⚡<small>क्विक</small></button>
+  <button data-go="new">➕<small>नया</small></button>
   <button data-go="settings">⚙️<small>सेटिंग</small></button>
 </nav>
 
+<button id="ai-fab" class="ai-fab" aria-label="AI सहायक खोलें" aria-controls="ai-box" aria-expanded="false">💬<span>AI सहायक</span></button>
+<div id="ai-box" class="ai-pop" role="dialog" aria-label="AI सहायक" hidden>
+  <div class="ai-head"><b>🤖 AI सहायक</b><button id="ai-close" class="icon" aria-label="बंद करें">✕</button></div>
+  <div id="ai-log" class="ai-log" aria-live="polite"></div>
+  <form id="ai-form" class="ai-form"><label class="sr" for="ai-in">सवाल लिखें</label><input id="ai-in" placeholder="जैसे: 30 सेकंड की हॉरर कहानी का आइडिया दो" autocomplete="off"><button class="primary" type="submit" aria-label="भेजें">➤</button></form>
+</div>
+<dialog id="gallery" class="gallery" aria-label="नमूना"><div class="gal-head"><b id="gal-title"></b><button class="icon" id="gal-close" aria-label="बंद करें">✕</button></div><div id="gal-body"></div></dialog>
+
+<script src="core.js"></script>
 <script src="ai.js"></script>
 <script src="bg.js"></script>
 <script src="bgdesi.js"></script>
@@ -187,6 +242,10 @@
 <script src="render.js"></script>
 <script src="store.js"></script>
 <script src="timeline.js"></script>
+<script src="previews.js"></script>
+<script src="site.js"></script>
+<script src="quick.js"></script>
+<script src="tools.js"></script>
 <script src="app.js"></script>
 <script src="editor.js"></script>
 </body>

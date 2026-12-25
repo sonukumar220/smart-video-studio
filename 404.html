@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f0d16">
+<meta name="robots" content="noindex">
+<title>404 — पेज नहीं मिला · Smart Video Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans Devanagari",system-ui,sans-serif;background:radial-gradient(120% 100% at 50% 0%,#2b1650,#0f0d16 70%);color:#eeeaf6;padding:20px;text-align:center}
+.box{max-width:560px;width:100%}img{width:100%;border-radius:16px;border:1px solid #ffffff22;box-shadow:0 20px 60px #8b5cf633}
+h1{font-size:3.2rem;margin:18px 0 0;background:linear-gradient(90deg,#c4b5fd,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:4px 0 10px;font-size:1.3rem}p{color:#cfc8df;line-height:1.6}code{background:#0006;padding:2px 6px;border-radius:6px;word-break:break-all}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+a.b{text-decoration:none;font-weight:700;border-radius:14px;padding:12px 18px;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899)}a.g{background:#242033;border:1px solid #353048}
+button{font:inherit;background:none;border:1px solid #353048;color:#c4b5fd;border-radius:10px;padding:4px 10px;cursor:pointer}
+:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="box">
+  <img src="/smart-video-studio/assets/prev/horror.jpg" alt="रात के गाँव में डरा हुआ बच्चा और एक प्यारा भूत — हमारे अपने कार्टून कैरेक्टर" width="640" height="360">
+  <h1>404</h1>
+  <h2>यह पेज कहीं खो गया 👻</h2>
+  <p>"<code id="p"></code>" नाम का कोई पेज नहीं मिला। शायद लिंक पुराना है या टाइप में गलती है।</p>
+  <p role="status"><span id="n">8</span> सेकंड में होम पेज पर ले चलेंगे… <button id="stop">रुकें</button></p>
+  <div class="row"><a class="b" href="/smart-video-studio/#home">🏠 स्टूडियो डैशबोर्ड</a><a class="b g" href="/smart-video-studio/#quick">⚡ क्विक स्टूडियो</a><a class="b g" href="/smart-video-studio/#help">🆘 मदद</a></div>
+</main>
+<script>
+document.getElementById('p').textContent = decodeURIComponent(location.pathname.replace(/^\/smart-video-studio/, '') || '/');
+var n = 8, t = setInterval(function () { n--; document.getElementById('n').textContent = n; if (n <= 0) { clearInterval(t); location.href = '/smart-video-studio/#home'; } }, 1000);
+document.getElementById('stop').onclick = function () { clearInterval(t); this.parentNode.textContent = 'ठीक है, यहीं रुके हैं।'; };
+</script>
+</body>
+</html>

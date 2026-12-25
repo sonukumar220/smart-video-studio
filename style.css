@@ -65,6 +65,7 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 .ed-stage{position:relative;background:#000;border-radius:8px;overflow:hidden}
 .ed-stage canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;background:#000}
 .ed.vert .ed-stage canvas{aspect-ratio:9/16;max-height:62vh;width:auto;margin:0 auto}
+.ed.sq .ed-stage canvas{aspect-ratio:1/1;max-height:62vh;width:auto;margin:0 auto}
 .ed-q{position:absolute;left:6px;bottom:6px;right:6px;background:#000b;color:#ffd54a;font-size:.8rem;padding:4px 8px;border-radius:6px}.ed-q:empty{display:none}
 .ed-props{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:#1d1a26;border-radius:8px;min-height:36px;font-size:.85rem}
 .ed-props textarea{width:100%}.ed-props select{width:auto}.ed-props input[type=color]{width:44px;padding:0;height:32px}

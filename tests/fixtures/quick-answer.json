@@ -1,0 +1,145 @@
+{
+ "title": "शेरू और लालच की सीख",
+ "characters": [
+  {
+   "name": "शेरू",
+   "gender": "जानवर",
+   "age": "3",
+   "look": "भूरे रंग का प्यारा सा कुत्ता"
+  },
+  {
+   "name": "दादा जी",
+   "gender": "पुरुष",
+   "age": "70",
+   "look": "सफेद धोती-कुर्ता, चश्मा पहने हुए"
+  },
+  {
+   "name": "छोटू",
+   "gender": "बच्चा",
+   "age": "8",
+   "look": "पीली टी-शर्ट और नीली हाफ पैंट पहने लड़का"
+  }
+ ],
+ "scenes": [
+  {
+   "background": "गाँव की गली",
+   "characters": [
+    "शेरू"
+   ],
+   "emotion": "happy",
+   "camera": "medium",
+   "narration": "प्यारे शेरू को आज एक बड़ी रोटी मिली है!",
+   "dialogues": [],
+   "image_prompt": "A cute brown dog running happily in a village street with a large bread piece in its mouth, bright sunny day, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "नदी का पुल",
+   "characters": [
+    "शेरू"
+   ],
+   "emotion": "neutral",
+   "camera": "medium",
+   "narration": "शेरू खुश होकर पुल से गुजर रहा है।",
+   "dialogues": [],
+   "image_prompt": "A cute dog walking on a small wooden bridge over a clear river, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "नदी का किनारा",
+   "characters": [
+    "दादा जी",
+    "छोटू"
+   ],
+   "emotion": "neutral",
+   "camera": "wide",
+   "narration": "पास ही दादा जी और छोटू उसे देख रहे हैं।",
+   "dialogues": [
+    {
+     "speaker": "छोटू",
+     "text": "दादा जी, देखिए! शेरू के पास कितनी अच्छी रोटी है।",
+     "emotion": "happy"
+    }
+   ],
+   "image_prompt": "An old man in a dhoti-kurta and a young boy standing on a river bank pointing towards the bridge, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "पुल के ऊपर",
+   "characters": [
+    "शेरू"
+   ],
+   "emotion": "surprised",
+   "camera": "close-up",
+   "narration": "अचानक शेरू ने पानी में देखा।",
+   "dialogues": [],
+   "image_prompt": "Close up of a dog looking down into the water from a bridge, reflection visible in the water, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "पुल के ऊपर",
+   "characters": [
+    "शेरू"
+   ],
+   "emotion": "greedy",
+   "camera": "zoom-in",
+   "narration": "शेरू को लगा पानी में कोई दूसरा कुत्ता है और उसके पास भी रोटी है!",
+   "dialogues": [
+    {
+     "speaker": "शेरू",
+     "text": "भौ-भौ! मुझे वो दूसरी रोटी भी चाहिए!",
+     "emotion": "angry"
+    }
+   ],
+   "image_prompt": "A dog barking at its own reflection in the water, looking greedy, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "नदी का पानी",
+   "characters": [],
+   "emotion": "neutral",
+   "camera": "medium",
+   "narration": "जैसे ही शेरू ने भौंकने के लिए मुँह खोला...",
+   "dialogues": [],
+   "image_prompt": "The bread falling from the dog's mouth into the river, ripples in the water, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "नदी का पुल",
+   "characters": [
+    "शेरू"
+   ],
+   "emotion": "sad",
+   "camera": "medium",
+   "narration": "रोटी पानी में गिर गई। शेरू बेचारा रह गया।",
+   "dialogues": [
+    {
+     "speaker": "शेरू",
+     "text": "उई! मेरी रोटी खो गई!",
+     "emotion": "sad"
+    }
+   ],
+   "image_prompt": "A sad dog looking into the water from the bridge, bread is gone, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  },
+  {
+   "background": "गाँव का बगीचा",
+   "characters": [
+    "दादा जी",
+    "छोटू"
+   ],
+   "emotion": "neutral",
+   "camera": "medium",
+   "narration": "देखा बच्चों? लालच करने से हाथ में जो होता है, वो भी खो जाता है।",
+   "dialogues": [
+    {
+     "speaker": "दादा जी",
+     "text": "लालच बुरी बला है, बेटा।",
+     "emotion": "neutral"
+    }
+   ],
+   "image_prompt": "Grandfather teaching the young boy in a garden, soft sunlight, moral lesson theme, 9:16 aspect ratio",
+   "duration_sec": 7.5
+  }
+ ]
+}

@@ -51,3 +51,12 @@
 - प्रोजेक्ट के 5 स्टेप: 1 📝 स्क्रिप्ट → 2 🧑 कैरेक्टर → 3 🎬 एडिटर → 4 🎙️ आवाज़ → 5 ⬇️ रेंडर, नीचे "← पीछे / आगे →"
 - 🧑 कैरेक्टर: 2.5D भारतीय कार्टून स्टाइल (असली अनुपात, शेडिंग, उँगलियों वाले हाथ, साड़ी/कुर्ता डिज़ाइन), 🎨 बिल्डर + 🤖 **AI से कैरेक्टर बनाएँ** (Gemini, आपकी अपनी key) + AI सहायक चैट + 📋 स्क्रिप्ट से पूरी कास्ट + 🖼️ रेफ़रेंस पोर्ट्रेट (Pollinations, वैकल्पिक)
 - टेस्ट: `node tests/editor.test.js && node tests/charai.test.js && node tests/tts.test.js`
+
+## 🌐 वेबसाइट के पेज (हैश राउटिंग, GitHub Pages पर)
+- `#landing` लैंडिंग (पहली बार खोलने पर) · `#home` डैशबोर्ड (कंप्यूटर पर बायाँ साइड मेनू, फ़ोन पर ☰ ड्रॉअर)
+- `#quick` ⚡ क्विक पपेट स्टूडियो — एक लाइन आइडिया → Gemini स्क्रिप्ट → अपने-आप कास्ट → सीन/कैमरा/भाव → प्रीव्यू, WebM, MP4 रेंडर फ़ाइल (`#quick/horror` जैसे स्टाइल के साथ)
+- `#templates` 6 स्टाइल टेम्पलेट · `#f/<animation|quick|characters|voice|image|seo|story|thumb>` फ़ीचर गाइड
+- `#tool/<image|voice|story|seo|thumb>` टूल · `#help` मदद/रिपोर्ट · `#trash` ट्रैश (30 दिन) · `404.html` + ऐप के अंदर 404
+- पुराने पेज वैसे ही: `#projects`, `#new`, `#p/<id>/<script|cast|editor|voice|render>`, `#guide`, `#settings`
+- प्रीव्यू तस्वीरें `assets/prev/*.jpg` हमारे अपने कैरेक्टर/बैकग्राउंड से बनती हैं: `node render-kit/make-previews.cjs`
+- टेस्ट: `for t in tests/*.test.js; do node $t; done`

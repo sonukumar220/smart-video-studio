@@ -20,10 +20,11 @@ $('p-type').onchange = () => { if ($('p-type').value === 'cartoon') $('p-len').v
 updLen();
 
 let current = null, curStep = 'script';
-// ---------- Router (hash → page). Android Back works because every screen is a history entry. ----------
-// #home · #new · #projects · #guide · #settings · #p/<id>/<script|cast|editor|voice|render>
-const PAGES = ['home', 'new', 'projects', 'project', 'guide', 'settings'];
-const TITLES = { home: '🎬 Smart Video Studio', new: '➕ नया प्रोजेक्ट', projects: '📁 प्रोजेक्ट', guide: '📘 कैसे चलाएँ', settings: '⚙️ सेटिंग' };
+// ---------- Router (hash → page, rules in core.js). Android Back works because every screen is a history entry. ----------
+// '' → लैंडिंग (पहली बार) / डैशबोर्ड · #home · #new · #projects · #guide · #settings · #p/<id>/<step> · #quick[/style] · #templates · #f/<x> · #tool/<x> · #help · #trash · बाकी → 404
+const PAGES = ['landing', 'home', 'new', 'projects', 'project', 'guide', 'settings', 'quick', 'templates', 'feature', 'tool', 'help', 'trash', 'notfound'];
+const TITLES = { landing: '🎬 Smart Video Studio', home: '🏠 डैशबोर्ड', new: '➕ नया प्रोजेक्ट', projects: '📁 प्रोजेक्ट', guide: '📘 कैसे चलाएँ', settings: '⚙️ सेटिंग',
+  quick: '⚡ क्विक पपेट स्टूडियो', templates: '🎨 टेम्पलेट', feature: '✨ फ़ीचर', tool: '🧰 टूल', help: '🆘 मदद व रिपोर्ट', trash: '🗑️ ट्रैश', notfound: '🤔 पेज नहीं मिला' };
 const STEPS = ['script', 'cast', 'editor', 'voice', 'render'];
 const STEP_INFO = {
   script: ['📝 स्क्रिप्ट', 'AI से कहानी बनाएँ या खुद लिखें/बदलें। फिर "आगे →" दबाकर कैरेक्टर पर जाएँ।'],
@@ -32,25 +33,27 @@ const STEP_INFO = {
   voice: ['🎙️ आवाज़', 'हर लाइन किसकी है चुनें (लिप-सिंक), टेक्स्ट सुधारें। ऊपर सीन बदलें। अपनी MP3 भी डाल सकते हैं।'],
   render: ['⬇️ रेंडर', 'MP4 (1080p/4K) सर्वर पर मुफ़्त बनाएँ या फ़ोन में WebM। बैकअप .json भी यहीं।'],
 };
+const STORE = SVSCore.makeStore(localStorage);
 function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
 function route() {
-  const h = (location.hash || '#home').slice(1), parts = h.split('/');
-  let page = parts[0] || 'home';
-  if (page === 'p') { const p = getP(parts[1]); if (!p) return go('projects'); return openProject(p.id, STEPS.includes(parts[2]) ? parts[2] : 'script'); }
-  if (!PAGES.includes(page) || page === 'project') page = 'home';
-  show(page);
+  const r = SVSCore.resolve(location.hash, { seen: localStorage.getItem('svs_seen_landing') === '1' });
+  if (r.page === 'project') { const p = getP(r.args[0]); if (!p) return go('projects'); return openProject(p.id, STEPS.includes(r.args[1]) ? r.args[1] : (p.step || 'script')); }
+  show(r.page, r.args);
 }
 window.addEventListener('hashchange', route);
-function show(page) {
-  PAGES.forEach(n => $('page-' + n).hidden = n !== page);
-  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.go === page || (page === 'project' && b.dataset.go === 'projects')));
+function show(page, args = []) {
+  PAGES.forEach(n => { const el = $('page-' + n); if (el) el.hidden = n !== page; });
+  const navKey = { project: 'projects', quick: 'quick', templates: 'quick' }[page] || page;
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.go === navKey));
   if (page !== 'project' && typeof Editor !== 'undefined') Editor.stop();
   document.body.dataset.page = page;
-  $('back').hidden = page === 'home';
-  if (page !== 'project') { $('title').textContent = TITLES[page]; $('subtitle').textContent = page === 'home' ? 'हिंदी कार्टून स्टूडियो' : ''; }
+  if (page !== 'landing') localStorage.setItem('svs_seen_landing', '1');
+  $('back').hidden = page === 'home' || page === 'landing';
+  if (page !== 'project') { $('title').textContent = TITLES[page] || TITLES.home; $('subtitle').textContent = page === 'home' ? 'हिंदी कार्टून स्टूडियो' : ''; }
   if (page === 'projects') render();
   if (page === 'home') renderHome();
   if (page === 'settings') loadSettings();
+  if (typeof Site !== 'undefined') Site.show(page, args);
   window.scrollTo(0, 0);
 }
 $('back').onclick = () => { const h = location.hash; if (h.startsWith('#p/')) { const st = h.split('/')[2], i = STEPS.indexOf(st); return go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); } go('home'); };
@@ -73,7 +76,7 @@ function projCard(p, compact) {
   d.querySelector('h3').textContent = p.title; if (!compact) d.querySelector('p').textContent = (p.idea || '').slice(0, 140);
   d.querySelector('.open').onclick = () => go(`p/${p.id}/${p.step || 'script'}`);
   if (!compact) {
-    d.querySelector('.del').onclick = () => { if (confirm('यह प्रोजेक्ट हटाएँ?')) { save(load().filter(x => x.id !== p.id)); render(); } };
+    d.querySelector('.del').onclick = () => { if (confirm('यह प्रोजेक्ट ट्रैश में भेजें? (30 दिन तक वापस ला सकते हैं)')) { STORE.trashProject(getP(p.id) || p); save(load().filter(x => x.id !== p.id)); render(); } };
     d.querySelector('.dup').onclick = () => { const c = JSON.parse(JSON.stringify(p)); c.id = Date.now().toString(36); c.title += ' (कॉपी)'; c.step = 'script'; putP(c); render(); };
   }
   return d;
@@ -85,11 +88,12 @@ function render() {
 }
 function renderHome() {
   const l = load(), el = $('home-recent'); el.innerHTML = '';
-  if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — ऊपर "➕ नया प्रोजेक्ट बनाएँ" से शुरू करें।</p>';
-  l.slice(0, 3).forEach(p => el.appendChild(projCard(p, true)));
+  if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — <a href="#new">➕ नया प्रोजेक्ट</a> बनाएँ या ऊपर आइडिया लिखकर ⚡ क्विक वीडियो।</p>';
+  l.slice(0, 4).forEach(p => el.appendChild(projCard(p, true)));
   const s = AI.get(), ok = s.gem && s.gemModel;
   $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(s.gemModel)}</b>${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
     : `⚠️ AI स्क्रिप्ट/कैरेक्टर के लिए पहले मुफ़्त Gemini key डालें। <button data-go="settings">⚙️ सेटिंग खोलें</button>`;
+  if (typeof Site !== 'undefined') Site.renderDash();
   $('home-status').className = 'card status ' + (ok ? 'ok' : 'warn');
 }
 

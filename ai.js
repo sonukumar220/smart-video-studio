@@ -50,11 +50,12 @@ const AI = (() => {
   }
 
   // Try Gemini, then Groq; retry with backoff on rate limits.
-  async function json(prompt, onWait) {
+  async function json(prompt, onWait, opt = {}) {
     const s = get();
     const order = [];
     if (s.gem && s.gemModel) order.push(['Gemini', callGemini]);
     if (s.groq && s.groqModel) order.push(['Groq', callGroq]);
+    if (opt.prefer === 'groq') order.reverse(); // चुना हुआ मॉडल पहले, दूसरा बैकअप
     if (!order.length) throw new Error('पहले ⚙️ सेटिंग में Gemini या Groq की key और मॉडल सेव करें।');
     let last;
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -68,7 +69,8 @@ const AI = (() => {
     }
     throw last;
   }
-  return { get, set, geminiModels, groqModels, json };
+  const ready = () => { const s = get(); return { gemini: !!(s.gem && s.gemModel), groq: !!(s.groq && s.groqModel) }; };
+  return { get, set, geminiModels, groqModels, json, ready };
 })();
 
 // ---------- Step 3: image generation queue (Pollinations) ----------

@@ -10,7 +10,7 @@ const Editor = (() => {
   const q = s => root.querySelector(s);
   const scene = () => doc && doc.scenes[si];
   const layer = id => scene()?.layers.find(l => l.id === id);
-  const isV = () => doc.ratio === '9:16';
+  const isV = () => doc.ratio === '9:16', isSq = () => doc.ratio === '1:1';
   const ACTIONS = [['idle', '😮‍💨 साँस (खड़ा)'], ['walk', '🚶 चलना'], ['run', '🏃 दौड़ना'], ['sit', '🪑 बैठना'], ['talk', '🗣️ बोलना'], ['jump', '🤸 कूदना'], ['shiver', '😨 काँपना'], ['none', '— कुछ नहीं']];
   const EMO = [[/डर|भय|horror|scared|डरावन/i, 'scared'], [/खुश|हँस|हंस|मज़ा|happy|joy/i, 'happy'], [/दुख|उदास|रो|sad/i, 'sad'], [/गुस्स|क्रोध|angry/i, 'angry'], [/हैरान|चौंक|आश्चर्य|surpris/i, 'surprised']];
   const emoOf = txt => (EMO.find(([re]) => re.test(txt || '')) || [0, 'neutral'])[1];
@@ -24,10 +24,10 @@ const Editor = (() => {
   // ---------- doc building ----------
   function charLayer(castId, name, x, i) {
     return { id: S.uid(), kind: 'char', castId, name, start: 0, dur: 0, action: 'idle', flip: false, fadeIn: 0, fadeOut: 0, locked: false, hidden: false,
-      keys: [{ t: 0, x, y: 0.95, s: isV() ? 0.36 : 0.6 }] };
+      keys: [{ t: 0, x, y: 0.95, s: isV() ? 0.36 : isSq() ? 0.52 : 0.6 }] };
   }
   function textLayer(text, dur) {
-    return { id: S.uid(), kind: 'text', name: 'सबटाइटल', text, start: 0, dur, action: 'none', fadeIn: 0, fadeOut: 0, keys: [{ t: 0, x: 0.5, y: 0.88, s: isV() ? 0.032 : 0.05 }] };
+    return { id: S.uid(), kind: 'text', name: 'सबटाइटल', text, start: 0, dur, action: 'none', fadeIn: 0, fadeOut: 0, keys: [{ t: 0, x: 0.5, y: 0.88, s: isV() ? 0.032 : isSq() ? 0.04 : 0.05 }] };
   }
   function bgLayer(proc, dur, prompt) { return { id: S.uid(), kind: 'bg', name: 'बैकग्राउंड', proc, prompt: prompt || '', start: 0, dur, locked: true, kenburns: false, keys: [] }; }
   function newScene(o = {}) {
@@ -171,8 +171,8 @@ const Editor = (() => {
     doc = await S.loadDoc(pid);
     if (!doc) { doc = buildFromScript(p); await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
     doc.ratio = p.ratio || doc.ratio;
-    cv.width = isV() ? 540 : 960; cv.height = isV() ? 960 : 540;
-    root.querySelector('.ed').classList.toggle('vert', isV());
+    cv.width = isV() ? 540 : isSq() ? 720 : 960; cv.height = isV() ? 960 : isSq() ? 720 : 540;
+    root.querySelector('.ed').classList.toggle('vert', isV()); root.querySelector('.ed').classList.toggle('sq', isSq());
     q('.ed-saved').textContent = '✓ सेव';
     q('.ed-panel').hidden = true; curPanel = null;
     changed();
@@ -349,7 +349,7 @@ const Editor = (() => {
   function stylePrompt(sc) { return IMG.STYLES[sc?.style || doc.styleDefault || 'village'] || IMG.STYLES.village; }
   async function genBg(sc) {
     const sid = sc.id, prompt = `${sc.prompt || sc.location || sc.name}, background scene, wide shot, no text, no people, ${stylePrompt(sc)}`;
-    const [w, h] = isV() ? [720, 1280] : [1280, 720];
+    const [w, h] = isV() ? [720, 1280] : isSq() ? [1024, 1024] : [1280, 720];
     try {
       const blob = await cropBottom(await IMG.request({ prompt, width: w, height: h, label: sc.name }));
       const id = await S.addAsset(blob, { name: sc.name + ' बैकग्राउंड', kind: 'image' });
@@ -454,7 +454,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
         <button data-g="bg">✨ AI बैकग्राउंड</button> <button data-sdup>⧉ सीन डुप्लिकेट</button> <button data-sl>◀ खिसकाएँ</button> <button data-sr>खिसकाएँ ▶</button> <button data-sdel>🗑️ सीन हटाएँ</button>
         <button data-rebuild>♻️ स्क्रिप्ट से सारे सीन फिर बनाएँ</button>`,
-      frames: () => `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-grid">` + doc.scenes.map((s, i) => `<div class="mi fr" data-i="${i}"><canvas width="160" height="${isV() ? 284 : 90}"></canvas><small>${i + 1}. ${esc(s.name)} · ${s.dur}s</small></div>`).join('') + '</div>',
+      frames: () => `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-grid">` + doc.scenes.map((s, i) => `<div class="mi fr" data-i="${i}"><canvas width="160" height="${isV() ? 284 : isSq() ? 160 : 90}"></canvas><small>${i + 1}. ${esc(s.name)} · ${s.dur}s</small></div>`).join('') + '</div>',
       history: () => `<h4>🕘 हिस्ट्री</h4><button data-a2="undo">↶ अनडू</button> <button data-a2="redo">↷ रीडू</button><p class="hint">सेव किए वर्ज़न (हर 2 मिनट ऑटो + 💾 दबाने पर):</p><div data-vers>लोड…</div>`,
       download: () => `<h4>⬇️ डाउनलोड</h4>
         <div class="box"><b>☁️ MP4 सर्वर रेंडर — 1080p / 4K, बिना वॉटरमार्क (सुझाव)</b>
@@ -762,7 +762,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const r = await AI.json(illusPrompt(list, full, castTxt), s2 => { st.textContent = `⏳ AI सीमा — ${s2} सेकंड बाद फिर कोशिश…`; });
         desc = (r.scenes || []).map(x => String(x.prompt || ''));
       } catch (e) { st.textContent = '⚠️ AI विवरण नहीं मिला, सीन के टेक्स्ट से सीधे चित्र बनाएँगे (' + e.message + ')'; }
-      const [w, h] = isV() ? [720, 1280] : [1280, 720];
+      const [w, h] = isV() ? [720, 1280] : isSq() ? [1024, 1024] : [1280, 720];
       for (let i = 0; i < list.length; i++) {
         const s2 = list[i], p = (desc[i] || (s2.prompt || s2.location || s2.name)) + ', ' + (full ? 'characters in scene, ' : 'background only, no people, ') + 'wide shot, ' + IMG.STYLES.desi2d;
         st.textContent = `🎨 चित्र ${i + 1}/${list.length}: ${s2.name}`;
@@ -830,7 +830,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
     const scenes = range === 'one' ? [scene()] : doc.scenes;
-    const [bw, bh] = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : bw, H = isV() ? bw : bh;
+    const [bw, bh] = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : isSq() ? bh : bw, H = isV() ? bw : bh;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     btn.disabled = true; prog.textContent = '⏳ तस्वीरें व आवाज़ तैयार हो रही है…';
     const a = ac();
