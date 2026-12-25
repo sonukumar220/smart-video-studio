@@ -8,6 +8,15 @@ const Editor = (() => {
   let playing = false, playMode = 'scene', speed = 1, autoKey = false, hist = new S.History(), saveTimer = null, lastSnap = 0;
   let actx = null, sources = [], playStartWall = 0, playStartT = 0, projOffset = 0;
   const SPEEDS = [0.5, 1, 1.5, 2];
+  // 🔍 background search words (Hindi + Hinglish + English) by key fragment
+  const BG_WORDS = { village: 'गाँव गांव gaon village dehat', teashop: 'चाय ढाबा tea dhaba shop', haunted: 'भूत हवेली डरावना horror ghost bhoot', night: 'रात अँधेरा अंधेरा night raat dark', forest: 'जंगल वन पेड़ jungle forest', jungle: 'जंगल वन पेड़ jungle forest',
+    school: 'स्कूल कक्षा क्लास पढ़ाई school class padhai', classroom: 'स्कूल कक्षा क्लास school class', home: 'घर कमरा ghar room home', kitchen: 'रसोई खाना kitchen rasoi', temple: 'मंदिर पूजा भगवान mandir temple puja', mandir: 'मंदिर पूजा भगवान mandir temple puja',
+    road: 'सड़क रास्ता road sadak', street: 'गली सड़क सब्ज़ी ठेला street gali', aangan: 'आँगन आंगन घर aangan courtyard', khet: 'खेत किसान फसल khet farm field kisan', bazaar: 'बाज़ार बाजार दुकान मंडी market bazar bazaar', ghat: 'नदी घाट पानी नाव river ghat nadi',
+    city: 'शहर सड़क city shahar town', station: 'स्टेशन रेल ट्रेन station train rail', hospital: 'अस्पताल डॉक्टर hospital doctor', police: 'पुलिस थाना police thana', mahal: 'महल राजा रानी palace raja king', pahad: 'पहाड़ पर्वत mountain pahad hill',
+    beach: 'समुद्र तट beach sea samundar', living: 'बैठक घर लिविंग living room ghar', bedroom: 'बेडरूम सोना कमरा bedroom', dukaan: 'दुकान किराना shop dukan kirana', office: 'दफ़्तर ऑफ़िस office daftar', park: 'पार्क बगीचा park garden',
+    registan: 'रेगिस्तान रेत ऊँट desert registan', barf: 'बर्फ़ बर्फ सर्दी ठंड snow barf winter', baarish: 'बारिश बरसात rain barish monsoon', shaadi: 'शादी विवाह पंडाल wedding shaadi', raat: 'रात night raat' };
+  const bgHay = (BG, k) => [k.replace(/_/g, ' '), BG.KINDS[k], ...Object.keys(BG_WORDS).filter(w => k.includes(w)).map(w => BG_WORDS[w])].join(' ').toLowerCase().split(/[\s(),:/+·-]+/).filter(Boolean);
+  const bgMatch = (BG, k, q) => { const ws = bgHay(BG, k); return q.split(/\s+/).filter(Boolean).every(w => ws.some(x => x.startsWith(w))); };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const q = s => root.querySelector(s);
   const scene = () => doc && doc.scenes[si];
@@ -15,7 +24,7 @@ const Editor = (() => {
   const isV = () => doc.ratio === '9:16', isSq = () => doc.ratio === '1:1';
   const PROP_ACTIONS = [['none', '— कोई एक्शन नहीं'], ['jump', '🤸 उछलना'], ['shiver', '📳 काँपना'], ['walk', '↕️ हिलते हुए'], ['talk', '💓 धड़कना']];
   const TODS = [['', '☀️ दिन (जैसा है)'], ['evening', '🌇 शाम'], ['night', '🌙 रात']];
-  let propSwap = null, propCat = 'all', propQ = '', bgCat = 'all';
+  let propSwap = null, propCat = 'all', propQ = '', bgCat = 'all', bgQ = '';
   const ACTIONS = [['idle', '😮‍💨 साँस (खड़ा)'], ['walk', '🚶 चलना'], ['run', '🏃 दौड़ना'], ['sit', '🪑 बैठना'], ['talk', '🗣️ बोलना'], ['jump', '🤸 कूदना'], ['shiver', '😨 काँपना'], ['none', '— कुछ नहीं']];
   const EMO = [[/डर|भय|horror|scared|डरावन/i, 'scared'], [/खुश|हँस|हंस|मज़ा|happy|joy/i, 'happy'], [/दुख|उदास|रो|sad/i, 'sad'], [/गुस्स|क्रोध|angry/i, 'angry'], [/हैरान|चौंक|आश्चर्य|surpris/i, 'surprised']];
   const emoOf = txt => (EMO.find(([re]) => re.test(txt || '')) || [0, 'neutral'])[1];
@@ -121,7 +130,7 @@ const Editor = (() => {
   }
   function draw() {
     if (!ctx || !scene()) return;
-    const o = { getImg, getName, getSpec, selected: playing ? null : sel, charStyle: doc.charStyle || '' };
+    const o = { getImg, getName, getSpec, selected: playing ? null : sel, charStyle: doc.charStyle || '', look: doc.look || '' };
     if (playing && si > 0 && scene().trans?.type && scene().trans.type !== 'none' && t < (+scene().trans.dur || 0.6)) { // show the transition while playing
       const sl = doc.scenes.slice(si - 1, si + 1); R.drawFrame(ctx, sl, [0, R.sceneLength(sl[0])], R.sceneLength(sl[0]) + t, o, mkCanvas);
     } else R.drawScene(ctx, scene(), t, o);
@@ -421,6 +430,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <li>कंप्यूटर हो तो: <code>cd render-kit && npm i && pip install edge-tts</code> फिर <code>node render-kit/svs-render.mjs video.json --res 4k</code></li></ol>
         <p class="hint">AI फ़ोटो (वैकल्पिक): Pollinations मुफ़्त, 45 सेकंड में 1 इमेज, 768px तक — 4K के लिए वेक्टर कैरेक्टर/बैकग्राउंड बेहतर हैं।</p>`,
       cast: () => `<h4>🧑 कैरेक्टर</h4><div class="box"><b>🎨 प्रोजेक्ट स्टाइल</b> <select data-docstyle>${Object.entries(PU.STYLES).map(([k, v]) => `<option value="${k}" ${(doc.charStyle || '25d') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <br><b>🖌️ आर्ट लुक</b> <select data-doclook>${Object.entries(R.LOOKS || {}).map(([k, v]) => `<option value="${k}" ${(doc.look || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select> <span class="hint">पूरे वीडियो पर रंग-ढंग (प्रीव्यू, WebM और MP4 तीनों में)</span><br>
         <button data-desibg>🏞️ सभी सीन में देसी बैकग्राउंड</button> <button data-p2="illus">🖼️ AI इलस्ट्रेशन मोड</button><p class="hint">देसी 2D = TV कार्टून जैसा: मोटी साफ़ लाइन, सपाट रंग + एक छाया, बड़ी आँखें। हर कैरेक्टर का अपना स्टाइल 🎨 बिल्डर में भी चुन सकते हैं।</p></div><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
         doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${getSpec({ castId: c.id }) ? '<canvas class="pv" width="120" height="150"></canvas>' : c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
           <div><b>${esc(c.name)}</b> <span class="hint">${c.useImage && c.assetId ? '📷 AI फ़ोटो' : '🖌️ वेक्टर 4K'}${c.voice ? ' · 🔊 ' + (c.voice.name || '').replace('hi-IN-', '').replace('Neural', '') : ''}</span>
@@ -439,13 +449,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <div class="ed-grid">${list.map(k => `<button class="mi" data-pk="${k}" title="${esc(PR.LIB[k].en)}"><canvas width="96" height="80"></canvas><small>${PR.LIB[k].e || ''} ${esc(PR.LIB[k].hi)}</small></button>`).join('') || '<p class="hint">कुछ नहीं मिला</p>'}</div>
         <p class="hint">टैप करें = सीन में जुड़ेगा (प्लेहेड से सीन के अंत तक)। फिर कैनवास पर खींचें, दो उँगली से छोटा-बड़ा, ↔️ पलटें, ⟲⟳ घुमाएँ, 🗑️ हटाएँ। झूलना/भाप/लौ अपने-आप चलती है।</p>`; },
       bgpick: () => { const BG = BGK, cur = sc.layers.find(l => l.kind === 'bg'), cats = BG.CATS || {};
-        const list = Object.keys(BG.KINDS).filter(k => bgCat === 'all' || (BG.CAT_OF || {})[k] === bgCat);
+        const bq = bgQ.trim().toLowerCase(), list = Object.keys(BG.KINDS).filter(k => (bgCat === 'all' || (BG.CAT_OF || {})[k] === bgCat) && (!bq || bgMatch(BG, k, bq)));
         return `<button class="back2" data-p2="scene">← सीन सेटिंग</button><h4>🏞️ बैकग्राउंड बदलें — ${esc(sc.name)} <span class="hint">(${Object.keys(BG.KINDS).length} वेक्टर बैकग्राउंड, 4K)</span></h4>
         <div class="row"><label class="up">📤 अपनी तस्वीर को बैकग्राउंड बनाएँ<input type="file" accept="image/*" data-bgup hidden></label>
         <label>समय<select data-btod>${TODS.map(([k, v]) => `<option value="${k}" ${(cur?.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <button data-bgall>📚 यही बैकग्राउंड सभी सीन में</button></div>
+        <div class="row nowrap"><input data-bq placeholder="🔍 खोजें: मंदिर, बाज़ार, रात, स्कूल, नदी…" value="${esc(bgQ)}"></div>
         <div class="presets">${[['all', '✨ सभी'], ...Object.entries(cats)].map(([k, v]) => `<button data-bcat="${k}" class="${bgCat === k ? 'on' : ''}">${v}</button>`).join('')}</div>
-        <div class="ed-grid">${list.map(k => `<button class="mi fr ${cur && !cur.assetId && cur.proc === k ? 'on' : ''}" data-bk="${k}"><canvas width="160" height="90"></canvas><small>${esc(BG.KINDS[k])}</small></button>`).join('')}</div>
+        <div class="ed-grid">${list.map(k => `<button class="mi fr ${cur && !cur.assetId && cur.proc === k ? 'on' : ''}" data-bk="${k}"><canvas width="160" height="90"></canvas><small>${esc(BG.KINDS[k])}</small></button>`).join('')}${list.length ? '' : '<p class="hint">कुछ नहीं मिला — दूसरा शब्द आज़माएँ या "✨ सभी" चुनें</p>'}</div>
         <p class="hint">हर बैकग्राउंड कोड से बनता है — 1080p और 4K दोनों में एकदम साफ़। कैमरा चलाने पर परतें (पैरालैक्स) अलग-अलग चलती हैं।</p>`; },
       lines: () => linesHTML(sc),
       media: () => `<h4>🖼️ मीडिया</h4><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
@@ -574,6 +585,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const nv = doc.narratorVoice || TT.NARRATOR, voiced = sc.lines.filter(l => l.audioId).length;
     return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
+      <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
       ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea><select data-lx title="इस लाइन पर चेहरे का भाव"><option value="">🙂 भाव: अपने-आप</option>${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${l.expr === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी MP3' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
@@ -610,7 +622,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
   async function voiceLine(sc, l) {
     if (!TT.clean(l.text)) return false;
-    const r = await TT.synth(l.text, lineVoice(l), ttsOpt());
+    const r = await TT.synth(l.text, lineVoice(l), Object.assign(ttsOpt(), { expr: l.expr }));
     await attachLineAudio(l, r.blob, 'tts', r.words); return true;
   }
   function retime(sc) { TT.applyLineTiming(sc, { fit: doc.autoFit !== false, LS }); }
@@ -681,6 +693,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const cards = [...el.querySelectorAll('[data-bk]')]; let ci = 0; const paint = () => { const end = Math.min(cards.length, ci + 4); for (; ci < end; ci++) { const cv2 = cards[ci].querySelector('canvas'); SVSBg.draw(cv2.getContext('2d'), cards[ci].dataset.bk, cv2.width, cv2.height, 2, {}); } if (ci < cards.length && curPanel === 'bgpick') requestAnimationFrame(paint); }; requestAnimationFrame(paint);
       const bgOf = s2 => { let b = s2.layers.find(l => l.kind === 'bg'); if (!b) { b = bgLayer('village', s2.dur); s2.layers.unshift(b); } return b; };
       on('[data-bcat]', 'onclick', n => { bgCat = n.dataset.bcat; panel('bgpick', true); });
+      on('[data-bq]', 'oninput', n => { bgQ = n.value; clearTimeout(n._t); n._t = setTimeout(() => { panel('bgpick', true); const i2 = q('.ed-panel [data-bq]'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 250); });
       on('[data-bk]', 'onclick', n => { before(); const b = bgOf(sc); b.proc = n.dataset.bk; b.assetId = null; b.illus = false; changed(); el.querySelectorAll('[data-bk]').forEach(x2 => x2.classList.toggle('on', x2 === n)); });
       on('[data-btod]', 'onchange', n => { before(); bgOf(sc).tod = n.value; changed(); });
       on('[data-bgall]', 'onclick', () => { const b = bgOf(sc); before(); doc.scenes.forEach(s2 => { const b2 = bgOf(s2); b2.proc = b.proc; b2.assetId = b.assetId; b2.tod = b.tod; }); changed(); alert('✓ सभी सीन में यही बैकग्राउंड'); });
@@ -842,6 +855,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-dlg]', 'onclick', () => { before(); doc.scenes.forEach(s2 => { if ((s2.lines || []).some(l => l.castId)) s2.cam = { ...(s2.cam || {}), mode: 'dialogue', zoom: Math.max(1.35, +s2.cam?.zoom || 1.45) }; }); changed(); alert('✓ डायलॉग वाले सीन में कैमरा बोलने वाले पर कट करेगा'); });
     on('[data-sproc]', 'onchange', n => { before(); const b = sc.layers.find(l => l.kind === 'bg'); if (b) { b.proc = n.value; b.assetId = null; } changed(); });
     on('[data-docstyle]', 'onchange', n => { before(); doc.charStyle = n.value; changed(); panel('cast', true); });
+    on('[data-doclook]', 'onchange', n => { before(); doc.look = n.value; changed(); });
     on('[data-desibg]', 'onclick', () => { if (!SVSBg.pickDesi) return; before(); doc.scenes.forEach(s2 => { const b = s2.layers.find(l => l.kind === 'bg'); if (b && !b.assetId) b.proc = SVSBg.pickDesi((s2.location || '') + ' ' + (s2.text || '') + ' ' + (b.proc || '')); }); changed(); alert('✓ सभी सीन में देसी बैकग्राउंड'); });
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur; sc.dur = Math.max(1, +n.value || 1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; c.layers.forEach(l => l.id = S.uid()); doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });
@@ -850,7 +864,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-sdel]', 'onclick', () => { if (doc.scenes.length < 2) return alert('कम से कम एक सीन चाहिए'); if (!confirm('यह सीन हटाएँ?')) return; before(); doc.scenes.splice(si, 1); goScene(si - 1 < 0 ? 0 : si - 1); changed(); el.hidden = true; });
     on('[data-rebuild]', 'onclick', async () => { if (!confirm('एडिटर के सारे बदलाव हटकर स्क्रिप्ट से नए सीन बनेंगे (कैरेक्टर की तस्वीरें रहेंगी)। आगे बढ़ें?')) return; before(); const old = doc.cast; buildFromScript(getP(pid)); doc.cast.forEach(c => { const o = old.find(x => x.name === c.name); if (o) { c.id = o.id; c.assetId = o.assetId; c.versions = o.versions; c.rawId = o.rawId; c.useImage = o.useImage; if (o.rig) c.rig = o.rig; if (o.voice) c.voice = o.voice; } }); relinkCast(old); si = 0; changed(); el.hidden = true; });
     // frames
-    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec, charStyle: doc.charStyle || '' }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
+    if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec, charStyle: doc.charStyle || '', look: doc.look || '' }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
     // history
     on('[data-a2]', 'onclick', n => act(n.dataset.a2));
     if (name === 'history') S.versions(pid).then(vs => { const box = el.querySelector('[data-vers]'); box.innerHTML = vs.map((v, i) => `<div class="ver"><span>${new Date(v.at).toLocaleString('hi-IN')} · ${esc(v.label)} · ${v.doc.scenes.length} सीन</span> <button data-vi="${i}">वापस लाएँ</button></div>`).join('') || 'अभी कोई वर्ज़न नहीं';
@@ -909,7 +923,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const T = a.currentTime - t0;
         if (T >= total) return res();
         let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
-        R.drawFrame(x, scenes, starts, Math.max(0, T), { getImg, getName, getSpec, charStyle: doc.charStyle || '' }, mkCanvas);
+        R.drawFrame(x, scenes, starts, Math.max(0, T), { getImg, getName, getSpec, charStyle: doc.charStyle || '', look: doc.look || '' }, mkCanvas);
         prog.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड (सीन ${i + 1}/${scenes.length}) — स्क्रीन चालू रखें`;
         setTimeout(tick, 1000 / 30);
       };

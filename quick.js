@@ -163,7 +163,7 @@ const Quick = (() => {
   function stopPlay() { if (play) play.stop(); play = null; }
   function drawOpt(doc) {
     const castOf = L => doc.cast.find(c => c.id === L.castId);
-    return { getImg: L => S.img(L.kind === 'char' ? castOf(L)?.assetId : L.assetId), getName: L => castOf(L)?.name || L.name, getSpec: L => { const c = castOf(L); return c && !c.useImage ? c.rig : null; }, charStyle: doc.charStyle || '' };
+    return { getImg: L => S.img(L.kind === 'char' ? castOf(L)?.assetId : L.assetId), getName: L => castOf(L)?.name || L.name, getSpec: L => { const c = castOf(L); return c && !c.useImage ? c.rig : null; }, charStyle: doc.charStyle || '', look: doc.look || '' };
   }
   let actx = null;
   const ac = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; };
@@ -183,7 +183,7 @@ const Quick = (() => {
       n++; if (l.audioId) continue; if (!TT.clean(l.text)) continue;
       out.textContent = `🎙️ आवाज़ ${n}/${all.length} बन रही है…`;
       const c = l.castId && doc.cast.find(x => x.id === l.castId), voice = (c && (c.voice || c.rig?.voice)) || doc.narratorVoice || TT.NARRATOR;
-      const r = await TT.synth(l.text, voice, topt);
+      const r = await TT.synth(l.text, voice, Object.assign({}, topt, { expr: l.expr }));
       const id = await S.addAsset(r.blob, { name: (l.speaker || 'आवाज़') + ': ' + l.text.slice(0, 24), kind: 'audio' }), buf = await S.audio(id, ac());
       l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = r.words || []; l.voiceSrc = 'tts'; l.voiceKey = JSON.stringify([TT.clean(l.text), TT.normVoice(voice), topt.engine === 'edge' ? 'e' : '']);
       try { l.lip = LS.fromAudioBuffer(buf); } catch (e) { l.lip = null; }
