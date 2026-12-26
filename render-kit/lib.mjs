@@ -12,6 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 export const R = require(path.join(ROOT, 'render.js'));
 export const PUP = require(path.join(ROOT, 'puppet.js'));
 export const LIP = require(path.join(ROOT, 'lipsync.js'));
+export const PHOTO = require(path.join(ROOT, 'photo.js')); // 📸 फ़ोटो किरदार (kind 'photo')
 require(path.join(ROOT, 'bg.js'));
 require(path.join(ROOT, 'bgdesi.js'));
 require(path.join(ROOT, 'props.js'));   // 🧺 सामान layers (kind 'prop')
@@ -157,6 +158,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
   for (const f of ['/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf', '/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf', path.join(HERE, 'fonts/NotoSansDevanagari-Bold.ttf')])
     if (fs.existsSync(f)) GlobalFonts.registerFromPath(f, 'Noto Sans Devanagari');
+  PHOTO.setCanvas((w, h) => createCanvas(w, h));
   const prep = JSON.parse(fs.readFileSync(prepFile, 'utf8')), doc = prep.doc, set = prep.settings, fps = set.fps || 30;
   const [W, H] = size(o.res || set.res, doc.ratio), ch = prep.chunks[chunkId];
   const imgs = {}; for (const [id, f] of Object.entries(prep.files)) if (/\.(png|jpe?g|webp)$/i.test(f)) { try { imgs[id] = await loadImage(fs.readFileSync(f)); } catch (e) { log('image load failed', id); } }

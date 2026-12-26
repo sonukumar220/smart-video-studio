@@ -2,6 +2,7 @@
 (function (root) {
   const NODE = typeof module !== 'undefined' && module.exports;
   const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
+  const PHOTO = () => NODE ? require('./photo.js') : root.SVSPhoto; // 📸 फ़ोटो किरदार layers (kind 'photo')
   const PROPS = () => NODE ? require('./props.js') : root.SVSProps; // 🧺 सामान layers (kind 'prop', key in L.prop)
   const propBox = L => (PROPS() && PROPS().LIB[L.prop] ? PROPS().box(L.prop) : { w: 0.8, h: 1 });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -380,6 +381,14 @@
       if (L.kind === 'prop') { // vector prop from props.js — same drawing in editor, WebM and server MP4
         const pb = propBox(L), st = layerState(L, t, W, H, pb.w, false);
         if (PROPS()) PROPS().draw(ctx, L.prop, st.x, st.y, st.h, { flip: L.flip, alpha: st.alpha, rot: (L.rot || 0) + st.rot * 57.3, t: t - L.start, anim: L.anim, H, seed: (L.id || '').length, col: L.col, text: L.text });
+        continue;
+      }
+      if (L.kind === 'photo') { // 📸 photo puppet: 2.5D depth, head turn/nod, breathing, blink, lip-sync (photo.js)
+        const img = opt.getImg(L);
+        if (img && PHOTO()) {
+          const st = layerState(L, t, W, H, img.width / img.height, true), ts = talkState(scene, L, t);
+          PHOTO().draw(ctx, img, L, st, { lt: t - L.start, talking: ts.talking, visAt: tt => { const s2 = talkState(scene, L, tt + L.start); return s2.talking ? s2.vis : 'X'; } });
+        }
         continue;
       }
       const spec = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;

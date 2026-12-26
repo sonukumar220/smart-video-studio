@@ -48,14 +48,14 @@
     // o: {scene(), time(), seek(t), select(id), selected(), before(), changed(), pps}
     let pps = o.pps || 40;
     const ACT = { walk: 'चलना', run: 'दौड़ना', sit: 'बैठना', talk: 'बोलना', idle: 'साँस', shiver: 'काँपना', jump: 'कूदना', none: '' };
-    const KIND = { bg: '🏞️', char: '🧑', img: '🖼️', text: '🔤', prop: '🧺' };
+    const KIND = { bg: '🏞️', char: '🧑', img: '🖼️', text: '🔤', prop: '🧺', photo: '📸' };
     function render() {
       const sc = o.scene(); if (!sc) { el.innerHTML = ''; return; }
       const D = R.sceneLength(sc), w = Math.max(D * pps, 200), step = tickStep(pps);
       let ticks = ''; for (let s = 0; s <= D + 0.001; s += step) ticks += `<span style="left:${s * pps}px">${s}</span>`;
       const rows = sc.layers.slice().reverse().map(L => {
         const keys = (L.keys || []).length > 1 ? L.keys.map(k => `<i class="kf" style="left:${k.t * pps}px"></i>`).join('') : '';
-        const label = L.kind === 'char' ? (ACT[L.action] || 'कैरेक्टर') : L.kind === 'text' ? (L.text || '').slice(0, 18) : L.kind === 'bg' ? 'बैकग्राउंड' : L.kind === 'prop' ? 'सामान' : 'इमेज';
+        const label = L.kind === 'char' ? (ACT[L.action] || 'कैरेक्टर') : L.kind === 'text' ? (L.text || '').slice(0, 18) : L.kind === 'bg' ? 'बैकग्राउंड' : L.kind === 'prop' ? 'सामान' : L.kind === 'photo' ? 'फ़ोटो किरदार' : 'इमेज';
         return `<div class="tl-row ${o.selected() === L.id ? 'sel' : ''} ${L.locked ? 'locked' : ''}" data-id="${L.id}">
           <div class="tl-head"><button class="tl-lock" title="लॉक">${L.locked ? '🔒' : '🔓'}</button><button class="tl-eye" title="छिपाएँ">${L.hidden ? '🙈' : '👁'}</button><span>${KIND[L.kind] || ''} ${esc(L.name || '')}</span></div>
           <div class="tl-lane" style="width:${w}px"><div class="tl-clip k-${L.kind}" style="left:${L.start * pps}px;width:${Math.max(8, L.dur * pps)}px">
