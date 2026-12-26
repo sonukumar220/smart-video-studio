@@ -1427,6 +1427,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <textarea data-story rows="6" style="width:100%" placeholder="माँ: आज जल्दी आना।&#10;बेटी: ठीक है माँ।&#10;&#10;शाम हो गई।"></textarea>
         <label>जगह <select data-place>${options(BGK.KINDS,'village')}</select></label>
         <button data-append>＋ अंत में सीन जोड़ें</button></details>
+      ${sc.name==='खाली गमले का इनाम'&&sc.lines.length===10?'<button data-yard-sync>संवाद के साथ कैमरा फिर मिलाएँ</button>':''}
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
       <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
@@ -1814,6 +1815,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-lsub]', 'onchange', n => { before(); doc.subtitles = n.checked; changed(); });
       const vprog = el.querySelector('[data-vprog]'), busy = on2 => el.querySelectorAll('[data-vscene],[data-vall],[data-lvoice]').forEach(b => b.disabled = on2);
       const runVoice = async (list, force) => { busy(true); try { await voiceScenes(list, vprog, force); changed(); panel('lines', true); } catch (e) { vprog.innerHTML = voiceErr(e); busy(false); changed(); } };
+      on('[data-yard-sync]', 'onclick', () => {
+        if(!confirm('इस कहानी के कैमरा कट, राजा की नज़र और संवाद का समय फिर से तय करें?'))return;
+        stop();before();
+        if(!globalThis.SVSCourtyard.time({scenes:[sc],cast:doc.cast}))return alert('इसमें मूल राजा और दस संवाद होने चाहिए।');
+        TT.lipTracks(sc,LS);t=0;changed();panel('lines',true);
+      });
       on('[data-vscene]', 'onclick', () => { before(); runVoice([sc], false); });
       on('[data-vall]', 'onclick', () => { if (!confirm('सभी ' + doc.scenes.length + ' सीन की आवाज़ें बनें? (बनी हुई आवाज़ें दोबारा नहीं बनेंगी)')) return; before(); runVoice(doc.scenes, false); });
       on('[data-vclear]', 'onclick', () => { if (!confirm('इस सीन की सभी लाइनों की आवाज़ हटाएँ?')) return; before(); sc.lines.forEach(l => { l.audioId = null; l.audioDur = 0; l.words = null; l.lip = null; l.voiceKey = null; }); sc.lip = {}; changed(); panel('lines', true); });

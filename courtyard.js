@@ -30,13 +30,18 @@
    time(doc);return doc;
  }
  function time(doc){
-   const sc=doc.scenes[0],cam=sc.cam={mode:'track',keys:[]};
+   const sc=doc.scenes[0],king=sc.layers.find(l=>l.kind==='char'&&doc.cast.find(c=>c.id===l.castId)?.rig?.atlas==='king');
+   if(!king||sc.lines.length!==10)return false;
+   const old=sc.dur, cam=sc.cam={mode:'track',keys:[]};
    const shot=(t,x,y,s)=>cam.keys.push({t,x,y,s,curve:'smooth'});
    let t=1.76;shot(0,.5,.5,1);shot(1.72,.5,.5,1.035);
    const frames=[[.5,.5,1.05],[.20,.449,2.27],[.5,.30,2.06],[.80,.445,2.27],[.80,.435,2.38],[.5,.308,2.03],[.208,.455,2.24],[.5,.301,2.09],[.20,.436,2.38],[.797,.44,2.29]];
-   const king=sc.layers[1];king.joints={turn:[]};
+   king.joints={...king.joints,turn:[]};
    sc.lines.forEach((l,i)=>{
      l.start=+t.toFixed(3);l.dur=l.audioDur||l.dur;
+     // Keep a safety tail after the last audible syllable. Never cut the audio file.
+     const end=l.lip?.at(-1);
+     if(end?.[1]==='X'&&end[0]>.4&&l.audioDur)l.dur=Math.min(l.audioDur,end[0]+.22);
      const [x,y,z]=frames[i];
      shot(t-.03,x,y,z);shot(t+l.dur+.08,x,y,z+.07);
      king.joints.turn.push({t:Math.max(0,t-.46),v:king.joints.turn.at(-1)?.v||0},{t,v:[-15,-26,34,36,36,22,-25,-24,-28,27][i]});
@@ -44,9 +49,11 @@
    });
    shot(t-.18,.5,.5,1.04);shot(t+1.18,.5,.5,1);
    sc.dur=Math.ceil((t+1.18)*25)/25;
-   for(const l of sc.layers)l.dur=sc.dur;
+   for(const l of sc.layers)if(!old||Math.abs(l.start+l.dur-old)<.08)l.dur=Math.max(.1,sc.dur-l.start);
+   return true;
  }
  if(typeof module!=='undefined'&&module.exports){module.exports={create,time};return}
+ root.SVSCourtyard={time};
  const b=document.getElementById('yard-story');
  b.onclick=async()=>{
    const S=root.SVSStore,P=root.SVSPalace,T=root.SVSTTS,ids={},status=document.getElementById('yard-status');
