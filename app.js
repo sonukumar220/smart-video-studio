@@ -13,10 +13,12 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function durationLabel(p){return p.seed?'स्थानीय प्रोजेक्ट':fmt(p.minutes)}
 function fmt(min) { if(min>0&&min<1)return Math.round(min*60)+' सेकंड'; const h = Math.floor(min / 60), m = min % 60; return (h ? h + ' घंटा ' : '') + (m ? m + ' मिनट' : ''); }
 function updLen() {
-  const v = +$('p-len').value; $('p-len-val').textContent = fmt(v);
-  $('len-hint').textContent = $('p-type').value === 'cartoon' ? 'कार्टून: सुझाई लंबाई 20 मिनट, अधिकतम 5 घंटे।' : 'अधिकतम 5 घंटे।';
+  const v=+$('p-len').value; $('p-len-val').textContent=fmt(v);
+  if($('p-len-number'))$('p-len-number').value=v;
+  const plan=SVSCore.chapterPlan(v*60,PART_MIN*60);
+  $('len-hint').textContent='लक्ष्य '+fmt(v)+' · '+plan.parts.length+' स्क्रिप्ट अध्याय। वास्तविक अवधि डायलॉग/एडिटर से तय होगी; लंबे वीडियो PC MP4 या सीन-अध्याय में बनाएँ।';
 }
-$('p-len').oninput = updLen;
+$('p-len').oninput=updLen;if($('p-len-number'))$('p-len-number').onchange=()=>{$('p-len').value=Math.max(1,Math.min(MAX_MIN,Math.round(+$('p-len-number').value)||1));updLen();};
 $('p-type').onchange = () => { if ($('p-type').value === 'cartoon') $('p-len').value = 20; updLen(); };
 updLen();
 
@@ -243,35 +245,45 @@ document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => go(`
 $('step-prev').onclick = () => { const i = STEPS.indexOf(curStep); go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); };
 $('step-next').onclick = () => { const i = STEPS.indexOf(curStep); go(i < STEPS.length - 1 ? `p/${current}/${STEPS[i + 1]}` : 'home'); };
 
+let scriptPage=0,scriptPageId=null;
 function drawScript(p) {
-  const el = $('parts'); el.innerHTML = '';
-  const s = p.script;
-  $('gen').textContent = s ? '✨ नई स्क्रिप्ट बनाएँ (पुरानी हटेगी)' : '✨ AI से स्क्रिप्ट बनाएँ';
-  const pending = s && s.parts.some(x => !x.scenes);
-  $('resume').hidden = !pending || running;
-  if (!s) { $('progress').textContent = ''; return; }
-  const done = s.parts.filter(x => x.scenes).length;
-  $('progress').textContent = `${s.title || ''} — ${done}/${s.parts.length} हिस्से तैयार`;
-  s.parts.forEach((part, pi) => {
-    const d = document.createElement('div'); d.className = 'part';
-    d.innerHTML = `<b>हिस्सा ${pi + 1}: ${esc(part.title)}</b><div class="hint">${esc(part.summary)}</div>`;
-    (part.scenes || []).forEach((sc, si) => {
-      const b = document.createElement('div'); b.className = 'scene';
-      const dl = (sc.dialogues || []).map(x => `${x.speaker}: ${x.text}`).join('\n');
-      b.innerHTML = `<small>सीन ${sc.no} · ~${sc.duration_sec || '?'} सेकंड</small>
-        <div class="bg">🏞️ ${esc(sc.background)} · 🧑 ${esc((sc.characters || []).join(', '))} · 😀 ${esc(sc.emotion || '')}</div>
+  const el=$('parts');el.innerHTML='';
+  if(scriptPageId!==p.id){scriptPageId=p.id;scriptPage=0;}
+  const s=p.script;
+  $('gen').textContent=s?'✨ नई स्क्रिप्ट बनाएँ (पुरानी हटेगी)':'✨ AI से स्क्रिप्ट बनाएँ';
+  const pending=s&&s.parts.some(x=>!Array.isArray(x.scenes)||!x.scenes.length);
+  $('resume').hidden=!pending||running;
+  if(!s){$('progress').textContent='';return;}
+  const done=s.parts.filter(x=>Array.isArray(x.scenes)&&x.scenes.length).length;
+  const actual=s.parts.reduce((sum,part)=>sum+(part.scenes||[]).reduce((n,sc)=>n+(Number(sc.duration_sec)||0),0),0);
+  $('progress').textContent=`${s.title||''} — ${done}/${s.parts.length} अध्याय तैयार · स्क्रिप्ट अनुमान ${fmt(Math.round(actual/60))||actual+' सेकंड'} / लक्ष्य ${fmt(p.minutes)}`;
+  const limit=4,pages=Math.max(1,Math.ceil(s.parts.length/limit));scriptPage=Math.max(0,Math.min(pages-1,scriptPage));
+  const first=scriptPage*limit,nav=document.createElement('div');nav.className='script-pager';
+  nav.innerHTML=`<button data-prev-part ${scriptPage===0?'disabled':''}>‹</button><span>अध्याय ${first+1}–${Math.min(first+limit,s.parts.length)} / ${s.parts.length}</span><label>अध्याय <input type="number" data-part-jump min="1" max="${s.parts.length}" value="${first+1}"></label><button data-jump-part>जाएँ</button><button data-next-part ${scriptPage>=pages-1?'disabled':''}>›</button>`;
+  const redraw=()=>{const q=getP(p.id);if(q)drawScript(q);};
+  nav.querySelector('[data-prev-part]').onclick=()=>{scriptPage--;redraw();};
+  nav.querySelector('[data-next-part]').onclick=()=>{scriptPage++;redraw();};
+  nav.querySelector('[data-jump-part]').onclick=()=>{scriptPage=Math.floor((Math.max(1,Math.min(s.parts.length,Math.floor(+nav.querySelector('[data-part-jump]').value)||1))-1)/limit);redraw();};
+  el.append(nav);
+  s.parts.slice(first,first+limit).forEach((part,index)=>{
+    const pi=first+index,d=document.createElement('div');d.className='part';
+    d.innerHTML=`<b>हिस्सा ${pi+1}: ${esc(part.title)}</b><div class="hint">${esc(part.summary)}</div>`;
+    (part.scenes||[]).forEach((sc,si)=>{
+      const b=document.createElement('div');b.className='scene';
+      const dl=(sc.dialogues||[]).map(x=>`${x.speaker}: ${x.text}`).join('\n');
+      b.innerHTML=`<small>सीन ${sc.no} · ~${sc.duration_sec||'?'} सेकंड</small>
+        <div class="bg">🏞️ ${esc(sc.background)} · 🧑 ${esc((sc.characters||[]).join(', '))} · 😀 ${esc(sc.emotion||'')}</div>
         <label>नैरेशन<textarea data-k="narration">${esc(sc.narration)}</textarea></label>
         <label>डायलॉग (नाम: बात)<textarea data-k="dialogues">${esc(dl)}</textarea></label>
         <details><summary class="hint">इमेज प्रॉम्प्ट</summary><textarea data-k="image_prompt">${esc(sc.image_prompt)}</textarea></details>`;
-      b.querySelectorAll('[data-k]').forEach(f => f.onchange = () => {
-        const q = getP(current), t = q.script.parts[pi].scenes[si];
-        if (f.dataset.k === 'dialogues') t.dialogues = f.value.split('\n').filter(Boolean).map(l => { const i = l.indexOf(':'); return i > 0 ? { speaker: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : { speaker: 'कथावाचक', text: l.trim() }; });
-        else t[f.dataset.k] = f.value;
-        putP(q);
-      });
-      d.appendChild(b);
+      b.querySelectorAll('[data-k]').forEach(f=>f.onchange=()=>{
+        const q=getP(p.id),target=q?.script?.parts?.[pi]?.scenes?.[si];if(!target)return;
+        if(f.dataset.k==='dialogues')target.dialogues=f.value.split('\n').filter(Boolean).map(l=>{const i=l.indexOf(':');return i>0?{speaker:l.slice(0,i).trim(),text:l.slice(i+1).trim()}:{speaker:'कथावाचक',text:l.trim()};});
+        else target[f.dataset.k]=f.value;
+        try{putP(q);}catch(e){alert('स्क्रिप्ट सेव नहीं हुई। स्टोरेज खाली करें या JSON बैकअप लें।');redraw();}
+      });d.appendChild(b);
     });
-    if (!part.scenes) d.insertAdjacentHTML('beforeend', '<div class="hint">⏳ अभी बाकी</div>');
+    if(!part.scenes?.length)d.insertAdjacentHTML('beforeend','<div class="hint">⏳ अभी बाकी</div>');
     el.appendChild(d);
   });
 }
@@ -283,16 +295,16 @@ const STYLE = { cartoon: 'बच्चों/परिवार के लिए
   bhakti: 'भक्ति कथा, श्रद्धा भाव, शुद्ध हिंदी नैरेशन', whiteboard: 'व्हाइटबोर्ड एक्सप्लेनर, सरल भाषा', other: 'रोचक हिंदी वीडियो' };
 
 function outlinePrompt(p) {
-  const parts = Math.max(1, Math.ceil(p.minutes / PART_MIN));
+  const plan=SVSCore.chapterPlan(p.minutes*60,PART_MIN*60),parts=plan.parts.length;
   return `तुम एक हिंदी वीडियो स्क्रिप्ट राइटर हो। प्रकार: ${STYLE[p.type]}। दर्शक: ${p.audience}। कुल लंबाई: ${p.minutes} मिनट।
 आइडिया/स्क्रिप्ट: """${p.idea || p.title}"""
-पूरी कहानी को ठीक ${parts} हिस्सों में बाँटो (हर हिस्सा लगभग ${Math.min(PART_MIN, p.minutes)} मिनट)। कहानी शुरू से अंत तक जुड़ी हो, आख़िरी हिस्से में अंत/सीख हो।
+पूरी कहानी को ठीक ${parts} हिस्सों में बाँटो (हर हिस्सा लगभग ${Math.min(PART_MIN, p.minutes)} मिनट, अंतिम हिस्सा ${plan.parts.at(-1).seconds} सेकंड)। कहानी शुरू से अंत तक जुड़ी हो, आख़िरी हिस्से में अंत/सीख हो।
 सिर्फ़ यह JSON लौटाओ:
 {"title":"वीडियो का शीर्षक","characters":[{"name":"नाम","gender":"पुरुष/महिला/बच्चा/जानवर","age":"उम्र","look":"रूप-रंग, कपड़े, रंग (इमेज बनाने लायक साफ़ विवरण)","personality":"स्वभाव","voice":"आवाज़ का अंदाज़"}],"backgrounds":["बार-बार आने वाली जगहें"],"parts":[{"title":"हिस्से का नाम","summary":"इस हिस्से में क्या होता है, 2-3 वाक्य"}]}
 parts में ठीक ${parts} आइटम हों। सब कुछ देवनागरी हिंदी में, बस look अंग्रेज़ी में भी चलेगा।`;
 }
 function partPrompt(p, s, i) {
-  const part = s.parts[i], secs = Math.round(Math.min(PART_MIN, p.minutes) * 60);
+  const part=s.parts[i],plan=SVSCore.chapterPlan(p.minutes*60,PART_MIN*60),secs=plan.parts[i]?.seconds||Math.max(1,Math.round(Math.min(PART_MIN,p.minutes)*60));
   const per = p.type === 'cartoon' ? 25 : 35, n = Math.max(2, Math.round(secs / per));
   const prev = i > 0 ? s.parts[i - 1] : null;
   const lastScene = prev?.scenes?.[prev.scenes.length - 1];
@@ -307,39 +319,41 @@ ${prev ? 'पिछला हिस्सा: ' + prev.summary + (lastScene ? ' 
 }
 
 async function generate(resume) {
-  if (running) return;
-  let p = getP(current);
-  if (!resume && p.script && !confirm('पुरानी स्क्रिप्ट हट जाएगी। आगे बढ़ें?')) return;
-  running = true; stopFlag = false; $('gen').disabled = true; $('stop').hidden = false; $('resume').hidden = true;
-  const msg = t => $('progress').textContent = t;
-  const onWait = (s, e) => msg(`⏳ सीमा/त्रुटि (${e?.message || ''}), ${s} सेकंड बाद फिर कोशिश…`);
+  if(running)return;
+  const owner=current;let p=getP(owner);if(!p)return;
+  if(!resume&&p.script&&!confirm('पुरानी स्क्रिप्ट हट जाएगी। आगे बढ़ें?'))return;
+  running=true;stopFlag=false;$('gen').disabled=true;$('stop').hidden=false;$('resume').hidden=true;
+  const active=()=>current===owner&&curStep==='script';
+  const msg=t=>{if(active())$('progress').textContent=t;},redraw=()=>{const q=getP(owner);if(active()&&q)drawScript(q);};
+  const onWait=(sec,e)=>msg(`⏳ सीमा/त्रुटि (${e?.message||''}), ${sec} सेकंड बाद फिर कोशिश…`);
   try {
-    if (!resume || !p.script) {
-      msg('📋 कहानी का ढाँचा बन रहा है…');
-      const o = await AI.json(outlinePrompt(p), onWait);
-      if (!o.parts?.length) throw new Error('ढाँचा नहीं बना');
-      p = getP(current); p.script = { title: o.title || p.title, characters: o.characters || [], backgrounds: o.backgrounds || [], parts: o.parts.map(x => ({ title: x.title, summary: x.summary })) };
-      p.status = 'स्क्रिप्ट बन रही'; putP(p); drawScript(p);
+    if(!resume||!p.script){
+      msg('📋 कहानी का ढाँचा बन रहा है…');const o=await AI.json(outlinePrompt(p),onWait);
+      const expected=SVSCore.chapterPlan(p.minutes*60,PART_MIN*60).parts.length;
+      if(!Array.isArray(o.parts)||o.parts.length!==expected)throw Error('AI से '+expected+' अध्याय चाहिए थे; '+(o.parts?.length||0)+' मिले। फिर कोशिश करें। पुरानी स्क्रिप्ट सुरक्षित है।');
+      p=getP(owner);if(!p)throw Error('प्रोजेक्ट नहीं मिला।');
+      p.script={title:o.title||p.title,characters:o.characters||[],backgrounds:o.backgrounds||[],parts:o.parts.map((x,i)=>({title:x.title||'अध्याय '+(i+1),summary:x.summary||''}))};p.status='स्क्रिप्ट बन रही';putP(p);redraw();
     }
-    let no = 0;
-    for (let i = 0; i < p.script.parts.length; i++) {
-      p = getP(current);
-      if (p.script.parts[i].scenes) { no += p.script.parts[i].scenes.length; continue; }
-      if (stopFlag) break;
-      msg(`✍️ हिस्सा ${i + 1}/${p.script.parts.length} लिखा जा रहा है…`);
-      const r = await AI.json(partPrompt(p, p.script, i), onWait);
-      const scenes = (r.scenes || []).map(sc => ({ ...sc, no: ++no }));
-      p = getP(current); p.script.parts[i].scenes = scenes; putP(p); drawScript(p);
+    let no=0;
+    for(let i=0;i<p.script.parts.length;i++){
+      p=getP(owner);if(!p)throw Error('प्रोजेक्ट नहीं मिला।');
+      if(p.script.parts[i].scenes?.length){no+=p.script.parts[i].scenes.length;continue;}
+      if(stopFlag||current!==owner)break;
+      msg(`✍️ हिस्सा ${i+1}/${p.script.parts.length} लिखा जा रहा है…`);
+      const r=await AI.json(partPrompt(p,p.script,i),onWait);
+      if(!Array.isArray(r.scenes)||!r.scenes.length)throw Error('इस अध्याय में कोई सीन नहीं मिला; फिर प्रयास करें।');
+      const scenes=r.scenes.map(sc=>({...sc,no:++no,duration_sec:Math.max(2,Math.min(180,Number(sc.duration_sec)||25))}));
+      p=getP(owner);if(!p)throw Error('प्रोजेक्ट नहीं मिला।');
+      p.script.parts[i].scenes=scenes;putP(p);redraw(); // durable checkpoint before the next API call
     }
-    p = getP(current);
-    const done = p.script.parts.every(x => x.scenes);
-    p.status = done ? 'स्क्रिप्ट तैयार' : 'स्क्रिप्ट अधूरी'; putP(p); drawScript(p);
-    msg(done ? `✅ स्क्रिप्ट तैयार: ${p.script.parts.reduce((a, x) => a + x.scenes.length, 0)} सीन` : '⏸ रुका। "जहाँ रुका वहीं से आगे" दबाएँ।');
-  } catch (e) {
-    msg('❌ ' + (e.message || e) + ' — "जहाँ रुका वहीं से आगे" दबाकर फिर कोशिश करें।');
-  } finally {
-    running = false; $('gen').disabled = false; $('stop').hidden = true;
-    const q = getP(current); $('resume').hidden = !(q.script && q.script.parts.some(x => !x.scenes));
+    p=getP(owner);if(!p)return;
+    const done=p.script.parts.every(x=>x.scenes?.length);
+    p.status=done?'स्क्रिप्ट तैयार':'स्क्रिप्ट अधूरी';putP(p);redraw();
+    msg(done?`✅ स्क्रिप्ट तैयार: ${p.script.parts.reduce((a,x)=>a+x.scenes.length,0)} सीन`:'⏸ रुका। "जहाँ रुका वहीं से आगे" दबाएँ।');
+  }catch(e){msg('❌ '+(e.message||e)+' — पहले सफल सेव हुए अध्याय सुरक्षित हैं; "जहाँ रुका वहीं से आगे" से जारी रखें।');}
+  finally{
+    running=false;$('gen').disabled=false;$('stop').hidden=true;
+    const q=getP(current);$('resume').hidden=!q?.script?.parts?.some(x=>!x.scenes?.length);
   }
 }
 $('gen').onclick = () => generate(false);

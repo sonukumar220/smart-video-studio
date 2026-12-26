@@ -3,10 +3,12 @@
 (function (root) {
   // ---------- Undo / redo (pure, node-testable) ----------
   class History {
-    constructor(limit = 60) { this.limit = limit; this.undoS = []; this.redoS = []; }
-    push(snapshot) { this.undoS.push(snapshot); if (this.undoS.length > this.limit) this.undoS.shift(); this.redoS = []; }
-    undo(current) { if (!this.undoS.length) return null; this.redoS.push(current); return this.undoS.pop(); }
-    redo(current) { if (!this.redoS.length) return null; this.undoS.push(current); return this.redoS.pop(); }
+    constructor(limit = 60, maxBytes = 16*1024*1024) { this.limit = limit; this.maxBytes=maxBytes; this.undoS = []; this.redoS = []; }
+    // Snapshot strings are UTF-16; cap history size for long projects on mobile while retaining the newest operation.
+    trim(list) { let bytes=list.reduce((n,v)=>n+(typeof v==='string'?v.length*2:0),0);while(list.length>1&&(list.length>this.limit||bytes>this.maxBytes)){const a=list.shift();bytes-=typeof a==='string'?a.length*2:0;} }
+    push(snapshot) { this.undoS.push(snapshot); this.trim(this.undoS); this.redoS = []; }
+    undo(current) { if (!this.undoS.length) return null; this.redoS.push(current); this.trim(this.redoS); return this.undoS.pop(); }
+    redo(current) { if (!this.redoS.length) return null; this.undoS.push(current);this.trim(this.undoS);return this.redoS.pop(); }
     get canUndo() { return this.undoS.length > 0; }
     get canRedo() { return this.redoS.length > 0; }
     clear() { this.undoS = []; this.redoS = []; }
@@ -45,6 +47,8 @@
 
   // ---------- Assets (blobs) with in-memory decoded cache ----------
   const imgCache = new Map(), audioCache = new Map(), loading = new Set();
+  function remember(map,key,value,limit){map.delete(key);map.set(key,value);while(map.size>limit)map.delete(map.keys().next().value);return value;}
+  function cached(map,key){if(!map.has(key))return null;const v=map.get(key);map.delete(key);map.set(key,v);return v;}
   let onLoaded = () => {};
   async function addAsset(blob, meta = {}) {
     const id = 'a_' + uid();
@@ -55,37 +59,41 @@
   // Returns a ready image or null (and starts loading; onLoaded fires when it is ready)
   function img(id) {
     if (!id) return null;
-    if (imgCache.has(id)) return imgCache.get(id);
+    if (imgCache.has(id)) return cached(imgCache,id);
     if (!loading.has(id)) {
       loading.add(id);
       getAsset(id).then(a => {
-        if (!a) return;
-        const im = new Image(); im.onload = () => { imgCache.set(id, im); loading.delete(id); onLoaded(id); };
-        im.src = URL.createObjectURL(a.blob);
+        if (!a) {loading.delete(id);return;}
+        const im = new Image(),u=URL.createObjectURL(a.blob);
+        im.onload=()=>{URL.revokeObjectURL(u);remember(imgCache,id,im,32);loading.delete(id);onLoaded(id);};
+        im.onerror=()=>{URL.revokeObjectURL(u);loading.delete(id);};
+        im.src=u;
       }).catch(() => loading.delete(id));
     }
     return null;
   }
   async function imgAsync(id) {
     const a = await getAsset(id); if (!a) return null;
-    if (imgCache.has(id)) return imgCache.get(id);
-    return new Promise(res => { const im = new Image(); im.onload = () => { imgCache.set(id, im); res(im); }; im.onerror = () => res(null); im.src = URL.createObjectURL(a.blob); });
+    if (imgCache.has(id)) return cached(imgCache,id);
+    return new Promise(res => { const im = new Image(),u=URL.createObjectURL(a.blob); im.onload=()=>{URL.revokeObjectURL(u);remember(imgCache,id,im,32);res(im);};im.onerror=()=>{URL.revokeObjectURL(u);res(null);};im.src=u; });
   }
   async function audio(id, actx) {
     if (!id) return null;
-    if (audioCache.has(id)) return audioCache.get(id);
+    if (audioCache.has(id)) return cached(audioCache,id);
     const a = await getAsset(id); if (!a) return null;
     const buf = await actx.decodeAudioData(await a.blob.arrayBuffer());
-    audioCache.set(id, buf); return buf;
+    return remember(audioCache,id,buf,48);
   }
 
   // ---------- Docs + versions (History button) ----------
   const loadDoc = pid => get('docs', pid);
   async function saveDoc(pid, doc) { await put('docs', pid, doc); }
   async function snapshot(pid, doc, label) {
-    const list = (await get('versions', pid)) || [];
-    list.unshift({ at: Date.now(), label: label || '', doc: JSON.parse(JSON.stringify(doc)) });
-    await put('versions', pid, list.slice(0, 12));
+    const list=(await get('versions',pid))||[],raw=JSON.stringify(doc),budget=32*1024*1024;
+    list.unshift({at:Date.now(),label:label||'',bytes:raw.length*2,doc:JSON.parse(raw)});
+    let bytes=0;const keep=[];
+    for(const v of list.slice(0,12)){const n=v.bytes||JSON.stringify(v.doc).length*2;if(keep.length&&bytes+n>budget)break;keep.push({...v,bytes:n});bytes+=n;}
+    await put('versions',pid,keep);
   }
   const versions = async pid => (await get('versions', pid)) || [];
 

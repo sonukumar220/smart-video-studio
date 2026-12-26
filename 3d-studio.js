@@ -4,10 +4,10 @@
   'use strict';
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else { root.SVS3DStudio = api; api.mount(root.document, root.SVSPuppet, root.SVSCollection, root.SVSBg, root.SVSMotion); }
+  else { root.SVS3DStudio = api; api.mount(root.document, root.SVSPuppet, root.SVSCollection, root.SVSBg, root.SVSMotion, root.SVSLip, root.SVS3DExport); }
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
-  const VERSION=1, MAX_JSON=128*1024, STORAGE='svs.3dStudio.v1';
+  const VERSION=1, MAX_JSON=256*1024, STORAGE='svs.3dStudio.v1', MAX_KEYFRAMES=120, FPS=24;
   const JOINTS={
     head:[['headYaw','सिर दाएँ / बाएँ',-90,90],['headPitch','सिर ऊपर / नीचे',-55,55],['headRoll','सिर तिरछा',-35,35],['gaze','नज़र का रुख',-100,100],['blink','पलक बंद',0,100],['jaw','मुँह खोलें',0,100],['bodySway','कमर बाएँ / दाएँ',-18,18],['bodyLift','शरीर ऊपर',0,30]],
     'left-arm':[['shoulderLeft','कंधा आगे / पीछे',-80,130],['shoulderOutLeft','कंधा बाहर',-45,170],['elbowLeft','कोहनी मोड़ें',0,145],['wristLeft','कलाई घुमाएँ',-180,180],['twistLeft','पकड़ का रुख',-180,180],['curlLeft','उँगलियाँ मोड़ें',0,100]],
@@ -21,6 +21,8 @@
   const ENV={studio:null,village:'village',royal:'fort',mythic:'heavens',horror:'haunted'};
   const SIZES={landscape:[960,540],portrait:[540,960],square:[720,720]};
   const EXPORT_SIZES={landscape:[1280,720],portrait:[720,1280],square:[1080,1080]};
+  const DRAFT_SIZES={landscape:[480,270],portrait:[270,480],square:[360,360]};
+  const QUALITY={draft:DRAFT_SIZES,standard:SIZES,hd:EXPORT_SIZES};
   const MOTION=['none','idle','walk','run','sit','talk','wave','point','dance','cheer','namaste','bow','nod','think','cry','laugh','sneak','stop','explain','scared','jump'];
   const clamp=(v,lo,hi,d=0)=>Number.isFinite(Number(v))?Math.min(hi,Math.max(lo,Number(v))):d;
   const color=(v,d)=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v:d;
@@ -31,7 +33,7 @@
     const actor=C.human(n*40+v),rig=actor.rig;
     return {version:VERSION,role:n,variant:v,skin:rig.skin,outfit:rig.outfit.top,hair:rig.hair.color,
       height:1,environment:'studio',motion:'idle',expression:actor.expr||'neutral',
-      bodyTurn:0,pose:defaultPose(),grips:{L:'',R:''},camera:{yaw:28,pitch:5,zoom:1},speed:1,aspect:'landscape'};
+      bodyTurn:0,pose:defaultPose(),active:[],keyframes:[],duration:5,quality:'standard',grips:{L:'',R:''},camera:{yaw:28,pitch:5,zoom:1},speed:1,aspect:'landscape'};
   }
   function normalize(value,C,P) {
     if (!value || value.version!==VERSION || typeof value!=='object' || Array.isArray(value)) throw Error('इस पात्र JSON का संस्करण समर्थित नहीं है।');
@@ -48,7 +50,42 @@
     d.camera.yaw=clamp(value.camera?.yaw,-180,180,28);
     d.camera.pitch=clamp(value.camera?.pitch,-65,65,5);
     d.camera.zoom=clamp(value.camera?.zoom,.65,1.6,1);
+    d.duration=Math.round(clamp(value.duration,1,60,5));d.quality=key(value.quality,QUALITY,'standard');
+    d.active=cleanActive(value.active);
+    d.keyframes=cleanKeys(value.keyframes,d.duration,d);
     return d;
+  }
+  function cleanActive(value){
+    const valid=new Set(ANGLES.map(a=>a[0]));
+    return Array.isArray(value)?[...new Set(value.filter(k=>valid.has(k)))]:[];
+  }
+  function cleanPose(p){const out=defaultPose();for(const [id,,lo,hi] of ANGLES)out[id]=clamp(p?.[id],lo,hi,0);return out;}
+  function cleanKeys(value,duration,fallback){
+    if(!Array.isArray(value))return [];
+    const map=new Map();for(const k of value.slice(0,MAX_KEYFRAMES)){
+      if(!k||!Number.isFinite(+k.t)||+k.t<0||+k.t>duration)continue;
+      const t=Math.round(+k.t*100)/100,pose=cleanPose(k.pose),active=cleanActive(k.active);
+      map.set(t,{t,pose,active,bodyTurn:clamp(k.bodyTurn,-180,180,0),camera:{yaw:clamp(k.camera?.yaw,-180,180,fallback.camera.yaw),pitch:clamp(k.camera?.pitch,-65,65,fallback.camera.pitch),zoom:clamp(k.camera?.zoom,.65,1.6,fallback.camera.zoom)}});
+    }
+    return [...map.values()].sort((a,b)=>a.t-b.t);
+  }
+  function sampleTimeline(state,time){
+    const list=state.keyframes||[];if(!list.length)return state;
+    const t=clamp(time,0,state.duration,0);let i=0;
+    while(i<list.length-1&&list[i+1].t<=t)i++;
+    const a=list[i],b=list[i+1]||a,f=clamp((t-a.t)/(b.t-a.t||1),0,1,0),e=f*f*(3-2*f),lerp=(x,y)=>x+(y-x)*e;
+    const active=cleanActive([...state.active||[],...list.flatMap(k=>[...(k.active||[]),...Object.keys(k.pose||{}).filter(id=>k.pose[id]!==0)])]);
+    const pose=Object.fromEntries(ANGLES.map(([id])=>[id,lerp(a.pose[id]||0,b.pose[id]||0)]));
+    return {...state,pose,active,bodyTurn:lerp(a.bodyTurn,b.bodyTurn),camera:Object.fromEntries(['yaw','pitch','zoom'].map(k=>[k,lerp(a.camera[k],b.camera[k])]))};
+  }
+  function snapshot(state,time){return {t:Math.round(clamp(time,0,state.duration,0)*100)/100,pose:{...state.pose},active:cleanActive(state.active),bodyTurn:state.bodyTurn,camera:{...state.camera}};}
+  function layerPayload(state,C){
+    const {actor,rig}=buildRig(state,C);rig.style='volume';
+    const points=(state.keyframes?.length?state.keyframes.map(k=>({t:k.t,state:sampleTimeline(state,k.t)})):[{t:0,state}]);
+    if(points[0].t>0)points.unshift({t:0,state:sampleTimeline(state,0)});
+    const joints={};for(const {t,state:s} of points)for(const [id,v] of Object.entries(nativeJoints(s))) (joints[id] ||= []).push({t,v});
+    const initial=sampleTimeline(state,0),angles=points.map(({t,state:s})=>({t,yaw:s.camera.yaw+s.bodyTurn,pitch:s.camera.pitch}));
+    return {type:'svs-3d-layer-v1',name:actor.name+' · '+(state.variant+1),rig,duration:state.duration,action:state.motion,expr:state.expression,yaw:initial.camera.yaw+initial.bodyTurn,pitch:initial.camera.pitch,joints,grips:state.grips,angles,height:state.height};
   }
   function buildRig(state,C) {
     const actor=C.human(state.role*40+state.variant),rig=actor.rig;
@@ -64,9 +101,10 @@
     for(const [side,s] of [['Left','L'],['Right','R']]){
       Object.assign(map,{['shoulder'+side]:s+'reach',['shoulderOut'+side]:s+'arm',['elbow'+side]:s+'bend',['wrist'+side]:s+'wrist',['twist'+side]:s+'twist',['curl'+side]:s+'curl',['hip'+side]:s+'hip',['hipOut'+side]:s+'hipOut',['knee'+side]:s+'knee',['ankle'+side]:s+'ankle'});
     }
-    return Object.fromEntries(Object.entries(map).filter(([k])=>Number.isFinite(p[k])&&p[k]!==0).map(([k,v])=>[v,p[k]]));
+    return Object.fromEntries(Object.entries(map).filter(([k])=>Number.isFinite(p[k])&&(p[k]!==0||(state.active||[]).includes(k))).map(([k,v])=>[v,p[k]]));
   }
-  function draw(ctx,state,t,P,C,B){
+  function draw(ctx,state,t,P,C,B,cues=null){
+    state=sampleTimeline(state,t);
     const {canvas}=ctx,W=canvas.width,H=canvas.height;
     ctx.clearRect(0,0,W,H);
     if (ENV[state.environment] && B) {
@@ -89,13 +127,13 @@
     const yaw=state.camera.yaw+state.bodyTurn;
     const y=H*(.82-Math.sin(state.camera.pitch*Math.PI/180)**2*.12);
     P.draw(ctx,rig,{x:W/2,y,h:scale,style:'volume',yaw,pitch:state.camera.pitch,
-      joints:nativeJoints(state),grips:state.grips,mouth:state.pose.jaw?[Math.min(.7,state.pose.jaw*.007),.5,0]:undefined,lt:t,action:state.motion,expr:state.expression,talking:state.motion==='talk',seed:state.role*40+state.variant+1});
+      joints:nativeJoints(state),grips:state.grips,mouth:(!cues&&state.pose.jaw)?[Math.min(.7,state.pose.jaw*.007),.5,0]:undefined,vis:cues?P.visemeAt(cues,t):undefined,lt:t*state.speed,action:state.motion,expr:state.expression,talking:cues?P.visemeAt(cues,t)!=='X':state.motion==='talk',seed:state.role*40+state.variant+1});
   }
-  function mount(doc,P,C,B,M) {
+  function mount(doc,P,C,B,M,Lip,Ex) {
     const $=id=>doc.getElementById(id),stage=$('stage'),status=$('status');
-    if (!stage||!P||!C||!M) {if(status)status.textContent='3D लाइब्रेरी लोड नहीं हुई। पेज दोबारा खोलें।';return;}
+    if (!stage||!P||!C||!M||!Lip||!Ex) {if(status)status.textContent='3D लाइब्रेरी लोड नहीं हुई। पेज दोबारा खोलें।';return;}
     const ctx=stage.getContext('2d');if(!ctx){status.textContent='इस ब्राउज़र में कैनवास उपलब्ध नहीं है।';return;}
-    let state=makePreset(C,5,0),playing=false,frame=0,last=0,raf=0,drag=null,recording=null,recordTimer=0;
+    let state=makePreset(C,5,0),playing=false,frame=0,last=0,raf=0,drag=null,recording=null,draft=false,voice=null,audio=null,voiceURL=null,voiceCues=null,voiceLoad=0;
     const makeOpt=(value,label)=>{const o=doc.createElement('option');o.value=value;o.textContent=label;return o;};
     const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error);};
     const download=(blob,name)=>{const a=doc.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);};
@@ -114,21 +152,39 @@
         const out=doc.createElement('output');out.id='joint-'+id+'-value';
         const input=doc.createElement('input');input.type='range';input.id='joint-'+id;input.min=min;input.max=max;input.step=1;
         row.append(lab,out,input);el.append(row);
-        input.addEventListener('input',()=>{state.pose[id]=+input.value;out.textContent=input.value+'°';changed();});
+        input.addEventListener('input',()=>{state.pose[id]=+input.value;state.active=cleanActive([...state.active,id]);out.textContent=input.value+'°';changed();});
       }
     }
     function setSize(){
       const [w,h]=SIZES[state.aspect];
       if(stage.width!==w||stage.height!==h){stage.width=w;stage.height=h;}
     }
-    function render(){draw(ctx,state,frame,P,C,B);}
+    function syncTimeline(){
+      $('duration').value=state.duration;$('quality').value=state.quality;
+      $('playhead').max=state.duration;$('playhead').value=frame;$('playhead-value').textContent=frame.toFixed(2)+' / '+state.duration+' सेकंड';
+      const list=$('keyframe-list');list.replaceChildren();
+      for(const k of state.keyframes){const b=doc.createElement('button');b.type='button';b.textContent=k.t.toFixed(2)+' सेकंड';b.setAttribute('aria-label','कीफ़्रेम '+k.t.toFixed(2)+' सेकंड');if(Math.abs(frame-k.t)<.015)b.className='selected-key';b.addEventListener('click',()=>seek(k.t));list.append(b);}
+      $('keyframe-count').textContent=state.keyframes.length+'/'+MAX_KEYFRAMES;
+    }
+    function render(){draw(ctx,draft?{...state,keyframes:[]}:state,frame,P,C,B,voiceCues);}
     function schedule(){
       if(!raf)raf=requestAnimationFrame(t=>{
-        raf=0;if(playing){if(last)frame+=Math.min(.1,(t-last)/1000)*state.speed;last=t;}
-        render();if(playing||recording)schedule();
+        raf=0;if(playing){
+          if(audio&&!audio.paused&&audio.currentTime<voice.duration)frame=audio.currentTime;
+          else if(last)frame+=(t-last)/1000;
+          last=t;
+          if(frame>=state.duration){frame=state.duration;setPlaying(false);}
+          $('playhead').value=frame;$('playhead-value').textContent=frame.toFixed(2)+' / '+state.duration+' सेकंड';
+        }
+        render();if(playing)schedule();
       });
     }
-    function changed(){persist();schedule();}
+    function changed(){draft=true;persist();schedule();}
+    function seek(t){
+      setPlaying(false);frame=clamp(t,0,state.duration,0);
+      if(state.keyframes.length){const q=sampleTimeline(state,frame);state.pose={...q.pose};state.active=[...q.active];state.camera={...q.camera};state.bodyTurn=q.bodyTurn;}
+      draft=false;if(audio)audio.currentTime=Math.min(frame,voice.duration);sync();
+    }
     function syncCamera(){
       for(const k of ['yaw','pitch','zoom']){
         $('camera-'+k).value=state.camera[k];$('camera-'+k+'-value').textContent=state.camera[k].toFixed(k==='zoom'?2:0)+(k==='zoom'?'×':'°');
@@ -142,12 +198,12 @@
       $('body-turn').value=state.bodyTurn;$('body-turn-value').textContent=state.bodyTurn+'°';
       $('character-label').textContent=C.roles[state.role][0]+' · '+(state.variant+1);
       for(const [id] of ANGLES.filter(([id])=>id!=='bodyLean')){$('joint-'+id).value=state.pose[id];$('joint-'+id+'-value').textContent=state.pose[id]+'°';}
-      syncCamera();setSize();schedule();
+      syncCamera();syncTimeline();setSize();schedule();
     }
     function setVariant(reset){
       const old=state,base=makePreset(C,+$('role').value,+$('variant').value);
-      state={...base,camera:old.camera,aspect:old.aspect,speed:old.speed,environment:old.environment,
-        ...(reset?{}:{pose:old.pose,motion:old.motion,expression:old.expression,bodyTurn:old.bodyTurn,height:old.height,grips:old.grips})};
+      state={...base,camera:old.camera,aspect:old.aspect,speed:old.speed,environment:old.environment,duration:old.duration,quality:old.quality,
+        ...(reset?{}:{pose:old.pose,active:old.active,keyframes:old.keyframes,motion:old.motion,expression:old.expression,bodyTurn:old.bodyTurn,height:old.height,grips:old.grips})};
       sync();changed();
     }
     $('role').addEventListener('change',()=>{$('variant').value='0';setVariant(true);});
@@ -156,16 +212,59 @@
       $(id).addEventListener('input',()=>{state[id]=$(id).value;if(id==='aspect')setSize();changed();});
     }
     for(const id of ['height','speed'])$(id).addEventListener('input',()=>{state[id]=+$(id).value;$(id+'-value').textContent=state[id].toFixed(id==='height'?2:2)+'×';changed();});
-    $('body-lean').addEventListener('input',()=>{state.pose.bodyLean=+$('body-lean').value;$('body-lean-value').textContent=state.pose.bodyLean+'°';changed();});
+    $('body-lean').addEventListener('input',()=>{state.pose.bodyLean=+$('body-lean').value;state.active=cleanActive([...state.active,'bodyLean']);$('body-lean-value').textContent=state.pose.bodyLean+'°';changed();});
     $('body-turn').addEventListener('input',()=>{state.bodyTurn=+$('body-turn').value;$('body-turn-value').textContent=state.bodyTurn+'°';changed();});
     for(const k of ['yaw','pitch','zoom'])$('camera-'+k).addEventListener('input',()=>{state.camera[k]=+$('camera-'+k).value;syncCamera();changed();});
     doc.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
       const [yaw,pitch]=VIEWS[b.dataset.view];Object.assign(state.camera,{yaw,pitch});syncCamera();changed();
     }));
     $('reset-camera').addEventListener('click',()=>{state.camera={yaw:28,pitch:5,zoom:1};syncCamera();changed();});
-    $('reset-pose').addEventListener('click',()=>{state.pose=defaultPose();state.bodyTurn=0;state.grips={L:'',R:''};sync();changed();});
-    const setPlaying=value=>{playing=value;last=0;$('play').textContent=playing?'⏸ रोकें':'▶ एनिमेशन चलाएँ';$('play').setAttribute('aria-pressed',String(playing));schedule();};
+    $('reset-pose').addEventListener('click',()=>{state.pose=defaultPose();state.active=[];state.bodyTurn=0;state.grips={L:'',R:''};sync();changed();});
+    const setPlaying=value=>{
+      playing=value;last=0;
+      if(value){draft=false;if(frame>=state.duration)frame=0;
+        if(audio&&frame<voice.duration){audio.currentTime=frame;audio.play().catch(()=>say('आवाज़ नहीं चल सकी; दृश्य पूर्वावलोकन जारी है।',true));}
+      }else if(audio)audio.pause();
+      $('play').textContent=playing?'⏸ रोकें':'▶ एनिमेशन चलाएँ';$('play').setAttribute('aria-pressed',String(playing));schedule();
+    };
     $('play').addEventListener('click',()=>setPlaying(!playing));
+    $('playhead').addEventListener('input',()=>seek(+$('playhead').value));
+    $('duration').addEventListener('change',()=>{
+      setPlaying(false);state.duration=Math.round(clamp($('duration').value,1,60,5));
+      state.keyframes=state.keyframes.filter(k=>k.t<=state.duration);frame=Math.min(frame,state.duration);sync();persist();
+    });
+    $('quality').addEventListener('change',()=>{state.quality=key($('quality').value,QUALITY,'standard');persist();});
+    $('add-keyframe').addEventListener('click',()=>{
+      setPlaying(false);const q=snapshot(state,frame),old=state.keyframes.filter(k=>Math.abs(k.t-q.t)>.015);
+      if(old.length>=MAX_KEYFRAMES){say('अधिकतम '+MAX_KEYFRAMES+' कीफ़्रेम रख सकते हैं।',true);return;}
+      state.keyframes=[...old,q].sort((a,b)=>a.t-b.t);draft=false;sync();persist();say(q.t.toFixed(2)+' सेकंड पर मुद्रा और कैमरा कीफ़्रेम सहेजे गए।');
+    });
+    $('remove-keyframe').addEventListener('click',()=>{
+      const old=state.keyframes.length;state.keyframes=state.keyframes.filter(k=>Math.abs(k.t-frame)>.025);sync();persist();say(old!==state.keyframes.length?'इस समय का कीफ़्रेम हटा दिया।':'इस समय कोई कीफ़्रेम नहीं है।');
+    });
+    $('clear-keyframes').addEventListener('click',()=>{state.keyframes=[];draft=true;sync();persist();say('कीफ़्रेम साफ़ हो गए।');});
+    function clearVoice(){
+      voiceLoad++;setPlaying(false);if(voiceURL)URL.revokeObjectURL(voiceURL);audio=null;voice=null;voiceURL=null;voiceCues=null;
+      $('voice-name').textContent='कोई आवाज़ नहीं';$('voice-input').value='';schedule();
+    }
+    $('clear-voice').addEventListener('click',()=>{clearVoice();say('आवाज़ हटाई गई।');});
+    $('voice-input').addEventListener('change',async e=>{
+      const file=e.target.files?.[0];if(!file)return;clearVoice();const stamp=voiceLoad;
+      let ac;try{
+        if(file.size>25*1024*1024)throw Error('आवाज़ फ़ाइल 25 MB से छोटी रखें।');
+        const AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AudioCtx)throw Error('इस ब्राउज़र में ऑडियो डिकोडिंग उपलब्ध नहीं है।');
+        say('आवाज़ के मुँह के आकार तैयार हो रहे हैं…');ac=new AudioCtx();
+        const buf=await ac.decodeAudioData(await file.arrayBuffer());if(stamp!==voiceLoad)return;
+        if(!(buf.duration>0))throw Error('ऑडियो खाली है।');
+        const n=Math.min(buf.length,Math.ceil(60*buf.sampleRate)),mono=new Float32Array(n);
+        for(let c=0;c<buf.numberOfChannels;c++){const a=buf.getChannelData(c);for(let j=0;j<n;j++)mono[j]+=a[j]/buf.numberOfChannels;}
+        voiceCues=Lip.analyze(mono,buf.sampleRate);voice=buf;voiceURL=URL.createObjectURL(file);audio=new Audio(voiceURL);audio.preload='auto';
+        if(state.motion==='idle'||state.motion==='none')state.motion='talk';
+        state.duration=Math.min(60,Math.max(1,Math.ceil(buf.duration)));state.keyframes=state.keyframes.filter(k=>k.t<=state.duration);frame=0;draft=false;
+        $('voice-name').textContent=file.name+' · '+Math.min(buf.duration,60).toFixed(2)+' सेकंड';sync();persist();say('आवाज़ और अनुमानित हिंदी लिप-सिंक तैयार'+(buf.duration>60?' (पहले 60 सेकंड)।':'।'));
+      }catch(error){if(stamp===voiceLoad){voice=null;voiceCues=null;say('आवाज़ नहीं खुली: '+error.message,true);}}
+      finally{try{await ac?.close();}catch(_){}}
+    });
     stage.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);});
     stage.addEventListener('pointermove',e=>{
       if(!drag||drag.id!==e.pointerId)return;
@@ -178,34 +277,32 @@
     $('save-json').addEventListener('click',()=>{download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'svs-3d-character.json');say('पात्र और मुद्रा JSON सहेजे गए।');});
     $('load-json').addEventListener('change',async e=>{
       const file=e.target.files?.[0];if(!file)return;
-      try{if(file.size>MAX_JSON)throw Error('JSON फ़ाइल बहुत बड़ी है।');state=normalize(JSON.parse(await file.text()),C,P);frame=0;sync();persist();say('पात्र और मुद्रा खुल गए।');}
+      try{if(file.size>MAX_JSON)throw Error('JSON फ़ाइल बहुत बड़ी है।');setPlaying(false);state=normalize(JSON.parse(await file.text()),C,P);frame=0;draft=false;sync();persist();say('पात्र और मुद्रा खुल गए।');}
       catch(error){say('पात्र फ़ाइल नहीं खुली: '+error.message,true);}finally{e.target.value='';}
     });
+    $('save-layer').addEventListener('click',()=>{download(new Blob([JSON.stringify(layerPayload(state,C),null,2)],{type:'application/json'}),'svs-3d-layer.json');say('मुख्य एडिटर में पात्र आयात करने वाली फ़ाइल तैयार। आवाज़ अलग से जोड़ें।');});
     $('save-png').addEventListener('click',()=>{
       const out=doc.createElement('canvas');[out.width,out.height]=EXPORT_SIZES[state.aspect];
-      draw(out.getContext('2d'),state,frame,P,C,B);
+      draw(out.getContext('2d'),draft?{...state,keyframes:[]}:state,frame,P,C,B,voiceCues);
       out.toBlob(blob=>{if(blob){download(blob,'svs-3d-character.png');say('PNG चित्र सहेजा गया।');}else say('चित्र सहेजा नहीं जा सका।',true);},'image/png');
     });
     const recordButton=$('save-webm');
-    if(!stage.captureStream||typeof MediaRecorder==='undefined'){recordButton.disabled=true;recordButton.title='इस ब्राउज़र में WebM रिकॉर्डिंग उपलब्ध नहीं है।';}
-    recordButton.addEventListener('click',()=>{
-      if(recording)return;
-      let stream,rec;
-      try {
-        const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
-        if(!mime)throw Error('इस ब्राउज़र में WebM एन्कोडर उपलब्ध नहीं है।');
-        stream=stage.captureStream(24);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
-        let chunks=[],wasPlaying=playing,oldFrame=frame;
-        recording=rec;recordButton.disabled=true;$('aspect').disabled=true;
-        const finish=()=>{clearTimeout(recordTimer);stream.getTracks().forEach(tr=>tr.stop());recording=null;recordButton.disabled=false;$('aspect').disabled=false;frame=oldFrame;setPlaying(wasPlaying);};
-        rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-        rec.onerror=()=>{if(recording===rec){finish();say('WebM रिकॉर्डिंग असफल रही।',true);}};
-        rec.onstop=()=>{if(recording!==rec)return;const blob=new Blob(chunks,{type:'video/webm'});finish();if(blob.size){download(blob,'svs-3d-animation.webm');say('बिना आवाज़ की 5 सेकंड की WebM क्लिप सहेजी गई।');}else say('खाली रिकॉर्डिंग मिली।',true);};
-        frame=0;render();rec.start();setPlaying(true);say('5 सेकंड का एनिमेशन रिकॉर्ड हो रहा है…');
-        recordTimer=setTimeout(()=>{if(rec.state==='recording')rec.stop();},5000);
-      }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());recording=null;recordButton.disabled=false;$('aspect').disabled=false;say('रिकॉर्डिंग उपलब्ध नहीं: '+e.message,true);}
+    $('cancel-export').addEventListener('click',()=>recording?.abort());
+    recordButton.addEventListener('click',async()=>{
+      if(recording)return;setPlaying(false);const controller=new AbortController();recording=controller;
+      const clip=JSON.parse(JSON.stringify(state)),decodedVoice=voice,cues=voiceCues;
+      recordButton.disabled=true;$('cancel-export').hidden=false;$('export-progress').hidden=false;$('export-progress').value=0;
+      try{
+        const out=doc.createElement('canvas');[out.width,out.height]=QUALITY[clip.quality][clip.aspect];const x=out.getContext('2d');
+        say('हर फ़्रेम का सही समय निर्धारित किया जा रहा है…');
+        const result=await Ex.exportClip({canvas:out,duration:clip.duration,fps:FPS,voice:decodedVoice,signal:controller.signal,
+          render:t=>draw(x,clip,t,P,C,B,cues),
+          progress:(stage,f)=>{$('export-progress').value=stage==='video'?(decodedVoice?.duration?f*.85:f):.85+.15*f;say((stage==='video'?'वीडियो फ़्रेम':'आवाज़')+' तैयार: '+Math.round(f*100)+'%');}});
+        download(result.blob,'svs-3d-animation.webm');say(result.duration+' सेकंड, '+result.frames+' फ़्रेम की '+(decodedVoice?'आवाज़ सहित':'बिना आवाज़ की')+' WebM क्लिप सहेजी गई।');
+      }catch(e){say(e.name==='AbortError'?'निर्यात रद्द किया गया।':'निर्यात पूरा नहीं हुआ: '+e.message,e.name!=='AbortError');}
+      finally{recording=null;recordButton.disabled=false;$('cancel-export').hidden=true;$('export-progress').hidden=true;}
     });
     sync();
   }
-  return {VERSION,JOINTS,ANGLES,VIEWS,ENV,SIZES,EXPORT_SIZES,MOTION,defaultPose,makePreset,normalize,buildRig,nativeJoints,draw,mount};
+  return {VERSION,JOINTS,ANGLES,VIEWS,ENV,SIZES,EXPORT_SIZES,QUALITY,MOTION,defaultPose,makePreset,normalize,cleanKeys,sampleTimeline,snapshot,layerPayload,buildRig,nativeJoints,draw,mount};
 });

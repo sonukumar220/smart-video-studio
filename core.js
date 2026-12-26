@@ -74,6 +74,13 @@
     return { seconds: s, parts, scenes, perPart: Math.ceil(scenes / parts), secPerScene: +(s / scenes).toFixed(1) };
   }
 
+  // Regular editor projects: exact chapter windows up to 5 hours. Quick Studio remains short-form.
+  function chapterPlan(seconds,partSeconds=300){
+    const total=clamp(Math.round(Number(seconds)||60),1,18000),span=clamp(Math.round(Number(partSeconds)||300),60,600),parts=[];
+    for(let at=0,i=0;at<total;at+=span,i++)parts.push({i,start:at,end:Math.min(total,at+span),seconds:Math.min(span,total-at)});
+    return {seconds:total,parts};
+  }
+
   // ---------- prompts (Gemini, JSON answers) ----------
   const SCENE_SCHEMA = `{"background":"जगह (हिंदी, जैसे: गाँव की गली, रसोई, खेत, मंदिर, स्कूल, रात का गाँव)","characters":["सीन में मौजूद नाम"],"emotion":"मुख्य भाव","camera":"wide/medium/close-up/dialogue/zoom-in/zoom-out/pan/shake","narration":"कथावाचक का हिंदी टेक्स्ट (छोटा, ज़रूरत न हो तो खाली)","dialogues":[{"speaker":"नाम","text":"हिंदी डायलॉग","emotion":"happy/sad/angry/scared/surprised/thinking/laugh/cry/shy/confused/smirk/sleepy/proud/neutral"}],"image_prompt":"English: setting and action for a picture, no text","props":["सीन में दिखने वाली 0–4 चीज़ें/जानवर, हिंदी शब्द (जैसे: आम, मटका, लालटेन, साइकिल, चारपाई, बकरी, तोता)"],"duration_sec":10}`;
   function quickPrompt(o) {
@@ -211,7 +218,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
   }
   const jobName = (title, q, now = Date.now()) => 'svs-quick-' + new Date(now).toISOString().replace(/\D/g, '').slice(0, 12) + '-' + (q === '4k' ? '4k' : '1080') + '.json';
 
-  const C = { resolve, SIMPLE, TOOLS, FEATURES, makeStore, QSTYLES, DURATIONS, RATIOS, QUALITY, dims, plan, quickPrompt, outlinePrompt, partPrompt, seoPrompt, storyPrompt, assistantPrompt,
+  const C = { resolve, SIMPLE, TOOLS, FEATURES, makeStore, QSTYLES, DURATIONS, RATIOS, QUALITY, dims, plan, chapterPlan, quickPrompt, outlinePrompt, partPrompt, seoPrompt, storyPrompt, assistantPrompt,
     normalizeScript, scriptToProject, buildDoc, castSpec, docLength, toRenderJob, jobName, emoOf };
   if (NODE) module.exports = C; else root.SVSCore = C;
 })(this);

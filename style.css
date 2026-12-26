@@ -271,3 +271,11 @@ details.sv-launch summary{cursor:pointer;font-weight:700;padding:5px}
 .sv-filter [data-search]{min-width:130px}
 .sv-library button:focus-visible,.sv-library input:focus-visible,.sv-library select:focus-visible{outline:2px solid #74ebd0;outline-offset:2px}
 @media(max-width:650px){.sv-library .sv-types button,.sv-library .sv-filter button,.sv-library .sv-pager button{min-height:44px}.sv-tile .sv-star,.sv-tile .sv-uhd{min-height:40px;min-width:40px}.sv-grid{gap:8px}}
+
+/* Chapter navigation: constant-size editing UI for long projects. */
+.ed-projectnav,.script-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px;border:1px solid #544a66;border-radius:10px;background:#252039;color:#f6efff;}
+.ed-projectnav span,.script-pager span{flex:1 1 180px;min-width:0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.ed-projectnav label,.script-pager label{display:flex;align-items:center;gap:4px;margin:0}
+.ed-projectnav input[type=number],.script-pager input[type=number]{width:74px;min-height:36px}
+.ed-projectnav button,.script-pager button{min-height:40px;margin:0}
+@media(max-width:650px){.ed-projectnav span{flex-basis:100%}.ed-projectnav button,.script-pager button{min-height:44px}}
