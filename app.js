@@ -10,7 +10,7 @@ const getP = id => load().find(p => p.id === id);
 const putP = p => { const l = load(); const i = l.findIndex(x => x.id === p.id); if (i >= 0) l[i] = p; else l.unshift(p); save(l); };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function fmt(min) { const h = Math.floor(min / 60), m = min % 60; return (h ? h + ' घंटा ' : '') + (m ? m + ' मिनट' : ''); }
+function fmt(min) { if(min>0&&min<1)return Math.round(min*60)+' सेकंड'; const h = Math.floor(min / 60), m = min % 60; return (h ? h + ' घंटा ' : '') + (m ? m + ' मिनट' : ''); }
 function updLen() {
   const v = +$('p-len').value; $('p-len-val').textContent = fmt(v);
   $('len-hint').textContent = $('p-type').value === 'cartoon' ? 'कार्टून: सुझाई लंबाई 20 मिनट, अधिकतम 5 घंटे।' : 'अधिकतम 5 घंटे।';
@@ -61,6 +61,28 @@ $('help-btn').onclick = () => go('guide');
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
 
 let libraryProject=null;
+$('royal-demo').onclick=async e=>{
+  const btn=e.currentTarget, progress=$('royal-progress'), M=SVSPalace, S=SVSStore;
+  const id=S.uid(),ids={},keys=[...M.list.map(m=>m.key),'theme','lake'];
+  btn.disabled=true;progress.textContent='चित्र और संगीत लोड हो रहे हैं…';
+  try{
+    const blobs=await Promise.all(keys.map(async k=>{
+      const resp=await fetch(M.file(k));
+      if(!resp.ok)throw Error('फ़ाइल नहीं मिली');
+      return resp.blob();
+    }));
+    for(const [i,k] of keys.entries()){
+      ids[k]=await S.addAsset(blobs[i],{name:M.file(k)});
+      if(k!=='theme' && !await S.imgAsync(ids[k]))throw Error('चित्र नहीं खुला');
+    }
+    const doc=M.project(ids,S.uid);
+    await S.saveDoc(id,doc);
+    putP({id,title:'जादुई तितली',type:'cartoon',charStyle:'volume',minutes:.25,ratio:'16:9',idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
+    progress.textContent='';
+    go('p/'+id+'/editor');
+  }catch(err){progress.textContent='नमूना नहीं खुला। इंटरनेट और स्टोरेज जाँचें। '+err.message;}
+  finally{btn.disabled=false;}
+};
 $('start-library').onclick = () => {
   const id=SVSStore.uid();
   const p={id,title:$('p-title').value.trim() || 'मेरी कहानी '+(load().length+1),type:$('p-type').value,

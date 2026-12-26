@@ -15,7 +15,7 @@ for(const list of [C.sheets.actors,C.sheets.animals]){
   }
 }
 console.log(prints.size,'unique actor thumbnails');
-assert.equal(prints.size,1038);
+assert.equal(prints.size,3038);
 prints.clear();
 const bg=createCanvas(192,108);
 for(const item of C.sheets.places)for(let f=0;f<4;f++)for(let a=0;a<5;a++){

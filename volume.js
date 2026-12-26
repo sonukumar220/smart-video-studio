@@ -165,6 +165,20 @@
         }
       }
       if(acc.turban)for(let i=0;i<4;i++)ball(hx,hy+r*(.65+i*.23),hz, r*(1.15-.08*i),r*.37,r*(1.1-.07*i),acc.turban);
+      if(acc.cap){
+        ball(hx,hy+r*.92,hz,r*1.14,r*.53,r*1.15,shirt);
+        ball(hx,hy+r*.74,hz+r*.84,r,1.4,r*.81,trim);
+      }
+      if(acc.medal){
+        const n=acc.beads||5;
+        for(let i=-n;i<=n;i++){
+          const d=i/n;
+          dot([d*8,sh-10+6*d*d,forward*.8+10*waist-3*d*d],.94,acc.medal,.6);
+        }
+        dot([0,sh-12,forward*.7+10*waist],2.05,acc.medal,.55);
+        dot([0,sh-12,forward*.7+10*waist+1.5],1.14,trim,.45);
+        for(const d of [-1,1])if(acc.earrings)dot([hx+d*r,hy-5.7,hz+1],1.18,trim,.55);
+      }
       if(acc.crown){
         const metal=acc.crown==='silver'?'#cbd8ee':gold;
         for(let i=0;i<12;i++){

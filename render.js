@@ -1,6 +1,7 @@
 // Smart Video Studio – Step 3: canvas renderer (pure helpers + drawing). Works in browser and in node (tests).
 (function (root) {
   const NODE = typeof module !== 'undefined' && module.exports;
+  const Palace=()=>NODE?require('./palace.js'):root.SVSPalace;
   const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
   const PHOTO = () => NODE ? require('./photo.js') : root.SVSPhoto; // 📸 फ़ोटो किरदार layers (kind 'photo')
   const PROPS = () => NODE ? require('./props.js') : root.SVSProps; // 🧺 सामान layers (kind 'prop', key in L.prop)
@@ -398,6 +399,13 @@
         const act = ts.talking && action === 'idle' ? 'talk' : action;
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
+        if(spec.atlas && !L.useRig){
+          const img=opt.getImg(L);
+          let angle=yaw;
+          if(!L.spin && L.angles?.length)for(const k of L.angles)if(k.t<=t-L.start)angle=k.yaw;
+          if(img)Palace().draw(ctx,img,spec.atlas,st.x,st.y,st.h,angle,L.flip,st.alpha,!opt.transparent);
+          continue;
+        }
         PUP().draw(ctx, spec, { yaw, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
         continue;
       }
@@ -409,7 +417,9 @@
       ctx.save(); ctx.globalAlpha = st.alpha; ctx.translate(st.x, st.y); ctx.rotate(st.rot); if (L.flip) ctx.scale(-1, 1);
       ctx.drawImage(img, -st.w / 2, -st.h, st.w, st.h); ctx.restore();
     }
+
     if (camOn) ctx.restore();
+    if(scene.fx?.butterfly&&!opt.transparent)Palace().butterfly(ctx,t,W,H);
     drawEffects(ctx, scene.fx, W, H, t);
     applyLook(ctx, scene.look || opt.look || '', W, H, t);
     if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, spoken(ln.text), W, H, H > W, scene.captionStyle); }

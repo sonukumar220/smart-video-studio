@@ -1,0 +1,82 @@
+// Reusable multi-view artwork. Centres are measured on the source sheets.
+// Three left views mirror the corresponding right views. No interpolation of faces.
+(function(root){
+  const node=typeof module!=='undefined'&&module.exports;
+  const entries={
+    king:['राजा','kisan',1774,887,7,869,[185,549,877,1227,1583],[314,268,198,246,316]],
+    elder:['महाराजा','dada',2172,724,7,723,[279,705,1085,1478,1889],[340,307,280,288,340]],
+    queen:['महारानी','mahila',1774,887,5,866,[184,529,873,1222,1582],[320,306,294,290,286]],
+    mother:['गाँव की माँ','mahila',2167,726,7,721,[276,684,1088,1478,1896],[260,235,222,258,250]],
+    boy:['आरव','ladka',1774,887,27,854,[190,545,872,1241,1589],[282,274,244,253,282]],
+    girl:['तारा','ladki',1983,793,10,782,[218,611,987,1371,1766],[355,327,335,320,355]]
+  };
+  const list=Object.keys(entries).map(key=>({key,id:'royal-'+key,name:entries[key][0],info:'8 दिशाएँ',en:key+' '+({boy:'बेटा लड़का',girl:'बेटी लड़की',queen:'रानी',mother:'महिला'}[key]||'')}));
+  const file=k=>'palace-'+k+(k==='lake'?'.jpg':k==='theme'?'.mp3':'.webp');
+  const puppet=()=>node?require('./puppet'):root.SVSPuppet;
+  function actor(k){
+    const rig=puppet().fromPreset(entries[k][1]);rig.atlas=k;
+    if(k==='king'||k==='queen')rig.acc.crown='gold';
+    if(k==='elder')rig.acc.turban='#b11233';
+    return {name:entries[k][0],rig,expr:'happy',action:'idle'};
+  }
+  const direction=y=>((Math.round(y/45)%8)+8)%8;
+  function draw(c,img,k,x,y,h,yaw=0,flip=false,alpha=1,shadow=true){
+    const [, ,W,H,top,base,centers,widths]=entries[k],v=direction(yaw),i=Math.min(v,8-v);
+    const w=widths[i],dw=h*w/(base-top);
+    c.save();c.globalAlpha*=alpha;c.translate(x,y);
+    if(shadow){
+      c.save();c.scale(h,h*.122);
+      const g=c.createRadialGradient(0,0,0,0,0,.255);
+      g.addColorStop(0,'#311427ab');g.addColorStop(1,'#31142700');
+      c.fillStyle=g;c.fillRect(-.26,-.26,.52,.52);c.restore();
+    }
+    if((v>4)!==!!flip)c.scale(-1,1);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(img,(centers[i]-w/2)*img.width/W,top*img.height/H,w*img.width/W,(base-top)*img.height/H,-dw/2,-h,dw,h);
+    c.restore();
+  }
+  // A butterfly with independently hinged wings and a light trail, in scene space.
+  function butterfly(c,t,W,H){
+    const {sin,cos,PI}=Math;
+    const path=u=>[W*(.5+.34*sin(.91*u-.7)),H*(.43+.17*cos(u*1.82)+.04*sin(u*3.1)),1+.32*sin(1.7*u)];
+    const [x,y,z]=path(t);
+    c.save();
+    for(let i=1;i<72;i++){
+      const [a,b]=path(t-i*.012);
+      c.fillStyle=i%3?'#ffef90':'#fff';
+      c.globalAlpha=(1-i/72)*.9;
+      c.beginPath();c.arc(a+i*sin(i*52)*H*.0006,b+i*cos(i*33)*H*.00065,H*(.0009+.0016*(1+cos(i*2+t*5))),0,2*PI);c.fill();
+    }
+    c.globalAlpha=1;c.translate(x,y);c.scale(H*.061*z,H*.061*z);
+    c.rotate(.55*cos(t*.91-.7));
+    let glow=c.createRadialGradient(0,0,0,0,0,2);
+    glow.addColorStop(0,'#fffabbdf');glow.addColorStop(1,'#ffcb4400');c.fillStyle=glow;c.fillRect(-2,-2,4,4);
+    for(const d of [-1,1]){
+      c.save();c.scale(d*(.58+.4*sin(28*t)+.02*d),1);
+      c.fillStyle='#008b95';c.strokeStyle='#632f23';c.lineWidth=.055;
+      c.beginPath();c.moveTo(0,.12);c.bezierCurveTo(1.4,1.2,1.2,.04,.76,-.03);c.bezierCurveTo(2,-1.38,.8,-1.62,0,-.08);c.fill();c.stroke();
+      for(const [a,b,r] of [[.78,-.53,.22],[.56,.21,.13],[1,-.83,.07]]){
+        c.fillStyle='#ffdb6e';c.beginPath();c.arc(a,b,r,0,2*PI);c.fill();
+      }
+      c.restore();
+    }
+    c.fillStyle='#472235';c.beginPath();c.ellipse(0,0,.094,.48,0,0,PI*2);c.fill();c.restore();
+  }
+  function project(ids,uid){
+    const cast=list.map(({key,id})=>({id:uid(),collectionId:id,...actor(key),assetId:ids[key],useImage:false}));
+    const layers=[{id:uid(),kind:'bg',assetId:ids.lake,proc:'heavens',name:'झील महल',start:0,dur:15,locked:true,keys:[]}];
+    // actors are staged in two depth planes around a central flight path
+    const marks=[[.18,.88,.755],[.315,.844,.71],[.68,.844,.717],[.823,.88,.694],[.421,.93,.51],[.579,.93,.49]];
+    cast.forEach((ch,i)=>{
+      const [x,y,s]=marks[i];
+      const turns=[[0,45,0,45,0],[45,0,45,0,0],[-45,0,-45,0,0],[0,-45,0,-45,0],[135,90,45,0,45,0],[-135,-90,-45,0,-45,0]][i];
+      const beats=i<4?[0,3.2,6.45,9.8,13.2]:[0,.9,1.45,4.6,8.6,12.8];
+      layers.push({id:uid(),kind:'char',name:ch.name,castId:ch.id,start:0,dur:15,action:'idle',keys:[{t:0,x,y,s}],
+        angles:turns.map((yaw,j)=>({yaw,t:beats[j]+(j?i*.075:0)}))});
+    });
+    const cam={mode:'track',keys:[[0,.5,.55,1],[2.8,.5,.58,1.62],[3,.5,.58,1.68],[3.04,.25,.33,2.05],[6.1,.27,.34,2.32],[6.14,.75,.33,2.25],[9.16,.73,.34,2],[9.2,.5,.61,2.45],[11.4,.5,.56,1.78],[14.6,.5,.5,1]].map(([t,x,y,s])=>({t,x,y,s,curve:'smooth'}))};
+    return {v:1,ratio:'16:9',charStyle:'volume',cast,media:[],scenes:[{id:uid(),name:'जादुई तितली',dur:15,lines:[],cam,fx:{butterfly:true},layers,music:{assetId:ids.theme,vol:.78}}]};
+  }
+  const api={list,actor,draw,project,direction,file,butterfly};
+  if(node)module.exports=api;else root.SVSPalace=api;
+})(this);

@@ -4,7 +4,7 @@
   const P=node?require('./puppet.js'):root.SVSPuppet;
   const B=node?require('./bg.js'):root.SVSBg;
   const PR=node?require('./props.js'):root.SVSProps;
-  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल'];
+  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार'];
   const roles=[
     ['माँ','mother maa','mahila','saree','nod','happy'],
     ['पिता','father papa','masterji','shirt_pant','explain','neutral'],
@@ -30,7 +30,57 @@
     ['छात्र','student boy','ladka','school','wave','happy'],
     ['छात्रा','student girl','ladki','school','nod','happy'],
     ['पत्रकार','reporter patrakar','masterji','shirt_pant','talk','neutral'],
-    ['दादा','grandfather dada','dada','kurta_pajama','think','neutral']
+    ['दादा','grandfather dada','dada','kurta_pajama','think','neutral'],
+    ['महाराजा', 'emperor', 'dada', 'kurta_pajama', 'namaste', 'neutral'],
+    ['महारानी', 'empress', 'mahila', 'saree', 'nod', 'happy'],
+    ['सेनापति', 'general', 'kisan', 'kurta_dhoti', 'point', 'neutral'],
+    ['राजमाता', 'matriarch', 'dadi', 'saree', 'explain', 'happy'],
+    ['मंत्री', 'minister', 'masterji', 'kurta_pajama', 'think', 'neutral'],
+    ['वैद्य', 'healer', 'dada', 'kurta_dhoti', 'talk', 'happy'],
+    ['साध्वी', 'nun', 'dadi', 'saree', 'namaste', 'neutral'],
+    ['तपस्वी', 'hermit', 'dada', 'kurta_dhoti', 'bow', 'happy'],
+    ['पुरोहित', 'priest', 'masterji', 'kurta_dhoti', 'nod', 'neutral'],
+    ['गुरुमाता', 'guru', 'dadi', 'saree', 'explain', 'happy'],
+    ['माली', 'gardener', 'kisan', 'kurta_dhoti', 'wave', 'neutral'],
+    ['दूधवाली', 'milkmaid', 'mahila', 'salwar', 'nod', 'happy'],
+    ['कुम्हार', 'potter', 'kisan', 'kurta_dhoti', 'talk', 'neutral'],
+    ['बुनकर', 'weaver', 'mahila', 'saree', 'think', 'happy'],
+    ['लोहार', 'smith', 'kisan', 'shirt_pant', 'stop', 'neutral'],
+    ['डॉक्टर', 'doctor', 'masterji', 'shirt_pant', 'explain', 'happy'],
+    ['नर्स', 'nurse', 'mahila', 'salwar', 'wave', 'neutral'],
+    ['पुलिसवाला', 'police', 'kisan', 'shirt_pant', 'stop', 'happy'],
+    ['डाकिया', 'postman', 'dukandar', 'shirt_pant', 'wave', 'neutral'],
+    ['इंजीनियर', 'engineer', 'mahila', 'shirt_pant', 'point', 'happy'],
+    ['गायिका', 'singer', 'mahila', 'saree', 'talk', 'neutral'],
+    ['नर्तकी', 'dancer', 'mahila', 'salwar', 'dance', 'happy'],
+    ['कवि', 'poet', 'dada', 'kurta_pajama', 'explain', 'neutral'],
+    ['जादूगर', 'magician', 'masterji', 'kurta_pajama', 'cheer', 'happy'],
+    ['कलाकार', 'artist', 'mahila', 'salwar', 'wave', 'neutral'],
+    ['नन्हा राजकुमार', 'prince', 'ladka', 'kurta_pajama', 'wave', 'happy'],
+    ['नन्ही राजकुमारी', 'princess', 'ladki', 'frock', 'cheer', 'neutral'],
+    ['बाल वैज्ञानिक', 'scientist', 'ladki', 'school', 'think', 'happy'],
+    ['शरारती बालक', 'prankster', 'ladka', 'shirt_pant', 'laugh', 'neutral'],
+    ['नन्ही परी', 'fairy', 'ladki', 'frock', 'dance', 'happy'],
+    ['नानी', 'nani', 'dadi', 'saree', 'nod', 'neutral'],
+    ['नाना', 'nana', 'dada', 'kurta_pajama', 'laugh', 'happy'],
+    ['मौसी', 'aunt', 'mahila', 'salwar', 'talk', 'neutral'],
+    ['मामा', 'uncle', 'dukandar', 'shirt_pant', 'wave', 'happy'],
+    ['भाभी', 'bhabhi', 'mahila', 'saree', 'namaste', 'neutral'],
+    ['डाकू', 'bandit', 'kisan', 'kurta_dhoti', 'point', 'angry'],
+    ['जादूगरनी', 'sorceress', 'chudail', 'saree', 'laugh', 'angry'],
+    ['वनरक्षक', 'ranger', 'masterji', 'shirt_pant', 'stop', 'happy'],
+    ['रहस्यमयी साधु', 'mystic', 'dada', 'kurta_dhoti', 'think', 'neutral'],
+    ['प्रेत रानी', 'spirit', 'chudail', 'saree', 'nod', 'angry'],
+    ['खिलाड़ी', 'player', 'ladka', 'shirt_pant', 'cheer', 'neutral'],
+    ['धाविका', 'runner', 'ladki', 'shirt_pant', 'wave', 'happy'],
+    ['प्रशिक्षक', 'coach', 'masterji', 'shirt_pant', 'point', 'neutral'],
+    ['कप्तान', 'captain', 'kisan', 'shirt_pant', 'nod', 'happy'],
+    ['योग शिक्षिका', 'yoga', 'mahila', 'salwar', 'namaste', 'neutral'],
+    ['व्यापारी', 'merchant', 'dukandar', 'kurta_pajama', 'talk', 'happy'],
+    ['रसोइया', 'chef', 'kisan', 'kurta_pajama', 'cheer', 'neutral'],
+    ['मिठाईवाली', 'confectioner', 'mahila', 'saree', 'laugh', 'happy'],
+    ['दर्जी', 'tailor', 'masterji', 'shirt_pant', 'think', 'neutral'],
+    ['फूलवाली', 'florist', 'mahila', 'salwar', 'wave', 'happy']
   ];
   const colors=[
     ['#962a43','#f9c34b','#f9e5b7'],['#216b6a','#f3d272','#26384f'],
@@ -62,6 +112,23 @@
     if ([14,16].includes(r)) {rig.acc.beard=true;rig.acc.tilak=true;rig.acc.stick=true;rig.acc.glasses=false}
     if (r===19) rig.acc.stick=true;
     if (r===15) {rig.hair.style='long';rig.horror=true}
+    if(r>=25){
+      const metal=['#ffbe40','#cfedea','#df9076'][r%3];
+      const tint=(hex,f)=>'#'+hex.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*f).toString(16).padStart(2,'0')).join('');
+      rig.outfit.top=tint(top,.66+.006*(r-25));
+      if(['saree','frock'].includes(outfit))rig.outfit.bottom=rig.outfit.top;
+      rig.head+=.005*(r%6);rig.wide+=.015*(r%4);
+      rig.acc.medal=metal;rig.acc.beads=3+(r%5);
+      if([25,27,29,35,37,39,60,70,71].includes(r))rig.acc.turban=r===25?'#b51835':accent;
+      if([26,28,50,51,54,64].includes(r)){rig.acc.crown=r%2?'silver':'gold';rig.acc.earrings=true}
+      if([30,32,33,63].includes(r)){rig.acc.beard=true;rig.acc.tilak=true;rig.acc.stick=true}
+      if([40,44,47,52,68,73].includes(r))rig.acc.glasses=true;
+      if([41,42,43,62,65,66,67,68].includes(r))rig.acc.cap=true;
+      if([60,61,64].includes(r))rig.horror=true;
+      if([26,28,31,34,36,38,45,46,49,51,54,59,72,74].includes(r))rig.acc.earrings=true;
+      if(r===25){rig.acc.beard=true;rig.acc.mustache='white';rig.acc.glasses=false}
+      if(r===27||r===62)rig.acc.stick=true;
+    }
     rig.voice=P.defaultVoice(rig);
     return {name,rig,action,expr};
   }

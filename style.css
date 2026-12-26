@@ -228,3 +228,9 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 .sv-library [data-viewstage]{margin-left:10px}
 .ed-top [data-a=volume][aria-pressed=true]{background:#116354;color:white}
 .ed-props input[data-f^=yaw]{width:72px}
+.royal-launch{background:linear-gradient(92deg,#241824 0%,#332139de 48%,#26132020),url(palace-lake.jpg) center/cover;border:1px solid #b98b50;border-radius:16px;padding:18px;margin-top:14px;color:#fff9ef}
+.royal-launch b{font-size:1.45rem;color:#ffe2a5}
+.royal-launch p{margin:6px 0;font-size:15px;text-shadow:0 1px 4px #110510}
+.royal-launch button.primary{margin:8px 0 0;background:#ffdda1;color:#281b24}
+.sv-grid.royal{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+.sv-grid.royal .sv-card canvas{background:linear-gradient(#fff1c9,#eeccac)}

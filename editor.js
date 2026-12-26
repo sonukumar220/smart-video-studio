@@ -246,12 +246,16 @@ const Editor = (() => {
     el.innerHTML = `<b>${esc(getName(L))}</b>
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
       ${L.kind === 'char' && getSpec(L) ? `
+        ${getSpec(L).atlas?`<label><input type="checkbox" data-f="useRig" ${L.useRig?'checked':''}> सरल 3D मॉडल</label>`:''}
+        ${getSpec(L).atlas&&!L.useRig?`<label>चित्र की दिशा<select data-facing>${[0,45,90,135,180,-135,-90,-45].map(a=>`<option value="${a}" ${a===(L.angles?.filter(k=>k.t<=t-L.start).at(-1)?.yaw??L.yaw??0)?'selected':''}>${a}°</option>`).join('')}</select></label>
+        <button data-x="facekey">◆ यहाँ दिशा लगाएँ</button><button data-x="faceall">पूरे सीन में लगाएँ</button>
+        <label><input type="checkbox" data-f="spin" ${L.spin?'checked':''}> आठ दिशा चक्र</label><button data-x="flip">↔ पलटें</button>`:`
         ${doc.charStyle==='volume'||getSpec(L).style==='volume'?`<label>कोण ° <input type="number" min="-180" max="180" data-f="yaw" value="${Number.isFinite(+L.yaw)?+L.yaw:getSpec(L).kind==='human'?19:54}"></label>
         <label>अंत ° <input type="number" min="-180" max="180" data-f="yawTo" placeholder="स्थिर" value="${Number.isFinite(+L.yawTo)?+L.yawTo:''}" ${L.spin?'disabled':''}></label>
         <label><input type="checkbox" data-f="spin" ${L.spin?'checked':''}> 360° घूमे</label>`:''}
         <select data-f="action">${Object.entries(PU.ACTIONS).map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="expr">${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${(L.expr || 'neutral') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>` : ''}
+        <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>`}` : ''}
       ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button>` : ''}
       ${L.kind === 'photo' && globalThis.SVSPhoto ? `<button data-x="pface">🙂 चेहरा सेट करें</button><select data-pm="cam">${Object.entries(SVSPhoto.CAMS).map(([k, v]) => `<option value="${k}" ${(L.motion?.cam || 'orbit') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -268,7 +272,7 @@ const Editor = (() => {
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
     el.querySelectorAll('[data-f]').forEach(f => f.onchange = () => {
       before(); const k = f.dataset.f;
-      if (k==='yaw'||k==='yawTo') {if(f.value==='')delete L[k];else L[k]=R.clamp(+f.value,-180,180);}
+      if (k==='yaw'||k==='yawTo') {delete L.angles;if(f.value==='')delete L[k];else L[k]=R.clamp(+f.value,-180,180);}
       else if (f.type === 'checkbox') L[k] = (k === 'fadeIn' || k === 'fadeOut') ? (f.checked ? 0.6 : 0) : f.checked; else L[k] = f.value;
       if (k === 'proc' && L.assetId && confirm('AI तस्वीर हटाकर यह वेक्टर बैकग्राउंड लगाएँ?')) L.assetId = null;
       changed();
@@ -278,6 +282,15 @@ const Editor = (() => {
   }
   function propAct(x, L) {
     const sc = scene(), i = sc.layers.indexOf(L);
+    if(x==='facekey'||x==='faceall'){
+      before();const yaw=+q('[data-facing]').value;L.spin=false;delete L.yawTo;
+      if(x==='faceall'){L.yaw=yaw;delete L.angles;}
+      else{
+        const at=R.clamp(t-L.start,0,L.dur);
+        L.angles=[...(L.angles||[]).filter(k=>Math.abs(k.t-at)>.01),{t:at,yaw}].sort((a,b)=>a.t-b.t);
+      }
+      return changed();
+    }
     if (x === 'genbg') return genBg(sc);
     if (x === 'bgpick') return panel('bgpick', true);
     if (x === 'swap') { propSwap = L.id; return panel('props', true); }
@@ -580,7 +593,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
 
-  const COL=globalThis.SVSCollection;
+  const COL=globalThis.SVSCollection, Palace=globalThis.SVSPalace;
   const shelf={type:'actors',query:'',group:'',page:0,frame:0,air:0,stars:false,trait:''};
   const favKey='svs_collection_favorites';
   let favorites=new Set();
@@ -588,19 +601,22 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   function collectionView(){
     if(!COL) return '<p>लाइब्रेरी लोड नहीं हुई। पेज फिर खोलें।</p>';
     const {type,group}=shelf;
-    const sets={actors:'पात्र',animals:'पशु-पक्षी',props:'सामान',places:'बैकग्राउंड'};
-    const names=[...new Set(COL.sheets[type].map(m=>m.group).filter(Boolean))];
+    const sets={royal:'♛ शाही पात्र',actors:'पात्र',animals:'पशु-पक्षी',props:'सामान',places:'बैकग्राउंड'};
+    const names=[...new Set((type==='royal'?Palace.list:COL.sheets[type]).map(m=>m.group).filter(Boolean))];
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4>
       <div class="sv-types">${Object.entries(sets).map(([k,v])=>`<button data-type="${k}" aria-pressed="${k===type}">${v}</button>`).join('')}</div>
+      ${type==='royal'?`<p>5 मूल चित्र और 3 दर्पण दृश्य। दिशा चुनकर कार्ड दबाएँ। निरंतर घुमाव व हावभाव के लिए सीन में सरल 3D मॉडल चुनें।</p>
+      <label>दिशा<select data-direction>${[0,45,90,135,180,-135,-90,-45].map(a=>`<option value="${a}" ${a===(shelf.angle||0)?'selected':''}>${a}°</option>`).join('')}</select></label>
+      <button data-lake>झील महल लगाएँ</button>`:''}
       <div class="sv-filter">
         <input type="search" data-search aria-label="लाइब्रेरी में खोजें" placeholder="नाम खोजें…" value="${esc(shelf.query)}">
         ${names.length?`<select data-group aria-label="श्रेणी">${options({'':'सभी श्रेणियाँ',...Object.fromEntries(names.map(n=>[n,n]))},group)}</select>`:''}
         <button data-stars aria-pressed="${shelf.stars}" aria-label="पसंदीदा दिखाएँ">★ ${favorites.size}</button>
       </div>
       ${type==='actors'?`<label>स्वभाव<select data-trait>${options({'':'भूमिका के अनुसार',...Object.fromEntries(Object.keys(COL.moods).map(k=>[k,k]))},shelf.trait)}</select></label>
-        <p>25 भूमिकाएँ · हर भूमिका के 40 रूप। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
+        <p>75 भूमिकाएँ · हर भूमिका के 40 रूप। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
       ${type==='places'?`<div class="sv-filter"><label>फ़्रेम<select data-frame>${options(choices(COL.frame),String(shelf.frame))}</select></label>
         <label>माहौल<select data-air>${options(choices(COL.air),String(shelf.air))}</select></label></div>
         <p>50 स्थान × 4 फ़्रेम × 5 माहौल। अपनी तस्वीर चुनने पर वह इस सीन की पृष्ठभूमि बनेगी।</p>
@@ -616,12 +632,27 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!COL)return;
     const get=s=>el.querySelector(s),grid=get('[data-grid]'),note=get('[data-note]');
     const {type}=shelf,limit=12;
+    const royal=type==='royal';
+    if(royal){
+      get('[data-direction]').onchange=e=>{shelf.angle=+e.target.value;paint()};
+      get('[data-lake]').onclick=async e=>{
+        const btn=e.currentTarget,sc=scene();btn.disabled=true;
+        try{
+          const r=await fetch(Palace.file('lake'));if(!r.ok)throw Error();
+          const assetId=await S.addAsset(await r.blob(),{name:'झील महल'});
+          if(scene()!==sc)return;
+          before();let b=sc.layers.find(l=>l.kind==='bg');
+          if(!b){b=bgLayer('heavens',sc.dur);sc.layers.unshift(b)}
+          Object.assign(b,{assetId,illus:false,tod:''});changed();note.textContent='✓ झील महल लगा दिया';
+        }catch{note.textContent='महल लोड नहीं हुआ। फिर कोशिश करें।'}finally{btn.disabled=false}
+      };
+    }
     const idOf=m=>type==='places'?COL.bgId(m.key,m.savedFrame??shelf.frame,m.savedAir??shelf.air):m.key;
     const starId=m=>type==='places'?'b'+idOf(m):m.id;
     function paint(){
       const clean=s=>s.toLowerCase().normalize('NFD').replace(/़/g,'');
       const terms=clean(shelf.query.trim()).split(/\s+/);
-      let items=COL.sheets[type].filter(m=>(!shelf.group||m.group===shelf.group)&&
+      let items=(type==='royal'?Palace.list:COL.sheets[type]).filter(m=>(!shelf.group||m.group===shelf.group)&&
         terms.every(w=>clean([m.name,m.info,m.en,m.group,m.key,type==='places'?bgHay(BGK,m.key).join(' '):''].join(' ')).includes(w)));
       if(shelf.stars && type==='places'){
         items=items.flatMap(m=>[...favorites].filter(id=>id==='b'+m.key||id.startsWith('b'+m.key+'~')).map(id=>{
@@ -651,9 +682,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           get('[data-stars]').textContent='★ '+favorites.size; paint();
         };
         const cv2=tile.querySelector('canvas'),x=cv2.getContext('2d');
-        const person=bg||obj?null:COL.actor(m);
+        const person=bg||obj?null:royal?Palace.actor(m.key):COL.actor(m);
         if(person && type==='actors' && shelf.trait) [person.action,person.expr]=COL.moods[shelf.trait];
-        if(bg) BGK.draw(x,idOf(m),320,180,1);
+        let sheet;
+        const angle=shelf.angle||0;
+        if(royal){
+          const png=tile.querySelector('.sv-uhd');
+          card.disabled=png.disabled=true;sheet=new Image();
+          sheet.onload=()=>{Palace.draw(x,sheet,m.key,104,198,186,angle);card.disabled=png.disabled=false};
+          sheet.onerror=()=>{note.textContent='चित्र लोड नहीं हुआ। इंटरनेट जाँचें।'};
+          sheet.src=Palace.file(m.key);
+        }else if(bg) BGK.draw(x,idOf(m),320,180,1);
         else if(obj){
           const box=PR.box(m.key);
           PR.draw(x,m.key,104,181,Math.min(155/box.h,174/box.w),{t:.8});
@@ -666,7 +705,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           btn.disabled=true;
           try{
             const cv=mkCanvas(3840,2160),pen=cv.getContext('2d');
-            if(bg)BGK.draw(pen,idOf(m),3840,2160,1);
+            if(royal)Palace.draw(pen,sheet,m.key,1920,2080,2000,angle,false,1,false);
+            else if(bg)BGK.draw(pen,idOf(m),3840,2160,1);
             else {
               const box=obj?PR.box(m.key):PU.box(person.rig);
               const h=Math.min(1590/box.h,2890/box.w);
@@ -676,12 +716,23 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
             if(!blob)throw Error('PNG तैयार नहीं हुआ।');
             const a=document.createElement('a');
-            a.download=m.name+'-'+info+'-4K.png';a.href=URL.createObjectURL(blob);a.click();
+            a.download=m.name+'-'+info+(royal?'-'+angle:'')+'-4K.png';a.href=URL.createObjectURL(blob);a.click();
             setTimeout(()=>URL.revokeObjectURL(a.href),30000);
           }catch(err){alert(err.message);}finally{btn.disabled=false;}
         };
-        card.onclick=()=>{
-          stop(); before();
+        card.onclick=async()=>{
+          stop();
+          const active=scene();let sheetId=null;
+          if(royal&&!doc.cast.some(c=>c.collectionId===m.id)){
+            card.disabled=true;
+            try{
+              const r=await fetch(Palace.file(m.key));if(!r.ok)throw Error();
+              sheetId=await S.addAsset(await r.blob(),{name:Palace.file(m.key)});
+              if(!await S.imgAsync(sheetId))throw Error();
+              if(active!==scene())return;
+            }catch{note.textContent='चित्र सेव नहीं हुआ। फिर कोशिश करें।';return}finally{card.disabled=false}
+          }
+          before();
           const sc=scene(),start=t>=sc.dur-.1?0:+t.toFixed(2);
           if(start===0)t=0;
           if(bg){
@@ -699,11 +750,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
                 let nm=m.name,i=2;
                 while(doc.cast.some(c=>c.name===nm))nm=m.name+' '+i++;
                 const rig=JSON.parse(JSON.stringify(person.rig));
-                cast={id:S.uid(),name:nm,look:info,rig,voice:rig.voice,collectionId:m.id,assetId:null};
+                cast={id:S.uid(),name:nm,look:info,rig,voice:rig.voice,collectionId:m.id,assetId:sheetId,useImage:false};
                 doc.cast.push(cast);
               }
               L=charLayer(cast.id,cast.name,pos);
               Object.assign(L,{start,dur:sc.dur-start,action:person.action,expr:person.expr,flip:pos>.5});
+              if(royal)Object.assign(L,{yaw:angle,flip:false});
             }
             sc.layers.push(L);sel=L.id;
           }
@@ -805,9 +857,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <br><b>🖌️ आर्ट लुक</b> <select data-doclook>${Object.entries(R.LOOKS || {}).map(([k, v]) => `<option value="${k}" ${(doc.look || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select> <span class="hint">पूरे वीडियो पर रंग-ढंग (प्रीव्यू, WebM और MP4 तीनों में)</span><br>
         <button data-desibg>🏞️ सभी सीन में देसी बैकग्राउंड</button> <button data-p2="illus">🖼️ AI इलस्ट्रेशन मोड</button><p class="hint">देसी 2D = TV कार्टून जैसा: मोटी साफ़ लाइन, सपाट रंग + एक छाया, बड़ी आँखें। हर कैरेक्टर का अपना स्टाइल 🎨 बिल्डर में भी चुन सकते हैं।</p></div><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
         doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${getSpec({ castId: c.id }) ? '<canvas class="pv" width="120" height="150"></canvas>' : c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
-          <div><b>${esc(c.name)}</b> <span class="hint">${c.photo ? '📸 फ़ोटो किरदार' : c.useImage && c.assetId ? '📷 AI फ़ोटो' : '🖌️ वेक्टर 4K'}${c.voice ? ' · 🔊 ' + (c.voice.name || '').replace('hi-IN-', '').replace('Neural', '') : ''}</span>
-          ${c.photo ? `<div><button data-pface>🙂 चेहरा सेट करें</button><button data-add>➕ सीन में डालें</button></div><label>🔊 आवाज़ <select data-pvoice>${voiceOptions(c.voice)}</select></label>` : `<div><button data-build>🎨 बिल्डर</button><button data-add>➕ सीन में डालें</button>${c.assetId ? `<button data-mode>${c.useImage ? '🖌️ वेक्टर लगाएँ' : '📷 AI फ़ोटो लगाएँ'}</button>` : ''}</div>`}
-          <details ${c.photo ? 'hidden' : ''}><summary class="hint">📷 AI फ़ोटो (वैकल्पिक)</summary><textarea data-look rows="2" placeholder="रूप-रंग (अंग्रेज़ी बेहतर): e.g. old Indian farmer, white dhoti, turban">${esc(c.look)}</textarea>
+          <div><b>${esc(c.name)}</b> <span class="hint">${c.rig?.atlas?'♛ 8 दिशाएँ':c.photo ? '📸 फ़ोटो किरदार' : c.useImage && c.assetId ? '📷 AI फ़ोटो' : '🖌️ वेक्टर 4K'}${c.voice ? ' · 🔊 ' + (c.voice.name || '').replace('hi-IN-', '').replace('Neural', '') : ''}</span>
+          ${c.photo ? `<div><button data-pface>🙂 चेहरा सेट करें</button><button data-add>➕ सीन में डालें</button></div><label>🔊 आवाज़ <select data-pvoice>${voiceOptions(c.voice)}</select></label>` : c.rig?.atlas?'<div><button data-add>➕ सीन में डालें</button></div>':`<div><button data-build>🎨 बिल्डर</button><button data-add>➕ सीन में डालें</button>${c.assetId ? `<button data-mode>${c.useImage ? '🖌️ वेक्टर लगाएँ' : '📷 AI फ़ोटो लगाएँ'}</button>` : ''}</div>`}
+          <details ${c.photo||c.rig?.atlas ? 'hidden' : ''}><summary class="hint">📷 AI फ़ोटो (वैकल्पिक)</summary><textarea data-look rows="2" placeholder="रूप-रंग (अंग्रेज़ी बेहतर): e.g. old Indian farmer, white dhoti, turban">${esc(c.look)}</textarea>
           <button data-gen>✨ AI से बनाएँ</button><label class="up">📷 फ़ोटो<input type="file" accept="image/*" data-upc hidden></label>${c.rawId ? `<div class="recut">✂️ कटाई <input type="range" min="20" max="130" value="${c.thr || 55}" data-thr> <button data-recut>फिर काटें</button></div>` : ''}
           ${(c.versions || []).length > 1 ? '<div class="vers">' + c.versions.map(v => `<img data-asset="${v}" data-ver="${v}">`).join('') + '</div>' : ''}</details></div></div>`).join('') +
         (globalThis.SVSPhoto ? `<div class="box"><b>📸 फ़ोटो से किरदार</b> <span class="hint">असली जैसी फ़ोटो बोलेगी — साँस, पलक, सिर घुमाना, 3D गहराई (पैरालैक्स) और लिप-सिंक</span><div class="row"><label class="up">📤 फ़ोटो चुनें<input type="file" accept="image/*" data-photoc hidden></label><button data-img4k>🖼️ 4K फ़ोटो-रियल इमेज बनाएँ</button></div><p class="hint">सामने देखता एक चेहरा सबसे अच्छा चलता है। सिर्फ़ अपनी या इजाज़त वाली फ़ोटो डालें।</p></div>` : '') +
@@ -856,7 +908,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         return `<button class="back2" data-p2="lines">← डायलॉग</button><h4>🎵 ऑडियो — ${esc(sc.name)}</h4>${tr('voice', '🗣️ आवाज़ (smartawaaz.me)')}${tr('music', '🎶 बैकग्राउंड म्यूज़िक')}
           ${sc.voice ? `<button data-lip>👄 आवाज़ से लिप-सिंक ${sc.lipAudio ? '✓' : ''}</button>` : ''} <button data-fit>⏱️ सीन की लंबाई = आवाज़ की लंबाई</button> <button data-musicall>🎶 यही म्यूज़िक सभी सीन में</button>
           <p class="hint">आवाज़ smartawaaz.me पर सीन का टेक्स्ट डालकर MP3 बनाएँ, फिर यहाँ डालें।</p><details><summary>इस सीन का टेक्स्ट</summary><p class="hint" style="white-space:pre-wrap">${esc(sc.text)}</p></details>`; },
-      fx: () => `<button class="back2" data-p2="lines">← डायलॉग</button><h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
+      fx: () => `<button class="back2" data-p2="lines">← डायलॉग</button><h4>👻 इफ़ेक्ट (हॉरर मोड) — ${esc(sc.name)}</h4>` + [['butterfly','🦋 जादुई तितली'], ['dark', '🌑 अँधेरा'], ['vignette', '⚫ विनेट (किनारे काले)'], ['flicker', '💡 टिमटिमाती रोशनी'], ['fog', '🌫️ कोहरा']]
         .map(([k, v]) => `<label class="chk"><input type="checkbox" data-fx="${k}" ${sc.fx?.[k] ? 'checked' : ''}> ${v}</label>`).join('<br>') +
         `<br><button data-horror>👻 पूरा हॉरर मोड</button> <button data-fxall>सभी सीन में लगाएँ</button>`,
       illus: () => `<button class="back2" data-p2="cast">← कैरेक्टर</button><h4>🖼️ AI इलस्ट्रेशन मोड</h4><p class="hint">हर सीन के लिए AI (Gemini) पहले देसी TV-कार्टून स्टाइल में चित्र का विवरण लिखेगा, फिर Pollinations (मुफ़्त) से चित्र बनेगा और वीडियो में धीमा ज़ूम (Ken Burns) चलेगा। मुफ़्त सीमा: लगभग 45 सेकंड में 1 चित्र, 768px तक — 4K के लिए वेक्टर कैरेक्टर बेहतर हैं।</p>
@@ -963,7 +1015,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     loop();
   }
   function drawThumbs(el) {
-    el.querySelectorAll('[data-c] canvas.pv').forEach(cv2 => { const c = doc.cast.find(y => y.id === cv2.closest('[data-c]').dataset.c); const x = cv2.getContext('2d'); x.fillStyle = '#eef6ff'; x.fillRect(0, 0, cv2.width, cv2.height); PU.draw(x, getSpec({ castId: c.id }), { x: cv2.width / 2, y: cv2.height * 0.95, h: cv2.height * 0.86, action: 'idle', lt: 0.4, seed: 2, noShadow: true, style: doc.charStyle || '' }); });
+    el.querySelectorAll('[data-c] canvas.pv').forEach(cv2 => { const c = doc.cast.find(y => y.id === cv2.closest('[data-c]').dataset.c); const x = cv2.getContext('2d'); x.fillStyle = '#eef6ff'; x.fillRect(0, 0, cv2.width, cv2.height); if(c.rig?.atlas){S.imgAsync(c.assetId).then(im=>{if(im)Palace.draw(x,im,c.rig.atlas,60,144,138)});return;} PU.draw(x, getSpec({ castId: c.id }), { x: cv2.width / 2, y: cv2.height * 0.95, h: cv2.height * 0.86, action: 'idle', lt: 0.4, seed: 2, noShadow: true, style: doc.charStyle || '' }); });
   }
 
   // ---------- 🗣️ Dialogue lines (who speaks when → lip-sync + subtitles + server voice) ----------
@@ -1235,7 +1287,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   async function buildJob(set) {
     const ids = new Set();
-    doc.cast.forEach(c => { if (c.useImage && c.assetId) ids.add(c.assetId); if (!c.rig && c.assetId) ids.add(c.assetId); });
+    doc.cast.forEach(c => { if ((c.useImage||c.rig?.atlas) && c.assetId) ids.add(c.assetId); if (!c.rig && c.assetId) ids.add(c.assetId); });
     doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); sceneTracks(s).forEach(tr => tr?.assetId && ids.add(tr.assetId)); });
     const assets = {}; let bytes = 0;
     for (const id of ids) { const a = await S.getAsset(id); if (!a) continue; bytes += a.blob.size; assets[id] = { type: a.blob.type || a.type, name: a.name, data: await b64(a.blob) }; }
