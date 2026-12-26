@@ -97,7 +97,20 @@
   }
   const versions = async pid => (await get('versions', pid)) || [];
 
-  const S = { History, uid, addAsset, getAsset, img, imgAsync, audio, loadDoc, saveDoc, snapshot, versions, delDoc: pid => del('docs', pid),
+  // A failed sample import must not leave a partial document or orphaned assets.
+  async function installSample(pid,doc,assets) {
+    const database=await db();
+    return new Promise((resolve,reject)=>{
+      const tr=database.transaction(['docs','assets'],'readwrite');
+      tr.oncomplete=()=>resolve(pid);
+      tr.onabort=()=>reject(tr.error||new Error('प्रोजेक्ट सहेजा नहीं गया।'));
+      try {
+        for(const [key,entry] of assets)tr.objectStore('assets').add(entry,key);
+        tr.objectStore('docs').add(doc,pid);
+      } catch(e){tr.abort();reject(e)}
+    });
+  }
+  const S = { installSample, History, uid, addAsset, getAsset, img, imgAsync, audio, loadDoc, saveDoc, snapshot, versions, delDoc: pid => del('docs', pid),
     set onLoaded(f) { onLoaded = f; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.SVSStore = S;
 })(this);

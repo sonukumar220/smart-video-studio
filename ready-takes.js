@@ -1,0 +1,58 @@
+// Pre-recorded Hindi story templates. Only load the bundled, same-origin assets.
+(function(root){
+  const sourceNames=new Set(['palace-king.webp','palace-boy.webp','palace-girl.webp','story-yard.jpg','palace-theme.mp3']);
+  async function build(pack,key,S,fetchAsset,report=()=>{}){
+    if(pack.version!==1||!['compact','full'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
+    const doc=JSON.parse(JSON.stringify(pack[key])),scene=doc.scenes[0];
+    const ids=new Set([...doc.cast.map(c=>c.assetId),scene.music.assetId,...scene.layers.map(l=>l.assetId).filter(Boolean),...scene.lines.map(l=>l.audioId)]);
+    const assets=new Map(),change=new Map();
+    for(const id of ids){
+      const a=pack.assets[id];
+      if(!a)throw Error('मीडिया नहीं मिला।');
+      let blob;
+      if(a.type==='audio/mpeg'&&a.data){
+        const raw=atob(a.data);
+        blob=new Blob([Uint8Array.from(raw,x=>x.charCodeAt(0))],{type:a.type});
+      }else{
+        if(!sourceNames.has(a.name))throw Error('फ़ाइल का नाम गलत है।');
+        blob=await fetchAsset(a.name);
+      }
+      if(!blob.size)throw Error('रिक्त फ़ाइल मिली।');
+      const fresh='a_'+S.uid();
+      change.set(id,fresh);
+      assets.set(fresh,{name:a.name,blob,type:blob.type,kind:a.type.startsWith('audio/')?'audio':'image',at:Date.now()});
+      report(assets.size,ids.size);
+    }
+    const copy=JSON.parse(JSON.stringify(doc),(_,value)=>typeof value==='string'&&change.has(value)?change.get(value):value);
+    return {doc:copy,assets};
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={build};return}
+  const el=document.getElementById('ready-takes'),status=document.getElementById('take-status');
+  if(!el)return;
+  const buttons=el.querySelectorAll('[data-take]');
+  async function get(name){
+    const response=await fetch(name);
+    if(!response.ok)throw Error('फ़ाइल नहीं खुली। इंटरनेट जाँचकर दोबारा कोशिश करें।');
+    return response;
+  }
+  for(const button of buttons)button.onclick=async()=>{
+    const S=root.SVSStore,key=button.dataset.take;
+    const title=key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
+    buttons.forEach(b=>b.disabled=true);
+    status.textContent='तैयार कहानी खुल रही है…';
+    const start=location.hash;
+    try{
+      const pack=await (await get('story-takes-v1.json')).json();
+      const {doc,assets}=await build(pack,key,S,async name=>(await get(name)).blob(),
+        (done,total)=>status.textContent='चित्र और आवाज़ · '+done+' / '+total);
+      if(location.hash!==start){status.textContent='कहानी खोलने के लिए फिर चुनें।';return}
+      const id=S.uid();
+      await S.installSample(id,doc,assets);
+      putP({id,title,type:'cartoon',charStyle:'volume',ratio:doc.ratio,minutes:doc.scenes[0].dur/60,idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
+      status.textContent='कॉपी सहेज ली गई है।';
+      if(location.hash===start)go('p/'+id+'/editor');
+    }catch(e){
+      status.textContent=e.name==='QuotaExceededError'?'फ़ोन में जगह कम है। कुछ जगह खाली करके फिर कोशिश करें।':'कहानी नहीं खुली। '+e.message;
+    }finally{buttons.forEach(b=>b.disabled=false)}
+  };
+})(globalThis);
