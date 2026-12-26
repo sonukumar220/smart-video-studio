@@ -206,3 +206,32 @@
   const api={garment,paintHead,groups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
+
+// Texture-preserving lip shapes for the illustrated actor faces.
+// Keep the original lips/moustache in closed/rest cues; only paint the inner mouth.
+(function(root){
+  'use strict';
+  const M=typeof module!=='undefined'&&module.exports?module.exports:root.SVSMotion;
+  const base=M.face,{max,min,PI}=Math;
+  M.face=function(c,k,view,mouth,blink,gaze=0){
+    base(c,k,view,null,blink,gaze);
+    const f=M.marks[k]?.[view+1];if(!f||!mouth||mouth[0]<.075)return;
+    const [x,y,w]=f,open=max(0,min(.72,+mouth[0]||0)),spread=max(0,min(1,+mouth[1]||0)),round=max(0,min(1,+mouth[2]||0));
+    const rx=w*(.38+.37*spread)*(1-.30*round),ry=max(.7,w*open*.39);
+    c.save();c.translate(x,y+(k==='king'||k==='elder'?2.3:1.2));
+    if(k==='mother'||k==='boy'||k==='girl')c.rotate(-.13);
+    c.beginPath();c.moveTo(-rx,0);
+    c.bezierCurveTo(-rx*.5,-ry*.77,rx*.5,-ry*.77,rx,0);
+    c.bezierCurveTo(rx*.58,ry*1.52,-rx*.58,ry*1.52,-rx,0);
+    const shade=c.createLinearGradient(0,-ry,0,ry*1.6);
+    shade.addColorStop(0,'#391923');shade.addColorStop(1,'#6c2631');
+    c.fillStyle=shade;c.fill();c.clip();
+    if(open>.27&&round<.65){
+      c.fillStyle='#f4dfcf';c.beginPath();c.ellipse(0,-ry*.40,rx*.78,ry*.29,0,0,2*PI);c.fill();
+    }
+    if(open>.37){
+      c.fillStyle='#b95f65';c.beginPath();c.ellipse(0,ry*.82,rx*.49,ry*.32,0,0,2*PI);c.fill();
+    }
+    c.restore();
+  };
+})(typeof globalThis!=='undefined'?globalThis:this);
