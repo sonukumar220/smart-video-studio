@@ -178,7 +178,7 @@ const Editor = (() => {
   let mode = 'editor';
   async function open(projectId, el, m) {
     m = m || 'editor';
-    if (root && el.contains(root.querySelector('.ed')) && pid === projectId && doc) { setMode(m); return; }
+    if (root && el.contains(root.querySelector('.ed')) && pid === projectId && doc) { setMode(m); usePending(); return; }
     stop();
     if (!root || !el.contains(root.querySelector('.ed'))) mount(el);
     pid = projectId; si = 0; t = 0; sel = null; hist.clear();
@@ -192,6 +192,16 @@ const Editor = (() => {
     q('.ed-panel').hidden = true; curPanel = null;
     changed();
     setMode(m);
+    usePending();
+  }
+  // 🖼️ 4K इमेज स्टूडियो → "इस्तेमाल करें" (sessionStorage hand-off): background of the current scene or a 📸 फ़ोटो किरदार
+  function usePending() {
+    const K = globalThis.SVSImg4K, p = K && K.takePending(sessionStorage, pid); if (!p || !doc) return;
+    const sc = scene(); before();
+    if (!doc.media.some(m => m.assetId === p.assetId)) doc.media.push({ id: S.uid(), assetId: p.assetId, kind: 'image', name: p.name || '4K इमेज' });
+    if (p.as === 'photo' && globalThis.SVSPhoto) { addPhotoChar(p.assetId, p.name); return; }
+    let b = sc.layers.find(l => l.kind === 'bg'); if (!b) { b = bgLayer('village', sc.dur); sc.layers.unshift(b); }
+    b.assetId = p.assetId; b.illus = false; changed();
   }
   // one editor, four views: 🧑 कैरेक्टर (cast), 🎬 एडिटर (editor), 🎙️ आवाज़ (voice), ⬇️ रेंडर (render)
   function setMode(m) {

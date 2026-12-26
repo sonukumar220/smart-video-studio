@@ -30,6 +30,105 @@ const Tools = (() => {
         $id('ti-go').disabled = false;
       };
     },
+    // 🖼️ 4K इमेज स्टूडियो — अपनी Gemini key (इमेज मॉडल अपने-आप) या मुफ़्त Pollinations → 4K में बड़ी → प्रोजेक्ट में इस्तेमाल
+    img4k(el) {
+      const K = SVSImg4K, S = SVSStore, ls = localStorage;
+      const hasKey = !!(AI.get().gem || '').trim();
+      el.innerHTML = head('🖼️ 4K इमेज बनाएँ', 'असली जैसी (फ़ोटो-रियल) मौलिक इमेज — फिर वेबसाइट उसमें हलचल, 3D गहराई और लिप-सिंक डालती है। इमेज 3840×2160 (या 2160×3840) में बड़ी की जाती है।', 'photo') + `
+        <p class="hint">${hasKey ? '✅ आपकी Gemini key से इमेज मॉडल अपने-आप चुना जाएगा; न चले तो मुफ़्त Pollinations।' : 'ℹ️ अभी मुफ़्त Pollinations से बनेगी (धीमा, लगभग 45 सेकंड में 1)। <a href="#settings">⚙️ सेटिंग</a> में अपनी Gemini key डालें तो Gemini इमेज मॉडल भी आज़माया जाएगा।'}</p>
+        <label>क्या बनाना है (हिंदी या English)<textarea id="t4-p" rows="3" placeholder="जैसे: 60 साल के एक किसान दादा जी, सफ़ेद मूँछ, पगड़ी, खेत में खड़े, शाम की धूप"></textarea></label>
+        <div class="grid2"><label>किस काम के लिए<select id="t4-k">${Object.entries(K.KINDS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></label>
+        <label>स्टाइल<select id="t4-s">${Object.entries(K.STYLES).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></label>
+        <label>आकार<select id="t4-r"><option value="16:9">16:9 (3840×2160)</option><option value="9:16">9:16 (2160×3840)</option></select></label>
+        <label>इंजन<select id="t4-e"><option value="auto">अपने-आप (Gemini → Pollinations)</option><option value="gem">सिर्फ़ Gemini (आपकी key)</option><option value="pol">सिर्फ़ Pollinations (मुफ़्त)</option></select></label></div>
+        <div class="row"><button id="t4-go" class="primary">🎨 4K इमेज बनाएँ</button>
+        <label class="up">📤 अपनी फ़ोटो डालें<input id="t4-up" type="file" accept="image/*" hidden></label>
+        <label class="chk"><input id="t4-big" type="checkbox" checked> अपनी फ़ोटो को भी 4K में बड़ा करें</label></div>
+        <p id="t4-o" class="hint" role="status" aria-live="polite"></p>
+        <div class="box"><b>किस प्रोजेक्ट में इस्तेमाल करें</b> <select id="t4-proj"></select>
+        <p class="hint">"🏞️ बैकग्राउंड" = चुने प्रोजेक्ट के पहले सीन के पीछे · "📸 फ़ोटो किरदार" = बोलता हुआ फ़ोटो किरदार (साँस, पलक, सिर घुमाना, 3D गहराई, लिप-सिंक)।</p></div>
+        <div id="t4-res" class="ti-res"></div>`;
+      const o = $id('t4-o'), say = h => { o.innerHTML = h; };
+      IMG.onStatus = s => { if (s && $id('t4-o')) say(esc(s)); };
+      const projs = () => { try { return JSON.parse(ls.getItem('svs_projects_v1') || '[]'); } catch (e) { return []; } };
+      const pre = JSON.parse(sessionStorage.getItem('svs_img4k_prefill') || 'null'); sessionStorage.removeItem('svs_img4k_prefill');
+      if (pre) { if (pre.prompt) $id('t4-p').value = pre.prompt; if (pre.ratio && K.TARGET[pre.ratio]) $id('t4-r').value = pre.ratio; }
+      $id('t4-proj').innerHTML = '<option value="new">➕ नया फ़ोटो-वीडियो प्रोजेक्ट</option>' + projs().map(p => `<option value="${esc(p.id)}" ${pre && pre.pid === p.id ? 'selected' : ''}>${esc(p.title)} (${esc(p.ratio || '')})</option>`).join('');
+      if (!pre || !pre.pid) { const l = projs(); if (l[0]) $id('t4-proj').value = l[0].id; }
+      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      const toJpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('इमेज सेव नहीं हुई (मेमोरी कम?)')), 'image/jpeg', 0.92));
+      async function finish(blob, meta) { // any image → 4K canvas → IndexedDB + library card
+        const [W, H] = K.TARGET[meta.ratio]; let bm = await createImageBitmap(blob);
+        if (meta.src === 'pollinations') { const c = mk(bm.width, Math.round(bm.height * 0.95)); c.getContext('2d').drawImage(bm, 0, 0); bm = c; } // free images can carry a mark at the bottom
+        const big = meta.big === false ? null : K.upscale(bm, W, H, mk);
+        const out = big ? await toJpeg(big) : blob;
+        const id = await S.addAsset(out, { name: (meta.src === 'upload' ? 'आपकी फ़ोटो' : K.LABEL) + ': ' + (meta.prompt || '').slice(0, 40), kind: 'image' });
+        const it = K.libAdd(ls, { assetId: id, prompt: meta.prompt || '', style: meta.style || '', kind: meta.kind || 'char', ratio: meta.ratio, src: meta.src, model: meta.model || '', w: big ? W : bm.width, h: big ? H : bm.height, at: Date.now() });
+        drawLib(); return it;
+      }
+      async function toEnglish(t) {
+        if (!K.hasHindi(t) || !(AI.ready().gemini || AI.ready().groq)) return t;
+        try { const j = await Promise.race([AI.json(`Rewrite this Hindi image request as one short, vivid English image prompt (max 60 words). Keep every detail; do not add real or famous people. Reply as JSON {"en":"..."}.\n${t}`), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 25000))]); return (j && j.en) || t; } catch (e) { return t; }
+      }
+      let models = null;
+      $id('t4-go').onclick = async () => {
+        const text = $id('t4-p').value.trim(); if (!text) return $id('t4-p').focus();
+        const style = $id('t4-s').value, kind = $id('t4-k').value, ratio = $id('t4-r').value, eng = $id('t4-e').value, key = (AI.get().gem || '').trim();
+        const b = $id('t4-go'); b.disabled = true;
+        try {
+          say('✍️ प्रॉम्प्ट तैयार हो रहा है…'); const en = await toEnglish(text), prompt = K.buildPrompt(en, style, kind);
+          let blob = null, src = '', model = '', why = '';
+          if (eng !== 'pol' && key) {
+            try { if (!models) { say('🔎 आपकी key के इमेज मॉडल खोजे जा रहे हैं…'); models = await K.geminiImageModels(key); } } catch (e) { why = e.message; models = []; }
+            for (const m of (models || []).slice(0, 4)) {
+              say(`🎨 Gemini (${esc(m.name)}) से बन रही है…`);
+              try { blob = await K.geminiImage(key, m, prompt, ratio); src = 'gemini'; model = m.name; break; }
+              catch (e) { why = e.status === 429 ? 'Gemini की मुफ़्त सीमा पूरी' : e.status === 403 || e.status === 400 ? 'यह मॉडल आपकी key पर नहीं चलता' : e.message; console.warn(e, e.body); }
+            }
+            if (!blob && !(models || []).length && !why) why = 'आपकी key पर कोई इमेज मॉडल नहीं मिला';
+          } else if (eng === 'gem') why = 'पहले ⚙️ सेटिंग में Gemini key डालें';
+          if (!blob && eng !== 'gem') {
+            say(`${why ? '⚠️ ' + esc(why) + ' — ' : ''}🆓 Pollinations से बन रही है…`);
+            const [w, h] = ratio === '9:16' ? [1080, 1920] : [1920, 1080];
+            blob = await IMG.request({ prompt, width: w, height: h, label: text.slice(0, 20) }); src = 'pollinations';
+          }
+          if (!blob) throw new Error(why || 'इमेज नहीं बनी');
+          say('🔍 4K में बड़ी की जा रही है (step-wise + हल्का शार्पन)…');
+          await finish(blob, { prompt: text, style, kind, ratio, src, model });
+          say(`✅ बन गई — ${src === 'gemini' ? 'Gemini · ' + esc(model) : 'Pollinations'} · ${esc(K.LABEL)}। नीचे "इस्तेमाल करें" दबाएँ।`);
+        } catch (e) { say('❌ ' + esc(e.message || e) + ' — थोड़ी देर बाद फिर दबाएँ।'); }
+        b.disabled = false;
+      };
+      $id('t4-up').onchange = async e => {
+        const f = e.target.files[0]; if (!f) return; say('⏳ फ़ोटो तैयार हो रही है…');
+        try { const bm = await createImageBitmap(f), ratio = bm.width >= bm.height ? '16:9' : '9:16';
+          await finish(f, { prompt: f.name, ratio, src: 'upload', big: $id('t4-big').checked, kind: 'char' }); say('✅ आपकी फ़ोटो जुड़ गई।');
+        } catch (er) { say('❌ ' + esc(er.message)); }
+        e.target.value = '';
+      };
+      function use(it, as) {
+        let pid = $id('t4-proj').value;
+        if (pid === 'new' || !projs().some(p => p.id === pid)) {
+          const p = { id: Date.now().toString(36), title: '📸 ' + (it.prompt || 'फ़ोटो वीडियो').slice(0, 40), type: 'other', minutes: 1, ratio: it.ratio || '16:9', idea: it.prompt || '', audience: 'परिवार', status: 'ड्राफ़्ट', created: new Date().toISOString(), script: null, step: 'editor' };
+          putP(p); pid = p.id;
+        }
+        K.setPending(sessionStorage, { pid, assetId: it.assetId, as, name: (it.prompt || 'फ़ोटो किरदार').slice(0, 24), ratio: it.ratio });
+        location.hash = `#p/${pid}/editor`;
+      }
+      async function drawLib() {
+        const l = K.lib(ls), box = $id('t4-res'); if (!box) return;
+        box.innerHTML = l.length ? '<h3>🗂️ आपकी 4K इमेज</h3>' + l.map((it, i) => `<figure data-i="${i}"><img alt="${esc(it.prompt)}" loading="lazy"><figcaption><span>${esc((it.prompt || '').slice(0, 60))}<br><small>${it.src === 'upload' ? 'आपकी फ़ोटो' : esc(K.LABEL)} · ${it.w}×${it.h}${it.model ? ' · ' + esc(it.model) : it.src === 'pollinations' ? ' · Pollinations' : ''}</small></span>
+          <span class="row"><button data-u="bg">🏞️ बैकग्राउंड</button>${globalThis.SVSPhoto ? '<button data-u="photo">📸 फ़ोटो किरदार</button>' : ''}<button data-dl>⬇️</button><button data-rm aria-label="हटाएँ">🗑️</button></span></figcaption></figure>`).join('') : '<p class="hint">अभी कोई 4K इमेज नहीं।</p>';
+        box.querySelectorAll('figure').forEach(async fig => {
+          const it = l[+fig.dataset.i], a = await S.getAsset(it.assetId); if (!a) { fig.remove(); return; }
+          const u = URL.createObjectURL(a.blob); fig.querySelector('img').src = u;
+          fig.querySelectorAll('[data-u]').forEach(b => b.onclick = () => use(it, b.dataset.u));
+          fig.querySelector('[data-dl]').onclick = () => dl(`svs-4k-${it.w}x${it.h}.jpg`, a.blob);
+          fig.querySelector('[data-rm]').onclick = () => { if (confirm('यह इमेज सूची से हटाएँ?')) { K.libDel(ls, it.assetId); drawLib(); } };
+        });
+      }
+      drawLib();
+    },
     // 🎙️ आवाज़
     voice(el) {
       el.innerHTML = head('🎙️ आवाज़ बनाएँ', 'हिंदी टेक्स्ट से आवाज़ — 🟣 Smart Awaaz (smartawaaz.me), बैकअप Edge-TTS। MP3/WAV डाउनलोड करें।', 'voice') + `
@@ -129,6 +228,6 @@ const Tools = (() => {
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw); draw();
     },
   };
-  function show(k) { const el = $id('page-tool'); (T[k] || T.image)(el); const titles = { image: '🖼️ इमेज', voice: '🎙️ आवाज़', story: '📖 कहानी लेखक', seo: '🔎 SEO लेखक', thumb: '🖌️ थंबनेल' }; $id('title').textContent = titles[k] || '🧰 टूल'; }
+  function show(k) { const el = $id('page-tool'); (T[k] || T.image)(el); const titles = { img4k: '🖼️ 4K इमेज', image: '🖼️ इमेज', voice: '🎙️ आवाज़', story: '📖 कहानी लेखक', seo: '🔎 SEO लेखक', thumb: '🖌️ थंबनेल' }; $id('title').textContent = titles[k] || '🧰 टूल'; }
   return { show };
 })();

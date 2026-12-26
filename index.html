@@ -26,7 +26,8 @@
     <a href="#quick" data-nav="quick">⚡ क्विक पपेट स्टूडियो</a>
     <a href="#templates" data-nav="templates">🎨 टेम्पलेट</a>
     <p class="side-h">AI टूल</p>
-    <a href="#tool/image" data-nav="tool/image">🖼️ इमेज बनाएँ</a>
+    <a href="#tool/img4k" data-nav="tool/img4k">🖼️ 4K इमेज (फ़ोटो-रियल)</a>
+    <a href="#tool/image" data-nav="tool/image">🎨 कार्टून इमेज</a>
     <a href="#tool/voice" data-nav="tool/voice">🎙️ आवाज़ बनाएँ</a>
     <a href="#quick" data-nav="quick2">🎞️ AI वीडियो</a>
     <a href="#tool/story" data-nav="tool/story">📖 कहानी लेखक</a>
@@ -163,6 +164,7 @@
       <li><b>🧺 सामान:</b> नीचे <b>➕ सामान</b> दबाएँ — 130+ चीज़ें: 🍎 फल (आम, केला, सेब, अंगूर, तरबूज़…), 🥕 सब्ज़ी (आलू, प्याज़, टमाटर, बैंगन, गोभी…), 🍲 बर्तन (मटका, लोटा, थाली, कड़ाही, तवा, कुकर, चूल्हा, केतली…), 🏠 घर (चारपाई, कुर्सी, पलंग, लालटेन, दीया, पंखा, टीवी, घड़ी…), 📚 पढ़ाई (किताब, स्लेट, बस्ता, मोबाइल) और 🌳 गाँव (साइकिल, बैलगाड़ी, ठेला, कुआँ, हैंडपंप, पेड़, नाव…)। खोजें, टैप करके सीन में डालें, खींचें, छोटा-बड़ा, ↔️ पलटें, ⟲⟳ घुमाएँ। लौ, भाप, पंखा, पेड़ अपने-आप हिलते हैं।</li>
       <li><b>🏞️ बैकग्राउंड:</b> ⚙️ सीन → <b>🏞️ बैकग्राउंड बदलें</b> — 40+ वेक्टर बैकग्राउंड (गाँव, खेत दिन/रात, बाज़ार, स्कूल, मंदिर, घाट, जंगल, शहर, रेलवे स्टेशन, अस्पताल, पुलिस थाना, राजा का महल, पहाड़, समुद्र तट, बैठक, बेडरूम, आँगन, दुकान, दफ़्तर, पार्क, रेगिस्तान, बर्फ़, बारिश, शादी का पंडाल…), दिन/शाम/रात चुनें, या 📤 अपनी तस्वीर लगाएँ।</li>
       <li><b>🤖 अपने-आप:</b> स्क्रिप्ट में जानवर, फल-सब्ज़ी, बर्तन या जगह का नाम हो ("खेत में भैंस चर रही थी, रामू ने मटके से पानी पिया") तो उस सीन में भैंस, मटका और खेत वाला बैकग्राउंड अपने-आप लग जाता है।</li>
+      <li><b>🖼️ 4K इमेज (फ़ोटो-रियल):</b> साइड मेनू → <b>4K इमेज</b> — लिखें क्या चाहिए (हिंदी/English), किरदार या दृश्य, स्टाइल (📷 फ़ोटो-रियल, 🎬 सिनेमैटिक, 🧸 3D फ़िल्म) और 16:9/9:16 चुनें। आपकी Gemini key पर जो इमेज मॉडल चलता है वह अपने-आप चुना जाता है, न चले तो मुफ़्त Pollinations। इमेज 3840×2160 में बड़ी होती है ("AI इमेज, 4K में बड़ी की गई")। अपनी फ़ोटो भी डाल सकते हैं। फिर "🏞️ बैकग्राउंड" से सीन में लगाएँ।</li>
       <li><b>4 🎙️ आवाज़:</b> हर लाइन किसने बोली चुनें — उसी का मुँह हिलेगा (लिप-सिंक)। 🎙️ दबाते ही हर कैरेक्टर की अपनी हिंदी आवाज़ <b>Smart Awaaz</b> (smartawaaz.me) से बनती है — ⭐ भावपूर्ण आवाज़ें भी; सर्वर रेंडर में भी यही। चाहें तो 📤 से अपनी MP3 डालें।</li>
       <li><b>5 ⬇️ रेंडर:</b> "रेंडर फ़ाइल बनाएँ" → GitHub पर <i>render-jobs</i> में अपलोड → कुछ मिनट में 1080p/4K MP4 + सबटाइटल Releases में (4K = 16:9 में 3840×2160, 9:16 में 2160×3840)। या फ़ोन में ही WebM। सब कुछ (कैरेक्टर, जानवर, सामान, बैकग्राउंड) कोड से बनता है, इसलिए 4K में भी एकदम साफ़।</li>
     </ol>
@@ -240,8 +242,9 @@
 </div>
 <dialog id="gallery" class="gallery" aria-label="नमूना"><div class="gal-head"><b id="gal-title"></b><button class="icon" id="gal-close" aria-label="बंद करें">✕</button></div><div id="gal-body"></div></dialog>
 
-<script src="core.js"></script>
+<script src="core.js?v=photo1"></script>
 <script src="ai.js"></script>
+<script src="img4k.js?v=photo1"></script>
 <script src="bg.js?v=atelier1"></script>
 <script src="bgdesi.js"></script>
 <script src="props.js?v=atelier1"></script>
@@ -257,11 +260,11 @@
 <script src="store.js"></script>
 <script src="timeline.js?v=director-2"></script>
 <script src="previews.js"></script>
-<script src="site.js?v=atelier1"></script>
+<script src="site.js?v=photo1"></script>
 <script src="quick.js"></script>
-<script src="tools.js"></script>
+<script src="tools.js?v=photo1"></script>
 <script src="app.js?v=atelier1"></script>
 <script src="collection.js?v=atelier1"></script>
-<script src="editor.js?v=atelier1"></script>
+<script src="editor.js?v=photo1"></script>
 </body>
 </html>
