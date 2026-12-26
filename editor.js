@@ -605,6 +605,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>एक्शन<select data-field="action">${options(PU.ACTIONS,L.action||'idle')}</select></label>
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
       <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
+      ${getSpec(L)?.body==='child'?`<label class="chk"><input type="checkbox" data-step-sync ${L.stepSync!==false?'checked':''}> दूरी से कदम मिलाएँ</label>
+      ${['boy','girl'].includes(getSpec(L)?.atlas)?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
+      <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
       <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
       <button data-stage>सीन देखें ↑</button>
@@ -729,6 +732,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         if(!ln.lipKeys.length)delete ln.lipKeys;
       });
     });
+    const steps=get('[data-step-sync]'),eyes=get('[data-eye-act]');
+    if(steps)steps.onchange=e=>dirty(()=>L.stepSync=e.target.checked,e.target.checked);
+    if(eyes)eyes.onchange=e=>dirty(()=>{L.eyeAct=e.target.checked;if(L.eyeAct)L.autoGesture=true},e.target.checked);
     get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
     get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
     get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);

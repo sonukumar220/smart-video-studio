@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),R=require('./render');
+const actor={keys:[{t:0,x:.1,y:.8,s:.5},{t:1,x:.3,y:.8,s:.5},{t:2,x:.1,y:.8,s:.5}]};
+const travel=(t,w=1600,h=900)=>R.walkTravel(actor,0,t,2,w,h);
+assert.equal(travel(0),0);
+assert(Math.abs(travel(2)-2*travel(1))<1e-8);
+assert.equal(travel(.5),travel(.5,3200,1800));
+assert.equal(travel(.5),travel(1)/2);
+actor.keys[0].curve='hold';
+assert.equal(travel(.6),0);
+actor.keys[1].curve='hold';
+assert.equal(travel(.6),null);
+actor.stepSync=false;
+assert.equal(travel(1),null);
+console.log('Child walk distance, reverse, stationary, cut and resolution tests passed');

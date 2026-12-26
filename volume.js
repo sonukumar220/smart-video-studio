@@ -44,7 +44,10 @@
     // Camera elevation is opt-in so all existing scene renders keep their projection.
     const ct=cos(turn),sn=sin(turn),tilt=Number.isFinite(st.pitch)?max(-65,min(65,st.pitch))*rad:.085,up=cos(tilt),down=sin(tilt);
     const elevated=abs(tilt-.085)>.035;
-    const move=act==='walk'||act==='run',phase=t*(act==='run'?10:6);
+    const move=act==='walk'||act==='run';
+    const length=(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);
+    const phase=move&&Number.isFinite(st.travel)?
+      st.travel*.54*PI/(length*max(.55,abs(sn)))+.54*PI:t*(act==='run'?10:6);
     const step=move?sin(phase):0;
     const scale=st.h*(person?box.h/1.05:box.h)/100;
     const tr=ctx.getTransform(),density=Math.hypot(tr.a,tr.b)||1;
@@ -278,7 +281,7 @@
         if(move&&!sits&&J[s+'hip']==null&&J[s+'knee']==null&&J[s+'hipOut']==null){
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1, contact=u<.54;
           const p=contact?u/.54:(u-.54)/.46,arc=contact?0:sin(PI*p)**2;
-          const stepLength=(village?.82:1)*(act==='run'?13:9.4)*(child?.91:1);
+          const stepLength=length;
           foot[0]=x;foot[1]=3+lift+arc*gait*(act==='run'?10:5.7);
           foot[2]=stepLength*gait*(contact?1-2*p:-cos(PI*p)-(.46/.54)*sin(2*PI*p)/PI);
           toePitch=gait*(contact?.14*cos(PI*p):-.38*sin(PI*p*2)-.14*cos(PI*p));
@@ -401,7 +404,7 @@
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
         const size=(child?32:atlas==='elder'?31:village?24.6:28);
-        headPatch={anchor,size,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
+        headPatch={anchor,size,eyeTime:st.eyeAct&&J.gaze==null?t:null,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
         left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
         top=max(top,anchor[1]+size*1.25);
       }else{

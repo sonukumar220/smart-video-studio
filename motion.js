@@ -147,7 +147,7 @@
     const density=size/(neck*2.8);
     c.rotate(-q.tilt);c.scale(density,density);
     c.beginPath();c.moveTo(-neck,-neck);c.lineTo(neck,-neck);c.lineTo(neck,-neck*.3);c.quadraticCurveTo(0,neck*.34,-neck,-neck*.3);c.closePath();c.clip();
-    P.draw(c,img,k,0,800-neck,800,q.yaw,false,1,false,{mouth:Object.assign([...(mouth||[0,.48,0])],{emotion:q.emotion}),blink,gaze:q.gaze});
+    P.draw(c,img,k,0,800-neck,800,q.yaw,false,1,false,{mouth:Object.assign([...(mouth||[0,.48,0])],{emotion:q.emotion,eyeTime:q.eyeTime}),blink,gaze:q.gaze});
     c.restore();
     const rgba=c.getImageData(0,0,size,size).data;
     const x=cx*units-left,y=top-cy*units,step=size/(2.8*radius);
@@ -256,6 +256,23 @@
     if((k!=='mother'&&k!=='boy'&&k!=='girl')||v>1)return original(c,k,v,mouth,blink,gaze);
     original(c,k,v,null,blink,gaze);
     const boy=k==='boy',[x,y,w]=M.marks[k][v+1];
+    if(k!=='mother'&&blink>=.35&&Number.isFinite(mouth?.eyeTime)){
+      const t=mouth.eyeTime,down=['sad','cry','shy'].includes(mouth.emotion);
+      const spots=boy?(v?[[12,123,9.4],[56,117,6.6]]:[[-23,123,10],[31,120,9.8]]):
+        (v?[[25,112,10],[68,101,7]]:[[-24,115,11],[34,110,11]]);
+      const focus=1.3*Math.tanh(4*Math.sin(t*2.6))+.5*Math.sin(7*t);
+      for(const [u,h,r] of spots){
+        c.save();c.translate(u,h);c.scale(r,r);
+        c.beginPath();c.ellipse(0,0,1.03,1.07,0,0,Math.PI*2);c.clip();
+        c.fillStyle='#fff2df';c.fill();
+        c.translate(focus*.09,down?.32+.055*Math.sin(t*3):-.025+.065*Math.sin(t*2.3));
+        const iris=c.createRadialGradient(0,.6,.04,0,0,1.04);
+        iris.addColorStop(0,'#ad5822');iris.addColorStop(.75,'#562815');iris.addColorStop(1,'#25100c');
+        const dot=(a,b,d,color)=>{c.beginPath();c.arc(a,b,d,0,Math.PI*2);c.fillStyle=color;c.fill()};
+        dot(0,0,1.02,iris);dot(0,0,.67,'#160e11');
+        dot(.32,-.42,.19,'#fff');dot(.57,-.13,.075,'#fff4dd');c.restore();
+      }
+    }
     c.save();c.translate(x,y+(boy?1:-1));c.rotate(v?-.17:-.07);
     c.scale(w,boy?w:w*.79);
     const skin=c.createRadialGradient(0,0,.52,0,0,1.26);

@@ -110,6 +110,21 @@
     const frame=Math.floor(elapsed*fps);
     return {time:Math.min(elapsed,Math.max(0,total-.0001)),frame,done:elapsed>=total,nextMs:startMs+(frame+1)*1000/fps};
   }
+  // Travel in projected body units since the start of this walk, including turns.
+  function walkTravel(L,start,at,until,W,H){
+    if(L.stepSync===false||!L.keys?.length||until<=start)return null;
+    const keys=L.keys, times=[start,...keys.map(k=>k.t).filter(t=>t>start&&t<until).sort((a,b)=>a-b),until];
+    let distance=0,total=0;
+    for(let i=1;i<times.length;i++){
+      const a=interpKeys(keys,times[i-1]),b=interpKeys(keys,times[i]);
+      if(keys.find(k=>k.t===times[i-1])?.curve==='hold')continue;
+      const scale=105/Math.max(.05,(a.s+b.s)/2);
+      const length=q=>scale*Math.hypot((q.x-a.x)*W/H,q.y-a.y);
+      total+=length(b);
+      if(at>times[i-1])distance+=length(at>=times[i]?b:interpKeys(keys,at));
+    }
+    return total>1?distance:null;
+  }
   function sampleView(layer,lt,baseYaw){
     const keys=Array.isArray(layer.angles)?layer.angles:[];
     if(!keys.length||layer.spin)return {yaw:baseYaw,pitch:Number.isFinite(layer.pitch)?layer.pitch:undefined};
@@ -621,7 +636,8 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const stride=action==='walk'||action==='run'?ease(Math.min(at-(cue?.t||0),end-at)/.19):0;
-        PUP().draw(ctx, spec, { stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        const travel=stride&&spec.body==='child'&&L.useRig?walkTravel(L,cue?.t||0,at,end,W,H):null;
+        PUP().draw(ctx, spec, { travel,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -724,6 +740,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
