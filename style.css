@@ -261,3 +261,13 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 }
 details.sv-launch{background:linear-gradient(110deg,#392570,#252039);padding:9px 12px;border:1px solid #7556bc;border-radius:12px;margin:8px 0}
 details.sv-launch summary{cursor:pointer;font-weight:700;padding:5px}
+
+
+/* Search and page navigation remain usable on narrow touch screens. */
+.sv-chips{display:flex;gap:8px;overflow:auto;padding:4px 0 9px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.sv-chips button{flex:none;white-space:nowrap;min-height:42px;margin:0;border-radius:20px;padding:6px 12px}
+.sv-jump{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.sv-jump input[data-jump]{width:70px;min-width:65px;min-height:42px}
+.sv-filter [data-search]{min-width:130px}
+.sv-library button:focus-visible,.sv-library input:focus-visible,.sv-library select:focus-visible{outline:2px solid #74ebd0;outline-offset:2px}
+@media(max-width:650px){.sv-library .sv-types button,.sv-library .sv-filter button,.sv-library .sv-pager button{min-height:44px}.sv-tile .sv-star,.sv-tile .sv-uhd{min-height:40px;min-width:40px}.sv-grid{gap:8px}}

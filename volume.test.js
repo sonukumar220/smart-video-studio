@@ -15,7 +15,8 @@ for(const list of [C.sheets.actors,C.sheets.animals]){
   }
 }
 console.log(prints.size,'unique actor thumbnails');
-assert.equal(prints.size,4038);
+assert.equal(prints.size,C.sheets.actors.length+C.sheets.animals.length);
+assert.equal(C.sheets.actors.length,4560);
 const rig=C.human(406).rig;
 function frame(yaw,talking=false){
   ctx.clearRect(0,0,180,180);
