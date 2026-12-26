@@ -264,12 +264,20 @@ const Editor = (() => {
     if(pid&&doc&&saveTimer){clearTimeout(saveTimer);saveTimer=null;await S.saveDoc(pid,doc)}
     pid = projectId; si = 0; t = 0; sel = null; hist.clear();
     const p = getP(pid);
-    doc = await S.loadDoc(pid);
+    const saved = await S.loadDoc(projectId);
+    if(pid!==projectId)return;
+    doc=saved;
     if (!doc) { doc = buildFromScript(p);
       const active=doc;
       if(p.seed?.kind!=='actor'&&active.charStyle==='volume')await dressCast(active.cast,active.scenes);
       if(pid!==projectId||doc!==active)return;
       await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
+    // Resolve the first scene's portrait sheets before its first paint.
+    const opened=doc;
+    const visible=new Set(doc.scenes[0]?.layers?.map(l=>l.castId));
+    const portraits=new Set((doc.cast||[]).filter(c=>visible.has(c.id)&&c.rig?.atlas&&c.assetId).map(c=>c.assetId));
+    await Promise.all([...portraits].slice(0,32).map(id=>S.imgAsync(id).catch(()=>null)));
+    if(pid!==projectId||doc!==opened)return;
     doc.ratio = p.ratio || doc.ratio;
     resizePreview();
     root.querySelector('.ed').classList.toggle('vert', isV()); root.querySelector('.ed').classList.toggle('sq', isSq());

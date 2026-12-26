@@ -598,7 +598,18 @@
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
         const view=sampleView(L,t-L.start,yaw);
         const joints=Motion().sample(L,t-L.start);
-        if(action==="idle"||action==="talk")expressiveJoints(scene,L,ts,t,view.yaw,joints);
+        if(action==="idle"||action==="talk"){
+          const automatic={...joints};
+          expressiveJoints(scene,L,ts,t,view.yaw,automatic);
+          // A walk may end halfway through a spoken line. Ease into its
+          // gesture from the resting rig, preserving hand-keyed tracks.
+          const blend=cue?ease((t-L.start-cue.t)/.38):1;
+          for(const [joint,value] of Object.entries(automatic)){
+            if(joints[joint]!=null)continue;
+            const rest=joint.endsWith('arm')?8:joint.endsWith('bend')?10:0;
+            joints[joint]=lerp(rest,value,blend);
+          }
+        }
         const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(spec.atlas && !L.useRig){

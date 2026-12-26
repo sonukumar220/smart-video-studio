@@ -170,7 +170,7 @@
   function garment(ctx,g,D,P){
     const {left,top,w,h,units,pixels,zbuf}=D;
     const {hip,hem,sh,shift,forward,waist,side,sari,atlas,img,shirt,cloth,trim,ct,sn,robe}=g;
-    const wide=atlas==='elder',belt=hip+3;
+    const wide=atlas==='elder',belt=hip+3,tailored=atlas==='potter'||atlas==='mother';
     let tex;
     if(img){
       let pair=fabrics.get(img);
@@ -191,25 +191,27 @@
       const y=(top-j-.5)/units,skirt=y<belt;
       const p=min(1,max(0,(y-hip)/(sh-hip))),u=max(0,(belt-y)/max(1,belt-hem));
       const mid=waist*(wide?13:9.5),edge=sari?16:wide?16:robe?12:10;
-      const r=skirt?mid+(edge*waist-mid)*u:mid+(side+1.7-mid)*p*p;
-      const rx=r*(y>sh-2?Math.sqrt(max(.01,1-((y-sh+2)/4)**2)):1),rz=rx*.79;
-      const center=(shift*ct+forward*sn)*p,z0=(forward*ct-shift*sn)*p+.085*y;
+      const ripple=tailored&&sari?(g.gait||0)*u*u:0;
+      const r=tailored?(skirt?mid+(edge*waist-mid)*Math.pow(u,.79):
+        mid+(side+1.05-mid)*p*p+(sari?1.9:1.05)*Math.sin(p*PI*2+2.85)*sin(PI*p)):skirt?mid+(edge*waist-mid)*u:mid+(side+1.7-mid)*p*p;
+      const rx=r*(y>sh-2?Math.sqrt(max(.01,1-((y-sh+2)/4)**2)):1),rz=rx*(tailored?.72:.79)+ripple*2.6;
+      const center=(shift*ct+forward*sn)*p+1.25*ripple*sin(g.phase),z0=(forward*ct-shift*sn)*p+.085*y;
       const span=Math.hypot(rx*ct,rz*sn),slope=ct*sn*(rz*rz-rx*rx)/(span*span);
       const a=max(0,Math.floor((center-span)*units-left)),b=min(w,Math.ceil((center+span)*units-left));
       const tv=from+(to-from)*(sh+2-y)/(sh+2-hem);
-      const sw=skirt?(wide?84:sari?55+u*58:56):56+12*p;
+      const sw=tailored?(sari?62+u*43:67+14*u):skirt?(wide?84:sari?55+u*58:56):56+12*p;
       for(let i=a;i<b;i++){
         const x=(i+left+.5)/units-center,f=x/span;
         if(abs(f)>1)continue;
         const front=Math.sqrt(1-f*f),z=slope*x+front*rx*rz/span,n=j*w+i;
-        if(z+z0<zbuf[n])continue;
+        if(!g.coverLegs&&z+z0<zbuf[n])continue;
         const local=(ct*x-sn*z)/rx;
         let col=skirt&&sari?cloth:shirt;
         const stripe=(local-(.85-1.64*p));
         if(abs(y-belt)<1.15||y-hem<1.4||(sari&&!skirt&&abs(stripe)<.29))col=trim;
-        const shade=.71+.29*front-.19*f+(skirt?.06*u*cos(26*local):0);
+        const shade=(tailored?.66+.08*Math.cos(f*2.6)+.055*Math.cos(local*27)*u:.71)+.29*front-.19*f+(skirt?.06*u*cos(26*local):0);
         const uv=(Math.floor(tv)*400+Math.floor(200+(ct<0?-1:1)*sw*local))*4;
-        const patterned=tex&&tex[uv+3]>220;
+        const patterned=tex&&tex[uv+3]>220&&!(atlas==='potter'&&y-hem<.62);
         for(let c=0;c<3;c++)pixels[n*4+c]=shade*(patterned?tex[uv+c]:col[c]);
         pixels[n*4+3]=255;zbuf[n]=z+z0;
       }

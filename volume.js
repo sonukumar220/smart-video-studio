@@ -49,7 +49,7 @@
     const scale=st.h*(person?box.h/1.05:box.h)/100;
     const tr=ctx.getTransform(),density=Math.hypot(tr.a,tr.b)||1;
     const units=max(.12,scale*density);
-    const shapes=[];
+    const shapes=[];let underCloth=0;
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     // Projection onto screen coordinates with depth toward the viewer.
     const view=([x,y,z])=>[ct*x+sn*z,up*y-down*(ct*z-sn*x),down*y+up*(ct*z-sn*x)];
@@ -116,18 +116,152 @@
         if(open>.52*r)ball(x,y+.6*open,z+.23*r,w*.75,.13*open,.1*r,white);
       }else for(const d of [-1,1])rod([x,y,z+.12*r],[x+d*w,y+slope*r,z],.105*r,'#762e32');
     }
+    // Swept spheres with smoothly tapered radii. All points are in model space.
+    const mix=(a,b,u)=>a.map((n,i)=>n+(b[i]-n)*u);
+    const plus=(a,b,u=1)=>a.map((n,i)=>n+b[i]*u);
+    const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+    const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d];
+    function sweep(a,b,r0,r1,col,shine=.045,pleat=0){
+      const [x,y,z]=view(a),[X,Y,Z]=view(b),r=max(r0,r1);
+      left=min(left,min(x,X)-r);right=max(right,max(x,X)+r);
+      top=max(top,max(y,Y)+r);bottom=min(bottom,min(y,Y)-r);
+      shapes.push({sweep:true,x,y,z,X,Y,Z,r,r0,r1,color:rgb(col),shine,pleat});
+    }
+    // Surface of a conical capsule. The minimizing parameter also supplies
+    // the centre for each normal, so the caps meet the shaft tangentially.
+    function rasterTube(q){
+      const {x,y,z,X,Y,Z,r,r0,r1,color,shine,pleat}=q;
+      const u=X-x,v=Y-y,d=Z-z,dr=r1-r0;
+      const den=u*u+v*v-dr*dr,len=den+d*d;
+      const x0=max(0,Math.floor((min(x,X)-r)*units-left)),x1=min(width,Math.ceil((max(x,X)+r)*units-left));
+      const y0=max(0,Math.floor(top-(max(y,Y)+r)*units)),y1=min(height,Math.ceil(top-(min(y,Y)-r)*units));
+      for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
+        const a=(left+i+.5)/units-x,b=(top-j-.5)/units-y;
+        const m=a*u+b*v+r0*dr,k=r0*r0-a*a-b*b;
+        let t;
+        if(den>1e-6){
+          const discriminant=m*m+den*k;
+          if(discriminant<0)continue;
+          t=max(0,min(1,(m+d*sqrt(discriminant/len))/den));
+        }else{
+          const end=r1*r1-(a-u)**2-(b-v)**2;
+          t=end>=0&&(k<0||d+sqrt(end)>sqrt(k))?1:0;
+        }
+        const rr=r0+t*dr,dx=a-u*t,dy=b-v*t,f=rr*rr-dx*dx-dy*dy;
+        if(f<=0)continue;
+        const dz=sqrt(f),depth=z+t*d+dz,idx=j*w+i;
+        if(depth<=zbuf[idx])continue;
+        zbuf[idx]=depth;
+        const nx=dx/rr,ny=dy/rr,nz=dz/rr;
+        const pleatAngle=nx*9+ny*2.4+(top-j)/units*.43+pleat;
+        const fold=pleat?.092*sin(pleatAngle)+.042*cos(pleatAngle*2):0;
+        const light=.58+.46*max(0,-.49*nx*flip+.66*ny+.55*nz)+.04*ny+fold;
+        const spec=255*shine*max(0,-.27*nx*flip+.41*ny+.87*nz)**24;
+        const p=idx*4;
+        pixels[p]=color[0]*light+spec+4;pixels[p+1]=color[1]*light+spec;
+        pixels[p+2]=color[2]*light+spec+3;pixels[p+3]=255;
+      }
+    }
+    const village=atlas==='potter'||atlas==='mother';
+    function handModel(elbow,wrist,d,s){
+      // Carry the palm basis with the forearm. Supination opens the hand
+      // towards the other speaker, without exchanging hand models mid-pose.
+      const open=J[s+'palm']||0,curl=(J[s+'curl']??18)/100;
+      const axis=unit(plus(wrist,elbow,-1)),lateral=unit(cross(axis,abs(axis[0])>.98?[0,1,0]:[1,0,0]));
+      const upAxis=unit(cross(lateral,axis));
+      const roll=d*(open*1.36+((J[s+'twist']??0)*rad));
+      const side=plus(lateral.map(x=>x*cos(roll)),upAxis,sin(roll));
+      const normal=cross(side,axis).map(v=>v*-d);
+      const bend=(J[s+'wrist']||0)*rad*(open ? .12 : .55);
+      const fwd=plus(axis.map(v=>v*cos(bend)),normal,-sin(bend));
+      const n=plus(normal.map(v=>v*cos(bend)),axis,sin(bend));
+      const p=(x,y,z)=>plus(plus(plus(wrist,fwd,x),side,y),n,z);
+      sweep(p(-.4,0,0),p(2,0,0),1.53,1.55,skin);
+      for(let k=0;k<4;k++){
+        const y=(k-1.5)*1.02;
+        const reach=[3.75,4.08,3.72,2.95][k];
+        const a=p(3.32-.16*y*y,y,0),b=p(3.3+reach*.5,y*1.09,.08+curl*.92);
+        const c=p(3.26+reach*(1-.42*curl),y*(1.12+.12*open),.32+curl*2.15);
+        sweep(p(.6,y*.47,0),p(2.9,y*.85,0),1.04,.94,skin);
+        sweep(p(2.75,y*.85,0),a,.85,.58,skin);
+        sweep(a,b,.575,.49,skin);sweep(b,c,.49,.39,skin);
+      }
+      sweep(p(.8,-.78,.38),p(2,-2.12,.66),1.1,.78,skin);
+      sweep(p(2,-2.12,.66),p(3.68,-2.68,.7+curl),.77,.56,skin);
+    }
+    function sleeve(shoulder,elbow,wrist,d,s,item){
+      const mohan=atlas==='potter',R=mohan?3.65:3.08;
+      const at=t=>mix(shoulder,elbow,t),low=t=>mix(elbow,wrist,t);
+      sweep(at(0),at(.4),R,R*.89,shirt);
+      sweep(at(.38),at(1),R*.9,2.39,mohan?shirt:skin);
+      if(!mohan){
+        sweep(at(.13),at(.46),R*.97,2.98,shirt);
+        sweep(at(.435),at(.475),3.06,3.06,'#eba034');
+        sweep(at(.46),at(.51),3,2.93,'#941d1c');
+      }
+      sweep(low(0),low(.29),2.35,2.52,skin);
+      sweep(low(.27),low(1),2.52,1.53,skin);
+      if(mohan){
+        sweep(at(.61),low(.02),3.05,2.86,shirt);
+        sweep(low(0),low(.25),2.88,2.85,shirt);
+        sweep(low(.22),low(.32),3.02,3.02,'#03595f');
+        sweep(low(.305),low(.33),3.03,3.01,'#ca8c39');
+        sweep(low(.34),low(.37),2.99,2.83,shirt);
+      }else{
+        for(let j=0;j<4;j++){
+          const t=.76+j*.057;
+          ring(low(t),low(t+.012),2.23-j*.054,j%2?'#b11f22':'#f4aa36');
+        }
+      }
+      if(item==='flower'){
+        const dir=unit(plus(wrist,elbow,-1));
+        const palm=plus(wrist,dir,2.3);
+        sweep(wrist,palm,1.56,2.1,skin);
+        const stem=plus(palm,[0,0,1.47]);
+        sweep(plus(stem,[0,-4,0]),plus(stem,[0,13,0]),.32,.32,'#338345');
+        for(let j=0;j<4;j++){
+          const at=(x,z)=>plus(palm,[x*d,1.49-j,z]);
+          sweep(at(1.3,.26),at(1.61,1.74),.69,.59,skin);
+          sweep(at(1.61,1.74),at(-.7,2.16),.59,.5,skin);
+        }
+        sweep(plus(palm,[-1.35*d,.68,.32]),plus(palm,[-.56*d,1.94,1.75]),.86,.69,skin);
+        const bud=plus(stem,[0,13,0]);
+        for(let i=0;i<7;i++)sweep(bud,plus(bud,[cos(i*.898)*2.9,sin(i*.898)*2.9,-.45]),1.26,1.55,'#e63f68');
+        dot(plus(bud,[0,0,1]),1.62,'#ffbb21');
+      }else if(item)M.grip({rod,ball,dot},d,wrist,s,J,item,skin);
+      else handModel(elbow,wrist,d,s);
+    }
+    function ring(a,b,r,col){
+      const axis=unit(plus(b,a,-1)),u=unit(cross(axis,abs(axis[0])<.9?[1,0,0]:[0,1,0])),v=cross(axis,u);
+      shape(a,[[view(u),r*r],[view(v),r*r],[view(axis),.32]],col,.21);
+    }
+    function shoe(foot,a,d){
+      const p=(x,y,z)=>[foot[0]+x+d*.09*z,foot[1]+y*cos(a)+z*sin(a),foot[2]+z*cos(a)-y*sin(a)];
+      const shoeWidth=atlas==='mother'?2.65:2.97;
+      const across=view([1,0,0]),vertical=view([0,cos(a),-sin(a)]),along=view([d*.09,sin(a),cos(a)]);
+      const part=(y,z,rx,ry,rz,c)=>shape(p(0,y,z),[[across,rx*rx],[vertical,ry*ry],[along,rz*rz]],c,.055);
+      part(-2.33,2.12,shoeWidth,.72,6.14,'#391d16');
+      part(-1.95,2.15,shoeWidth,.58,6.08,'#92512a');
+      part(-.63,1.26,shoeWidth*.87,1.62,4.04,skin);
+      part(-1.05,4.25,shoeWidth*.88,1.04,2.25,skin);
+      for(let j=0;j<5;j++)ball(...p(d*(j-2)*.925,-1.15,6.34-j*.21),.66-j*.055,.68-j*.04,1.01,skin);
+      for(const z of [2.12,4.36])for(let j=0;j<12;j++){
+        const at=i=>p((shoeWidth-.27)*cos(i*PI/12),-1.5+(z<3?3:2.17)*sin(i*PI/12),z+.24*cos(i*PI/12));
+        sweep(at(j),at(j+1),.52,.52,'#723315');
+      }
+    }
     if(person){
       const child=sp.body==='child',female=sp.fem,old=sp.body==='elder';
       const w=sp.wide||1,g=sp.head||1,hs=(child?1.15:1)*g;
-      const sits=pose.sit,hip=(sits?22:child?36:40)+bounce;
-      const lean=pose.lean+(J.lean||0)*rad,th=child?27:29,sh=hip+th*cos(lean),forward=th*sin(lean),sway=(J.sway||0)*rad;
-      const shift=sin(sway)*th;
+      const sits=pose.sit,hip=(sits?22:child?36:40)+(village&&!sits?lift+gait*(.85*sin(phase)**2-.7):bounce);
+      const lean=pose.lean*(move&&village?gait:1)+(J.lean||0)*rad,th=child?27:village?31:29,sh=hip+th*cos(lean),forward=th*sin(lean),sway=(J.sway||0)*rad;
+      const shift=sin(sway)*th+(village?gait*.87*cos(phase):0);
       const hx=shift+pose.dx*.28,hy=sh+15.6+2*(hs-1)+.65*sin(t*2)+pose.head*3,hz=forward+3*sin(lean);
-      const headRadius=11.85*hs,side=(atlas==='elder'?13:10.2)*w;
+      const headRadius=11.85*hs,side=(atlas==='elder'?13:village?(female?9.55:11.1):10.2)*w;
       const robe=['saree','frock','salwar','kurta_dhoti','kurta_pajama'].includes(sp.outfit.style);
       for(const d of [-1,1]){
         const s=d>0?'L':'R',vals=pose.leg[d>0?'f':'b'],swing=vals[0]+(J[s+'hip']||0)*rad,bend=vals[1]-(J[s+'knee']||0)*rad;
-        const x=d*4.8*w;
+        const x=d*(village?(female?4.2:5.9):4.8)*w;
         const knee=[x+d*(pose.front?2:0),hip-(sits?1:hip*.44)*cos(swing),sin(swing)*(sits?18:16)];
         const foot=[x+d*(pose.front?3:0),3+lift+(move?max(0,cos(phase)*d)*(act==='run'?8:3):0),sits?20:knee[2]+sin(swing+bend)*16];
         if(J[s+'hip']!=null||J[s+'knee']!=null||J[s+'hipOut']!=null){
@@ -138,16 +272,43 @@
         }
         // Alternating stance and swing. Plant the heel, roll the toe and solve the knee in the sagittal plane.
         let toePitch=0;
+        if(village&&!sits&&!move&&J[s+'hip']==null&&J[s+'knee']==null&&J[s+'hipOut']==null){
+          foot[2]=d*.7;knee[2]=.65;knee[1]=(hip+foot[1])/2;knee[0]=x;foot[0]=x;
+        }
         if(move&&!sits&&J[s+'hip']==null&&J[s+'knee']==null&&J[s+'hipOut']==null){
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1, contact=u<.54;
           const p=contact?u/.54:(u-.54)/.46,arc=contact?0:sin(PI*p)**2;
-          const stepLength=(act==='run'?13:9.4)*(child?.91:1);
+          const stepLength=(village?.82:1)*(act==='run'?13:9.4)*(child?.91:1);
           foot[0]=x;foot[1]=3+lift+arc*gait*(act==='run'?10:5.7);
           foot[2]=stepLength*gait*(contact?1-2*p:-cos(PI*p)-(.46/.54)*sin(2*PI*p)/PI);
           toePitch=gait*(contact?.14*cos(PI*p):-.38*sin(PI*p*2)-.14*cos(PI*p));
           const dy=hip-foot[1],dz=foot[2],dist=Math.hypot(dy,dz)||1;
           const reach=(child?17.05:19.1),offset=Math.sqrt(max(0,reach*reach-dist*dist/4));
           knee[0]=x;knee[1]=hip-dy/2+offset*dz/dist;knee[2]=dz/2+offset*dy/dist;
+          if(village){
+            knee[2]=gait*knee[2]+(1-gait)*.65;
+            foot[2]+=(1-gait)*d*.7;
+          }
+        }
+        if(village){
+          const a=J[s+'ankle']==null?toePitch:J[s+'ankle']*rad;
+          shoe(foot,a,d);
+          const leg=t=>mix(knee,foot,t);
+          if(atlas==='potter'){
+            // A gathered dhoti, with a tapered calf and exposed ankle.
+            sweep(leg(.51),foot,2.23,1.84,skin);
+            sweep([x,hip-4,0],knee,4.52,5.02,'#ffe6bd',.02,d);
+            sweep(knee,leg(.35),5.02,4.98,'#ffe6bd',.02,d);
+            sweep(leg(.31),leg(.59),4.99,3.95,'#ffe6bd',.02,d);
+            sweep(leg(.57),leg(.72),4.0,2.73,'#ffe6bd',.02,d);
+            ring(leg(.798),leg(.82),2.85,'#e49d36');
+            ring(leg(.84),leg(.861),2.57,'#fbc869');
+          }else{
+            // The sari encloses the knees. Only ankles emerge below its hem.
+            sweep(leg(.72),foot,1.89,1.62,skin);
+            if(sits||elevated)sweep(knee,leg(.8),3.4,2.1,cloth);
+          }
+          continue;
         }
         limb([x,hip,0],knee,4.65,cloth);limb(knee,foot,3.72,cloth);
         const a=J[s+'ankle']==null?toePitch:J[s+'ankle']*rad;
@@ -156,11 +317,12 @@
         ball(...toe,3.38,2.7,3.7,atlas?gold:'#583332',.26);
         ball(foot[0],foot[1]-1.7,foot[2]+2,3.91,1.19,6.75,ink);
       }
+      if(village&&!elevated&&!sits)underCloth=shapes.length;
       const waist=(sp.waist||1)*w;
       const sari=atlas?['queen','mother','girl'].includes(atlas):sp.outfit.style==='saree';
-      const hem=sits?hip-6:sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
+      const hem=sits?hip-6:village?(female?6.8+lift:hip-9):sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
       if(!elevated){
-        dress={hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
+        dress={coverLegs:!!underCloth,gait,phase,hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
         left=min(left,-22);right=max(right,22);
       }else{
         // The detailed front/side fabric raster assumes the usual camera height.
@@ -187,11 +349,11 @@
         dot([shift,sh-9,forward+9.8*waist],1.48,gold,.5);
         dot([shift,sh-9,forward+10.8*waist],.95,'#18786f',.56);
       }
-      limb([shift,sh,forward],[hx,hy-5,hz],4.6,skin);
+      if(village)sweep([shift,sh-1,forward],[hx,sh+6,hz],4.7,4.25,skin);else limb([shift,sh,forward],[hx,hy-5,hz],4.6,skin);
 
       for(const d of [-1,1]){
         const angles=pose.arm[d>0?'f':'b'],a=angles[0],b=angles[1];
-        const shoulder=[shift+d*side,sh-2,forward],arm=child?12:14;
+        const shoulder=[shift+d*side,sh-2,forward],arm=child?12:village?(female?14.8:15.55):14;
         const sideAction=['wave','dance','cheer','scared','explain','jump'].includes(act);
         const dx=sideAction?sin(a)*arm:d*2.4;
         const elbow=[d*side+dx,sh-2-cos(a)*arm,forward+(sideAction?1:sin(a)*arm)];
@@ -204,17 +366,24 @@
         }
         if(act==='point'&&d>0){elbow.splice(0,3,side+10,sh,forward+8);hand.splice(0,3,side+20,sh+1,forward+15)}
         const s=d>0?'L':'R',item=st.grips?.[s];
-        if(move&&!item&&J[s+'reach']==null&&J[s+'arm']==null&&J[s+'bend']==null){
+        if(!village&&move&&!item&&J[s+'reach']==null&&J[s+'arm']==null&&J[s+'bend']==null){
           const swing=-d*cos(phase)*gait*(act==='run'?.66:.37);
           elbow.splice(0,3,shoulder[0]+d*2,shoulder[1]-arm*cos(swing),forward+arm*sin(swing));
           const bend=swing+.22+(act==='run'?.88:.12)*gait;
           hand.splice(0,3,elbow[0]-d,elbow[1]-arm*.9*cos(bend),elbow[2]+arm*.9*sin(bend));
         }
-        if((item&&['idle','none','sit','talk','walk','run'].includes(act))||['arm','reach','bend'].some(k=>J[s+k]!=null)){
+        if(village&&move&&!item&&J[s+'arm']==null&&J[s+'reach']==null&&J[s+'bend']==null){
+          const swing=-d*cos(phase)*gait*(act==='run'?38:21);
+          const chain=M.arm({[s+'arm']:8,[s+'reach']:swing,[s+'bend']:10+gait*(act==='run'?57:7)},s,d,shoulder,arm,false);
+          elbow.splice(0,3,...chain.elbow);hand.splice(0,3,...chain.hand);
+        }else if((village&&['idle','talk','none'].includes(act))||(item&&['idle','none','sit','talk','walk','run'].includes(act))||['arm','reach','bend'].some(k=>J[s+k]!=null)){
           const chain=M.arm(J,s,d,shoulder,arm,item);
           elbow.splice(0,3,...chain.elbow);hand.splice(0,3,...chain.hand);
         }else{
           elbow[0]+=shift;hand[0]+=shift;
+        }
+        if(village&&!pose.namaste){
+          sleeve(shoulder,elbow,hand,d,s,item);continue;
         }
         limb(shoulder,elbow,3.56,atlas==='king'?skin:shirt);
         limb(elbow,hand,2.52,atlas==='elder'?shirt:skin);
@@ -231,7 +400,7 @@
       const headYaw=(J.turn||0)*rad,headTilt=(J.tilt||0)*rad+(pose.head||0)*.42,headPitch=max(-55,min(55,+J.headPitch||0))*rad;
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
-        const size=(child?32:atlas==='elder'?31:28);
+        const size=(child?32:atlas==='elder'?31:village?24.6:28);
         headPatch={anchor,size,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
         left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
         top=max(top,anchor[1]+size*1.25);
@@ -315,7 +484,12 @@
     const width=Math.ceil(right*units)-left+1,height=top-Math.floor(bottom*units)+1;
     const w=Math.ceil(width/16)*16,h=Math.ceil(height/16)*16;
     const target=surface(ctx,w,h),pixels=target.image.data,zbuf=target.z;
-    for(const q of shapes){
+    const drape=()=>M.garment(ctx,dress,{pixels,zbuf,left,top,units,w,h},node?require('./palace.js'):root.SVSPalace);
+    for(let index=0;index<shapes.length;index++){
+      // Draw skirt/kurta over the leg pass, then depth-test hands against fabric.
+      if(underCloth&&index===underCloth)drape();
+      const q=shapes[index];
+      if(q.sweep){rasterTube(q);continue}
       const {x,y,z,A,D,E,rx,ry,dx,dy,dz,shine}=q,[r,g,b]=q.color;
       const x0=max(0,Math.floor((x-rx)*units-left)),x1=min(width,Math.ceil((x+rx)*units-left));
       const y0=max(0,Math.floor(top-(y+ry)*units)),y1=min(height,Math.ceil(top-(y-ry)*units));
@@ -344,7 +518,7 @@
         }
       }
     }
-    if(dress)M.garment(ctx,dress,{pixels,zbuf,left,top,units,w,h},node?require('./palace.js'):root.SVSPalace);
+    if(dress&&!underCloth)drape();
     if(headPatch){
       const palace=node?require('./palace.js'):root.SVSPalace;
       M.paintHead(ctx,headPatch,atlas,portrait,palace,{pixels,zbuf,left,top,units,w,h},st.talking||J.jaw!=null?mouth:null,opt.blink);

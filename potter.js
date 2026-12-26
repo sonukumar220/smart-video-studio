@@ -31,17 +31,22 @@ function build(ids,uid){
    if(j)for(const x of [.05,.18,.30,.42,.54,.66,.78,.90,1.02])flower(x,.738+.03*Math.sin(x*20),.118);
    const spots=j===1?[.27,.725]:[.265,.713];
    cast.forEach((c,i)=>{
-     const x=spots[i],y=.812,s=i?.70:.747,yaw=i?-37:37;
-     const L=layer('char',c.name,x,y,s,{castId:c.id,action:'idle',useRig:true,autoGesture:true,lipPower:1.06,gestureGain:1.04,yaw,phase:i*.54,joints:{}});
+     const x=spots[i],y=.812,s=i?.72:.758,yaw=i?-37:37;
+     const L=layer('char',c.name,x,y,s,{castId:c.id,action:'idle',useRig:true,autoGesture:true,lipPower:1.06,gestureGain:.85,yaw,phase:i*.54,joints:{}});
      const start=j===1?0:j===0&&i===0?0:null;
      if(start!==null){
-       L.keys=[key(0,x+(i?.155:-.16),y,s,'linear'),key(1.48,x,y,s)];
+       const dx=i?.155:-.16;
+       L.keys=[key(0,x+dx,y,s),key(.21,x+dx*.92,y,s,'linear'),key(1.27,x+dx*.08,y,s),key(1.48,x,y,s)];
        L.cues=[{t:0,action:'walk'},{t:1.48,action:'idle'}];
-       L.angles=[{t:0,yaw:i?-60:60},{t:1.48,yaw}];
+       L.angles=[{t:0,yaw:i?-53:53},{t:1.48,yaw}];
      }
      if(!j&&!i)L.joints.lean=track([0,0],[7,0],[8,14],[11,17],[12.5,1],[20,0]);
      if(j===1&&!i)L.joints.tilt=track([0,0],[2,-9],[4,5],[6,0],[9,-4],[11,6],[15,0],[19,4]);
-     if(j===2&&i)L.grips={R:'flower'};
+     if(j===2&&i){
+       L.grips={R:'flower'};
+       L.joints.Rreach=track([0,15],[4,18],[6,30],[8,22],[10,16],[14,18],[16,31],[19,17],[20,16]);
+       L.joints.Rbend=track([0,48],[4,53],[6,69],[8,58],[10,49],[14,54],[16,65],[19,58],[20,54]);
+     }
    });
    layer('prop','टपकता पानी',.467,.813,.212,{prop:'leakyPot'});
    if(j){flower(.045,.996,.235);flower(.944,.997,.22)}
