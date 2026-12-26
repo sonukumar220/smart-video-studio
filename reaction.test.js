@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),R=require('./render');
+const l={castId:'a',start:2,dur:3,expr:'happy',endMood:'sad',moodAt:1.6,reaction:{actor:'b',at:.7,duration:1,cut:true,mood:'confused'}};
+const a={kind:'char',castId:'a',start:0,dur:9,keys:[{t:0,x:.2,y:.8,s:.6}]},b={...a,castId:'b',keys:[{t:0,x:.75,y:.8,s:.6}]};
+const sc={lines:[l],layers:[a,b],dur:9,cam:{mode:'track',keys:[{t:0,x:.5,y:.5,s:1.2}]}};
+const pose=t=>R.reactionAt(sc,t),cam=t=>R.camAt(sc,t,1280,720);
+assert.equal(pose(2.69),null);assert.equal(pose(2.71).target,b);
+assert.equal(R.actingFace(sc,b,3,{},null,pose(3)),'confused');
+assert.equal(R.actingFace(sc,a,3,{line:l},null,pose(3)),'happy');
+assert.equal(R.actingFace(sc,a,3.65,{line:l},null,pose(3.65)),'sad');
+assert(cam(3).z>2);assert.deepEqual(cam(3.71),cam(2.6));
+l.reaction.cut=false;assert.deepEqual(cam(3),cam(2.6));
+b.hidden=true;assert.equal(pose(3),null);b.hidden=false;
+sc.lines.push({castId:'b',start:2.9,dur:.2});assert.equal(pose(3),null);sc.lines.pop();
+l.start=4;assert.equal(pose(3),null);assert.equal(pose(5).target,b);
+l.dur=.85;assert.equal(pose(4.95),null);
+l.reaction.actor='a';assert.equal(pose(4.75),null);
+console.log('Reaction shot, actor exclusion, overlapping speech, timing, emotion and camera return passed');

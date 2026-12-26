@@ -404,7 +404,7 @@
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
         const size=(child?32:atlas==='elder'?31:village?24.6:28);
-        headPatch={anchor,size,eyeTime:st.eyeAct&&J.gaze==null?t:null,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
+        headPatch={anchor,size,eyeTime:st.eyeAct&&J.gaze==null?t:null,emotion:st.portraitMood||face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
         left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
         top=max(top,anchor[1]+size*1.25);
       }else{

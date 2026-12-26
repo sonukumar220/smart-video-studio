@@ -1624,6 +1624,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     }
     return {cast,scenes};
   }
+  function reactionFields(sc,l,i){
+    const actors=doc.cast.filter(c=>c.id!==l.castId&&sc.layers.some(a=>a.castId===c.id&&a.kind==='char'));
+    const r=l.reaction||{},n=i+1;
+    const moods=(selected)=>Object.entries(PU.EXPR).map(([k,v])=>`<option value="${k}" ${selected===k?'selected':''}>${esc(v)}</option>`).join('');
+    const seconds=(key,label,value,min,max)=>`<label>${label} <input data-response="${key}" aria-label="${label} ${n}" min="${min}" max="${max}" step="0.01" type="number" value="${Number(value).toFixed(2)}"></label>`;
+    const dur=Math.max(.16,+l.dur||1);
+    return `<details style="padding:6px 0" data-response-box>
+      <summary style="cursor:pointer">भाव और प्रतिक्रिया · संवाद ${n}<span data-reaction-state>${r.actor||l.endMood?' ✓':''}</span></summary>
+      <div class="row" style="flex-wrap:wrap;margin:8px 0">
+      <label>बोलने वाले का अगला भाव <select data-response="endMood" aria-label="अगला भाव ${n}"><option value="">पहले जैसा</option>${moods(l.endMood)}</select></label>
+      ${seconds('moodAt','भाव बदलें (सेकंड)',l.moodAt??dur*.6,0,dur)}
+      <label>सुनने वाला <select data-response="actor" aria-label="सुनने वाला ${n}"><option value="">कोई नहीं</option>${actors.map(c=>`<option value="${esc(c.id)}" ${r.actor===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label>प्रतिक्रिया <select data-response="mood" aria-label="प्रतिक्रिया ${n}">${moods(r.mood||'thinking')}</select></label>
+      ${seconds('at','शुरुआत (सेकंड)',r.at??dur*.47,0,Math.max(0,dur-.16))}
+      ${seconds('duration','अवधि (सेकंड)',r.duration??Math.min(dur*.45,1.2),.16,Math.min(30,dur))}
+      <label class="chk"><input data-response="cut" type="checkbox" ${r.cut!==false?'checked':''}> सुनने वाले का क्लोज़-अप</label>
+      </div><p class="hint">समय संवाद की शुरुआत से गिना जाता है। क्लोज़-अप खत्म होते ही पुराने कैमरे पर लौटेंगे।</p>
+      </details>`;
+  }
   function linesHTML(sc) {
     sc.lines = sc.lines || [];
     const opts = id => `<option value="">🎙️ कथावाचक</option>` + doc.cast.map(c => `<option value="${c.id}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -1647,6 +1666,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button data-act-preview aria-label="अभिनय देखें ${i+1}">▶ अभिनय देखें</button>
           <span class="hint">${R.speechBeats(l).length?R.speechBeats(l).length+' बार आवाज़ पर ज़ोर':''}</span>
         </div>
+        ${reactionFields(sc,l,i)}
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी आवाज़' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
         <button data-dub>🎤 डबिंग / कट</button><button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? `<button data-lhear title="बनी आवाज़ सुनें">▶️</button><label>वॉल्यूम % <input type="number" min="0" max="200" data-volume value="${Math.round((l.vol ?? 1)*100)}"></label>` : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
         <button data-lplay title="फ़ोन की आवाज़ में जल्दी सुनें">🔈</button><button data-lsa title="टेक्स्ट कॉपी करके smartawaaz.me खोलें">🌐</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
@@ -2049,6 +2069,28 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const dropStale = (l, f) => { f(); if (l.audioId && l.voiceSrc === 'tts' && l.voiceKey !== lineKey(l)) { l.audioId = null; l.words = null; l.lip = null; l.audioDur = 0; } };
       on('[data-ls]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.castId = n.value || null; }); l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
       on('[data-lt]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.text = n.value; }); changed(); });
+      on('[data-response]','onchange',n=>{
+        const l=li(n),box=n.closest('[data-response-box]');
+        const get=k=>box.querySelector('[data-response="'+k+'"]');
+        const value=k=>get(k).value;
+        const num=k=>{
+          const field=get(k),v=R.clamp(+field.value||0,+field.min,+field.max);
+          field.value=v.toFixed(2);return v;
+        };
+        stop();before();
+        if(value('endMood')){l.endMood=value('endMood');l.moodAt=num('moodAt')}
+        else{delete l.endMood;delete l.moodAt}
+        if(value('actor')&&value('actor')!==l.castId){
+          l.reaction={actor:value('actor'),mood:value('mood'),at:num('at'),duration:num('duration'),cut:get('cut').checked};
+        }else delete l.reaction;
+        const endField=['endMood','moodAt'].includes(n.dataset.response);
+        const at=endField?(l.moodAt||0):l.reaction?l.reaction.at+.5*Math.min(l.reaction.duration,l.dur-l.reaction.at):0;
+        for(const a of sc.layers){
+          if(a.kind==='char'&&!a.locked&&((l.endMood&&a.castId===l.castId)||(l.reaction&&a.castId===l.reaction.actor)))a.useRig=true;
+        }
+        box.querySelector('[data-reaction-state]').textContent=l.endMood||l.reaction?' ✓':'';
+        seek((+l.start||0)+Math.min(at,Math.max(0,l.dur-.01)));changed();
+      });
       on('[data-line-gesture]','onchange',n=>{
         const l=li(n);
         stop();before();

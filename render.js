@@ -475,6 +475,33 @@
     }
     return value;
   }
+  // All reaction timing is relative to the line, so moving it carries the shot.
+  function reactionAt(scene,t){
+    const line=activeLine(scene,t),r=line?.reaction;
+    if(!r?.actor||r.actor===line.castId)return null;
+    const start=line.start+clamp(+r.at||0,0,line.dur);
+    const end=Math.min(line.start+line.dur,start+clamp(+r.duration||1.2,.16,30));
+    if(t<start||t>=end)return null;
+    const target=scene.layers.find(l=>l.kind==='char'&&l.castId===r.actor&&isActive(l,t));
+    if(!target||scene.lines.some(l=>l.castId===r.actor&&t>=l.start&&t<l.start+l.dur))return null;
+    return {target,start,end,progress:(t-start)/(end-start),mood:r.mood||'thinking',cut:!!r.cut};
+  }
+  function actingFace(scene,L,t,ts,cue,reaction){
+    const line=ts.line;
+    if(line?.endMood&&t-line.start-(+L.lipOffset||0)/1000>=(line.moodAt??line.dur*.6))return line.endMood;
+    if(!line&&reaction?.target===L)return reaction.mood;
+    return cue?.expr||lineExpr(line)||L.expr||'neutral';
+  }
+  function reactPose(joints,r){
+    const p=r.progress;
+    const w=ease(p/.24)*ease((1-p)/.29);
+    const startled=['surprised','scared'].includes(r.mood);
+    const lowered=['sad','shy','cry'].includes(r.mood);
+    if(startled)joints.jaw??=34*w;
+    joints.tilt??=(lowered?-10:startled?7:5)*w;
+    joints.lean??=(startled?-9:lowered?9:3+3*Math.sin(p*2*Math.PI))*w;
+    if(!startled&&p>.22&&p<.54)joints.blink??=98*ease((p-.22)/.13)*ease((.54-p)/.16);
+  }
   function expressiveJoints(scene,L,ts,t,yaw,J) {
     const ln=ts.line||activeLine(scene,t);
     if(!ln)return;
@@ -600,6 +627,12 @@
       const L = ln && scene.layers.find(x => x.kind === 'char' && x.castId === ln.castId && isActive(x, t));
       if (ln && L) { const k = Math.min(ease((t - ln.start + 0.35) / 0.45), ease((ln.start + ln.dur + 0.35 - t) / 0.45)); const st = interpKeys(L.keys, t - L.start); z = 1 + (Z - 1) * k; fx = 0.5 + (st.x - 0.5) * k; fy = 0.5 + (Math.max(0.3, st.y - st.s * 0.55) - 0.5) * k; }
     }
+    const reaction=reactionAt(scene,t);
+    if(reaction?.cut){
+      const l=reaction.target,k=interpKeys(l.keys,t-l.start);
+      z=clamp(1.42/Math.max(.1,k.s),1.25,2.46)+.035*ease(reaction.progress);
+      fx=k.x;fy=k.y-.65*k.s;
+    }
     const shake = mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
     if (shake > 0) { z = Math.max(z, 1 + 0.04 * shake + 0.02); }
     if (z <= 1.0001) return null;
@@ -682,6 +715,8 @@
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
         const view=sampleView(L,t-L.start,yaw);
         const joints=Motion().sample(L,t-L.start);
+        const reaction=reactionAt(scene,t);
+        if(!ts.talking&&reaction?.target===L&&L.listen!==false&&action==='idle')reactPose(joints,reaction);
         if(action==="idle"||action==="talk"){
           const automatic={...joints};
           expressiveJoints(scene,L,ts,t,view.yaw,automatic);
@@ -696,6 +731,7 @@
         }
         const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
+        if(!ts.talking&&reaction?.target===L&&reaction.mood==='surprised'&&joints.jaw>0)mouth[2]=.72;
         if(spec.atlas && !L.useRig){
           const img=opt.getImg(L);
           let angle=yaw;
@@ -706,7 +742,7 @@
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const stride=action==='walk'||action==='run'?ease(Math.min(at-(cue?.t||0),end-at)/.19):0;
         const travel=stride&&spec.body==='child'&&L.useRig?walkTravel(L,cue?.t||0,at,end,W,H):null;
-        PUP().draw(ctx, spec, { travel,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { travel,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -809,6 +845,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { speechBeats,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { reactionAt,actingFace,speechBeats,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
