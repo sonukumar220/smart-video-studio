@@ -462,3 +462,64 @@ document.addEventListener("DOMContentLoaded", route);
     };
   });
 })(typeof globalThis!=='undefined'?globalThis:this);
+
+// Illustrated-body quality preset. The original 8-direction character art is preserved;
+// whole-character movement and facial visemes remain editable, independently of rig mode.
+(function(root){
+  function qualityStory(base, P, ids, uid){
+    const doc=base(P,ids,uid),sc=doc.scenes[0];
+    sc.name='राजमहल का वचन — चित्र शैली';
+    sc.music={assetId:ids.theme,vol:.13,loop:true};
+    const k=(t,x,y,s)=>({t,x,y,s,curve:'smooth'});
+    for(const [i,L] of sc.layers.filter(l=>l.kind==='char').entries()){
+      L.useRig=false;L.action='idle';L.yaw=0;delete L.yawTo;delete L.spin;delete L.joints;delete L.grips;
+      const x=i?.70:.30,dir=i?-45:45;
+      L.keys=[k(0,x,.87,.72),k(4.5,x,.87,.72),k(5.1,x+(i?-.02:.02),.87,.73),k(9.5,x+(i?-.02:.02),.87,.73),k(10,x,.87,.72),k(20,x,.87,.72)];
+      L.angles=[{t:0,yaw:dir},{t:i?4.95:.35,yaw:0},{t:i?9.45:4.58,yaw:dir},{t:i?14.85:9.85,yaw:0},{t:i?19.05:14.63,yaw:dir}];
+      L.angles.sort((a,b)=>a.t-b.t);L.lipPower=.92;
+    }
+    // Stage objects are placed beside the actors, not falsely labelled as hand grips.
+    for(const [name,prop,x,s] of [['फूल','phool',.47,.12],['जल कलश','kalash',.54,.17]]){
+      sc.layers.push({id:uid(),kind:'prop',name,prop,start:0,dur:20,action:'none',keys:[k(0,x,.83,s)]});
+    }
+    sc.cam={mode:'track',keys:[[0,.5,.5,1],[1,.5,.5,1.08],[4.7,.5,.5,1.08],[5.2,.68,.43,1.5],[9.4,.68,.43,1.5],[10.1,.32,.43,1.5],[14.6,.32,.43,1.5],[15.1,.68,.43,1.5],[18.8,.68,.43,1.5],[20,.5,.5,1]].map(([t,x,y,s])=>k(t,x,y,s))};
+    return doc;
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports=qualityStory;return;}
+  root.SVSQualityStory=qualityStory;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const old=document.getElementById('royal20-demo');if(!old||document.getElementById('royal-quality-demo'))return;
+    old.textContent='पुराना 3D रिग परीक्षण';
+    const button=document.createElement('button');button.id='royal-quality-demo';button.className='primary';button.textContent='✨ 20 सेकंड · चित्र जैसे पात्र + संगीत';
+    old.after(button);
+    button.onclick=async()=>{
+      const S=root.SVSStore,P=root.SVSPalace,status=document.getElementById('royal-progress'),ids={};button.disabled=true;let ac,failed=0;
+      try{
+        status.textContent='मूल पात्र, महल और संगीत लोड हो रहे हैं…';
+        for(const k of ['king','queen','lake','theme']){
+          const r=await fetch(P.file(k));if(!r.ok)throw Error('फ़ाइल नहीं मिली: '+k);
+          ids[k]=await S.addAsset(await r.blob(),{name:P.file(k),kind:k==='theme'?'audio':'image'});
+          if(k!=='theme'&&!await S.imgAsync(ids[k]))throw Error('चित्र नहीं खुला');
+        }
+        const doc=qualityStory(root.SVSRoyal20,P,ids,S.uid),sc=doc.scenes[0];
+        ac=new (root.AudioContext||root.webkitAudioContext)();
+        for(const [i,l] of sc.lines.entries()){
+          try{
+            status.textContent='🎙️ संवाद '+(i+1)+'/4';
+            const voice=doc.cast.find(c=>c.id===l.castId).voice,r=await root.SVSTTS.synth(l.text,voice,{engine:'smart',direct:false,fallback:false,retries:1}),buf=await ac.decodeAudioData(await r.blob.arrayBuffer());
+            if(buf.duration>(sc.lines[i+1]?.start||20)-l.start-.13)throw Error('संवाद समय से लंबा');
+            l.audioId=await S.addAsset(r.blob,{name:l.speaker+' - संवाद',kind:'audio'});
+            l.audioDur=buf.duration;l.dur=buf.duration;l.words=r.words;l.lip=root.SVSLip.fromAudioBuffer(buf);
+            l.voiceSrc='tts';l.voiceKey=JSON.stringify([root.SVSTTS.clean(l.text),root.SVSTTS.normVoice(voice),'']);
+          }catch(e){failed++;}
+        }
+        root.SVSTTS.lipTracks(sc,root.SVSLip);
+        const id=S.uid();await S.saveDoc(id,doc);
+        putP({id,title:sc.name,type:'cartoon',charStyle:'volume',minutes:20/60,ratio:'16:9',idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
+        if(failed)alert(failed+' संवाद नहीं बने; आवाज़ टैब में फिर प्रयास करें।');
+        status.textContent='';go('p/'+id+'/editor');
+      }catch(e){status.textContent='❌ '+e.message;}
+      finally{if(ac)ac.close().catch(()=>{});button.disabled=false;}
+    };
+  });
+})(typeof globalThis!=='undefined'?globalThis:this);
