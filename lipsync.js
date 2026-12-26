@@ -48,6 +48,24 @@
   function merge(lists) { const all = [].concat(...lists).sort((a, b) => a[0] - b[0]); const out = []; all.forEach(c => { if (!out.length || out[out.length - 1][1] !== c[1]) out.push(c); }); return out; }
   // decode a mono Float32 from an AudioBuffer (browser)
   function fromAudioBuffer(buf) { return analyze(buf.getChannelData(0), buf.sampleRate); }
-  const L = { analyze, fromRhubarb, offset, merge, fromAudioBuffer };
+  // Sample a centred RMS window every 20 ms. Percentiles keep the
+  // display and jaw independent of a single loud click or recording gain.
+  function detail(buf,id){
+    const sr=buf.sampleRate,s=buf.getChannelData(0),levels=[];
+    const step=Math.max(1,Math.round(sr*.02)),half=Math.round(sr*.016);
+    for(let i=0;i<s.length;i+=step){
+      const a=Math.max(i-half,0),b=Math.min(i+half,s.length);
+      let energy=0,sum=0;
+      for(let j=a;j<b;j++){energy+=s[j]*s[j];sum+=s[j]}
+      const n=Math.max(1,b-a);
+      levels.push(Math.sqrt(Math.max(0,energy/n-(sum/n)**2)));
+    }
+    const sorted=levels.slice().sort((a,b)=>a-b);
+    const peak=Math.max(.001,sorted[Math.floor(sorted.length*.96)]||0);
+    const floor=Math.max(.00015,peak*.035,Math.min(.15*peak,2*(sorted[Math.floor(sorted.length*.12)]||0)));
+    const data=levels.map(x=>Math.round(100*Math.sqrt(Math.max(0,Math.min(1,(x-floor)/(peak-floor))))));
+    return {id,dt:step/sr,data};
+  }
+  const L = { detail, analyze, fromRhubarb, offset, merge, fromAudioBuffer };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.SVSLip = L;
 })(this);

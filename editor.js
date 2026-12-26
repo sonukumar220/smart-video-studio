@@ -642,6 +642,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label class="up">＋ अपनी आवाज़<input hidden type="file" data-sound accept="audio/*"></label>
       <button data-lines>डबिंग और डायलॉग</button></div>
       <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
+      <label class="chk"><input type="checkbox" data-fine-lip ${L.fineLip!==false?'checked':''}> आवाज़ की तीव्रता से होंठ मिलाएँ</label>
+      <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
+        <option value="">समय चुनें</option>
+        ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
+      </select></label>
+      <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+      <p class="hint" data-wave-tip></p>
       <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
       <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
       <div class="mv-head">${Object.entries({A:'बंद · म',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button data-viseme="${v}">${name}</button>`).join('')}</div>
@@ -661,6 +668,30 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const status=get('[data-feedback]');
     const refresh=()=>{const pos=el.scrollTop;panel('motion',true);el.scrollTop=pos};
     const dirty=(f,rig=true)=>{if(playing)stop();before();if(rig){L.useRig=true;if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;}f();changed();refresh()};
+    const wave=get('[data-speech-wave]'),choice=get('[data-wave-select]');
+    const offset=()=> (+L.lipOffset||0)/1000;
+    function waveDraw(line){
+      const p=wave.getContext('2d'),w=wave.width,h=wave.height;
+      p.fillStyle='#101d33';p.fillRect(0,0,w,h);
+      choice.value=line?.audioId?String(sc.lines.indexOf(line)):'';
+      const track=line?.lipDetail,ready=line?.audioId&&track?.id===line.audioId&&track?.data?.length;
+      const ratio=line?.dur?R.clamp((t-line.start-offset())/line.dur,0,1):0;
+      wave.setAttribute('aria-valuenow',String(Math.round(100*ratio)));
+      get('[data-wave-tip]').textContent=!line?.audioId?'ऊपर से अपना संवाद चुनें।':!ready?'डायलॉग में जाकर “आवाज़ फिर जाँचें” दबाएँ।':'तरंग पर टैप करें। पीला निशान आपका बदलाव है।';
+      if(ready){
+        const n=Math.ceil(line.dur/track.dt);
+        for(let x=0;x<w;x+=3){
+          let peak=0;
+          for(let i=Math.floor(n*x/w);i<Math.ceil(n*(x+3)/w);i++)peak=Math.max(peak,track.data[i]||0);
+          p.fillStyle=x<=w*ratio?'#58e6cb':'#809abb';p.fillRect(x,h/2-peak*.45,2,Math.max(2,peak*.9));
+        }
+      }
+      if(line?.audioId){
+        p.fillStyle='#ffbf36';
+        for(const key of line.lipKeys||[])if(key.id===line.audioId)p.fillRect(key.t*w/line.dur-3,0,6,15);
+        p.fillStyle='white';p.fillRect(ratio*w-1,0,3,h);
+      }
+    }
     const update=()=>{
       if(!el.isConnected||scene()!==sc||!sc.layers.includes(L))return;
       const cv2=get('[data-preview]');if(!cv2)return;
@@ -671,6 +702,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       R.drawScene(pen,{...sc,layers:[thumb],cam:null,fx:{},look:''},when,{transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
       const vals=Motion.sample(L,local());
       const sound=R.talkState(sc,L,t);
+      waveDraw(sound.line);
       get('[data-sound-pos]').textContent=sound.line?.audioId?
         (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(sound.manual?'अपना':'ऑटो'):'अपना डायलॉग चुनें';
       all('[data-viseme]').forEach(b=>{
@@ -718,6 +750,28 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     get('[data-play]').onclick=()=>{if(playing)stop();else{if(t<L.start||t>=L.start+L.dur-.03)t=L.start;play('scene')}update()};
     get('[data-expressive]').onchange=e=>dirty(()=>L.autoGesture=e.target.checked,e.target.checked);
     get('[data-listen-react]').onchange=e=>dirty(()=>{L.listen=e.target.checked;if(L.listen)L.autoGesture=true},e.target.checked);
+    get('[data-fine-lip]').onchange=e=>dirty(()=>{L.fineLip=e.target.checked;if(L.fineLip)L.smoothLip=true},false);
+    const voiceSeek=(line,ratio)=>{
+      if(!line?.audioId)return;
+      const pos=line.start+offset()+Math.min(Math.max(0,line.dur-.002),ratio*line.dur);
+      jump(R.clamp(pos-L.start,0,Math.max(0,L.dur-.002)));
+    };
+    choice.onchange=()=>{
+      if(choice.value==='')return;
+      const line=sc.lines[+choice.value];
+      if((L.lipMode||'auto')!=='auto')return alert('आवाज़ का स्रोत “अपने डायलॉग” चुनें।');
+      voiceSeek(line,.02);
+    };
+    wave.onclick=e=>{
+      const rect=wave.getBoundingClientRect();
+      voiceSeek(R.talkState(sc,L,t).line,R.clamp((e.clientX-rect.left)/rect.width,0,1));
+    };
+    wave.onkeydown=e=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      const l=R.talkState(sc,L,t).line;
+      if(l)voiceSeek(l,e.key==='Home'?0:e.key==='End'?1:R.clamp((t-l.start-offset()+(e.key==='ArrowRight'?.04:-.04))/l.dur,0,1));
+    };
     get('[data-hindi-lip]').onchange=e=>dirty(()=>{
       L.hindiLip=e.target.checked;if(L.hindiLip)L.smoothLip=true;
     },false);
@@ -1569,6 +1623,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>जगह <select data-place>${options(BGK.KINDS,'village')}</select></label>
         <button data-append>＋ अंत में सीन जोड़ें</button></details>
       ${sc.name==='खाली गमले का इनाम'&&sc.lines.length===10?'<button data-yard-sync>संवाद के साथ कैमरा फिर मिलाएँ</button>':''}
+      ${voiced?`<div class="row"><button data-analyze-voice>आवाज़ फिर जाँचें</button><span role="status" data-analyze-result>तरंग तैयार · ${sc.lines.filter(l=>l.audioId&&l.lipDetail?.id===l.audioId).length}/${voiced}</span></div>`:''}
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
       <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
@@ -1741,7 +1796,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const id = await S.addAsset(blob, { name: (l.speaker || 'आवाज़') + ': ' + (l.text || '').slice(0, 24), kind: 'audio' });
     const buf = await S.audio(id, ac());
     l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = words || []; l.voiceSrc = src; l.voiceKey = src === 'tts' ? lineKey(l) : null;
-    try { l.lip = LS.fromAudioBuffer(buf); } catch (e) { l.lip = null; }
+    try { l.lip = LS.fromAudioBuffer(buf); l.lipDetail=LS.detail(buf,id); } catch (e) { l.lip = null; delete l.lipDetail; }
   }
   async function voiceLine(sc, l) {
     if (!TT.clean(l.text)) return false;
@@ -1985,6 +2040,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-lsub]', 'onchange', n => { before(); doc.subtitles = n.checked; changed(); });
       const vprog = el.querySelector('[data-vprog]'), busy = on2 => el.querySelectorAll('[data-vscene],[data-vall],[data-lvoice]').forEach(b => b.disabled = on2);
       const runVoice = async (list, force) => { busy(true); try { await voiceScenes(list, vprog, force); changed(); panel('lines', true); } catch (e) { vprog.innerHTML = voiceErr(e); busy(false); changed(); } };
+      on('[data-analyze-voice]','onclick',async button=>{
+        const lines=sc.lines.filter(l=>l.audioId),pending=[],status=el.querySelector('[data-analyze-result]');
+        stop();button.disabled=true;
+        try{
+          for(const l of lines){
+            const id=l.audioId;
+            status.textContent='जाँच जारी · '+(pending.length+1)+'/'+lines.length;
+            const buf=await S.audio(id,ac());
+            if(!button.isConnected||scene()!==sc)return;
+            pending.push({l,id,track:LS.detail(buf,id),lip:l.lip?.length?l.lip:LS.fromAudioBuffer(buf)});
+          }
+          if(pending.some(({l,id})=>!sc.lines.includes(l)||l.audioId!==id))return status.textContent='आवाज़ बदली गई है। दोबारा जाँचें।';
+          before();
+          for(const {l,track,lip} of pending){l.lipDetail=track;l.lip=lip}
+          TT.lipTracks(sc,LS);changed();panel('lines',true);
+        }catch(err){status.textContent='रिकॉर्डिंग नहीं खुली। आवाज़ की फ़ाइल जाँचें।'}
+        finally{button.disabled=false}
+      });
       on('[data-yard-sync]', 'onclick', () => {
         if(!confirm('इस कहानी के कैमरा कट, राजा की नज़र और संवाद का समय फिर से तय करें?'))return;
         stop();before();

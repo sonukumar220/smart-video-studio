@@ -411,15 +411,28 @@
     if(!cues?.length||L.lipMode==='test')return kit[ts.vis||PUP().procViseme(t-L.start,2)]||rest;
     const at=t-(+L.lipOffset||0)/1000-(own?line.start:0);
     if(ts.manual)return kit[ts.vis]||rest;
+    const detail=own&&L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
     const hints=own&&L.hindiLip!==false?phrasing(line).hints:null;
     const value=u=>{
       const raw=kit[PUP().visemeAt(cues,u)]||rest;
-      if(!raw[0]||!hints?.length)return raw;
-      const h=hints.find(k=>u>=k.a&&u<k.b);
-      if(!h)return raw;
-      if(h.shape==='A')return kit.A;
-      const weight=h.shape==='H'?.22:.68;
-      return raw.map((v,i)=>lerp(v,kit[h.shape][i],weight));
+      const h=hints?.find(k=>u>=k.a&&u<k.b);
+      if(h?.shape==='A')return kit.A;
+      let base=raw,energy=null;
+      if(detail?.data?.length&&detail.dt>0){
+        if(u<0)return rest;
+        const pos=u/detail.dt,j=Math.floor(pos),a=detail.data;
+        energy=lerp(a[j]||0,a[j+1]||0,pos-j)/100;
+        if(energy<.045)return rest;
+        if(!raw[0]&&energy>=(raw===rest?.27:.34))base=kit.B;
+      }
+      if(!base[0])return base;
+      const weight=h?.shape==='H'?.22:.68;
+      const out=h?base.map((v,i)=>lerp(v,kit[h.shape][i],weight)):base.slice();
+      if(energy!=null){
+        const opening=.07+.5*energy;
+        out[0]=Math.min(.61,out[0]*.64+opening*(1-.5*out[2])*.36);
+      }
+      return out;
     };
     const a=value(at-.028),b=value(at),c=value(at+.032);
     // Protect a bilabial closure and the quiet centre of a pause.
