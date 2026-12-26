@@ -313,3 +313,71 @@ $('s-tts-test').onclick = async () => {
 };
 
 document.addEventListener("DOMContentLoaded", route);
+
+// Royal dialogue sample: a true editable 20-second project, no added music.
+(function(root){
+  function royal20(P, ids, uid){
+    const doc=P.movement(ids,uid), sc=doc.scenes[0], ratio=20/15;
+    doc.autoFit=false;doc.subtitles=true;sc.dur=20;sc.name='राजमहल का वचन';delete sc.music;
+    for(const l of sc.layers){
+      l.start*=ratio;l.dur*=ratio;
+      for(const frames of [l.keys,l.angles,l.cues,...Object.values(l.joints||{})])for(const k of frames||[])k.t=+(k.t*ratio).toFixed(3);
+    }
+    const [king,queen]=doc.cast;
+    king.voice={name:'hi-IN-MadhurNeural',rate:'+0%',pitch:'+0Hz'};
+    queen.voice={name:'hi-IN-SwaraNeural',rate:'+0%',pitch:'+0Hz'};
+    const [K,Q]=sc.layers.filter(l=>l.kind==='char');
+    K.grips={R:'cup'};Q.grips={L:'flower'};
+    const line=(c,text,start)=>({id:uid(),castId:c.id,speaker:c.name,text,start,dur:4,sub:true,expr:'happy'});
+    sc.lines=[
+      line(king,'महारानी, यह फूल किसके लिए है?',.6),
+      line(queen,'महाराज, यह हमारे गाँव के लिए है।',5.2),
+      line(king,'चलो, सबके लिए शुद्ध पानी लाएँ।',10.1),
+      line(queen,'यही हमारे राज्य का सच्चा धन है।',15.1)
+    ];
+    sc.cam={mode:'track',keys:[[0,.5,.5,1],[1,.5,.5,1.08],[4.8,.5,.5,1.08],[5.1,.67,.46,1.6],[9.4,.67,.46,1.6],[9.9,.32,.46,1.6],[14.6,.32,.46,1.6],[15,.67,.46,1.6],[18.9,.67,.46,1.6],[19.7,.5,.5,1]].map(([t,x,y,s])=>({t,x,y,s,curve:'smooth'}))};
+    sc.captionStyle={box:true,size:1};
+    return doc;
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports=royal20;return;}
+  root.SVSRoyal20=royal20;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const old=document.getElementById('motion-demo');if(!old||document.getElementById('royal20-demo'))return;
+    const button=document.createElement('button');button.className='primary';button.id='royal20-demo';
+    button.textContent='🎙️ 20 सेकंड: राजा-रानी का संवाद';
+    old.after(button);
+    button.onclick=async()=>{
+      const S=root.SVSStore,P=root.SVSPalace,status=document.getElementById('royal-progress'),ids={};
+      button.disabled=true;let ac,failed=0;
+      try{
+        status.textContent='3D पात्र और महल तैयार हो रहे हैं…';
+        for(const k of ['king','queen','lake']){
+          const response=await fetch(P.file(k));if(!response.ok)throw Error('चित्र नहीं मिला');
+          ids[k]=await S.addAsset(await response.blob(),{name:P.file(k)});
+          if(!await S.imgAsync(ids[k]))throw Error('चित्र नहीं खुला');
+        }
+        const doc=royal20(P,ids,S.uid),sc=doc.scenes[0];
+        ac=new (root.AudioContext||root.webkitAudioContext)();
+        for(const [i,l] of sc.lines.entries()){
+          try{
+            status.textContent='🎙️ संवाद '+(i+1)+'/4';
+            const v=doc.cast.find(c=>c.id===l.castId).voice;
+            const r=await root.SVSTTS.synth(l.text,v,{engine:'smart',direct:false,fallback:false,retries:1});
+            const buf=await ac.decodeAudioData(await r.blob.arrayBuffer());
+            if(buf.duration>(sc.lines[i+1]?.start||20)-l.start-.13)throw Error('संवाद इस समय में नहीं समाया');
+            l.audioId=await S.addAsset(r.blob,{name:l.speaker+' - संवाद',kind:'audio'});
+            l.audioDur=buf.duration;l.dur=buf.duration;l.words=r.words;l.lip=root.SVSLip.fromAudioBuffer(buf);
+            l.voiceSrc='tts';l.voiceKey=JSON.stringify([root.SVSTTS.clean(l.text),root.SVSTTS.normVoice(v),'']);
+          }catch(e){failed++;}
+        }
+        root.SVSTTS.lipTracks(sc,root.SVSLip);
+        const id=S.uid();await S.saveDoc(id,doc);
+        putP({id,title:sc.name,type:'cartoon',charStyle:'volume',minutes:20/60,ratio:'16:9',idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
+        status.textContent=failed?failed+' संवाद नहीं बने; एडिटर में दोबारा बना सकते हैं।':'';
+        if(failed)alert(failed+' संवाद नहीं बने; आवाज़ टैब में दोबारा बनवाएँ।');
+        go('p/'+id+'/editor');
+      }catch(e){status.textContent='❌ '+e.message;}
+      finally{if(ac)ac.close().catch(()=>{});button.disabled=false;}
+    };
+  });
+})(typeof globalThis!=='undefined'?globalThis:this);
