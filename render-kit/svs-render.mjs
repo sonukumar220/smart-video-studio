@@ -7,8 +7,8 @@
 import { prepare, renderChunk, finish } from './lib.mjs';
 import path from 'path';
 const a = process.argv.slice(2), flag = (k, d) => { const i = a.indexOf('--' + k); if (i < 0) return d; const v = a[i + 1]; a.splice(i, 2); return v; };
-const res = flag('res'), fps = flag('fps'), out = flag('out'), work = flag('work'), chunkSec = flag('chunk-sec'), noTts = a.includes('--no-tts');
-const settings = {}; if (res) settings.res = res; if (fps) settings.fps = +fps; if (noTts) settings.tts = false;
+const res = flag('res'), fps = flag('fps'), out = flag('out'), work = flag('work'), chunkSec = flag('chunk-sec'), timing = flag('timing'), noTts = a.includes('--no-tts');
+const settings = {}; if (res) settings.res = res; if (fps) settings.fps = +fps; if (noTts) settings.tts = false; if (timing) { if(!['editor','reflow'].includes(timing)) throw Error('--timing editor|reflow'); settings.timing=timing; }
 if (noTts) a.splice(a.indexOf('--no-tts'), 1);
 const cmd = a[0];
 try {

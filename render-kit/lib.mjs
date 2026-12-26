@@ -29,7 +29,6 @@ function run(cmd, args, opt = {}) {
 }
 const dur = f => +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).trim();
 const ext = type => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/aac': 'aac' }[type] || 'bin');
-const fmt = s => { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
 
 function rhubarbPath() {
   const c = [process.env.RHUBARB, 'rhubarb'].filter(Boolean);
@@ -97,23 +96,34 @@ export async function prepare(jobFile, work, o = {}) {
   let lineNo = 0;
   for (let si = 0; si < doc.scenes.length; si++) {
     const sc = doc.scenes[si]; sc.lip = {}; sc.lipAudio = null; sc._clips = [];
-    if (sc.voice && sc.voice.assetId && files[sc.voice.assetId]) { // uploaded voice (e.g. smartawaaz.me MP3)
+    const hasDubbing = (sc.lines || []).some(l => l.audioId && files[l.audioId]);
+    const preserveTiming = set.timing === 'editor' || (set.timing !== 'reflow' && hasDubbing);
+    const wholeVoice = !!(sc.voice && sc.voice.assetId && files[sc.voice.assetId]);
+    if (wholeVoice) { // uploaded voice (e.g. smartawaaz.me MP3)
       sc.lipAudio = lipFor(files[sc.voice.assetId], work, rh).map(([t, v]) => [+(t + (sc.voice.offset || 0)).toFixed(3), v]);
       sc._clips.push({ file: files[sc.voice.assetId], at: sc.voice.offset || 0, vol: sc.voice.vol ?? 1 });
-      const d = dur(files[sc.voice.assetId]) + (sc.voice.offset || 0) + 0.4; if (set.fit && d > sc.dur) stretchScene(sc, d);
-    } else if ((set.tts || (sc.lines || []).some(l => l.audioId && files[l.audioId])) && (sc.lines || []).some(l => (l.text || '').trim() || (l.audioId && files[l.audioId]))) {
+      const d = dur(files[sc.voice.assetId]) + (sc.voice.offset || 0) + 0.4; if (!preserveTiming && set.fit && d > sc.dur) stretchScene(sc, d);
+    }
+    // Editor playback mixes a scene voice alongside uploaded lines. Keep legacy reflow jobs'
+    // whole-track precedence, but include explicit per-line dubbing when preserving the timeline.
+    if ((!wholeVoice || preserveTiming) && (set.tts || hasDubbing) && (sc.lines || []).some(l => (l.text || '').trim() || (l.audioId && files[l.audioId]))) {
       let t = 0.35; const lists = {};
       for (const ln of sc.lines) {
         const own = ln.audioId && files[ln.audioId]; // voice made in the browser (🎙️) or the user's MP3 for this line
-        if (!own && (!(ln.text || '').trim() || !set.tts)) continue;
+        if (!own && (!(ln.text || '').trim() || !set.tts || wholeVoice)) continue;
         let f = own || path.join(work, 'voice', `s${si + 1}_${++lineNo}.mp3`);
         if (!own) { const wv = f.replace(/\.mp3$/, '.wav'); if (o.cache && fs.existsSync(wv)) f = wv; else if (!fs.existsSync(f) || !o.cache) f = await voiceFile(R.spoken(ln.text).trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || doc.narratorVoice || narrator), f, set.ttsEngine); }
-        const d = dur(f); ln.start = +t.toFixed(2); ln.dur = +(d + 0.05).toFixed(2); t += d + (set.gap ?? 0.3);
-        sc._clips.push({ file: f, at: ln.start, vol: 1 });
+        const d = dur(f);
+        const start = Number(ln.start), length = Number(ln.dur);
+        ln.start = preserveTiming && Number.isFinite(start) && start >= 0 ? start : +t.toFixed(2);
+        ln.dur = preserveTiming && Number.isFinite(length) && length > 0 ? length : +(d + 0.05).toFixed(2);
+        t = Math.max(t, ln.start + d + (set.gap ?? 0.3));
+        const gain = Number(ln.vol ?? 1);
+        sc._clips.push({ file: f, at: ln.start, vol: Number.isFinite(gain) ? Math.max(0, Math.min(2, gain)) : 1 });
         if (ln.castId) (lists[ln.castId] = lists[ln.castId] || []).push(LIP.offset(lipFor(f, work, rh), ln.start));
       }
       for (const k in lists) sc.lip[k] = LIP.merge(lists[k]);
-      const need = t + 0.5; if (set.fit ? Math.abs(need - sc.dur) > 0.05 : need > sc.dur) stretchScene(sc, Math.max(need, 1.5));
+      const need = t + 0.5; if (!preserveTiming && (set.fit ? Math.abs(need - sc.dur) > 0.05 : need > sc.dur)) stretchScene(sc, Math.max(need, 1.5));
     }
     if (sc.music && sc.music.assetId && files[sc.music.assetId]) sc._music = { file: files[sc.music.assetId], vol: sc.music.vol ?? 0.3, loop: !!sc.music.loop };
     log(`scene ${si + 1}/${doc.scenes.length}: ${sc.dur}s, ${sc._clips.length} voice clip(s)`);
@@ -132,10 +142,8 @@ export async function prepare(jobFile, work, o = {}) {
   }
   fs.writeFileSync(path.join(work, 'aud.txt'), list.join('\n'));
   run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(work, 'aud.txt'), '-c:a', 'aac', '-b:a', '192k', path.join(work, 'audio.m4a')]);
-  // subtitles (SRT) over the whole video
-  let T = 0, k = 0; const srt = [];
-  doc.scenes.forEach(sc => { (sc.lines || []).forEach(ln => { if ((ln.text || '').trim()) srt.push(`${++k}\n${fmt(T + ln.start)} --> ${fmt(T + ln.start + ln.dur)}\n${R.spoken(ln.text).trim()}\n`); }); T += R.sceneLength(sc); });
-  fs.writeFileSync(path.join(work, 'subtitles.srt'), srt.join('\n'));
+  // Browser and MP4 share the same caption generator: sorted, bounded to the scene, respects sub:false.
+  fs.writeFileSync(path.join(work, 'subtitles.srt'), R.captionFile(doc.scenes, 'srt'));
   // asset paths for the renderer
   const prep = { title: job.title || 'video', settings: set, doc, files, total: R.projectLength(doc) };
   prep.chunks = plan(prep, o.chunkSec || set.chunkSec);
