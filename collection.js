@@ -4,7 +4,7 @@
   const P=node?require('./puppet.js'):root.SVSPuppet;
   const B=node?require('./bg.js'):root.SVSBg;
   const PR=node?require('./props.js'):root.SVSProps;
-  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार'];
+  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार','देवलोक','राज्य रक्षा','प्रेत लोक','अभियान','लोक कला'];
   const roles=[
     ['माँ','mother maa','mahila','saree','nod','happy'],
     ['पिता','father papa','masterji','shirt_pant','explain','neutral'],
@@ -80,7 +80,32 @@
     ['रसोइया', 'chef', 'kisan', 'kurta_pajama', 'cheer', 'neutral'],
     ['मिठाईवाली', 'confectioner', 'mahila', 'saree', 'laugh', 'happy'],
     ['दर्जी', 'tailor', 'masterji', 'shirt_pant', 'think', 'neutral'],
-    ['फूलवाली', 'florist', 'mahila', 'salwar', 'wave', 'happy']
+    ['फूलवाली', 'florist', 'mahila', 'salwar', 'wave', 'happy'],
+    ['सूर्यदूत', 'sun herald', 'kisan', 'kurta_dhoti', 'wave', 'neutral'],
+    ['चंद्रदेवी', 'moon goddess', 'mahila', 'saree', 'explain', 'neutral'],
+    ['वनदेवी', 'forest goddess', 'mahila', 'saree', 'namaste', 'neutral'],
+    ['जलदेव', 'water god', 'masterji', 'kurta_pajama', 'point', 'neutral'],
+    ['दिव्य', 'ऋषि celestial sage', 'dada', 'kurta_dhoti', 'nod', 'neutral'],
+    ['राजदूत', 'ambassador', 'masterji', 'kurta_pajama', 'wave', 'neutral'],
+    ['अंगरक्षक', 'guard', 'kisan', 'kurta_dhoti', 'explain', 'neutral'],
+    ['राजवैद्य', 'royal healer', 'dada', 'kurta_pajama', 'namaste', 'neutral'],
+    ['योद्धा', 'रानी warrior queen', 'mahila', 'saree', 'point', 'neutral'],
+    ['धनुर्धर', 'archer', 'masterji', 'kurta_pajama', 'nod', 'neutral'],
+    ['प्रेतराज', 'phantom king', 'kisan', 'kurta_dhoti', 'wave', 'angry'],
+    ['मायाविनी', 'enchantress', 'mahila', 'salwar', 'explain', 'angry'],
+    ['रात्रि', 'प्रहरी night watchman', 'kisan', 'kurta_dhoti', 'namaste', 'angry'],
+    ['छाया', 'रानी shadow queen', 'mahila', 'saree', 'point', 'angry'],
+    ['भूतनी', 'spirit', 'mahila', 'saree', 'nod', 'angry'],
+    ['खगोलविद', 'astronomer', 'dada', 'kurta_pajama', 'wave', 'neutral'],
+    ['नाविक', 'sailor', 'kisan', 'kurta_dhoti', 'explain', 'neutral'],
+    ['पर्वतारोही', 'climber', 'mahila', 'salwar', 'namaste', 'neutral'],
+    ['खोजकर्ता', 'explorer', 'kisan', 'kurta_dhoti', 'point', 'neutral'],
+    ['नक्शानवीस', 'cartographer', 'mahila', 'salwar', 'nod', 'neutral'],
+    ['दीपवाली', 'lamp seller', 'mahila', 'saree', 'wave', 'happy'],
+    ['कथावाचिका', 'storyteller', 'mahila', 'saree', 'explain', 'happy'],
+    ['ढोलकिया', 'drummer', 'kisan', 'kurta_dhoti', 'namaste', 'happy'],
+    ['बाँसुरीवादक', 'flute player', 'masterji', 'kurta_pajama', 'point', 'happy'],
+    ['नट', 'बाजीगर acrobat', 'kisan', 'kurta_dhoti', 'nod', 'happy']
   ];
   const colors=[
     ['#962a43','#f9c34b','#f9e5b7'],['#216b6a','#f3d272','#26384f'],
@@ -89,7 +114,7 @@
     ['#446c3b','#ecc38b','#ecd7b8'],['#713e56','#d4a658','#e9c7a3']
   ];
   const tones=['लाल','फ़िरोज़ी','बैंगनी','नारंगी','नीला','गुलाबी','हरा','जामुनी'];
-  const air=['साफ़','बारिश','बर्फ़','पंखुड़ियाँ','जुगनू'];
+  const air=['साफ़','बारिश','बर्फ़','पंखुड़ियाँ','जुगनू','कोहरा','चिंगारियाँ','सुनहरी किरणें','तारे','आँधी'];
   const frame=['पूरा दृश्य','बायाँ हिस्सा','बीच का हिस्सा','दायाँ हिस्सा'];
   const moods={
     'मिलनसार':['wave','happy'],'शांत':['idle','neutral'],'विचारशील':['think','neutral'],
@@ -114,7 +139,7 @@
     if (r===15) {rig.hair.style='long';rig.horror=true}
     if(r>=25){
       const metal=['#ffbe40','#cfedea','#df9076'][r%3];
-      const tint=(hex,f)=>'#'+hex.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*f).toString(16).padStart(2,'0')).join('');
+      const tint=(hex,f)=>'#'+hex.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,'0')).join('');
       rig.outfit.top=tint(top,.66+.006*(r-25));
       if(['saree','frock'].includes(outfit))rig.outfit.bottom=rig.outfit.top;
       rig.head+=.005*(r%6);rig.wide+=.015*(r%4);
@@ -128,6 +153,15 @@
       if([26,28,31,34,36,38,45,46,49,51,54,59,72,74].includes(r))rig.acc.earrings=true;
       if(r===25){rig.acc.beard=true;rig.acc.mustache='white';rig.acc.glasses=false}
       if(r===27||r===62)rig.acc.stick=true;
+    }
+    if(r>=75){
+      if([75,76,77,78,83,85,88].includes(r))rig.acc.crown=r%2?'gold':'silver';
+      if(r<=79)rig.acc.tilak=true;
+      if([79,82,87,91].includes(r)){rig.acc.beard=true;rig.acc.stick=true}
+      if([80,81,84,87,97,98].includes(r))rig.acc.turban=accent;
+      if(r>=85&&r<=89){rig.horror=true;rig.hair.style='long';rig.skin=['#b3b9d9','#adbfb0','#c2adcd','#bbccb7','#abb5cc'][v]}
+      if([90,94].includes(r))rig.acc.glasses=true;
+      if([91,92,93,99].includes(r))rig.acc.cap=true;
     }
     rig.voice=P.defaultVoice(rig);
     return {name,rig,action,expr};
@@ -154,6 +188,9 @@
   }
   const sheets={actors,animals,props,places};
   const examples={
+    'राजा महाराजा':['audience','महाराजा: आज न्याय की घंटी किसने बजाई?\nराजदूत: महाराज, नदी ने अपना रास्ता बदल लिया है।\n\nयोद्धा रानी: पहले गाँव को सुरक्षित करो।\nनाविक: मेरी नाव तैयार है।'],
+    'देवलोक':['sunGate','सूर्यदूत: सूर्य द्वार पर यह अँधेरा क्यों है?\nचंद्रदेवी: धरती का अंतिम दीप बुझ गया है।\n\nवनदेवी: जुगनुओं को बुलाओ।\nसूर्यदूत: मिलकर नई सुबह जगाएँगे।'],
+    'प्रेत लोक':['ruins','रात्रि प्रहरी: सूनी बावड़ी में ये पायल किसकी है?\nमायाविनी: सीढ़ियाँ मत गिनना।\n\nरात्रि प्रहरी: एक सीढ़ी कम कैसे हो गई?\nप्रेतराज: तुम उस पर खड़े हो।'],
     'पौराणिक': ['heavens','राजा: ऋषिवर, यह कमल किसके लिए है?\nऋषि: जो अपना राजमुकुट त्याग सके, उसी के लिए।\n\nकिले के द्वार पर एक कलश रखा था।\nरानी: पहले इस नगर के प्यासे लोगों को पानी मिलेगा।'],
     'पारिवारिक': ['desi_kitchen','माँ: बेटा, थाली में एक ही आम क्यों है?\nबेटा: दूसरा दादी के लिए रखा है।\n\nदादी: अरे, तुम दोनों भी आओ।\nमाँ: चलो, मिलकर खाते हैं।'],
     'हॉरर': ['cavern','चौकीदार: गुफा के अंदर यह मशाल किसने जलाई?\nजासूस: रुको, यहाँ चाबी पड़ी है।\n\nपुरानी हवेली से किसी की हँसी सुनाई दी।\nचुड़ैल: इतनी जल्दी लौट जाओगे?'],

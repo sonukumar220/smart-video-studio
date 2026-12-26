@@ -503,6 +503,21 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   let part=2;
   function movable(sc){return sc.layers.filter(l=>l.kind==='char'&&getSpec(l)?.kind==='human')}
   function motionLayer(sc){const a=movable(sc);return a.find(l=>l.id===sel)||a.find(l=>R.isActive(l,t))||a[0]}
+  // Keep fingers, props and lip sync independent from full-body presets.
+  const gestures={
+    'सामान्य':{turn:0,tilt:0,lean:0,sway:0,Rarm:8,Larm:8,Rreach:0,Lreach:0,
+      Rbend:10,Lbend:10,Rhip:0,Lhip:0,Rknee:0,Lknee:0},
+    'आशीर्वाद':{Rarm:30,Rreach:37,Rbend:115,tilt:-8},
+    'शाही आदेश':{Lreach:80,Larm:28,turn:22,lean:6},
+    'डर से पीछे':{lean:-18,tilt:13,Rreach:45,Lreach:52,Rbend:62,Lbend:55},
+    'प्रणाम':{lean:32,tilt:-22},'वीर मुद्रा':{Rarm:84,Larm:42,Lbend:68,turn:-30},
+    'नृत्य':{Larm:126,Rarm:82,Lhip:61,Lknee:92,turn:-32,tilt:10}
+  };
+  function applyGesture(L,time,name){
+    L.useRig=true;
+    for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
+      Motion.set(L,key,time,value);
+  }
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -523,6 +538,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <div class="mv-actions">${[-135,-90,-45,0,45,90,135,180].map(a=>`<button data-angle="${a}">${a}°</button>`).join('')}</div>
       </div>
       <div>
+        <details class="sv-launch" data-poses><summary>तैयार 3D मुद्राएँ</summary>
+          <p>चुने समय पर शरीर की मुद्रा लगाएँ। उँगलियाँ, आवाज़ और सामान अलग से बदल सकते हैं।</p>
+          ${Object.keys(gestures).map(g=>`<button data-gesture="${g}">${g}</button>`).join('')}
+        </details>
         <div class="mv-parts">${Motion.groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
         ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
         <div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button></div>`:''}
@@ -590,6 +609,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       f.oninput=()=>{if(playing)stop();if(!active){before();active=true}apply(+f.value);draw();update();scheduleSave()};
       f.onchange=()=>{active=false;drawProps();marks();tl.render()};
     }
+    all('[data-gesture]').forEach(b=>b.onclick=()=>{
+      if(L.locked)return alert('पहले परत का लॉक खोलें');
+      dirty(()=>applyGesture(L,local(),b.dataset.gesture));
+      get('[data-poses]').open=true;
+    });
     all('[data-joint]').forEach(f=>drag(f,v=>pose(f.dataset.joint,v)));
     const turn=v=>{L.yaw=v;L.spin=false;L.useRig=true;delete L.yawTo;delete L.angles};
     drag(get('[data-yaw]'),turn);
@@ -785,6 +809,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4>
+      <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
+        <p>दो नए सीन जोड़ें। संवाद बदलने और आवाज़ बनाने के लिए डायलॉग खोलें।</p>
+        ${['राजा महाराजा','देवलोक','प्रेत लोक'].map(g=>`<button data-start3d="${g}">＋ ${g}</button>`).join('')}
+      </details>
       <div class="sv-types">${Object.entries(sets).map(([k,v])=>`<button data-type="${k}" aria-pressed="${k===type}">${v}</button>`).join('')}</div>
       ${type==='royal'?`<p>5 मूल चित्र और 3 दर्पण दृश्य। दिशा चुनकर कार्ड दबाएँ। मूवमेंट से हाथ, पैर और आवाज़ बदलें।</p>
       <label>दिशा<select data-direction>${[0,45,90,135,180,-135,-90,-45].map(a=>`<option value="${a}" ${a===(shelf.angle||0)?'selected':''}>${a}°</option>`).join('')}</select></label>
@@ -795,10 +823,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <button data-stars aria-pressed="${shelf.stars}" aria-label="पसंदीदा दिखाएँ">★ ${favorites.size}</button>
       </div>
       ${type==='actors'?`<label>स्वभाव<select data-trait>${options({'':'भूमिका के अनुसार',...Object.fromEntries(Object.keys(COL.moods).map(k=>[k,k]))},shelf.trait)}</select></label>
-        <p>75 भूमिकाएँ · हर भूमिका के 40 रूप। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
+        <p>${COL.roles.length} भूमिकाएँ · हर भूमिका के 40 रूप। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
       ${type==='places'?`<div class="sv-filter"><label>फ़्रेम<select data-frame>${options(choices(COL.frame),String(shelf.frame))}</select></label>
         <label>माहौल<select data-air>${options(choices(COL.air),String(shelf.air))}</select></label></div>
-        <p>50 स्थान × 4 फ़्रेम × 5 माहौल। अपनी तस्वीर चुनने पर वह इस सीन की पृष्ठभूमि बनेगी।</p>
+        <p>${COL.sheets.places.length} स्थान × ${COL.frame.length} फ़्रेम × ${COL.air.length} माहौल। अपनी तस्वीर चुनने पर वह इस सीन की पृष्ठभूमि बनेगी।</p>
         <label class="up">＋ अपना बैकग्राउंड<input data-imagebg type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
         <label class="up">＋ कई तस्वीरों से नए सीन<input data-batch type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>`:''}
       <div class="sv-pager"><button data-page="-1" aria-label="पिछला पेज">‹</button><span data-count></span><button data-page="1" aria-label="अगला पेज">›</button></div>
@@ -810,6 +838,37 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelector('[data-viewstage]').onclick=()=>{panel('collection');ctx.canvas.scrollIntoView({block:'center'});};
     if(!COL)return;
     const get=s=>el.querySelector(s),grid=get('[data-grid]'),note=get('[data-note]');
+    el.querySelectorAll('[data-start3d]').forEach(b=>b.onclick=()=>{
+      const genre=b.dataset.start3d,[place,script]=COL.examples[genre];
+      const story=storyScenes(script,place,true);
+      const [air,lead,reply]={
+        audience:[0,'शाही आदेश','प्रणाम'],sunGate:[7,'आशीर्वाद','वीर मुद्रा'],
+        ruins:[5,'डर से पीछे','शाही आदेश']
+      }[place];
+      story.scenes.forEach((sc,i)=>{
+        sc.name=genre+' · '+(i+1);
+        // Each posed actor renders in 3D without changing other scenes.
+        sc.layers[0].proc=COL.bgId(place,i?2:0,air);
+        sc.layers.filter(l=>l.kind==='char').forEach((l,j)=>{
+          if(story.cast.find(c=>c.id===l.castId)?.rig?.kind!=='human')return;
+          l.action='idle';
+          const at=+(sc.dur*(j%2?.68:.32)).toFixed(2);
+          applyGesture(l,0,'सामान्य');
+          applyGesture(l,at,j%2?reply:lead);
+          applyGesture(l,sc.dur,'सामान्य');
+        });
+      });
+      stop();before();
+      // Reuse only a pristine blank stage. Keep all edited scenes intact.
+      const current=doc.scenes[0],blank={...newScene({name:'सीन 1'}),lines:[]};
+      blank.id=current.id;
+      blank.layers[0].id=current.layers[0]?.id;
+      if(doc.scenes.length===1 && JSON.stringify(current)===JSON.stringify(blank))doc.scenes.pop();
+      const first=doc.scenes.length;
+      doc.cast=story.cast;
+      doc.scenes.push(...story.scenes);
+      panel('collection');goScene(first);changed();ctx.canvas.scrollIntoView({block:'center'});
+    });
     const {type}=shelf,limit=12;
     const royal=type==='royal';
     if(royal){
