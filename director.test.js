@@ -20,10 +20,10 @@ console.log('Director tests passed');
 // Exercise editor's pure construction functions without mounting a DOM.
 const vm = require('node:vm'), fs = require('node:fs');
 let id=0;
-const context = {SVSRender:R, SVSPuppet:require('./puppet.js'), SVSTimeline:TL, SVSBg:require('./bg.js'),
+const context = {Blob,SVSRender:R, SVSPuppet:require('./puppet.js'), SVSTimeline:TL, SVSBg:require('./bg.js'),
   SVSStore:{History:class {},uid:()=>String(++id)},SVSLip:{},SVSTTS:{}};
 const src = fs.readFileSync(__dirname+'/editor.js','utf8');
-vm.runInNewContext(src.replace('  return { open, stop, setMode,','  globalThis.test = {storyScenes,directorView}; return { open, stop, setMode,')+
+vm.runInNewContext(src.replace('  return { open, stop, setMode,','  globalThis.test = {storyScenes,directorView,takeWav}; return { open, stop, setMode,')+
   '\nglobalThis.initial = Editor.buildFromScript({type:"cartoon",ratio:"9:16"});',context);
 const out = context.test.storyScenes('माँ: नमस्ते\nबेटी: नमस्ते\n\nशाम हो गई।\nमाँ: खाना खा लो।','village');
 assert.equal(out.scenes.length,2);
@@ -54,3 +54,17 @@ try {
   assert.equal(labels.length,1);
 } finally { puppet.draw=original; }
 console.log('Drawing, speech and caption visibility tests passed');
+const samples=new Float32Array(8000).fill(.25);
+const signal={sampleRate:8000,numberOfChannels:2,length:8000,getChannelData:()=>samples};
+assert.throws(()=>context.test.takeWav(signal,.7,.2,false));
+const take=context.test.takeWav(signal,.1,.6,true);
+assert.equal(take.size,8044);
+take.arrayBuffer().then(raw=>{
+  const data=Buffer.from(raw);
+  assert.equal(data.toString('ascii',0,4),'RIFF');
+  assert.equal(data.readUInt32LE(24),8000);
+  assert.equal(data.readUInt16LE(22),1);
+  assert.equal(data.readInt16LE(44),0);
+  assert.equal(data.readInt16LE(4044),Math.round(.94*32767));
+  console.log('WAV trim, mix, fades and normalization passed');
+});

@@ -756,8 +756,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
       ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea><select data-lx title="इस लाइन पर चेहरे का भाव"><option value="">🙂 भाव: अपने-आप</option>${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${l.expr === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी MP3' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
-        <button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? '<button data-lhear title="बनी आवाज़ सुनें">▶️</button>' : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
+        <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी आवाज़' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
+        <button data-dub>🎤 डबिंग / कट</button><button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? `<button data-lhear title="बनी आवाज़ सुनें">▶️</button><label>वॉल्यूम % <input type="number" min="0" max="200" data-volume value="${Math.round((l.vol ?? 1)*100)}"></label>` : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
         <button data-lplay title="फ़ोन की आवाज़ में जल्दी सुनें">🔈</button><button data-lsa title="टेक्स्ट कॉपी करके smartawaaz.me खोलें">🌐</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
       <button data-ladd>➕ लाइन</button> <button data-ltime>⏱️ समय अपने-आप</button> <label class="chk"><input type="checkbox" data-lsub ${doc.subtitles !== false ? 'checked' : ''}> सबटाइटल दिखाएँ</label>
       <label class="chk"><input type="checkbox" data-lfit ${doc.autoFit !== false ? 'checked' : ''}> ⏱️ सीन की लंबाई = आवाज़ की लंबाई (अपने-आप)</label>
@@ -782,6 +782,144 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
   function lineVoice(l) { const c = l.castId && doc.cast.find(x => x.id === l.castId); return (c && (c.voice || c.rig?.voice)) || doc.narratorVoice || TT.NARRATOR; }
   const lineKey = l => JSON.stringify([TT.clean(l.text), TT.normVoice(lineVoice(l)), engine() === 'edge' ? 'e' : '']);
+  // Export a single dialogue take as mono PCM so playback and lip analysis use the same samples.
+  function takeWav(buf, from, to, normalize) {
+    const rate = buf.sampleRate, start = Math.max(0,Math.round(from*rate));
+    const n = Math.min(buf.length,Math.round(to*rate))-start;
+    if (!Number.isFinite(n) || n < rate*.05) throw Error('कम से कम 0.05 सेकंड चुनें');
+    const pcm = new Float32Array(n);
+    for (let c=0; c<buf.numberOfChannels; c++) {
+      const channel = buf.getChannelData(c);
+      for (let i=0;i<n;i++) pcm[i] += channel[start+i]/buf.numberOfChannels;
+    }
+    let peak=0;
+    for (const v of pcm) peak=Math.max(peak,Math.abs(v));
+    const gain=normalize && peak ? Math.min(6,.94/peak) : 1;
+    const data=new DataView(new ArrayBuffer(44+2*n));
+    const tag=(i,s)=>[...s].forEach((ch,j)=>data.setUint8(i+j,ch.charCodeAt(0)));
+    const word=(i,v)=>data.setUint16(i,v,true), size=(i,v)=>data.setUint32(i,v,true);
+    tag(0,'RIFF'); size(4,36+2*n); tag(8,'WAVEfmt '); size(16,16); word(20,1); word(22,1);
+    size(24,rate); size(28,rate*2); word(32,2); word(34,16); tag(36,'data'); size(40,2*n);
+    for (let i=0;i<n;i++) {
+      const fade=Math.min(1,i/(rate*.005),(n-1-i)/(rate*.005));
+      data.setInt16(44+i*2,Math.round(R.clamp(pcm[i]*gain,-1,1)*fade*32767),true);
+    }
+    return new Blob([data.buffer],{type:'audio/wav'});
+  }
+  async function dubLine(sc,line) {
+    stop();
+    const modal=document.createElement('dialog');
+    modal.style.cssText='background:#211d2c;color:white;width:min(92vw,480px);border:1px solid #736780;border-radius:18px;padding:18px;max-height:90vh;overflow:auto';
+    modal.innerHTML=`<h3>🎙 अपनी डबिंग · ${esc(line.speaker || 'कथावाचक')}</h3>
+      <p style="overflow-wrap:anywhere">${esc(line.text)}</p>
+      <button data-rec>● रिकॉर्ड करें</button> <button data-exit>बंद करें</button>
+      <p role="status">रिकॉर्डिंग इसी ब्राउज़र में रहेगी।</p>
+      <section hidden><canvas width="800" height="140" style="width:100%;background:#12101f" aria-label="आवाज़ की तरंग"></canvas>
+      <div style="display:flex;gap:12px"><label>शुरू (सेकंड)<input data-in type="number" step="any" min="0" required></label>
+      <label>अंत (सेकंड)<input data-out type="number" step="any" min="0" required></label></div>
+      <label><input data-level type="checkbox"> आवाज़ का स्तर बराबर करें</label>
+      <p><button data-listen>▶ चयन सुनें</button> <button data-save class="primary">डायलॉग में लगाएँ</button></p>
+      <small>चुना हुआ हिस्सा मौजूदा आवाज़ की जगह लगेगा। पुरानी आवाज़ वापस पाने के लिए अनडू करें।</small></section>`;
+    document.body.append(modal);
+    const get=s=>modal.querySelector(s), rec=get('[data-rec]'), status=get('[role=status]');
+    const a=get('[data-in]'), b=get('[data-out]'), section=get('section'), save=get('[data-save]');
+    const canvas=get('canvas'), pen=canvas.getContext('2d');
+    let stream, recorder, timer, audio, preview, saving=false, take=0;
+    function silence() { if (preview) { preview.stop(); preview=null; } }
+    function release() {
+      clearInterval(timer);
+      if (recorder?.state==='recording') recorder.stop();
+      stream?.getTracks().forEach(track=>track.stop());
+      stream=null;
+    }
+    const quit=()=>{ if(!saving) modal.close(); };
+    modal.oncancel=e=>{ e.preventDefault(); quit(); };
+    modal.onclose=()=>{
+      take++; release(); silence(); modal.remove();
+      window.removeEventListener('pagehide',quit);
+      window.removeEventListener('hashchange',quit);
+    };
+    window.addEventListener('pagehide',quit);
+    window.addEventListener('hashchange',quit);
+    get('[data-exit]').onclick=quit;
+    modal.showModal();
+    function paint() {
+      if (!audio) return;
+      const samples=audio.getChannelData(0), stride=samples.length/canvas.width;
+      pen.clearRect(0,0,canvas.width,canvas.height);
+      for(let i=0;i<canvas.width;i++) {
+        let peak=0;
+        for(let j=Math.floor(i*stride);j<Math.floor((i+1)*stride);j++) peak=Math.max(peak,Math.abs(samples[j]));
+        const time=i*audio.duration/canvas.width;
+        pen.fillStyle=time>=+a.value && time<+b.value?'#55e5c0':'#80798e';
+        pen.fillRect(i,70-peak*68,1,Math.max(1,136*peak));
+      }
+    }
+    a.oninput=b.oninput=paint;
+    function show(buf) {
+      audio=buf; a.value=0; b.value=buf.duration.toFixed(3);
+      a.max=b.max=b.value; section.hidden=false;
+      status.textContent='अवधि '+b.value+' सेकंड · शुरुआत और अंत चुनें'; paint();
+    }
+    function error(e) { status.textContent=e.name==='NotAllowedError'?'माइक्रोफ़ोन की अनुमति नहीं मिली।':String(e.message || e); }
+    rec.onclick=async()=>{
+      if (recorder?.state==='recording') { rec.disabled=true; release(); return; }
+      const current=++take;
+      silence(); rec.disabled=true; section.hidden=true;
+      try {
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Error('इस ब्राउज़र में माइक उपलब्ध नहीं है। अपनी ऑडियो फ़ाइल डालें।');
+        ac();
+        status.textContent='माइक की अनुमति दें…';
+        stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+        if (!modal.open) return release();
+        const chunks=[];
+        recorder=new MediaRecorder(stream);
+        recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
+        recorder.onerror=()=>{release(); status.textContent='रिकॉर्डिंग रुक गई।'};
+        recorder.onstop=async()=>{
+          release();
+          if (!modal.open || current!==take) return;
+          rec.disabled=true; rec.textContent='● फिर रिकॉर्ड करें';
+          try {
+            const blob=new Blob(chunks,{type:recorder.mimeType});
+            const buf=await ac().decodeAudioData(await blob.arrayBuffer());
+            if (modal.open) show(buf);
+          } catch(e) { error(e); section.hidden=!audio; }
+          finally { rec.disabled=false; }
+        };
+        recorder.start(); rec.textContent='■ रोकें'; rec.disabled=false;
+        const start=Date.now();
+        status.textContent='🔴 रिकॉर्डिंग चालू';
+        timer=setInterval(()=>{status.textContent='🔴 '+Math.floor((Date.now()-start)/1000)+' सेकंड';},500);
+      } catch(e) { release(); rec.disabled=false; section.hidden=!audio; error(e); }
+    };
+    function selected() {
+      if (!a.checkValidity() || !b.checkValidity()) throw Error('सही समय डालें');
+      return takeWav(audio,+a.value,+b.value,get('[data-level]').checked);
+    }
+    get('[data-listen]').onclick=async()=>{
+      try {
+        silence(); const stamp=take, ctx=ac();
+        const buf=await ctx.decodeAudioData(await selected().arrayBuffer());
+        if (!modal.open || stamp!==take || saving) return;
+        silence(); preview=ctx.createBufferSource(); preview.buffer=buf; preview.connect(ctx.destination); preview.start();
+      } catch(e) {error(e);}
+    };
+    save.onclick=async()=>{
+      try {
+        const blob=selected(); saving=true; silence(); save.disabled=rec.disabled=true;
+        const updated={...line};
+        await attachLineAudio(updated,blob,'upload');
+        if (scene()!==sc || !sc.lines.includes(line)) throw Error('सीन बदल गया है। डायलॉग फिर खोलें।');
+        before(); Object.assign(line,updated); retime(sc); changed(); panel('lines',true); modal.close();
+      } catch(e) {error(e);}
+      finally { saving=false; save.disabled=rec.disabled=false; }
+    };
+    if (line.audioId) {
+      try { const buf=await S.audio(line.audioId,ac()); if (!take && modal.open && buf) show(buf); }
+      catch(e) { if (!take) error(e); }
+    }
+  }
   async function attachLineAudio(l, blob, src, words) {
     const id = await S.addAsset(blob, { name: (l.speaker || 'आवाज़') + ': ' + (l.text || '').slice(0, 24), kind: 'audio' });
     const buf = await S.audio(id, ac());
@@ -934,6 +1072,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     // dialogue lines
     if (name === 'lines') {
       const li = n => sc.lines[+n.closest('[data-l]').dataset.l];
+      on('[data-dub]', 'onclick', n => dubLine(sc,li(n)));
+      on('[data-volume]', 'onchange', n => { before(); li(n).vol=R.clamp(+n.value/100,0,2); changed(); });
       const dropStale = (l, f) => { f(); if (l.audioId && l.voiceSrc === 'tts' && l.voiceKey !== lineKey(l)) { l.audioId = null; l.words = null; l.lip = null; l.audioDur = 0; } };
       on('[data-ls]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.castId = n.value || null; }); l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
       on('[data-lt]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.text = n.value; }); changed(); });
