@@ -51,7 +51,7 @@ eq(C.dims('720', '1:1'), [720, 720], 'square'); eq(C.dims('480', '16:9'), [854, 
 ok(C.plan(30).parts === 1 && C.plan(30).scenes >= 3 && C.plan(30).scenes <= 5, '30 s plan');
 ok(C.plan(600).parts === 4 && C.plan(600).scenes > 20, '10 min in parts');
 ok(C.plan(99999).seconds === 3600 && C.plan(1).seconds === 10, 'clamped');
-ok(Object.keys(C.QSTYLES).length === 6 && ['desi2d', '25d', 'horror', 'illus'].every(k => C.QSTYLES[k]), 'styles');
+ok(['desi2d', 'volume', '25d', 'horror', 'illus', 'kids', 'bhakti'].every(k => C.QSTYLES[k]), 'styles');
 
 // ---------- prompts ----------
 const o = { idea: 'लालची कुत्ता और रोटी', style: 'kids', seconds: 60, ratio: '9:16', quality: '1080' };
