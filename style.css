@@ -278,3 +278,10 @@ details.sv-launch summary{cursor:pointer;font-weight:700;padding:5px}
 .ed-panel[data-panel="premium"] [data-premium-grid] canvas{max-width:100%;height:auto;display:block;margin:auto;}
 .ed-panel[data-panel="premium"] [data-premium-grid] button{min-height:38px;font-size:12px;}
 @media(max-width:650px){.ed-panel[data-panel="premium"] [data-premium-grid]{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ed-panel[data-panel="premium"] [data-premium-grid] button{min-height:44px}}
+/* 💎 Pro पेमेंट कार्ड */
+.pro-card{border:2px solid #ff7a1a;border-radius:14px;padding:14px;margin:10px 0 16px}
+.pro-card .price{font-size:1.4em;font-weight:700;color:#ff7a1a;margin-left:6px}
+.pro-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.pro-plan{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px;border:1.5px solid #ffb27a;border-radius:12px;background:transparent;cursor:pointer;color:inherit}
+.pro-plan.best{border-color:#ff7a1a;box-shadow:0 0 0 2px #ff7a1a33}
+.pro-plan small{opacity:.8}
