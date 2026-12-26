@@ -396,7 +396,9 @@
         const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
         const cue = cueAt(L, t - L.start), action = cue?.action || L.action || 'idle';
         const act = ts.talking && action === 'idle' ? 'talk' : action;
-        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
+        const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
+        const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
+        PUP().draw(ctx, spec, { yaw, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);

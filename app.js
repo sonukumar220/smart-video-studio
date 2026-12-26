@@ -64,14 +64,14 @@ let libraryProject=null;
 $('start-library').onclick = () => {
   const id=SVSStore.uid();
   const p={id,title:$('p-title').value.trim() || 'मेरी कहानी '+(load().length+1),type:$('p-type').value,
-    ratio:$('p-ratio').value,minutes:+$('p-len').value,idea:$('p-idea').value.trim(),audience:$('p-aud').value,
+    charStyle:$('p-style').value,ratio:$('p-ratio').value,minutes:+$('p-len').value,idea:$('p-idea').value.trim(),audience:$('p-aud').value,
     status:'ड्राफ़्ट',created:new Date().toISOString(),script:null,emptyStage:true};
   putP(p);libraryProject=id;$('p-title').value='';$('p-idea').value='';go('p/'+id+'/editor');
 };
 $('create').onclick = () => {
   const title = $('p-title').value.trim(); if (!title) { alert('प्रोजेक्ट का नाम लिखें'); $('p-title').focus(); return; }
   const p = { id: Date.now().toString(36), title, type: $('p-type').value, minutes: Math.min(+$('p-len').value, MAX_MIN),
-    ratio: $('p-ratio').value, idea: $('p-idea').value.trim(), audience: $('p-aud').value, status: 'ड्राफ़्ट',
+    charStyle: $('p-style').value, ratio: $('p-ratio').value, idea: $('p-idea').value.trim(), audience: $('p-aud').value, status: 'ड्राफ़्ट',
     created: new Date().toISOString(), script: null };
   putP(p); $('p-title').value = ''; $('p-idea').value = ''; go(`p/${p.id}/script`);
 };

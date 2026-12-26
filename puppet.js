@@ -225,7 +225,7 @@
   let G25 = false; // soft 2.5D gradient fills (animals, ghost)
   let FLAT = false; // Style A 'देसी 2D': flat fills + one hard cel-shade tone + bold dark ink outlines
   const INK = '#24150e';
-  const STYLES = { '25d': '2.5D (सॉफ़्ट शेडिंग)', desi2d: 'देसी 2D (TV कार्टून)' };
+  const STYLES = { volume:'3D कार्टून', '25d': '2.5D (सॉफ़्ट शेडिंग)', desi2d: 'देसी 2D (TV कार्टून)' };
   function blob(c, x, y, rx, ry, col, ol, olc, rot) { c.beginPath(); c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot || 0, 0, 2 * PI);
     if (FLAT && typeof col === 'string' && col[0] === '#' && col.length === 7 && Math.max(rx, ry) > 1.2) { c.fillStyle = col; c.fill(); c.save(); c.clip(); c.fillStyle = shade(col, -0.16); c.beginPath(); c.ellipse(x - rx * 0.12, y + ry * 0.62, rx * 1.1, ry * 0.62, rot || 0, 0, 2 * PI); c.fill(); c.restore(); c.beginPath(); c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot || 0, 0, 2 * PI); if (ol) { c.lineWidth = ol; c.strokeStyle = olc; c.stroke(); } return; }
     if (G25 && typeof col === 'string' && col[0] === '#' && col.length === 7 && Math.max(rx, ry) > 1.2) { const r = Math.max(rx, ry), gr = c.createRadialGradient(x - rx * 0.3, y - ry * 0.45, r * 0.1, x, y, r * 1.15); gr.addColorStop(0, shade(col, 0.18)); gr.addColorStop(0.6, col); gr.addColorStop(1, shade(col, -0.25)); c.fillStyle = gr; } else c.fillStyle = col; c.fill(); if (ol) { c.lineWidth = ol; c.strokeStyle = olc; c.stroke(); } }
@@ -900,7 +900,7 @@
   // ---------- public: draw a character ----------
   // st: {x, y, h (px, layer height), flip, alpha, action, lt (local time), expr, vis (viseme letter or null), talking, seed}
   function draw(ctx, spec, st) {
-    const sp0 = spec.kind ? spec : normalize(spec), sty = (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[st.style] ? st.style : '25d');
+    const sp0 = spec.kind ? spec : normalize(spec), sty = st.style === 'volume' ? 'volume' : (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[st.style] ? st.style : '25d');
     FLAT = sty === 'desi2d'; const sp = Object.assign({}, sp0, { _flat: FLAT }), g = sp.kind === 'human' ? geo(sp) : { mul: sp.size || 1 };
     const k = st.h / 100 * g.mul;
     ctx.save(); ctx.globalAlpha = st.alpha ?? 1; ctx.translate(st.x, st.y); ctx.scale(st.flip ? -k : k, k);
@@ -912,6 +912,12 @@
     if (o.expr==='neutral' && st.action==='cry') o.expr='sad';
     if (o.expr==='neutral' && ['dance','cheer','laugh'].includes(st.action)) o.expr='happy';
     applyMood(o, st, lt, seed);
+    if (sty === 'volume') {
+      ctx.restore();
+      const volume = typeof module !== 'undefined' && module.exports ? require('./volume.js') : root.SVSVolume;
+      return volume.draw(ctx, sp, st, o, sp.kind==='human' ? pose(sp,st.action || 'idle',lt,g) : null,
+        MOUTH[o.vis] || MOUTH.X, box(sp));
+    }
     // soft ground shadow
     const XA = EXTRA[sp.kind], xsw = XA ? (XA.shadow || 18) : 0, xsx = XA ? (XA.shadowX || 0) : 0;
     if (XA && XA.noShadow) st = Object.assign({}, st, { noShadow: true });
@@ -937,7 +943,7 @@
   // camera framing for builder thumbnails/preview: fit a body part into a W×H box → {x, y, h} for draw()
   // view: 'full' | 'head' | 'torso' | 'legs' | 'feet'
   function frame(spec, view, W, H, style) {
-    const sp0 = spec.kind ? spec : normalize(spec), sty = (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[style] ? style : '25d');
+    const sp0 = spec.kind ? spec : normalize(spec), sty = style === 'volume' ? 'volume' : (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[style] ? style : '25d');
     if (sp0.kind !== 'human') { const b = box(sp0), m = sp0.size || 1, hh = Math.min(H * 0.86 / Math.max(b.h, 0.3), W * 0.86 / Math.max(b.w, 0.3)); return { x: W / 2, y: H * 0.93, h: hh }; }
     const g = geo(Object.assign({}, sp0, { _flat: sty === 'desi2d' })), m = g.mul;
     const V = { head: [g.headY - g.hh * 0.2, g.hh * 3.3, g.hw * 0.1, 0.9], torso: [(g.shY + g.hipY) / 2 + 4, 64, 0, 1], legs: [g.hipY / 2 + 2, -g.hipY + 14, 0, 1], feet: [-5, 24, 1.5, 1.3], full: [-50, 112, 0, 0.55] }[view] || [-50, 112, 0, 0.55];

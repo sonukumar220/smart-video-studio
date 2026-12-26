@@ -4,7 +4,7 @@ const Site = (() => {
   const C = SVSCore, P = SVSPreviews, REPO = 'sonukumar220/smart-video-studio';
   const $id = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const img = k => `assets/prev/${k}.jpg`;
+  const img = k => k==="volume"?"volume.jpg": `assets/prev/${k}.jpg`;
   const store = () => (typeof STORE !== 'undefined' ? STORE : C.makeStore(localStorage));
   const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -161,7 +161,7 @@ const Site = (() => {
       const [key,role]=[['heavens',10],['hermitage',14],['cavern',15],['lotus',13]][+canvas.dataset.setPreview];
       const x=canvas.getContext('2d'), actor=SVSCollection.human(role*40+3);
       SVSBg.draw(x,key,400,225,.8);
-      SVSPuppet.draw(x,actor.rig,{x:200,y:205,h:155,style:'desi2d',action:actor.action,expr:actor.expr,lt:.5});
+      SVSPuppet.draw(x,actor.rig,{x:200,y:205,h:155,style:'volume',action:actor.action,expr:actor.expr,lt:.5});
     });
     mountDemos(el);
   }
@@ -186,7 +186,7 @@ const Site = (() => {
   }
 
   // ---------- templates ----------
-  const SAMPLES = { desi2d: ['सब्ज़ीवाले और बहू की मोल-भाव वाली मज़ेदार नोक-झोंक', 'गाँव में पहली बार ट्रैक्टर आया', 'दादा जी की चालाक बकरी'],
+  const SAMPLES = { volume: ["रानी और बोलता हुआ मोर", "जादुई गाँव का रहस्य"], desi2d: ['सब्ज़ीवाले और बहू की मोल-भाव वाली मज़ेदार नोक-झोंक', 'गाँव में पहली बार ट्रैक्टर आया', 'दादा जी की चालाक बकरी'],
     '25d': ['माँ के हाथ की रोटी और शहर गया बेटा', 'दो दोस्तों का मेला', 'किसान और ईमानदार बैल'], horror: ['पुराने कुएँ से रात को आती घंटी की आवाज़', 'बंद हवेली की जलती लालटेन', 'खेत का बोलता बिजूका'],
     illus: ['राजा और बुद्धिमान नाई', 'नदी किनारे का जादुई पेड़', 'बूढ़ी अम्मा की सोने की सुई'], kids: ['लालची कुत्ता और रोटी', 'चींटी और टिड्डा', 'छोटू ने पेड़ लगाया'], bhakti: ['भक्त प्रह्लाद की अटूट भक्ति', 'शबरी के मीठे बेर', 'गाँव के मंदिर की दीपावली'] };
   function templates() {

@@ -223,3 +223,8 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 .sv-launch .primary{margin:0}
 .sv-launch p{margin:8px 0 0}
 @media(max-width:650px){.sv-showcase{grid-template-columns:1fr;gap:10px}.sv-types button{font-size:.83rem;padding:6px}}
+.sv-tile .sv-uhd{position:absolute;top:4px;left:4px;background:#123244;color:#bcfff2;border:1px solid #3d736c;border-radius:9px;padding:5px;font-size:12px;min-height:30px}
+.sv-uhd:disabled{opacity:.6}
+.sv-library [data-viewstage]{margin-left:10px}
+.ed-top [data-a=volume][aria-pressed=true]{background:#116354;color:white}
+.ed-props input[data-f^=yaw]{width:72px}

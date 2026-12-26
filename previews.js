@@ -39,6 +39,8 @@
       D.expr = { charStyle: 'desi2d', cast: [a], scene: { dur: 99, fx: {}, cam: { mode: 'speaker', zoom: 1.7 }, layers: [bg('desi_kitchen'), ch(a, 0.5)], lines: [{ castId: a.id, start: 0, dur: 99 }] }, exprs: ['happy', 'surprised', 'sad', 'angry', 'scared', 'neutral'] }; }
     { const a = mkCast('desi_sabziwala'), c = mkCast('gaay'), k = mkCast('kutta');
       D.props = { charStyle: 'desi2d', cast: [a, c, k], scene: { dur: 99, fx: {}, layers: [bg('desi_khet'), ch(c, 0.72, { s: 0.45, flip: true }), ch(k, 0.48, { s: 0.42 }), ch(a, 0.22, { action: 'point' })], lines: [] } }; }
+    D.volume=JSON.parse(JSON.stringify(D['25d']));
+    D.volume.charStyle='volume';
     return D;
   }
   const SC = build();

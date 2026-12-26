@@ -74,7 +74,7 @@
     info:tones[n%8]+' · '+String(n+1).padStart(2,'0'),en,role:i,variant:n
   })));
   // Interleave roles so the first screen presents a varied cast.
-  actors.sort((a,b)=>a.variant-b.variant||a.role-b.role);
+  actors.sort((a,b)=>(a.variant+7*a.role)%40-(b.variant+7*b.role)%40||a.role-b.role);
   const animals=Object.entries(P.PRESETS).filter(([,r])=>r.kind!=='human' && r.kind!=='ghost')
     .map(([key,r])=>({id:'a'+key,key,name:r.label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),info:'पशु-पक्षी',en:key}));
   const props=PR.keys().map(key=>({id:'o'+key,key,name:PR.LIB[key].hi,en:key+' '+PR.LIB[key].en,info:PR.CATS[PR.LIB[key].cat],group:PR.CATS[PR.LIB[key].cat]}));

@@ -6,7 +6,7 @@ const Quick = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = () => STORE;
   const OK = 'svs_quick_opts_v1';
-  let opts = Object.assign({ style: 'desi2d', seconds: 30, ratio: '9:16', quality: '720', model: 'gemini' }, JSON.parse(localStorage.getItem(OK) || '{}'));
+  let opts = Object.assign({ style: 'volume', seconds: 30, ratio: '9:16', quality: '4k', model: 'gemini' }, JSON.parse(localStorage.getItem(OK) || '{}'));
   let busy = false, cur = null, curDoc = null, play = null;
 
   function build() {
@@ -22,7 +22,7 @@ const Quick = (() => {
         <div class="q-count"><span id="q-n">0</span>/2000 · हिंदी या English, दोनों चलेगा</div>
         <fieldset><legend>🤖 AI मॉडल (स्क्रिप्ट कौन लिखेगा)</legend><div class="pills">${models.map(([v, l, d]) => `<label class="pill"><input type="radio" name="q-model" value="${v}" ${opts.model === v ? 'checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}</div>
           ${rd.gemini ? '' : '<p class="warnline">⚠️ पहले <a href="#settings">⚙️ सेटिंग</a> में मुफ़्त Gemini key डालें — 2 मिनट का काम।</p>'}</fieldset>
-        <fieldset><legend>🎨 स्टाइल</legend><div class="q-styles">${Object.entries(C.QSTYLES).map(([k, s]) => `<label class="sty"><input type="radio" name="q-style" value="${k}" ${opts.style === k ? 'checked' : ''}><img src="assets/prev/${k}.jpg" alt="" width="160" height="90" loading="lazy"><span>${s.icon} ${esc(s.label)}</span></label>`).join('')}</div></fieldset>
+        <fieldset><legend>🎨 स्टाइल</legend><div class="q-styles">${Object.entries(C.QSTYLES).map(([k, s]) => `<label class="sty"><input type="radio" name="q-style" value="${k}" ${opts.style === k ? 'checked' : ''}><img src="${k==='volume'?'':'assets/prev/'}${k}.jpg" alt="" width="160" height="90" loading="lazy"><span>${s.icon} ${esc(s.label)}</span></label>`).join('')}</div></fieldset>
         <fieldset><legend>⏱️ लंबाई</legend><div class="pills">${pills('q-sec', C.DURATIONS, opts.seconds)}</div></fieldset>
         <fieldset><legend>📐 आकार</legend><div class="pills">${pills('q-ratio', C.RATIOS, opts.ratio)}</div></fieldset>
         <fieldset><legend>🎞️ क्वालिटी</legend><div class="pills">${pills('q-q', [['480', '480p'], ['720', '720p'], ['1080', '1080p'], ['4k', '4K']], opts.quality)}</div>
@@ -43,7 +43,7 @@ const Quick = (() => {
   }
   function readOpts() {
     const v = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
-    opts = { style: v('q-style') || 'desi2d', seconds: +(v('q-sec') || 30), ratio: v('q-ratio') || '9:16', quality: v('q-q') || '720', model: v('q-model') || 'gemini' };
+    opts = { style: v('q-style') || 'volume', seconds: +(v('q-sec') || 30), ratio: v('q-ratio') || '9:16', quality: v('q-q') || '720', model: v('q-model') || 'gemini' };
     localStorage.setItem(OK, JSON.stringify(opts));
   }
   function hintQ() {
@@ -109,7 +109,7 @@ const Quick = (() => {
   // ---------- history list ----------
   function drawList() {
     const l = store().videos(), el = $id('q-list'); if (!el) return;
-    el.innerHTML = l.length ? l.map(v => `<div class="q-item ${cur === v.id ? 'on' : ''}"><img src="assets/prev/${C.QSTYLES[v.style] ? v.style : 'desi2d'}.jpg" alt="" width="96" height="54" loading="lazy">
+    el.innerHTML = l.length ? l.map(v => `<div class="q-item ${cur === v.id ? 'on' : ''}"><img src="${v.style==='volume'?'':'assets/prev/'}${C.QSTYLES[v.style] ? v.style : 'desi2d'}.jpg" alt="" width="96" height="54" loading="lazy">
       <div><b>${esc(v.title)}</b><small>${esc((C.QSTYLES[v.style] || {}).label || '')} · ~${v.seconds} सेकंड · ${esc(v.ratio)} · ${new Date(v.created).toLocaleDateString('hi-IN')}</small>
       <div class="row"><button data-qa="play" data-id="${v.id}" aria-label="${esc(v.title)} चलाएँ">▶</button><button data-qa="dl" data-id="${v.id}" aria-label="डाउनलोड">⬇️</button><a href="#p/${esc(v.projectId)}/editor" aria-label="एडिटर में खोलें">✏️</a><button data-qa="del" data-id="${v.id}" aria-label="ट्रैश में भेजें">🗑️</button></div></div></div>`).join('')
       : '<p class="hint">अभी कोई वीडियो नहीं। बाईं ओर आइडिया लिखकर "वीडियो बनाएँ" दबाएँ — वीडियो इसी फ़ोन में सेव रहेंगे।</p>';

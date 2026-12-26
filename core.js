@@ -49,6 +49,7 @@
   // ---------- क्विक पपेट स्टूडियो options ----------
   const QSTYLES = {
     desi2d: { label: 'देसी 2D', icon: '🏡', charStyle: 'desi2d', type: 'cartoon', bg: 'desi_street', tone: 'गाँव की मज़ेदार हिंदी कार्टून कहानी, सरल बोलचाल, ढेर सारे डायलॉग, अंत में सीख', desc: 'TV-कार्टून जैसे सपाट रंग, मोटी लाइन, गाँव के पेंटेड बैकग्राउंड' },
+    volume: { label: '3D कार्टून', icon: '🎬', charStyle: 'volume', type: 'cartoon', bg: 'village', tone: 'भावुक और मज़ेदार हिंदी कार्टून कहानी', desc: 'घूमते 3D पात्र, चेहरे के भाव और रोशनी' },
     '25d': { label: '2.5D', icon: '✨', charStyle: '25d', type: 'cartoon', bg: 'village', tone: 'परिवार के लिए भावुक और मज़ेदार हिंदी कार्टून कहानी', desc: 'सॉफ़्ट शेडिंग, बड़ी आँखें, असली अनुपात वाले कैरेक्टर' },
     horror: { label: 'हॉरर', icon: '🌙', charStyle: 'desi2d', type: 'cartoon', bg: 'desi_night', horror: true, tone: 'रहस्य और हल्का डर वाली हिंदी कहानी (बच्चों के लिए सुरक्षित, बिना खून-खराबे), रात, सन्नाटा, अंत में रहस्य खुले', desc: 'रात, कोहरा, टिमटिमाती रोशनी, रहस्य भरी कहानी' },
     illus: { label: 'AI इलस्ट्रेशन', icon: '🖼️', charStyle: 'desi2d', type: 'cartoon', bg: 'desi_aangan', illus: true, tone: 'चित्रकथा जैसी हिंदी कहानी, हर सीन का साफ़ दृश्य विवरण', desc: 'हर सीन के पीछे AI से बना चित्र (मुफ़्त, धीमा) + धीमा ज़ूम' },

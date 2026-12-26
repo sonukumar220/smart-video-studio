@@ -130,6 +130,12 @@ const Editor = (() => {
   }
   function draw() {
     if (!ctx || !scene()) return;
+    const mode=q('[data-a="volume"]');
+    if(mode && mode.dataset.style!==doc.charStyle){
+      mode.dataset.style=doc.charStyle;
+      mode.textContent=doc.charStyle==='volume'?'3D चालू':'3D लगाएँ';
+      mode.setAttribute('aria-pressed',String(doc.charStyle==='volume'));
+    }
     const o = { getImg, getName, getSpec, subtitles: doc.subtitles !== false, selected: playing ? null : sel, charStyle: doc.charStyle || '', look: doc.look || '' };
     if (playing && si > 0 && scene().trans?.type && scene().trans.type !== 'none' && t < (+scene().trans.dur || 0.6)) { // show the transition while playing
       const sl = doc.scenes.slice(si - 1, si + 1); R.drawFrame(ctx, sl, [0, R.sceneLength(sl[0])], R.sceneLength(sl[0]) + t, o, mkCanvas);
@@ -144,7 +150,7 @@ const Editor = (() => {
     root = el;
     el.innerHTML = `<div class="ed">
       <div class="ed-top">
-        <button data-a="fs" title="पूरी स्क्रीन">⛶</button><button class="sv-open" data-p="collection">▦ लाइब्रेरी</button><button data-p="director">🎬 निर्देशन</button><button data-p="scene">⚙️ सीन</button><button data-p="history">🕘 हिस्ट्री</button>
+        <button data-a="fs" title="पूरी स्क्रीन">⛶</button><button data-a="volume">3D</button><button class="sv-open" data-p="collection">▦ लाइब्रेरी</button><button data-p="director">🎬 निर्देशन</button><button data-p="scene">⚙️ सीन</button><button data-p="history">🕘 हिस्ट्री</button>
         <button data-a="save">💾 सेव</button><span class="ed-saved"></span><button data-p="frames">🎞️ सीन सूची</button><button data-p="download" class="hot">⬇️ डाउनलोड</button>
       </div>
       <div class="ed-stage"><canvas></canvas><div class="ed-q"></div></div>
@@ -229,7 +235,7 @@ const Editor = (() => {
     el.innerHTML = doc.scenes.map((s, i) => `<button class="${i === si ? 'on' : ''}" data-i="${i}">${i + 1}. ${esc(s.name).slice(0, 14)}</button>`).join('') + '<button data-add>＋</button>';
     el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => goScene(+b.dataset.i));
     el.querySelector('[data-add]').onclick = () => { before(); doc.scenes.splice(si + 1, 0, newScene({ name: 'नया सीन', proc: 'village' })); goScene(si + 1); changed(); };
-    const on = el.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const on = el.querySelector('.on'); curPanel!=='collection' && on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['lines', 'audio', 'scene', 'fx', 'director'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
 
@@ -239,7 +245,11 @@ const Editor = (() => {
     const st = R.interpKeys(L.keys, t - L.start);
     el.innerHTML = `<b>${esc(getName(L))}</b>
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
-      ${L.kind === 'char' && getSpec(L) ? `<select data-f="action">${Object.entries(PU.ACTIONS).map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      ${L.kind === 'char' && getSpec(L) ? `
+        ${doc.charStyle==='volume'||getSpec(L).style==='volume'?`<label>कोण ° <input type="number" min="-180" max="180" data-f="yaw" value="${Number.isFinite(+L.yaw)?+L.yaw:getSpec(L).kind==='human'?19:54}"></label>
+        <label>अंत ° <input type="number" min="-180" max="180" data-f="yawTo" placeholder="स्थिर" value="${Number.isFinite(+L.yawTo)?+L.yawTo:''}" ${L.spin?'disabled':''}></label>
+        <label><input type="checkbox" data-f="spin" ${L.spin?'checked':''}> 360° घूमे</label>`:''}
+        <select data-f="action">${Object.entries(PU.ACTIONS).map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="expr">${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${(L.expr || 'neutral') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>` : ''}
       ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -258,7 +268,8 @@ const Editor = (() => {
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
     el.querySelectorAll('[data-f]').forEach(f => f.onchange = () => {
       before(); const k = f.dataset.f;
-      if (f.type === 'checkbox') L[k] = (k === 'fadeIn' || k === 'fadeOut') ? (f.checked ? 0.6 : 0) : f.checked; else L[k] = f.value;
+      if (k==='yaw'||k==='yawTo') {if(f.value==='')delete L[k];else L[k]=R.clamp(+f.value,-180,180);}
+      else if (f.type === 'checkbox') L[k] = (k === 'fadeIn' || k === 'fadeOut') ? (f.checked ? 0.6 : 0) : f.checked; else L[k] = f.value;
       if (k === 'proc' && L.assetId && confirm('AI तस्वीर हटाकर यह वेक्टर बैकग्राउंड लगाएँ?')) L.assetId = null;
       changed();
     });
@@ -289,6 +300,14 @@ const Editor = (() => {
   }
 
   function act(a) {
+    if(a==='volume'){
+      before();
+      if(doc.charStyle==='volume') doc.charStyle=doc.previousStyle||'desi2d';
+      else {doc.previousStyle=doc.charStyle;doc.charStyle='volume';}
+      changed();
+      if(curPanel==='collection'||curPanel==='cast')panel(curPanel,true);
+      return;
+    }
     const sc = scene(), L = sel && layer(sel);
     switch (a) {
       case 'play': return playing ? stop() : play('scene');
@@ -573,7 +592,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const names=[...new Set(COL.sheets[type].map(m=>m.group).filter(Boolean))];
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
-      <h4>स्टूडियो लाइब्रेरी</h4>
+      <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4>
       <div class="sv-types">${Object.entries(sets).map(([k,v])=>`<button data-type="${k}" aria-pressed="${k===type}">${v}</button>`).join('')}</div>
       <div class="sv-filter">
         <input type="search" data-search aria-label="लाइब्रेरी में खोजें" placeholder="नाम खोजें…" value="${esc(shelf.query)}">
@@ -593,6 +612,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     </div>`;
   }
   function bindCollection(el){
+    el.querySelector('[data-viewstage]').onclick=()=>{panel('collection');ctx.canvas.scrollIntoView({block:'center'});};
     if(!COL)return;
     const get=s=>el.querySelector(s),grid=get('[data-grid]'),note=get('[data-note]');
     const {type}=shelf,limit=12;
@@ -621,7 +641,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const bg=type==='places', obj=type==='props', id=starId(m);
         const info=bg?COL.frame[m.savedFrame??shelf.frame]+' · '+COL.air[m.savedAir??shelf.air]:m.info;
         tile.innerHTML=`<button class="sv-card" aria-label="${esc(m.name+' '+info)}"><canvas width="${bg?320:208}" height="${bg?180:210}"></canvas><b>${esc(m.name)}</b><small>${esc(info)}</small></button>
-          <button class="sv-star" aria-label="${esc(m.name)} पसंदीदा" aria-pressed="${favorites.has(id)}">${favorites.has(id)?'★':'☆'}</button>`;
+          <button class="sv-uhd" aria-label="${esc(m.name)} 4K PNG" title="3840 × 2160 PNG">4K ↓</button>
+          <button class="sv-star"  aria-label="${esc(m.name)} पसंदीदा" aria-pressed="${favorites.has(id)}">${favorites.has(id)?'★':'☆'}</button>`;
         grid.append(tile);
         const star=tile.querySelector('.sv-star'),card=tile.querySelector('.sv-card');
         star.onclick=()=>{
@@ -640,6 +661,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           const box=PU.box(person.rig);
           PU.draw(x,person.rig,{x:104,y:193,h:Math.min(162/(box.h||1),145/(box.w||1),350),action:person.action,expr:person.expr,lt:.7,style:doc.charStyle});
         }
+        tile.querySelector('.sv-uhd').onclick=async e=>{
+          const btn=e.currentTarget;
+          btn.disabled=true;
+          try{
+            const cv=mkCanvas(3840,2160),pen=cv.getContext('2d');
+            if(bg)BGK.draw(pen,idOf(m),3840,2160,1);
+            else {
+              const box=obj?PR.box(m.key):PU.box(person.rig);
+              const h=Math.min(1590/box.h,2890/box.w);
+              if(obj) PR.draw(pen,m.key,1920,1900,h,{t:.8});
+              else PU.draw(pen,person.rig,{x:1920,y:1900,h,action:person.action,expr:person.expr,lt:.7,style:doc.charStyle});
+            }
+            const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
+            if(!blob)throw Error('PNG तैयार नहीं हुआ।');
+            const a=document.createElement('a');
+            a.download=m.name+'-'+info+'-4K.png';a.href=URL.createObjectURL(blob);a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+          }catch(err){alert(err.message);}finally{btn.disabled=false;}
+        };
         card.onclick=()=>{
           stop(); before();
           const sc=scene(),start=t>=sc.dur-.1?0:+t.toFixed(2);
@@ -865,7 +905,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelector('.ed-x').onclick = () => { el.hidden = true; curPanel = null; };
     el.querySelectorAll('img[data-asset]').forEach(async im => { const a = await S.getAsset(im.dataset.asset); if (a) im.src = URL.createObjectURL(a.blob); });
     el.querySelectorAll('[data-file]').forEach(b => b.onclick = () => saveCaptions(b.dataset.file));
-    if (name === 'collection') { el.scrollTop=0; return bindCollection(el); }
+    if (name === 'collection') { el.scrollTop=0; bindCollection(el);
+      requestAnimationFrame(()=>{if(curPanel==='collection'&&!el.hidden)el.scrollIntoView({block:'center'});});return; }
     if (name === 'director') return bindDirector(el, sc);
     bindPanel(name, el, sc);
   }
