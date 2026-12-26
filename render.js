@@ -381,7 +381,7 @@
       if(units.length<2)return;
       const sounds=[];
       for(const u of units){
-        if(/^[मबप]/.test(u))sounds.push(['A',.42]);
+        if(/^[मबपभफ]/.test(u))sounds.push(['A',.42]);
         if(u.endsWith('्'))continue;
         const v=/[ऊउुू]/.test(u)?'F':/[ओऔोौ]/.test(u)?'E':/[आा]/.test(u)?'D':/[इईिीएेऐै]/.test(u)?'C':'H';
         sounds.push([v,/[ाीूेैोौ]/.test(u)?1.35:.86]);
@@ -415,7 +415,12 @@
     const hints=own&&L.hindiLip!==false?phrasing(line).hints:null;
     const value=u=>{
       const raw=kit[PUP().visemeAt(cues,u)]||rest;
+      // Sample short closures at the nearest visible frame even in fast Hindi.
       const h=hints?.find(k=>u>=k.a&&u<k.b);
+      if(hints&&raw!==rest&&h?.shape!=='A'){
+        const closure=hints.find(k=>k.shape==='A'&&k.b-k.a>=.015&&k.b-k.a<.05&&Math.abs(u-(k.a+k.b)/2)<.025);
+        if(closure)return kit.A;
+      }
       if(h?.shape==='A')return kit.A;
       let base=raw,energy=null;
       if(detail?.data?.length&&detail.dt>0){
@@ -513,14 +518,19 @@
     const env=arc(0,.33,.38,d);
     const mood=lineExpr(ln),ask=/[?？]/.test(ln.text);
     if(!ts.line){
-      if(!ln.castId||ln.castId===L.castId||L.listen===false)return;
+      if(!ln.castId||ln.castId===L.castId||L.listen===false||ln.gestureStyle==='manual')return;
       const other=scene.layers.find(l=>l.castId===ln.castId&&isActive(l,t));
       if(!other)return;
       const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
       const direction=Math.sign(dx)*(L.flip?-1:1);
       J.turn??=env*clamp(direction*35-yaw,-17,17);
-      J.tilt??=direction*(2.8*env+5*arc(.43,.22,.34,1.01)-2*arc(.96,.19,.28,1.46));
-      J.lean??=env*(2.2+2.4*speechPulse(beats,p-.18,.14,.28));
+      // Delay the listener's response, then settle before the next line.
+      const urgent=/जल्दी|भागो|रुको|खतरा|बचाओ|हटो/.test(ln.text);
+      const follow=speechPulse(beats,p-(urgent?.12:.29),.16,.29);
+      const reply=ask?arc(Math.max(0,d-.94),.32,.28,d):0;
+      const recoil=urgent?arc(.08,.16,.38,1):0;
+      J.tilt??=direction*(2.8*env+5*arc(.43,.22,.34,1.01)-2*arc(.96,.19,.28,1.46)+env*(3*follow-5*reply));
+      J.lean??=env*(2.2+2.4*follow+3*reply-8*recoil);
       return;
     }
     const sorry=['sad','shy','cry'].includes(mood),shock=['scared','surprised'].includes(mood);
