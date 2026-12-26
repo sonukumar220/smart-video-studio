@@ -230,8 +230,16 @@
   // after line audio exists: lay out lines, fit the scene length to the voice (auto-timing), build per-character lip tracks
   function stretchScene(sc, newDur) {
     const old = sc.dur;
+    const scaleTimes = (items, ratio) => items.map(k => ({...k,t:+(k.t*ratio).toFixed(2)}));
+    if (old > 0 && sc.cam?.keys?.length) sc.cam.keys = scaleTimes(sc.cam.keys,newDur/old);
     (sc.layers || []).forEach(L => {
-      if (L.start + L.dur >= old - 0.06) { const od = L.dur; L.dur = +Math.max(0.2, newDur - L.start).toFixed(2); if (od > 0 && (L.keys || []).length > 1) L.keys = L.keys.map(k => ({ ...k, t: +(k.t * L.dur / od).toFixed(2) })); }
+      if (L.start + L.dur >= old - 0.06) {
+        const od = L.dur;
+        L.start = Math.min(L.start, Math.max(0,newDur-.2));
+        L.dur = +Math.max(0.2, newDur - L.start).toFixed(2);
+        if (od > 0 && (L.keys || []).length > 1) L.keys = scaleTimes(L.keys,L.dur/od);
+        if (od > 0 && L.cues?.length) L.cues = scaleTimes(L.cues,L.dur/od);
+      }
       else if (L.start >= newDur) { L.start = Math.max(0, newDur - 0.5); L.dur = +(newDur - L.start).toFixed(2); }
       else if (L.start + L.dur > newDur) L.dur = +(newDur - L.start).toFixed(2);
     });

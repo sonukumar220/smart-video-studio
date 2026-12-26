@@ -68,3 +68,8 @@ take.arrayBuffer().then(raw=>{
   assert.equal(data.readInt16LE(4044),Math.round(.94*32767));
   console.log('WAV trim, mix, fades and normalization passed');
 });
+const timed={dur:4,cam:{keys},layers:[{...layer,start:0}]};
+require('./tts.js').stretchScene(timed,8);
+assert.equal(timed.cam.keys[1].t,8);
+assert.equal(timed.layers[0].cues[1].t,6);
+assert.equal(timed.layers[0].keys[1].t,8);
