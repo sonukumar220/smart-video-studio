@@ -20,7 +20,7 @@ const SVSPay = (() => {
             say('🔐 पेमेंट जाँच रहे हैं…');
             const v = await post('/pay/verify', r);
             if (!v.ok) throw new Error('पेमेंट की जाँच फ़ेल');
-            const p = { plan, payment: r.razorpay_payment_id, at: Date.now(), until: Date.now() + (o.days || 31) * 864e5 };
+            const p = { plan, payment: r.razorpay_payment_id, at: Date.now(), until: Math.max(Date.now(), (pro() || {}).until || 0) + (o.days || 31) * 864e5 };
             localStorage.setItem(PK, JSON.stringify(p)); say('✅ धन्यवाद! 💎 Pro चालू हो गया (पेमेंट ID ' + r.razorpay_payment_id + ')'); render(); res(p);
           } catch (e) { say('⚠️ ' + e.message + ' — पैसे कटे हों तो पेमेंट ID संभालकर रखें।'); rej(e); }
         },
@@ -32,12 +32,12 @@ const SVSPay = (() => {
   async function render() {
     const el = document.getElementById('pro-card'); if (!el) return;
     const p = pro();
-    if (p) { el.innerHTML = `<b>💎 Pro चालू है</b><p class="hint">${new Date(p.until).toLocaleDateString('hi-IN')} तक · पेमेंट ID ${p.payment}</p>`; return; }
+    if (p) { el.innerHTML = `<b>💎 Pro चालू है</b><p class="hint">${new Date(p.until).toLocaleDateString('hi-IN')} तक · पेमेंट ID ${p.payment}</p><a href="pricing.html">और समय जोड़ें →</a>`; return; }
     let plans = { pro_month: { amount: 69900, label: 'Pro — 1 महीना' }, pro_quarter: { amount: 189900, label: 'Pro — 3 महीने' }, pro_year: { amount: 699900, label: 'Pro — 1 साल' } };
     try { const c = await fetch(API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) {}
     const rs = n => '₹' + (n / 100).toLocaleString('en-IN');
     el.innerHTML = `<b>💎 Pro लें</b><p class="hint">बिना वॉटरमार्क, सारे फ़ीचर। UPI, कार्ड, नेटबैंकिंग — Razorpay से सुरक्षित पेमेंट।</p>
-      <div class="pro-plans">${Object.entries(plans).map(([k, p]) => `<button class="pro-plan${k === 'pro_year' ? ' best' : ''}" data-plan="${k}"><b>${p.label.replace('Pro — ', '')}</b><span class="price">${rs(p.amount)}</span>${p.note ? `<small>${p.note}</small>` : ''}</button>`).join('')}</div><p id="pro-msg" role="status"></p>`;
+      <div class="pro-plans">${Object.entries(plans).map(([k, p]) => `<button class="pro-plan${k === 'pro_year' ? ' best' : ''}" data-plan="${k}"><b>${p.label.replace('Pro — ', '')}</b><span class="price">${rs(p.amount)}</span>${p.note ? `<small>${p.note}</small>` : ''}</button>`).join('')}</div><p id="pro-msg" role="status"></p><a href="pricing.html">📋 पूरा प्लान और फ़र्क देखें →</a>`;
     el.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => buy(b.dataset.plan, t => { const m = document.getElementById('pro-msg'); if (m) m.textContent = t; }).catch(() => {}));
   }
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', render);

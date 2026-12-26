@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>💎 Pro प्लान – Smart Video Studio</title>
+<meta name="description" content="Smart Video Studio Pro: 1 महीना ₹699, 3 महीने ₹1,899, 1 साल ₹6,999। बेसिक स्टूडियो हमेशा मुफ़्त। UPI, कार्ड, नेटबैंकिंग से Razorpay पेमेंट।">
+<link rel="stylesheet" href="style.css?v=phase2latest3">
+<style>
+body{padding-bottom:24px}
+.pr-wrap{max-width:980px;margin:0 auto;padding:14px}
+.pr-hero{text-align:center;padding:18px 8px 6px}
+.pr-hero h1{margin:0 0 6px;font-size:1.6rem}
+.pr-hero p{color:var(--muted);margin:0 auto;max-width:560px}
+.pr-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+.pr-badges span{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:.8rem}
+.pr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0}
+.pr-card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.pr-card.best{border-color:#ff7a1a;box-shadow:0 0 0 3px #ff7a1a33}
+.pr-card .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#ff7a1a;color:#111;font-weight:800;font-size:.75rem;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.pr-card h2{margin:0;font-size:1.1rem}
+.pr-price{font-size:2rem;font-weight:800}.pr-price small{font-size:.85rem;color:var(--muted);font-weight:400}
+.pr-per{color:#ffd2a8;font-size:.9rem}.pr-save{color:var(--ok);font-size:.85rem;font-weight:700;min-height:1.2em}
+.pr-card ul{list-style:none;padding:0;margin:6px 0;flex:1}.pr-card li{padding:4px 0;font-size:.9rem}
+.pr-buy{border:0;border-radius:14px;padding:13px;font-size:1rem;font-weight:800;color:#111;background:linear-gradient(90deg,#ffb27a,#ff7a1a)}
+.pr-free .pr-buy{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.pr-msg{min-height:1.3em;font-size:.88rem;text-align:center}
+table.cmp{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9rem;background:var(--card);border-radius:14px;overflow:hidden}
+table.cmp th,table.cmp td{padding:10px;border-bottom:1px solid var(--line);text-align:center}
+table.cmp td:first-child,table.cmp th:first-child{text-align:left}
+table.cmp th{background:var(--card2)}
+.pr-faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.pr-faq summary{font-weight:700;cursor:pointer}.pr-faq p{color:#cfc9df;margin:8px 0 2px;font-size:.9rem}
+.pr-status{background:#163a24;border:1px solid #22c55e66;border-radius:14px;padding:12px;text-align:center;margin:10px 0}
+.pr-top{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body style="padding-top:0">
+<div class="pr-wrap">
+  <div class="pr-top"><a href="./">← स्टूडियो पर वापस</a><small class="hint">🔒 Razorpay से सुरक्षित</small></div>
+
+  <section class="pr-hero">
+    <h1>💎 अपने कार्टून को Pro बनाइए</h1>
+    <p>बेसिक स्टूडियो हमेशा मुफ़्त है। Pro में तेज़ AI, 4K, प्रीमियम सामान और प्राथमिकता वाला रेंडर मिलता है — बिना क्रेडिट गिने।</p>
+    <div class="pr-badges"><span>🚫 कोई क्रेडिट सिस्टम नहीं</span><span>🔁 ऑटो-रिन्यू नहीं</span><span>📱 UPI · कार्ड · नेटबैंकिंग</span><span>🇮🇳 हिंदी में</span></div>
+  </section>
+
+  <div id="pr-status"></div>
+
+  <section class="pr-cards" id="pr-cards">
+    <div class="pr-card pr-free">
+      <h2>🆓 मुफ़्त</h2>
+      <div class="pr-price">₹0 <small>हमेशा</small></div>
+      <div class="pr-per">शुरुआत और सीखने के लिए</div><div class="pr-save"></div>
+      <ul>
+        <li>✅ आइडिया से कार्टून वीडियो</li>
+        <li>✅ अपने कैरेक्टर (Actor बिल्डर)</li>
+        <li>✅ हिंदी आवाज़ व लिप-सिंक</li>
+        <li>✅ 1080p MP4, बिना वॉटरमार्क</li>
+        <li>✅ AI स्क्रिप्ट — रोज़ की सीमित गिनती</li>
+      </ul>
+      <a class="pr-buy" href="./" style="text-align:center;text-decoration:none">स्टूडियो खोलें</a>
+    </div>
+    <!-- Pro कार्ड pricing JS से बनते हैं (कीमत सर्वर से आती है) -->
+  </section>
+  <p class="pr-msg" id="pr-msg" role="status"></p>
+
+  <h2>🔍 मुफ़्त और Pro में फ़र्क</h2>
+  <table class="cmp">
+    <tr><th>सुविधा</th><th>मुफ़्त</th><th>💎 Pro</th></tr>
+    <tr><td>कार्टून वीडियो बनाना, टाइमलाइन, एडिटर</td><td>✅</td><td>✅</td></tr>
+    <tr><td>वॉटरमार्क</td><td>नहीं</td><td>नहीं</td></tr>
+    <tr><td>MP4 क्वालिटी</td><td>1080p</td><td>4K</td></tr>
+    <tr><td>AI स्क्रिप्ट / कहानी (Gemini)</td><td>रोज़ सीमित</td><td>ज़्यादा, बिना अपनी key</td></tr>
+    <tr><td>प्रीमियम कैरेक्टर, बैकग्राउंड, सामान</td><td>कुछ</td><td>सारे</td></tr>
+    <tr><td>रेंडर लाइन में</td><td>सामान्य</td><td>प्राथमिकता</td></tr>
+    <tr><td>नए फ़ीचर पहले</td><td>—</td><td>✅</td></tr>
+  </table>
+
+  <h2>❓ अक्सर पूछे सवाल</h2>
+  <div class="pr-faq">
+    <details><summary>क्या पैसे हर महीने अपने-आप कटेंगे?</summary><p>नहीं। यह एक बार का पेमेंट है। समय पूरा होने पर Pro बंद हो जाता है, चाहें तो फिर से लें।</p></details>
+    <details><summary>पेमेंट कैसे करें?</summary><p>UPI (PhonePe, Google Pay, Paytm), डेबिट/क्रेडिट कार्ड या नेटबैंकिंग — सब Razorpay से। आपका कार्ड या UPI ब्योरा हमारे पास नहीं आता।</p></details>
+    <details><summary>Pro कहाँ चालू होगा?</summary><p>जिस फ़ोन/ब्राउज़र से पेमेंट किया, उसी पर तुरंत। पेमेंट ID संभालकर रखें — दूसरे डिवाइस पर चालू कराने के लिए वही काम आएगी।</p></details>
+    <details><summary>पैसे कट गए पर Pro चालू नहीं हुआ?</summary><p>पेमेंट ID के साथ हमसे संपर्क करें। जाँच के बाद Pro चालू कर दिया जाएगा या पैसा वापस होगा।</p></details>
+    <details><summary>क्या मुफ़्त वर्ज़न बंद हो जाएगा?</summary><p>नहीं। बेसिक स्टूडियो मुफ़्त रहेगा।</p></details>
+  </div>
+  <footer>Smart Video Studio · पेमेंट Razorpay द्वारा</footer>
+</div>
+<script src="pay.js?v=2"></script>
+<script>
+(async () => {
+  const say = t => { document.getElementById('pr-msg').textContent = t; };
+  const rs = n => '₹' + Math.round(n / 100).toLocaleString('en-IN');
+  const FEAT = ['✅ मुफ़्त की हर सुविधा', '💎 4K MP4 रेंडर', '🤖 ज़्यादा AI स्क्रिप्ट, बिना अपनी key', '🎭 सारे प्रीमियम कैरेक्टर व सामान', '⚡ प्राथमिकता वाला रेंडर'];
+  const META = { pro_month: { t: '1 महीना', m: 1 }, pro_quarter: { t: '3 महीने', m: 3 }, pro_year: { t: '1 साल', m: 12, best: true } };
+  const p = SVSPay.pro();
+  if (p) document.getElementById('pr-status').innerHTML = `<div class="pr-status"><b>💎 आपका Pro चालू है</b><br><small>${new Date(p.until).toLocaleDateString('hi-IN')} तक · पेमेंट ID ${p.payment}</small></div>`;
+  let plans = { pro_month: { amount: 69900 }, pro_quarter: { amount: 189900 }, pro_year: { amount: 699900 } };
+  try { const c = await fetch(SVSPay.API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) { say('⚠️ सर्वर से कीमत नहीं मिली, पुरानी कीमत दिखा रहे हैं।'); }
+  const base = plans.pro_month ? plans.pro_month.amount : 0;
+  const box = document.getElementById('pr-cards');
+  Object.entries(plans).forEach(([k, pl]) => {
+    const m = META[k] || { t: pl.label, m: 1 };
+    const save = base && m.m > 1 ? Math.round((1 - pl.amount / (base * m.m)) * 100) : 0;
+    const d = document.createElement('div');
+    d.className = 'pr-card' + (m.best ? ' best' : '');
+    d.innerHTML = `${m.best ? '<span class="tag">⭐ सबसे फ़ायदेमंद</span>' : ''}<h2>💎 Pro · ${m.t}</h2>
+      <div class="pr-price">${rs(pl.amount)} <small>/ ${m.t}</small></div>
+      <div class="pr-per">${m.m > 1 ? rs(pl.amount / m.m) + ' प्रति महीना' : 'आज़माने के लिए'}</div>
+      <div class="pr-save">${save > 0 ? save + '% बचत' : ''}</div>
+      <ul>${FEAT.map(f => `<li>${f}</li>`).join('')}</ul>
+      <button class="pr-buy" data-plan="${k}">${p ? 'और समय जोड़ें' : 'अभी लें'} — ${rs(pl.amount)}</button>`;
+    box.appendChild(d);
+  });
+  box.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => SVSPay.buy(b.dataset.plan, say).then(() => location.reload()).catch(() => {}));
+})();
+</script>
+</body>
+</html>
