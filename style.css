@@ -234,3 +234,28 @@ footer{text-align:center;font-size:.78rem;color:var(--muted);padding:18px 0 6px}
 .royal-launch button.primary{margin:8px 0 0;background:#ffdda1;color:#281b24}
 .sv-grid.royal{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
 .sv-grid.royal .sv-card canvas{background:linear-gradient(#fff1c9,#eeccac)}
+.ed-top .mv-button,.ed-props [data-x=motion]{background:#186854;color:#f1fff6;border:1px solid #59d1ab}
+.ed-panel:has(.mv){max-height:82dvh;scrollbar-gutter:stable}
+.mv{padding:5px;max-width:1090px;margin:auto}
+.mv-head,.mv-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:end}
+.mv-head label{flex:1 1 125px;min-width:0;margin:0}
+.mv :is(select,input,button){min-height:36px;margin:2px 0;max-width:100%}
+.mv input[type=range]{padding:0;width:100%;display:block;accent-color:#60e7bc;cursor:pointer}
+.mv-body{display:grid;grid-template-columns: minmax(210px,42%) 1fr;gap:18px;margin-top:12px}
+.mv-left{align-self:start;position:sticky;top:0;background:#211d2c;z-index:1}
+.mv canvas{width:100%;display:block;background:radial-gradient(ellipse at 48% 33%,#fff5d6,#e6ccaf 63%,#ad887c);border-radius:16px;height:auto;max-height:34vh;object-fit:contain}
+.mv .mv-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.mv button{font-size:.88rem;padding:7px 10px;line-height:1.4;border-radius:10px;background:#403858}
+.mv button[aria-pressed=true],.mv [data-play]{background:#156353;box-shadow:inset 0 0 0 1px #65dcbd;color:white}
+.mv output{float:right;color:#8cebc7;font-variant-numeric:tabular-nums}
+.mv .mv-adjust{display:block;margin:6px 0 0;font-weight:500}
+.mv [data-marks] button{background:#51368b}
+.mv [data-feedback]{color:#a3f7d2}
+@media(max-width:690px){
+ .mv-body{display:flex;flex-direction:column;gap:10px}
+ .mv-left{width:100%;position:static;display:grid;grid-template-columns:42% 1fr;gap:6px}
+ .mv-left canvas{grid-row:span 3;align-self:center}
+ .mv-left .mv-actions:last-child{grid-column:span 2}
+ .mv .mv-actions{gap:3px}.mv button{font-size:13px;padding:5px 7px}
+ .mv .mv-head label{flex:1 1 105px}
+}

@@ -1,6 +1,7 @@
 // Smart Video Studio – Step 3: canvas renderer (pure helpers + drawing). Works in browser and in node (tests).
 (function (root) {
   const NODE = typeof module !== 'undefined' && module.exports;
+  const Motion=()=>NODE?require('./motion.js'):root.SVSMotion;
   const Palace=()=>NODE?require('./palace.js'):root.SVSPalace;
   const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
   const PHOTO = () => NODE ? require('./photo.js') : root.SVSPhoto; // 📸 फ़ोटो किरदार layers (kind 'photo')
@@ -268,9 +269,17 @@
   // ---- dialogue lines: who talks when, subtitles, mouth shapes ----
   function activeLine(scene, t) { return (scene.lines || []).find(l => t >= l.start && t < l.start + l.dur) || null; }
   function talkState(scene, L, t) {
+    if(L.lipMode==='off')return {talking:false,vis:'X'};
+    t-=(+L.lipOffset||0)/1000;
+    if(L.lipMode==='voice'&&scene.lipAudio?.length){
+      const vis=PUP().visemeAt(scene.lipAudio,t);
+      return {talking:vis!=='X',vis};
+    }
+    if(L.lipMode==='test')return {talking:true,vis:PUP().procViseme(t,2)};
     const line = (scene.lines || []).find(l => l.castId && l.castId === L.castId && t >= l.start && t < l.start + l.dur);
     if (line) {
       const P = PUP(), own = scene.lip && scene.lip[L.castId];
+      if(line.lip?.length && line.audioId) return {talking:true,vis:P.visemeAt(line.lip,t-line.start),line};
       if (own && own.length) return { talking: true, vis: P.visemeAt(own, t), line };
       if (scene.lipAudio && scene.lipAudio.length) return { talking: true, vis: P.visemeAt(scene.lipAudio, t), line };
       return { talking: true, vis: null, line };
@@ -399,14 +408,17 @@
         const act = ts.talking && action === 'idle' ? 'talk' : action;
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
+        const joints=Motion().sample(L,t-L.start);
+        const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X;
+        const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(spec.atlas && !L.useRig){
           const img=opt.getImg(L);
           let angle=yaw;
           if(!L.spin && L.angles?.length)for(const k of L.angles)if(k.t<=t-L.start)angle=k.yaw;
-          if(img)Palace().draw(ctx,img,spec.atlas,st.x,st.y,st.h,angle,L.flip,st.alpha,!opt.transparent);
+          if(img)Palace().draw(ctx,img,spec.atlas,st.x,st.y,st.h,angle,L.flip,st.alpha,!opt.transparent,{mouth:ts.talking||joints.jaw!=null?mouth:null,blink:PUP().blinkAt(t,3)});
           continue;
         }
-        PUP().draw(ctx, spec, { yaw, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
+        PUP().draw(ctx, spec, { yaw, joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);

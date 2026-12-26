@@ -16,8 +16,15 @@
     L.keys = (L.keys || []).map(k => ({ ...k, t: Math.min(k.t, L.dur) }));
     return L;
   }
+  function shiftMotion(L,d){
+    // Keep neighbouring control points outside the visible range to preserve easing at a cut.
+    const shift=keys=>keys.map(a=>({...a,t:+(a.t-d).toFixed(4)}));
+    if(L.joints)for(const [k,keys] of Object.entries(L.joints))L.joints[k]=shift(keys);
+    if(L.angles)L.angles=shift(L.angles);
+  }
   function trimStart(L, newStart, sceneDur) { // left handle: keep end fixed
     const end = L.start + L.dur, s = R.clamp(snap(newStart), 0, end - MIN), d = s - L.start;
+    shiftMotion(L,d);
     if (L.cues) L.cues = trimCues(L, d);
     L.keys = (L.keys || []).map(k => ({ ...k, t: Math.max(0, +(k.t - d).toFixed(2)) }));
     L.start = +s.toFixed(2); L.dur = +(end - s).toFixed(2); return L;
@@ -39,6 +46,7 @@
       a.cues = L.cues.filter(c => c.t < lt);
       b.cues = trimCues(L, lt);
     }
+    shiftMotion(b,lt);
     return [a, b];
   }
   function tickStep(pps) { return pps >= 80 ? 1 : pps >= 30 ? 2 : pps >= 12 ? 5 : pps >= 5 ? 10 : 30; }
@@ -86,12 +94,14 @@
           if (L.locked) return;
           e.preventDefault(); e.stopPropagation();
           const mode = e.target.classList.contains('h-r') ? 'r' : e.target.classList.contains('h-l') ? 'l' : 'm';
+          const original=JSON.stringify(L);
           const x0 = e.clientX, s0 = L.start, d0 = L.dur; let moved = false;
           clip.setPointerCapture(e.pointerId);
           clip.onpointermove = ev => {
             const dt = (ev.clientX - x0) / pps;
             if (!moved && Math.abs(ev.clientX - x0) < 4) return;
             if (!moved) { o.before(); moved = true; }
+            Object.assign(L,JSON.parse(original));
             if (mode === 'm') moveClip(L, s0 + dt, D); else if (mode === 'r') resizeClip(L, d0 + dt, D);
             else { L.start = s0; L.dur = d0; trimStart(L, s0 + dt, D); }
             clip.style.left = L.start * pps + 'px'; clip.style.width = Math.max(8, L.dur * pps) + 'px';

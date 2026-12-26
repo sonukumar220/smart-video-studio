@@ -61,7 +61,8 @@ $('help-btn').onclick = () => go('guide');
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
 
 let libraryProject=null;
-$('royal-demo').onclick=async e=>{
+$('motion-demo').onclick=$('royal-demo').onclick=async e=>{
+  const moving=e.currentTarget.id==='motion-demo';
   const btn=e.currentTarget, progress=$('royal-progress'), M=SVSPalace, S=SVSStore;
   const id=S.uid(),ids={},keys=[...M.list.map(m=>m.key),'theme','lake'];
   btn.disabled=true;progress.textContent='चित्र और संगीत लोड हो रहे हैं…';
@@ -75,9 +76,9 @@ $('royal-demo').onclick=async e=>{
       ids[k]=await S.addAsset(blobs[i],{name:M.file(k)});
       if(k!=='theme' && !await S.imgAsync(ids[k]))throw Error('चित्र नहीं खुला');
     }
-    const doc=M.project(ids,S.uid);
+    const doc=moving?M.movement(ids,S.uid):M.project(ids,S.uid);
     await S.saveDoc(id,doc);
-    putP({id,title:'जादुई तितली',type:'cartoon',charStyle:'volume',minutes:.25,ratio:'16:9',idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
+    putP({id,title:moving?'महल में अभ्यास':'जादुई तितली',type:'cartoon',charStyle:'volume',minutes:.25,ratio:'16:9',idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
     progress.textContent='';
     go('p/'+id+'/editor');
   }catch(err){progress.textContent='नमूना नहीं खुला। इंटरनेट और स्टोरेज जाँचें। '+err.message;}

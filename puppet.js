@@ -916,7 +916,7 @@
       ctx.restore();
       const volume = typeof module !== 'undefined' && module.exports ? require('./volume.js') : root.SVSVolume;
       return volume.draw(ctx, sp, st, o, sp.kind==='human' ? pose(sp,st.action || 'idle',lt,g) : null,
-        MOUTH[o.vis] || MOUTH.X, box(sp));
+        st.mouth || MOUTH[o.vis] || MOUTH.X, box(sp));
     }
     // soft ground shadow
     const XA = EXTRA[sp.kind], xsw = XA ? (XA.shadow || 18) : 0, xsx = XA ? (XA.shadowX || 0) : 0;
@@ -935,6 +935,7 @@
   }
   // bounding box of a character relative to its layer height (for hit test / selection): w,h fractions
   function box(spec) {
+    if(spec.atlas)return {w:.48,h:1};
     const sp = spec.kind ? spec : normalize(spec), m = sp.kind === 'human' ? geo(sp).mul : sp.size || 1;
     const dim = { human: [0.5, 1.05], ghost: [0.7, 1.1], dog: [0.62, 0.5], cat: [0.45, 0.36], cow: [1.05, 0.9] }[sp.kind] || (EXTRA[sp.kind] && EXTRA[sp.kind].box) || [0.5, 1];
     return { w: dim[0] * m, h: dim[1] * m };

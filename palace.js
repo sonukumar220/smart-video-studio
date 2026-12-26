@@ -20,7 +20,7 @@
     return {name:entries[k][0],rig,expr:'happy',action:'idle'};
   }
   const direction=y=>((Math.round(y/45)%8)+8)%8;
-  function draw(c,img,k,x,y,h,yaw=0,flip=false,alpha=1,shadow=true){
+  function draw(c,img,k,x,y,h,yaw=0,flip=false,alpha=1,shadow=true,face=null){
     const [, ,W,H,top,base,centers,widths]=entries[k],v=direction(yaw),i=Math.min(v,8-v);
     const w=widths[i],dw=h*w/(base-top);
     c.save();c.globalAlpha*=alpha;c.translate(x,y);
@@ -33,6 +33,10 @@
     if((v>4)!==!!flip)c.scale(-1,1);
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     c.drawImage(img,(centers[i]-w/2)*img.width/W,top*img.height/H,w*img.width/W,(base-top)*img.height/H,-dw/2,-h,dw,h);
+    if(face){
+      c.translate(0,-h);c.scale(h/800,h/800);
+      (node?require('./motion.js'):root.SVSMotion).face(c,k,i,face.mouth,face.blink,face.gaze);
+    }
     c.restore();
   }
   // A butterfly with independently hinged wings and a light trail, in scene space.
@@ -77,6 +81,31 @@
     const cam={mode:'track',keys:[[0,.5,.55,1],[2.8,.5,.58,1.62],[3,.5,.58,1.68],[3.04,.25,.33,2.05],[6.1,.27,.34,2.32],[6.14,.75,.33,2.25],[9.16,.73,.34,2],[9.2,.5,.61,2.45],[11.4,.5,.56,1.78],[14.6,.5,.5,1]].map(([t,x,y,s])=>({t,x,y,s,curve:'smooth'}))};
     return {v:1,ratio:'16:9',charStyle:'volume',cast,media:[],scenes:[{id:uid(),name:'जादुई तितली',dur:15,lines:[],cam,fx:{butterfly:true},layers,music:{assetId:ids.theme,vol:.78}}]};
   }
-  const api={list,actor,draw,project,direction,file,butterfly};
+  // Editable keyframes, using the same tools as the Movement panel.
+  function movement(ids,uid){
+    const doc=project(ids,uid),sc=doc.scenes[0],M=node?require('./motion'):root.SVSMotion;
+    sc.name='महल में अभ्यास';sc.fx={};
+    doc.cast=doc.cast.filter(c=>['king','queen'].includes(c.rig.atlas));
+    sc.layers=sc.layers.filter(l=>l.kind==='bg'||doc.cast.some(c=>l.castId===c.id));
+    const [bg,K,Q]=sc.layers;
+    const add=(L,k,values)=>values.forEach(([t,v])=>M.set(L,k,t,v));
+    for(const [i,L] of [K,Q].entries()){
+      delete L.angles;
+      Object.assign(L,{keys:[{t:0,x:i?.68:.32,y:.93,s:.84}],useRig:true,yaw:i?-26:16,yawTo:i?18:-18,action:'idle',grips:i?{L:'flower'}:{R:'wand'}});
+      const s=i?'L':'R';
+      add(L,s+'arm',[[0,14],[2,35],[4,58],[6,15],[8,45],[10,25],[13,55],[15,15]]);
+      add(L,s+'reach',[[0,18],[2,42],[4,8],[6,18],[8,32],[11,9],[14,34]]);
+      add(L,s+'bend',[[0,26],[2,54],[4,47],[6,22],[8,65],[11,33],[14,54]]);
+      add(L,s+'wrist',[[0,16],[2,45],[3,8],[4,48],[6,3],[9,25],[12,62],[14,4]]);
+      add(L,'turn',[[0,0],[3,i?28:-20],[6,i?-15:35],[9,i?15:-13],[12,i?-46:42],[15,0]]);
+      add(L,'tilt',[[0,0],[3,9],[6,-7],[9,7],[12,-6],[15,0]]);
+      add(L,'lean',[[0,0],[5,10],[7,0],[12,6],[15,0]]);
+    }
+    add(K,'Larm',[[0,8],[4,17],[7,62],[10,34],[13,12]]);
+    add(Q,'Rarm',[[0,5],[6,16],[10,66],[12,23],[15,4]]);
+    sc.cam.keys=[[0,.5,.5,1],[2,.5,.5,1.08],[2.04,.29,.33,1.75],[5.9,.32,.36,1.92],[5.94,.7,.38,1.88],[10,.7,.35,1.7],[10.04,.5,.5,1.09],[15,.5,.5,1]].map(([t,x,y,s])=>({t,x,y,s,curve:'smooth'}));
+    return doc;
+  }
+  const api={movement,list,actor,draw,project,direction,file,butterfly};
   if(node)module.exports=api;else root.SVSPalace=api;
 })(this);

@@ -35,6 +35,22 @@ const Editor = (() => {
   }
   function newCast(name, look) { const rig = (!look && COL?.roleByName(name)?.rig) || PU.autoSpec(name, look); return { id: S.uid(), name, look: look || '', assetId: null, rig, voice: rig.voice }; }
 
+  // Use the detailed cast when the script explicitly names one of the built-in roles.
+  async function dressCast(cast,scenes){
+    if(!Palace)return;
+    const roles=new Map([['राजा','king'],['महाराजा','elder'],['महारानी','queen'],['रानी','queen'],['माँ','mother'],['गाँव की माँ','mother'],['बेटा','boy'],['आरव','boy'],['बेटी','girl'],['तारा','girl']]);
+    await Promise.all(cast.map(async c=>{
+      const k=roles.get(c.name);
+      if(!k||c.assetId||c.look||c.rig?.atlas)return;
+      try{
+        const res=await fetch(Palace.file(k));if(!res.ok)return;
+        const id=await S.addAsset(await res.blob(),{name:Palace.file(k)});
+        if(!await S.imgAsync(id))return;
+        c.assetId=id;c.rig=Palace.actor(k).rig;c.useImage=false;
+        for(const sc of scenes)for(const l of sc.layers)if(l.castId===c.id&&l.kind==='char'){l.useRig=true;l.yaw=0}
+      }catch{ /* Vector cast works offline. */ }
+    }));
+  }
   // ---------- doc building ----------
   function charLayer(castId, name, x, i) {
     return { id: S.uid(), kind: 'char', castId, name, start: 0, dur: 0, action: 'idle', flip: false, fadeIn: 0, fadeOut: 0, locked: false, hidden: false,
@@ -104,7 +120,7 @@ const Editor = (() => {
 
   // ---------- history / save ----------
   function before() { hist.push(JSON.stringify(doc)); }
-  function changed(noTl) { if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(); }
+  function changed(noTl) { if(curPanel==='motion'&&q('.mv')&&q('[data-actor]')?.value!==sel)panel('motion',true); if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(); }
   function scheduleSave() {
     clearTimeout(saveTimer);
     q('.ed-saved').textContent = '…';
@@ -114,8 +130,8 @@ const Editor = (() => {
       q('.ed-saved').textContent = '✓ सेव';
     }, 700);
   }
-  function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); } }
-  function redo() { const s = hist.redo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); } }
+  function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
+  function redo() { const s = hist.redo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
 
   // ---------- drawing ----------
   function castOf(L) { return L.castId ? doc.cast.find(c => c.id === L.castId) : null; }
@@ -142,6 +158,7 @@ const Editor = (() => {
     } else R.drawScene(ctx, scene(), t, o);
     q('.ed-time').textContent = t.toFixed(1) + ' / ' + R.sceneLength(scene()).toFixed(1) + 's';
     tl && tl.setPlayhead(t);
+    if(curPanel==='motion'&&!q('.ed-panel').hidden)q('.ed-panel').motionUpdate?.();
   }
   function seek(nt) { t = R.clamp(nt, 0, R.sceneLength(scene())); if (playing) restartAudio(); draw(); drawProps(); if (curPanel === 'director') panel('director',true); }
 
@@ -150,7 +167,7 @@ const Editor = (() => {
     root = el;
     el.innerHTML = `<div class="ed">
       <div class="ed-top">
-        <button data-a="fs" title="पूरी स्क्रीन">⛶</button><button data-a="volume">3D</button><button class="sv-open" data-p="collection">▦ लाइब्रेरी</button><button data-p="director">🎬 निर्देशन</button><button data-p="scene">⚙️ सीन</button><button data-p="history">🕘 हिस्ट्री</button>
+        <button data-a="fs" title="पूरी स्क्रीन">⛶</button><button data-a="volume">3D</button><button class="sv-open" data-p="collection">▦ लाइब्रेरी</button><button class="mv-button" data-p="motion">मूवमेंट</button><button data-p="director">🎬 निर्देशन</button><button data-p="scene">⚙️ सीन</button><button data-p="history">🕘 हिस्ट्री</button>
         <button data-a="save">💾 सेव</button><span class="ed-saved"></span><button data-p="frames">🎞️ सीन सूची</button><button data-p="download" class="hot">⬇️ डाउनलोड</button>
       </div>
       <div class="ed-stage"><canvas></canvas><div class="ed-q"></div></div>
@@ -173,7 +190,7 @@ const Editor = (() => {
         <button data-p="fx">👻<small>इफ़ेक्ट</small></button><button data-a="addtext">🔤<small>टेक्स्ट</small></button><button data-p="videogen">🎥<small>वीडियो AI</small></button>
       </div></div>`;
     cv = q('canvas'); ctx = cv.getContext('2d');
-    tl = TL.create(q('.ed-tl'), { scene, time: () => t, seek, select: (id, fromTl) => { sel = id; draw(); drawProps(); if (curPanel === 'director') panel('director', true); if (!fromTl) tl.render(); }, selected: () => sel, before, changed: () => changed(), live: draw });
+    tl = TL.create(q('.ed-tl'), { scene, time: () => t, seek, select: (id, fromTl) => { sel = id; if(curPanel==='motion'&&layer(id)?.kind==='char')panel('motion',true);draw(); drawProps(); if (curPanel === 'director') panel('director', true); if (!fromTl) tl.render(); }, selected: () => sel, before, changed: () => changed(), live: draw });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => panel(b.dataset.p));
     bindCanvas();
@@ -190,7 +207,11 @@ const Editor = (() => {
     pid = projectId; si = 0; t = 0; sel = null; hist.clear();
     const p = getP(pid);
     doc = await S.loadDoc(pid);
-    if (!doc) { doc = buildFromScript(p); await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
+    if (!doc) { doc = buildFromScript(p);
+      const active=doc;
+      if(active.charStyle==='volume')await dressCast(active.cast,active.scenes);
+      if(pid!==projectId||doc!==active)return;
+      await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
     doc.ratio = p.ratio || doc.ratio;
     cv.width = isV() ? 540 : isSq() ? 720 : 960; cv.height = isV() ? 960 : isSq() ? 720 : 540;
     root.querySelector('.ed').classList.toggle('vert', isV()); root.querySelector('.ed').classList.toggle('sq', isSq());
@@ -235,9 +256,9 @@ const Editor = (() => {
     el.innerHTML = doc.scenes.map((s, i) => `<button class="${i === si ? 'on' : ''}" data-i="${i}">${i + 1}. ${esc(s.name).slice(0, 14)}</button>`).join('') + '<button data-add>＋</button>';
     el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => goScene(+b.dataset.i));
     el.querySelector('[data-add]').onclick = () => { before(); doc.scenes.splice(si + 1, 0, newScene({ name: 'नया सीन', proc: 'village' })); goScene(si + 1); changed(); };
-    const on = el.querySelector('.on'); curPanel!=='collection' && on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const on = el.querySelector('.on'); curPanel!=='collection' && curPanel!=='motion' && on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['lines', 'audio', 'scene', 'fx', 'director'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
+  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['lines', 'audio', 'scene', 'fx', 'director','motion'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
 
   function drawProps() {
     const el = q('.ed-props'), L = sel && layer(sel);
@@ -246,7 +267,8 @@ const Editor = (() => {
     el.innerHTML = `<b>${esc(getName(L))}</b>
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
       ${L.kind === 'char' && getSpec(L) ? `
-        ${getSpec(L).atlas?`<label><input type="checkbox" data-f="useRig" ${L.useRig?'checked':''}> सरल 3D मॉडल</label>`:''}
+        ${getSpec(L).kind==='human'?'<button data-x="motion">मूवमेंट</button>':''}
+        ${getSpec(L).atlas?`<label><input type="checkbox" data-f="useRig" ${L.useRig?'checked':''}> 3D बॉडी</label>`:''}
         ${getSpec(L).atlas&&!L.useRig?`<label>चित्र की दिशा<select data-facing>${[0,45,90,135,180,-135,-90,-45].map(a=>`<option value="${a}" ${a===(L.angles?.filter(k=>k.t<=t-L.start).at(-1)?.yaw??L.yaw??0)?'selected':''}>${a}°</option>`).join('')}</select></label>
         <button data-x="facekey">◆ यहाँ दिशा लगाएँ</button><button data-x="faceall">पूरे सीन में लगाएँ</button>
         <label><input type="checkbox" data-f="spin" ${L.spin?'checked':''}> आठ दिशा चक्र</label><button data-x="flip">↔ पलटें</button>`:`
@@ -282,6 +304,7 @@ const Editor = (() => {
   }
   function propAct(x, L) {
     const sc = scene(), i = sc.layers.indexOf(L);
+    if(x==='motion'){if(curPanel==='motion')curPanel=null;return panel('motion')}
     if(x==='facekey'||x==='faceall'){
       before();const yaw=+q('[data-facing]').value;L.spin=false;delete L.yawTo;
       if(x==='faceall'){L.yaw=yaw;delete L.angles;}
@@ -363,7 +386,7 @@ const Editor = (() => {
       if (playing) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e));
       if (pts.size === 1) {
         const p = pos(e), L = R.hitTest(ctx, scene(), t, p.x, p.y, getImg, getSpec);
-        sel = L ? L.id : null; drawProps(); tl.render(); draw();
+        sel = L ? L.id : null; if(curPanel==='motion'&&L?.kind==='char')panel('motion',true);drawProps(); tl.render(); draw();
         if (L) drag = { L, p0: p, keys0: JSON.parse(JSON.stringify(L.keys)), k0: R.interpKeys(L.keys, t - L.start), started: false };
       } else if (pts.size === 2 && drag) { const [a, b] = [...pts.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y); drag.s0 = R.interpKeys(drag.L.keys, t - drag.L.start).s; drag.keys0 = JSON.parse(JSON.stringify(drag.L.keys)); }
     };
@@ -476,6 +499,162 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   const curves = {linear:'एक जैसी गति', smooth:'धीमी शुरुआत और अंत', hold:'अगली की तक रोकें'};
   const options = (map, value) => Object.entries(map).map(([k,v]) =>
     `<option value="${esc(k)}" ${value === k ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const Motion=globalThis.SVSMotion;
+  let part=2;
+  function movable(sc){return sc.layers.filter(l=>l.kind==='char'&&getSpec(l)?.kind==='human')}
+  function motionLayer(sc){const a=movable(sc);return a.find(l=>l.id===sel)||a.find(l=>R.isActive(l,t))||a[0]}
+  function motionView(sc){
+    const L=motionLayer(sc);
+    if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
+    const group=Motion.groups[part],side=part===2?'R':part===3?'L':'';
+    return `<div class="mv"><h4>मूवमेंट · ${esc(getName(L))}</h4>
+    <div class="mv-head">
+      <label>पात्र<select data-actor>${options(Object.fromEntries(movable(sc).map(l=>[l.id,getName(l)])),L.id)}</select></label>
+      <label>एक्शन<select data-field="action">${options(PU.ACTIONS,L.action||'idle')}</select></label>
+      <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
+      <button data-stage>सीन देखें ↑</button>
+    </div>
+    <div class="mv-body">
+      <div class="mv-left">
+        <canvas data-preview width="460" height="420" aria-label="पात्र का प्रीव्यू"></canvas>
+        <div class="mv-actions"><button data-play>▶ चलाएँ</button><button data-mirror>↔ पलटें</button><button data-full>360° ${L.spin?'रोकें':'घुमाएँ'}</button></div>
+        <label>समय <output data-clock></output><input data-clockbar type="range" min="0" max="${L.dur}" step=".01"></label>
+        <label>पूरा शरीर घुमाएँ <output data-degree></output><input data-yaw type="range" min="-180" max="180" step="1" value="${Number.isFinite(+L.yaw)?+L.yaw:getSpec(L).atlas?0:19}"></label>
+        <div class="mv-actions">${[-135,-90,-45,0,45,90,135,180].map(a=>`<button data-angle="${a}">${a}°</button>`).join('')}</div>
+      </div>
+      <div>
+        <div class="mv-parts">${Motion.groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
+        ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
+        <div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button></div>`:''}
+        ${group.slice(1).map(([k,label,a,b])=>`<label class="mv-adjust">${label}<output data-val="${k}"></output>
+          <input type="range" aria-label="${label}" data-joint="${k}" min="${a}" max="${b}" step="1"></label>`).join('')}
+        <div class="mv-actions"><button data-reset>इस अंग को रीसेट करें</button><button data-clearframe>यह कीफ़्रेम हटाएँ</button></div>
+        <div data-marks class="mv-actions"></div>
+        <p class="hint">समय चुनकर स्लाइडर बदलें। हर बदलाव उसी समय पर सेव होगा। दायाँ और बायाँ पात्र के अपने हैं।</p>
+      </div>
+    </div>
+    <div class="box"><b>लिप-सिंक</b><div class="mv-head">
+      <label>आवाज़ का स्रोत<select data-field="lipMode">${options({auto:'अपने डायलॉग',voice:'सीन की आवाज़',test:'बोलने का अभ्यास',off:'बंद'},L.lipMode||'auto')}</select></label>
+      <label>मुँह की हरकत <input data-field="lipPower" type="number" step=".1" min="0" max="1.6" value="${+L.lipPower|| (L.lipPower===0?0:1)}"></label>
+      <label>देरी (मिलीसेकंड)<input type="number" min="-750" max="750" step="10" data-field="lipOffset" value="${+L.lipOffset||0}"></label>
+      <label class="up">＋ अपनी आवाज़<input hidden type="file" data-sound accept="audio/*"></label>
+      <button data-lines>डबिंग और डायलॉग</button></div>
+      <p class="hint">अपनी आवाज़ इस समय से चुने हुए पात्र की नई लाइन में लगेगी। अभ्यास मोड में बिना ऑडियो मुँह चलता है। मुँह के स्लाइडर को रीसेट करने से आवाज़ का नियंत्रण लौटता है।</p>
+    </div>
+    <div class="mv-head"><label>इस पात्र का रूप बदलें<select data-skin>${options(Object.fromEntries(Palace.list.map(a=>[a.key,a.name])),getSpec(L).atlas)}</select></label><button data-replace>सभी सीन में यही रूप लगाएँ</button></div>
+    <p class="hint">नाम, आवाज़ और टाइमिंग पहले जैसी रहेगी। शरीर की सेटिंग बदलने पर 3D जोड़ चालू होंगे। शाही चेहरे की 8 दिशाएँ हैं।</p><p data-feedback role="status"></p></div>`;
+  }
+  function bindMotion(el,sc){
+    el.motionUpdate=null;
+    const get=s=>el.querySelector(s),all=s=>el.querySelectorAll(s),L=motionLayer(sc);
+    if(!L){get('[data-catalog]').onclick=()=>{shelf.type='royal';shelf.group=shelf.query='';panel('collection',true)};return}
+    sel=L.id;
+    if(t<L.start||t>=L.start+L.dur)t=L.start;
+    drawProps();draw();
+    const local=()=>R.clamp(t-L.start,0,L.dur),group=Motion.groups[part],side=part===2?'R':'L';
+    const status=get('[data-feedback]');
+    const refresh=()=>{const pos=el.scrollTop;panel('motion',true);el.scrollTop=pos};
+    const dirty=(f,rig=true)=>{if(playing)stop();before();if(rig){L.useRig=true;if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;}f();changed();refresh()};
+    const update=()=>{
+      if(!el.isConnected||scene()!==sc||!sc.layers.includes(L))return;
+      const cv2=get('[data-preview]');if(!cv2)return;
+      const pen=cv2.getContext('2d'),spec=getSpec(L);
+      if(!spec)return;
+      const thumb={...L,keys:[{t:0,x:.5,y:.93,s:spec.atlas ? .78 : .73}],fadeIn:0,fadeOut:0,hidden:false};
+      const when=Math.min(t,L.start+L.dur-.001);
+      R.drawScene(pen,{...sc,layers:[thumb],cam:null,fx:{},look:''},when,{transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
+      const vals=Motion.sample(L,local());
+      get('[data-clock]').textContent=local().toFixed(2)+' s';
+      get('[data-clockbar]').value=local();
+      get('[data-degree]').textContent=get('[data-yaw]').value+'°';
+      get('[data-play]').textContent=playing?'Ⅱ रोकें':'▶ चलाएँ';
+      const defaults=L.grips?.[side]?{arm:22,reach:24,bend:69,twist:25,curl:100}:{arm:8,bend:10};
+      for(const f of all('[data-joint]')){
+        const k=f.dataset.joint,v=Math.round(vals[k]??defaults[k.slice(1)]??0);
+        f.value=v;get('[data-val="'+k+'"]').textContent=vals[k]==null?'ऑटो':String(v);
+      }
+    };
+    el.motionUpdate=update;
+    function marks(){
+      const times=[...new Set(group.slice(1).flatMap(([k])=>(L.joints?.[k]||[]).map(a=>a.t)))].filter(v=>v<=L.dur).sort((a,b)=>a-b);
+      get('[data-marks]').innerHTML=times.map(v=>`<button data-at="${v}">◆ ${v.toFixed(2)}s</button>`).join('');
+      all('[data-at]').forEach(b=>b.onclick=()=>jump(+b.dataset.at));
+    }
+    function jump(v){if(playing)stop();seek(L.start+v);update()}
+    const pose=(k,v)=>{
+      if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;
+      Motion.set(L,k,local(),v);L.useRig=true;
+    };
+    function drag(f,apply){
+      let active=false;
+      f.oninput=()=>{if(playing)stop();if(!active){before();active=true}apply(+f.value);draw();update();scheduleSave()};
+      f.onchange=()=>{active=false;drawProps();marks();tl.render()};
+    }
+    all('[data-joint]').forEach(f=>drag(f,v=>pose(f.dataset.joint,v)));
+    const turn=v=>{L.yaw=v;L.spin=false;L.useRig=true;delete L.yawTo;delete L.angles};
+    drag(get('[data-yaw]'),turn);
+    all('[data-angle]').forEach(b=>b.onclick=()=>dirty(()=>turn(+b.dataset.angle)));
+    get('[data-clockbar]').oninput=e=>jump(+e.target.value);
+    get('[data-actor]').onchange=e=>{stop();sel=e.target.value;refresh()};
+    get('[data-stage]').onclick=()=>{panel('motion');ctx.canvas.scrollIntoView({block:'center'})};
+    get('[data-play]').onclick=()=>{if(playing)stop();else{if(t<L.start||t>=L.start+L.dur-.03)t=L.start;play('scene')}update()};
+    get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);
+    get('[data-full]').onclick=()=>dirty(()=>L.spin=!L.spin);
+    all('[data-part]').forEach(b=>b.onclick=()=>{part=+b.dataset.part;refresh()});
+    all('[data-field]').forEach(f=>f.onchange=async()=>{
+      const key=f.dataset.field;
+      if(f.value==='voice'){
+        if(!sc.voice?.assetId){f.value=L.lipMode||'auto';return alert('ऑडियो पैनल में पहले सीन की आवाज़ जोड़ें या अपनी आवाज़ चुनें।')}
+        await lipFromVoice(sc);
+      }
+      dirty(()=>{L[key]=f.type==='number'?R.clamp(+f.value,+f.min,+f.max):f.value},['action','expr'].includes(key));
+    });
+    if(get('[data-grip]'))get('[data-grip]').onchange=e=>dirty(()=>{L.grips={...L.grips,[side]:e.target.value}});
+    all('[data-hold]').forEach(b=>b.onclick=()=>dirty(()=>{
+      const v={rest:[14,5,12,15],show:[28,30,62,0],up:[58,65,85,0]}[b.dataset.hold];
+      ['arm','reach','bend','wrist'].forEach((k,i)=>pose(side+k,v[i]));
+    }));
+    get('[data-reset]').onclick=()=>dirty(()=>{for(const [k] of group.slice(1))if(L.joints)delete L.joints[k]},false);
+    get('[data-clearframe]').onclick=()=>dirty(()=>{
+      for(const [k] of group.slice(1))if(L.joints?.[k])L.joints[k]=L.joints[k].filter(p=>Math.abs(p.t-local())>.02);
+    },false);
+    get('[data-lines]').onclick=()=>panel('lines',true);
+    get('[data-sound]').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      stop();const start=+t.toFixed(3);
+      const line={id:S.uid(),castId:L.castId,speaker:getName(L),text:'',start,sub:false};
+      try{
+        status.textContent='आवाज़ का विश्लेषण चल रहा है…';
+        await attachLineAudio(line,file,'upload');
+        if(scene()!==sc||!sc.layers.includes(L))return;
+        const end=start+line.audioDur;
+        if((sc.lines||[]).some(l=>l.castId===L.castId&&l.start<end&&l.start+l.dur>start))return alert('यहाँ इस पात्र की लाइन पहले से है। डायलॉग में उसकी डबिंग बदलें या खाली समय चुनें।');
+        dirty(()=>{
+          line.dur=line.audioDur;(sc.lines||=[]).push(line);sc.lines.sort((a,b)=>a.start-b.start);
+          if(end>sc.dur){sc.layers.filter(l=>l.kind==='bg').forEach(l=>l.dur=end-l.start);sc.dur=end}
+          L.dur=Math.max(L.dur,end-L.start);L.lipMode='auto';if(L.joints)delete L.joints.jaw;TT.lipTracks(sc,LS);
+        },false);
+        get('[data-feedback]').textContent='✓ आवाज़ जुड़ी · '+line.audioDur.toFixed(2)+' सेकंड';
+      }catch(err){alert('आवाज़ नहीं खुली। '+err.message)}
+      finally{status.textContent='';e.target.value=''}
+    };
+    get('[data-replace]').onclick=async e=>{
+      const k=get('[data-skin]').value,c=castOf(L),btn=e.currentTarget;
+      btn.disabled=true;status.textContent='चित्र लोड हो रहा है…';
+      try{
+        const r=await fetch(Palace.file(k));if(!r.ok)throw Error('चित्र नहीं मिला');
+        const id=await S.addAsset(await r.blob(),{name:Palace.file(k)});
+        if(!await S.imgAsync(id))throw Error('चित्र नहीं खुला');
+        if(scene()!==sc||!doc.cast.includes(c))return;
+        dirty(()=>{
+          c.rig=Palace.actor(k).rig;c.assetId=id;c.useImage=false;delete c.collectionId;
+          doc.scenes.forEach(scene=>scene.layers.forEach(l=>{if(l.kind==='char'&&l.castId===c.id)l.useRig=true}));
+        });
+      }catch(err){status.textContent=err.message}finally{btn.disabled=false}
+    };
+    marks();update();
+  }
+
   function directorView(sc) {
     const layers = sc.layers.filter(l => l.kind !== 'bg');
     const L = layers.find(l => l.id === sel) || layers.find(l => l.kind === 'char') || layers[0];
@@ -594,7 +773,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
 
   const COL=globalThis.SVSCollection, Palace=globalThis.SVSPalace;
-  const shelf={type:'actors',query:'',group:'',page:0,frame:0,air:0,stars:false,trait:''};
+  const shelf={type:'royal',query:'',group:'',page:0,frame:0,air:0,stars:false,trait:''};
   const favKey='svs_collection_favorites';
   let favorites=new Set();
   try { favorites=new Set(JSON.parse(localStorage.getItem(favKey)||'[]')); } catch {}
@@ -602,12 +781,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!COL) return '<p>लाइब्रेरी लोड नहीं हुई। पेज फिर खोलें।</p>';
     const {type,group}=shelf;
     const sets={royal:'♛ शाही पात्र',actors:'पात्र',animals:'पशु-पक्षी',props:'सामान',places:'बैकग्राउंड'};
-    const names=[...new Set((type==='royal'?Palace.list:COL.sheets[type]).map(m=>m.group).filter(Boolean))];
+    const names=[...new Set((type==='royal'?(Palace?.list||[]):COL.sheets[type]).map(m=>m.group).filter(Boolean))];
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4>
       <div class="sv-types">${Object.entries(sets).map(([k,v])=>`<button data-type="${k}" aria-pressed="${k===type}">${v}</button>`).join('')}</div>
-      ${type==='royal'?`<p>5 मूल चित्र और 3 दर्पण दृश्य। दिशा चुनकर कार्ड दबाएँ। निरंतर घुमाव व हावभाव के लिए सीन में सरल 3D मॉडल चुनें।</p>
+      ${type==='royal'?`<p>5 मूल चित्र और 3 दर्पण दृश्य। दिशा चुनकर कार्ड दबाएँ। मूवमेंट से हाथ, पैर और आवाज़ बदलें।</p>
       <label>दिशा<select data-direction>${[0,45,90,135,180,-135,-90,-45].map(a=>`<option value="${a}" ${a===(shelf.angle||0)?'selected':''}>${a}°</option>`).join('')}</select></label>
       <button data-lake>झील महल लगाएँ</button>`:''}
       <div class="sv-filter">
@@ -652,7 +831,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     function paint(){
       const clean=s=>s.toLowerCase().normalize('NFD').replace(/़/g,'');
       const terms=clean(shelf.query.trim()).split(/\s+/);
-      let items=(type==='royal'?Palace.list:COL.sheets[type]).filter(m=>(!shelf.group||m.group===shelf.group)&&
+      let items=(type==='royal'?(Palace?.list||[]):COL.sheets[type]).filter(m=>(!shelf.group||m.group===shelf.group)&&
         terms.every(w=>clean([m.name,m.info,m.en,m.group,m.key,type==='places'?bgHay(BGK,m.key).join(' '):''].join(' ')).includes(w)));
       if(shelf.stars && type==='places'){
         items=items.flatMap(m=>[...favorites].filter(id=>id==='b'+m.key||id.startsWith('b'+m.key+'~')).map(id=>{
@@ -755,7 +934,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
               }
               L=charLayer(cast.id,cast.name,pos);
               Object.assign(L,{start,dur:sc.dur-start,action:person.action,expr:person.expr,flip:pos>.5});
-              if(royal)Object.assign(L,{yaw:angle,flip:false});
+              if(royal){Object.assign(L,{yaw:angle,flip:false,useRig:true});if(!isV())L.keys[0].s=.74;}
             }
             sc.layers.push(L);sel=L.id;
           }
@@ -833,7 +1012,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     }catch(err){alert(err.message)}finally{button.disabled=false;button.textContent=label}
   }
   function panel(name, keep) {
-    if (['collection','director'].includes(name) && playing) stop();
+    if (['collection','director','motion'].includes(name) && playing) stop();
     const el = q('.ed-panel');
     if (!keep && curPanel === name && !el.hidden) { el.hidden = true; curPanel = null; return; }
     curPanel = name; el.hidden = false;
@@ -841,6 +1020,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const P = {
       collection: collectionView,
       director: () => directorView(sc),
+      motion: () => motionView(sc),
       help: () => `<h4>📘 एडिटर कैसे चलाएँ</h4><ol class="hint">
         <li>स्क्रिप्ट बनने के बाद हर सीन अपने-आप बनता है: जगह के हिसाब से 4K वेक्टर बैकग्राउंड, कैरेक्टर, डायलॉग, सबटाइटल।</li>
         <li>🧑 कैरेक्टर: हर कैरेक्टर हमारा अपना वेक्टर कार्टून है (4K में भी साफ़)। 🎨 बिल्डर में किसान, महिला, बच्चा, दादा-दादी, मास्टर जी, दुकानदार, चुड़ैल, भूत, कुत्ता, बिल्ली, गाय — रंग, बाल, कपड़े, पगड़ी, चश्मा, मूँछ, बिंदी, लाठी, आवाज़ चुनें। 📚 लाइब्रेरी में सेव करें तो हर प्रोजेक्ट में मिलेगा।</li>
@@ -959,6 +1139,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelectorAll('[data-file]').forEach(b => b.onclick = () => saveCaptions(b.dataset.file));
     if (name === 'collection') { el.scrollTop=0; bindCollection(el);
       requestAnimationFrame(()=>{if(curPanel==='collection'&&!el.hidden)el.scrollIntoView({block:'center'});});return; }
+    if(name==='motion'){
+      bindMotion(el,sc);
+      if(!keep){el.scrollTop=0;requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}
+      return;
+    }
+    el.motionUpdate=null;
     if (name === 'director') return bindDirector(el, sc);
     bindPanel(name, el, sc);
   }
@@ -1304,10 +1490,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const [place,text]=COL.examples[n.dataset.example];
       box.value=text; el.querySelector('[data-place]').value=place;
     });
-    on('[data-append]', 'onclick', () => {
+    on('[data-append]', 'onclick', async btn => {
       const result = storyScenes(el.querySelector('[data-story]').value, el.querySelector('[data-place]').value,el.querySelector('[data-autoitems]').checked);
       if (!result.scenes.length) return alert('पहले कहानी लिखें');
-      stop(); before();
+      stop();const active=doc;
+      btn.disabled=true;
+      if(doc.charStyle==='volume')await dressCast(result.cast.slice(doc.cast.length),result.scenes);
+      btn.disabled=false;
+      if(active!==doc||!btn.isConnected)return;
+      before();
       const first = doc.scenes.length;
       doc.cast = result.cast;
       doc.scenes = doc.scenes.concat(result.scenes);
@@ -1321,7 +1512,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-look]', 'onchange', (n) => { before(); doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c).look = n.value; scheduleSave(); });
     on('[data-gen]', 'onclick', (n) => { genChar(n.closest('[data-c]').dataset.c); n.textContent = '⏳ कतार में…'; });
     on('[data-upc]', 'onchange', async (n) => { const f = n.files[0]; if (!f) return; const rawId = await S.addAsset(f, { name: f.name }); const png = await cutout(f); const id = await S.addAsset(png, { name: f.name }); before(); const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); c.assetId = id; c.rawId = rawId; c.useImage = true; c.versions = [...(c.versions || []), id]; changed(); panel('cast', true); });
-    on('[data-add]', 'onclick', (n) => { const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); if (c.photo) return addPhotoChar(c.assetId, c.name, c); before(); const L = charLayer(c.id, c.name, 0.5); L.start = +t.toFixed(2); L.dur = sc.dur - L.start; sc.layers.push(L); sel = L.id; changed(); });
+    on('[data-add]', 'onclick', (n) => { const c = doc.cast.find(c => c.id === n.closest('[data-c]').dataset.c); if (c.photo) return addPhotoChar(c.assetId, c.name, c); before(); const L = charLayer(c.id, c.name, 0.5); if(c.rig?.atlas){L.useRig=true;L.yaw=0} L.start = +t.toFixed(2); L.dur = sc.dur - L.start; sc.layers.push(L); sel = L.id; changed(); });
     on('[data-recut]', 'onclick', async (n) => { const box = n.closest('[data-c]'), c = doc.cast.find(c => c.id === box.dataset.c), thr = +box.querySelector('[data-thr]').value;
       const a = await S.getAsset(c.rawId); if (!a) return; const png = await cutout(a.blob, thr), id = await S.addAsset(png, { name: c.name });
       before(); c.thr = thr; c.assetId = id; c.versions = [...(c.versions || []), id].slice(-6); changed(); panel('cast', true); });

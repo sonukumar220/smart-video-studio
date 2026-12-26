@@ -30,6 +30,14 @@
   }
   function draw(ctx,sp,st,opt,pose,mouth,box){
     if(!(st.h>0))return;
+    const node=typeof module!=='undefined'&&module.exports;
+    const M=node?require('./motion.js'):root.SVSMotion;
+    const J=st.joints||{},rad=PI/180,atlas=sp.atlas,portrait=atlas&&st.portrait;
+    const costume={
+      king:['#243a98','#f98a16','#ffbe38'],elder:['#991328','#ffe2af','#ffc653'],
+      queen:['#05764f','#037348','#e5a441'],mother:['#ab2920','#eda323','#c03920'],
+      boy:['#0b9294','#ffdfb4','#dfaf58'],girl:['#e73b55','#ee4658','#ffb32a']
+    }[atlas];
     const t=st.lt||0,kind=sp.kind,person=kind==='human',act=st.action||'idle';
     const turn=(Number.isFinite(+st.yaw)?+st.yaw:person?19:54)*PI/180;
     const ct=cos(turn),sn=sin(turn),tilt=.085,up=cos(tilt),down=sin(tilt);
@@ -42,6 +50,8 @@
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     // Projection onto screen coordinates with depth toward the viewer.
     const view=([x,y,z])=>[ct*x+sn*z,up*y-down*(ct*z-sn*x),down*y+up*(ct*z-sn*x)];
+    let transform=null,headPatch=null,dress=null;
+    const model=p=>transform?transform(p):p;
     const axes=[view([1,0,0]),view([0,1,0]),view([0,0,1])];
     function shape(center,columns,color,shine){
       let xx=0,xy=0,yy=0,xz=0,yz=0,zz=0;
@@ -52,7 +62,7 @@
       const det=xx*yy-xy*xy;
       if(!(det>1e-10))return;
       const A=yy/det,D=xx/det,E=-xy/det,dx=xz*A+yz*E,dy=yz*D+xz*E;
-      const [x,y,z]=view(center),rx=sqrt(xx),ry=sqrt(yy);
+      const [x,y,z]=view(model(center)),rx=sqrt(xx),ry=sqrt(yy);
       left=min(left,x-rx);right=max(right,x+rx);bottom=min(bottom,y-ry);top=max(top,y+ry);
       shapes.push({x,y,z,rx,ry,A,D,E,dx,dy,dz:sqrt(max(0,zz-xz*dx-yz*dy)),color:rgb(color),shine});
     }
@@ -70,18 +80,19 @@
       rod(a,mid,r,col);rod(mid,b,r*.96,col);
       dot(a,r*.87,col);dot(b,r*.83,col);
     }
-    const lift=person?pose.lift:(act==='jump'?18*max(0,sin(t*5)):abs(step)*2);
+    const lift=person?pose.lift+(J.lift||0):(act==='jump'?18*max(0,sin(t*5)):abs(step)*2);
     const bounce=lift+.38*sin(t*3);
     const face=opt.expr,smile=['happy','laugh','love'].includes(face),scared=face==='scared'||face==='surprised';
-    const hair=sp.hair.color,skin=sp.skin,shirt=sp.outfit.top,cloth=sp.outfit.bottom,trim=sp.outfit.accent,acc=sp.acc;
+    const hair=sp.hair.color,skin=costume?'#ffb171':sp.skin,shirt=costume?.[0]||sp.outfit.top,cloth=costume?.[1]||sp.outfit.bottom,trim=costume?.[2]||sp.outfit.accent,acc=sp.acc;
+    if(J.blink!=null)opt.blink=1-J.blink/100;
     function eyes(x,y,z,gap,r,curve=0){
       for(const d of [-1,1]){
         const X=x+d*gap,Y=y+curve*d,b=max(.08,opt.blink*(scared?1.34:1));
         const brow=face==='angry'?.9:face==='sad'||scared?-.76:0;
         if(b>.2){
           ball(X,Y,z,r,r*1.17*b,.63*r,white);
-          ball(X,Y,z+.48*r,r*.68,r*.93*b,r*.34,sp.horror?'#dc253a':sp.eye,.17);
-          ball(X,Y,z+.72*r,.42*r,.68*r*b,.2*r,ink);
+          ball(X+(J.gaze||0)*r*.003,Y,z+.48*r,r*.68,r*.93*b,r*.34,sp.horror?'#dc253a':sp.eye,.17);
+          ball(X+(J.gaze||0)*r*.003,Y,z+.72*r,.42*r,.68*r*b,.2*r,ink);
           ball(X-.23*r,Y+.35*r*b,z+.91*r,.2*r,.2*r,.09*r,'#ffffff');
         }else ball(X,Y,z+.35*r,r,.11*r,.24*r,ink);
         if(person)rod([X-d*r*.87,Y+1.63*r-brow,z-.16*r],[X+d*r*.91,Y+1.69*r+brow,z-.2*r],.2*r,ink);
@@ -100,36 +111,46 @@
       const child=sp.body==='child',female=sp.fem,old=sp.body==='elder';
       const w=sp.wide||1,g=sp.head||1,hs=(child?1.15:1)*g;
       const sits=pose.sit,hip=(sits?22:child?36:40)+bounce;
-      const lean=pose.lean,th=child?27:29,sh=hip+th*cos(lean),forward=th*sin(lean);
-      const hx=pose.dx*.28,hy=sh+15.6+2*(hs-1)+.65*sin(t*2)+pose.head*3,hz=forward+3*sin(lean);
-      const headRadius=11.75*hs,side=9.5*w;
+      const lean=pose.lean+(J.lean||0)*rad,th=child?27:29,sh=hip+th*cos(lean),forward=th*sin(lean),sway=(J.sway||0)*rad;
+      const shift=sin(sway)*th;
+      const hx=shift+pose.dx*.28,hy=sh+15.6+2*(hs-1)+.65*sin(t*2)+pose.head*3,hz=forward+3*sin(lean);
+      const headRadius=11.85*hs,side=(atlas==='elder'?13:10.2)*w;
       const robe=['saree','frock','salwar','kurta_dhoti','kurta_pajama'].includes(sp.outfit.style);
       for(const d of [-1,1]){
-        const vals=pose.leg[d>0?'f':'b'],swing=vals[0],bend=vals[1];
+        const s=d>0?'L':'R',vals=pose.leg[d>0?'f':'b'],swing=vals[0]+(J[s+'hip']||0)*rad,bend=vals[1]-(J[s+'knee']||0)*rad;
         const x=d*4.8*w;
         const knee=[x+d*(pose.front?2:0),hip-(sits?1:hip*.44)*cos(swing),sin(swing)*(sits?18:16)];
         const foot=[x+d*(pose.front?3:0),3+lift+(move?max(0,cos(phase)*d)*(act==='run'?8:3):0),sits?20:knee[2]+sin(swing+bend)*16];
+        if(J[s+'hip']!=null||J[s+'knee']!=null){
+          const n=(hip-3-lift)*.5;
+          knee[1]=hip-n*cos(swing);knee[2]=n*sin(swing);
+          foot[1]=max(3,knee[1]-n*cos(swing+bend));foot[2]=knee[2]+n*sin(swing+bend);
+        }
         limb([x,hip,0],knee,4.65,cloth);limb(knee,foot,3.72,cloth);
-        ball(foot[0],foot[1],foot[2]+1.8,4.15,2.85,6.6,'#4b3029');
-        ball(foot[0],foot[1]-1.7,foot[2]+2,4.22,1.19,6.75,ink);
+        const a=(J[s+'ankle']||0)*rad;
+        const toe=[foot[0],foot[1]+4*sin(a),foot[2]+5*cos(a)];
+        rod(foot,toe,3.48,atlas?'#813220':'#4b3029');
+        ball(...toe,3.38,2.7,3.7,atlas?gold:'#583332',.26);
+        ball(foot[0],foot[1]-1.7,foot[2]+2,3.91,1.19,6.75,ink);
       }
       const waist=(sp.waist||1)*w;
-      if(robe){
-        const length=sits?7:sp.outfit.style==='saree'?30:sp.outfit.style==='frock'?16:10;
-        ball(0,hip-length*.35,0,13*waist,length*.84+3,9,sp.outfit.style==='saree'?cloth:shirt);
-        ball(0,hip-length*.95,0,11.8*waist,2.1,8.6,trim,.22);
+      const sari=atlas?['queen','mother','girl'].includes(atlas):sp.outfit.style==='saree';
+      const hem=sits?hip-6:sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
+      dress={hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
+      left=min(left,-22);right=max(right,22);
+      if(!portrait){
+        for(let j=-9;j<=9;j++){
+          const p=j/9;
+          dot([shift+7*p,sh-8+5*p*p,forward+9.8*waist-3*p*p],.76,acc.crown?gold:trim,.58);
+        }
+        dot([shift,sh-9,forward+9.8*waist],1.48,gold,.5);
+        dot([shift,sh-9,forward+10.8*waist],.95,'#18786f',.56);
       }
-      rod([0,hip+1,0],[0,sh-5,forward],10*waist,shirt);
-      ball(0,sh-3,forward,side+2.25,7.1,7.5,shirt);
-      ball(0,hip+5,0,10.1*waist,1.4,9.99*waist,trim,.3);
-      if(sp.outfit.style==='saree'||acc.crown){
-        rod([-side*.8,sh,forward+5],[side*.81,hip+6,7.2],3.1,trim,.24);
-        rod([-side*.62,sh,forward+7.5],[side*.94,hip+7,9.4],.62,gold,.6);
-      }else for(let i=0;i<4;i++)dot([0,sh-5-i*5,forward*(1-i/4)+9.9*waist],.69,gold,.42);
-      limb([0,sh,forward],[hx,hy-8,hz],4.3,skin);
+      limb([shift,sh,forward],[hx,hy-5,hz],4.6,skin);
+
       for(const d of [-1,1]){
         const angles=pose.arm[d>0?'f':'b'],a=angles[0],b=angles[1];
-        const shoulder=[d*side,sh-2,forward],arm=child?12:14;
+        const shoulder=[shift+d*side,sh-2,forward],arm=child?12:14;
         const sideAction=['wave','dance','cheer','scared','explain','jump'].includes(act);
         const dx=sideAction?sin(a)*arm:d*2.4;
         const elbow=[d*side+dx,sh-2-cos(a)*arm,forward+(sideAction?1:sin(a)*arm)];
@@ -141,14 +162,40 @@
           if(d>0||act==='cry'){elbow.splice(0,3,d*11,sh-7,forward+9);hand.splice(0,3,d*(act==='cry'?5:1),hy-(act==='cry'?1:10),hz+12)}
         }
         if(act==='point'&&d>0){elbow.splice(0,3,side+10,sh,forward+8);hand.splice(0,3,side+20,sh+1,forward+15)}
-        limb(shoulder,elbow,3.75,shirt);limb(elbow,hand,2.62,skin);
-        dot(elbow,2.9,trim,.28);ball(...hand,pose.namaste?1.8:3.1,pose.handsOpen||pose.namaste?4.4:3.4,2.89,skin);
-        if(act==='point'&&d>0)rod(hand,[hand[0]+5,hand[1]+1,hand[2]+3],1.23,skin);
-        if(acc.stick&&d<0)rod([hand[0],lift,hand[2]],[hand[0],hand[1]+8,hand[2]],1.04,'#91532b');
+        const s=d>0?'L':'R',item=st.grips?.[s];
+        if((item&&['idle','none','sit','talk'].includes(act))||['arm','reach','bend'].some(k=>J[s+k]!=null)){
+          const chain=M.arm(J,s,d,shoulder,arm,item);
+          elbow.splice(0,3,...chain.elbow);hand.splice(0,3,...chain.hand);
+        }else{
+          elbow[0]+=shift;hand[0]+=shift;
+        }
+        limb(shoulder,elbow,3.56,atlas==='king'?skin:shirt);
+        limb(elbow,hand,2.52,atlas==='elder'?shirt:skin);
+        dot(elbow,3.15,trim,.28);
+        const cuff=hand.map((n,i)=>n*.76+elbow[i]*.24);
+        dot(cuff,2.86,trim,.48);
+        if(pose.namaste&&!item)ball(...hand,1.76,4.43,2.8,skin);
+        else M.grip({rod,ball,dot},d,hand,s,J,item,skin);
+        if(!item&&act==='point'&&d>0)rod(hand,[hand[0]+5,hand[1]+1,hand[2]+3],1.23,skin);
+        if(!item&&acc.stick&&d<0)rod([hand[0],lift,hand[2]],[hand[0],hand[1]+8,hand[2]],1.04,'#91532b');
       }
       // Face landmarks and hair are positioned on the head surface.
       const r=headRadius;
-      ball(hx,hy,hz,r,r*1.12,r,skin);
+      const headYaw=(J.turn||0)*rad,headTilt=(J.tilt||0)*rad+(pose.head||0)*.42;
+      if(portrait){
+        const anchor=view([hx,sh+1.7+pose.head*3,hz]);
+        const size=(child?32:atlas==='elder'?31:28);
+        headPatch={anchor,size,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt};
+        left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
+        top=max(top,anchor[1]+size*1.25);
+      }else{
+      transform=([x,y,z])=>{
+        const u=cos(headYaw)*(x-hx)+sin(headYaw)*(z-hz),v=y-hy;
+        return [hx+u*cos(headTilt)-v*sin(headTilt),hy+v*cos(headTilt)+u*sin(headTilt),hz+(z-hz)*cos(headYaw)-(x-hx)*sin(headYaw)];
+      };
+      ball(hx,hy+1,hz,r,r*1.1,r,skin);
+      ball(hx,hy-r*.32,hz+r*.19,r*.87,r*.77,r*.82,skin);
+      for(const d of [-1,1])ball(hx+d*r*.42,hy-r*.24,hz+r*.6,r*.41,r*.34,r*.32,skin);
       const eyeY=hy+.4+pose.head*8;
       for(const d of [-1,1]){
         ball(hx+d*r*.98,hy-.8,hz,2.31,3.21,1.92,skin);
@@ -188,7 +235,7 @@
         }
         ball(hx,hy+r*.76,hz,r*1.27,1.92,r*1.27,metal,.56);
       }
-      eyes(hx,eyeY,hz+r*.895,r*.375,r*.214,pose.head*2.2);
+      eyes(hx,eyeY,hz+r*.895,r*.397,r*.266,pose.head*2.2);
       ball(hx,hy-2,hz+r,1.58,1.7,1.92,skin);
       if(acc.glasses)for(const d of [-1,1])for(let i=0;i<16;i++){
         const a=i*PI/8;
@@ -198,8 +245,10 @@
       if(acc.beard||old&&!female)ball(hx,hy-r*.77,hz+r*.52,r*.77,r*.64,r*.45,old?'#e4dbcf':hair);
       if(acc.mustache)for(const d of [-1,1])rod([hx,hy-3.62,hz+r],[hx+d*4.6,hy-4.36,hz+r*.84],acc.mustache==='thin'?.61:1.15,old?'#ece0ce':hair);
       if(acc.tilak||acc.bindi)ball(hx,hy+r*.44,hz+r*.94,.85,acc.tilak?2:1,.68,red);
-      lips(hx,hy-r*.49,hz+r*.92,2.94);
+      lips(hx,hy-r*.49,hz+r*1.03,3.18);
       if(act==='cry')for(const d of [-1,1])ball(hx+4*d,hy-3-(t*7)%6,hz+r*.96,.65,1.2,.55,'#84d6fe',.6);
+      transform=null;
+      }
     }else{
       creatures({kind,sp,st,t,move,step,phase,bounce,skin,shirt,trim,eyes,lips,ball,rod,limb,dot,box});
     }
@@ -246,6 +295,11 @@
           pixels[idx+3]=255;
         }
       }
+    }
+    if(dress)M.garment(ctx,dress,{pixels,zbuf,left,top,units,w,h},node?require('./palace.js'):root.SVSPalace);
+    if(headPatch){
+      const palace=node?require('./palace.js'):root.SVSPalace;
+      M.paintHead(ctx,headPatch,atlas,portrait,palace,{pixels,zbuf,left,top,units,w,h},st.talking||J.jaw!=null?mouth:null,opt.blink);
     }
     target.pen.putImageData(target.image,0,0);
     ctx.save();ctx.translate(st.x,st.y);ctx.scale(flip,1);ctx.globalAlpha*=st.alpha??1;
