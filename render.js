@@ -268,6 +268,21 @@
 
   // ---- dialogue lines: who talks when, subtitles, mouth shapes ----
   function activeLine(scene, t) { return (scene.lines || []).find(l => t >= l.start && t < l.start + l.dur) || null; }
+  // Smooth attack and release around each spoken phrase. Manual tracks always win.
+  function expressiveJoints(L,ts,t,yaw,J) {
+    if(!L.autoGesture || !ts.line || !ts.talking)return;
+    const p=t-ts.line.start-(+L.lipOffset||0)/1000, d=ts.line.dur;
+    const env=ease(p/.34)*ease((d-p)/.42), question=/[?？]/.test(ts.line.text);
+    const beat=.5+.5*Math.sin(p*4.6),s=yaw<0?'R':'L';
+    J.tilt??=env*((question?5:-2)+3*Math.sin(4*p));
+    J.lean??=env*(2+3*beat);
+    if(L.grips?.[s] || ['arm','reach','bend'].some(k=>J[s+k]!=null))return;
+    J[s+'arm']=8+env*(15+13*beat);
+    J[s+'bend']=10+env*((question?63:43)+12*Math.cos(4*p));
+    J[s+'reach']=env*(17+10*beat);
+    J[s+'wrist']??=env*(28+18*beat);
+    J[s+'curl']??=env*(8+16*beat);
+  }
   function talkState(scene, L, t) {
     if(L.lipMode==='off')return {talking:false,vis:'X'};
     t-=(+L.lipOffset||0)/1000;
@@ -409,6 +424,7 @@
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
         const joints=Motion().sample(L,t-L.start);
+        if(action==="idle"||action==="talk")expressiveJoints(L,ts,t,yaw,joints);
         const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X;
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(spec.atlas && !L.useRig){

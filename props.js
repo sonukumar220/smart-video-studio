@@ -458,6 +458,20 @@
   // Each item is drawn in prop-local coordinates, with the origin at the foot.
   function object(key,cat,hi,en,w,draw,s=.14) { add(key,{cat,hi,en,w,s,draw}); }
   const brass='#ebb144', steel='#c6d9e2', wood='#9b5730';
+  for(const bloom of [false,true])object(bloom?'bloomPot':'seedPot','outdoor',bloom?'फूल वाला गमला':'खाली गमला',bloom?'flower pot':'empty clay pot',bloom?60:120,c=>{
+    c.save();if(!bloom)c.scale(2,2);
+    F(c,P([[-26,-41],[26,-41],[19,-2],[-19,-2]]),'#db683c',5);
+    F(c,R(-29,-47,58,10,3),'#ff9861',2);
+    F(c,E(0,-46,27,4),'#603525');
+    F(c,R(-22,-25,44,5,2),'#ffca63',1);
+    if(bloom){
+      F(c,R(-1.8,-84,3.6,39,1),'#3d902f');
+      leaf(c,0,-56,29,-2.63,'#3b9b38',.35);leaf(c,0,-63,25,-.52,'#8ccb39',.4);
+      for(let i=0;i<8;i++){c.save();c.translate(0,-84);c.rotate(i*PI/4);F(c,E(0,-9,5,8),'#ff4c78',1);c.restore()}
+      F(c,E(0,-84,6,6),'#ffcc36');
+    }
+    c.restore();
+  },bloom?.25:.125);
   object('gada','legend','गदा','mace',58,c=>{
     F(c,R(-5,-83,10,82,4),brass);F(c,E(0,-68,26,24),brass);F(c,E(0,-68,12,24),'#ffdb65');F(c,E(0,-94,6,5),brass);
     for(const y of [-45,-37,-8])F(c,R(-9,y,18,5,2),'#c87521');

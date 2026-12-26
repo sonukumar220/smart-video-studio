@@ -218,7 +218,7 @@
     const f=M.marks[k]?.[view+1];if(!f||!mouth||mouth[0]<.075)return;
     const [x,y,w]=f,open=max(0,min(.72,+mouth[0]||0)),spread=max(0,min(1,+mouth[1]||0)),round=max(0,min(1,+mouth[2]||0));
     const rx=w*(.38+.37*spread)*(1-.30*round),ry=max(.7,w*open*.39);
-    c.save();c.translate(x,y+(k==='king'||k==='elder'?2.3:1.2));
+    c.save();c.translate(x,y+(k==='king'?4.2:k==='elder'?2.3:1.2));
     if(k==='mother'||k==='boy'||k==='girl')c.rotate(-.13);
     c.beginPath();c.moveTo(-rx,0);
     c.bezierCurveTo(-rx*.5,-ry*.77,rx*.5,-ry*.77,rx,0);
@@ -235,3 +235,25 @@
     c.restore();
   };
 })(typeof globalThis!=='undefined'?globalThis:this);
+// Replace the open smile of the two child portraits even during silent cues.
+(function(M){
+  const original=M.face;
+  M.face=function(c,k,v,mouth,blink,gaze){
+    if((k!=='boy'&&k!=='girl')||v>1)return original(c,k,v,mouth,blink,gaze);
+    original(c,k,v,null,blink,gaze);
+    const boy=k==='boy',[x,y,w]=M.marks[k][v+1];
+    c.save();c.translate(x,y+(boy?1:-1));c.rotate(v?-.17:-.07);
+    c.scale(w,boy?w:w*.79);
+    const skin=c.createRadialGradient(0,0,.52,0,0,1.26);
+    const color=boy?'255,176,114':'255,183,138';
+    skin.addColorStop(0,'rgb('+color+')');skin.addColorStop(.56,'rgb('+color+')');skin.addColorStop(1,'rgba('+color+',0)');
+    c.save();c.scale(1,.54);c.fillStyle=skin;c.fillRect(-1.3,-1.3,2.6,2.6);c.restore();
+    const [a,b,r]=mouth||[0,.72,0],open=Math.min(.53,a*.78),rx=(.56+b*.4)*(1-.39*r);
+    c.scale(rx,1);c.beginPath();c.moveTo(-1,-.15);
+    c.quadraticCurveTo(0,.19-open*.58,1,-.15);c.bezierCurveTo(.58,.076+open*1.22,-.65,.076+open*1.22,-1,-.15);
+    c.lineWidth=.071;c.lineJoin='round';c.strokeStyle='#aa4934';c.stroke();c.fillStyle='#481c23';c.fill();c.clip();
+    if(open>.13&&r<.7){c.fillStyle='#fff4e3';c.fillRect(-.89,-.3,1.78,.33)}
+    if(open>.22){c.fillStyle='#ed8581';c.beginPath();c.ellipse(0,open*1.1,.72,.17,0,0,7);c.fill()}
+    c.restore();
+  };
+})(typeof module!=='undefined'&&module.exports?module.exports:globalThis.SVSMotion);
