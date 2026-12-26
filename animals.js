@@ -226,6 +226,13 @@
     c.restore(); c.restore();
   }
   const BIRDS = {
+    kabootar:{by:-12,rx:10,ry:7,tilt:-.35,hx:7,hy:-21,hr:4.5,beak:{t:'cone',col:'#474054',l:3},leg:{l:6,col:'#c94d60'},headCol:'#527082',wingBand:'#2e384a',eyeRing:'#f1a346',pecks:true,tailFn:(c,C)=>fill(c,[[-6,-1],[-19,2],[-17,5],[-7,4]],'#535d76',C)},
+    maina:{by:-11,rx:9,ry:6,tilt:-.3,hx:7,hy:-18,hr:4,beak:{t:'cone',col:'#ffb51c',l:4},leg:{l:6,col:'#efaf33'},headCol:'#242431',eyeRing:'#ffc13a',wingBand:'#fff',pecks:true,tailFn:(c,C)=>fill(c,[[-6,0],[-17,2],[-18,5],[-6,3]],'#302630',C)},
+    hans:{by:-16,rx:19,ry:10,tilt:-.12,hx:15,hy:-38,hr:5,neck:5,beak:{t:'flat',col:'#fc762c',l:7},leg:{l:7,col:'#d97725',web:true},wingBand:'#c6d1dd',tailFn:(c,C)=>fill(c,[[-12,-1],[-25,-10],[-19,3]],'#fffefa',C)},
+    baaz:{by:-21,rx:12,ry:15,tilt:-.48,hx:9,hy:-36,hr:6,beak:{t:'hook',col:'#ffb300',l:6},leg:{l:9,col:'#db912b'},headCol:'#fffde8',eyeRing:'#fec84c',wingBand:'#281820',tailFn:(c,C)=>fill(c,[[-7,0],[-21,10],[-14,12],[-2,5]],'#f4e2d1',C)},
+    saras:{by:-36,rx:15,ry:8,tilt:-.15,hx:13,hy:-65,hr:4.6,neck:4,beak:{t:'cone',col:'#d89645',l:14},leg:{l:29,col:'#cb6561',w:1.4},headCol:'#b72938',wingBand:'#292d3d',tailFn:(c,C)=>fill(c,[[-9,-1],[-22,6],[-11,4]],'#3a4154',C)},
+    bulbul:{by:-9,rx:7,ry:5,tilt:-.49,hx:5,hy:-15,hr:3.7,beak:{t:'cone',col:'#211825',l:3},leg:{l:5,col:'#433038'},headCol:'#221e27',wingBand:'#bfa486',tailFn:(c,C)=>{fill(c,[[-4,0],[-15,3],[-13,6],[-4,3]],'#332833',C);blob(c,-5,3,2,1.5,'#ed3545',.3,C.olc)}},
+
     murgi: { by: -17, rx: 11, ry: 8.5, tilt: -0.25, hx: 9, hy: -27, hr: 5, pecks: true, neck: 5, beak: { t: 'cone', col: '#f2b632', l: 4 }, leg: { l: 8, col: '#f2b632' }, comb: 2.2, wattle: 2.2,
       tailFn: (c, C) => { c.save(); c.rotate(0.25); [[-10, -5, 0.9], [-11, -2, 0.5], [-8, -7, 1.2]].forEach(([x, y, r]) => blob(c, x, y, 4.5, 2.3, shade(C.col, -0.06), C.OL, C.olc, r)); c.restore(); } },
     murga: { by: -20, rx: 12, ry: 9, tilt: -0.3, hx: 10, hy: -33, hr: 5.4, pecks: true, neck: 6, neckCol: '#f29a2e', beak: { t: 'cone', col: '#f2b632', l: 4.4 }, leg: { l: 10, col: '#f2b632' }, comb: 3.4, wattle: 3,
@@ -322,6 +329,13 @@
   const W = (...a) => { const dev = a.filter(w => !/^[a-z ]+$/i.test(w)), eng = a.filter(w => /^[a-z ]+$/i.test(w));
     return new RegExp([dev.length ? '(?:^|[^\\u0900-\\u097F])(?:' + dev.join('|') + ')' : '', eng.length ? '\\b(?:' + eng.join('|') + ')(?:s|es)?\\b' : ''].filter(Boolean).join('|'), 'i'); };
   const LIST = [
+    ['kabootar','कबूतर','#8e9dae','#524455','#f0eee5','#e7e6da',[0.45,0.31],10,W('कबूतर(?![ा-ौअ-ह])','pigeon'),{pitch:'+25Hz'}],
+    ['maina','मैना','#916448','#524455','#f0eee5','#e7e6da',[0.37,0.25],10,W('मैना(?![ा-ौअ-ह])','myna'),{pitch:'+25Hz'}],
+    ['hans','हंस','#faf8ed','#524455','#f0eee5','#e7e6da',[0.62,0.47],10,W('हंस(?![ा-ौअ-ह])','swan'),{pitch:'+25Hz'}],
+    ['baaz','बाज','#79503d','#524455','#f0eee5','#e7e6da',[0.53,0.47],10,W('बाज(?![ा-ौअ-ह])','eagle'),{pitch:'+25Hz'}],
+    ['saras','सारस','#eaeef0','#524455','#f0eee5','#e7e6da',[0.62,0.74],10,W('सारस(?![ा-ौअ-ह])','crane'),{pitch:'+25Hz'}],
+    ['bulbul','बुलबुल','#83634d','#524455','#f0eee5','#e7e6da',[0.31,0.22],10,W('बुलबुल(?![ा-ौअ-ह])','bulbul'),{pitch:'+25Hz'}],
+
     // key, label, skin, accent, top(sec), bottom(belly), box [w,h], shadow, words, voice, kind of drawer
     ['bakri', '🐐 बकरी', '#e9e0cf', '#6d4c41', '#c9a27e', '#ffffff', [0.55, 0.56], 18, W('बकर', 'बकरा', 'goat', 'kid goat'), { pitch: '+20Hz' }],
     ['bhains', '🐃 भैंस', '#3d3d42', '#1e1e22', '#5a5a60', '#4a4a50', [0.95, 0.75], 36, W('भैंस', 'भैस', 'buffalo'), { pitch: '-30Hz', rate: '-10%' }],

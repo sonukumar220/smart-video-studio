@@ -325,5 +325,11 @@
   BG.pickMore = text => { const s = String(text || ''), nt = /रात|अँधेर|अंधेर|night|dark/i.test(s); for (const [re, k] of MAP) if (re.test(s)) { if (k === 'b_khet' && nt) return 'b_khet_raat'; if (k === 'b_jungle' && nt) return 'forest_night'; return k; } return null; };
   BG.pick = text => (/भूत|हवेली|डरावन|haunt|horror|श्मशान|कब्र|चुड़ैल|खंडहर/i.test(String(text || '')) ? old(text) : BG.pickMore(text) || old(text));
   if (BG.pickDesi) { const od = BG.pickDesi; BG.pickDesi = text => { const s = String(text || ''); if (/सब्ज़ी|सब्जी|ठेला|गली/i.test(s)) return 'desi_street'; if (/भूत|हवेली|डरावन|haunt|horror|श्मशान|कब्र|चुड़ैल|खंडहर/i.test(s)) return od(text); const m = BG.pickMore(text); return m || od(text); }; }
+  BG.CATS.story='🎭 विशेष दृश्य';
+  for (const k of Object.keys(BG.worlds || {})) BG.CAT_OF[k]='story';
+  const special=text=>[[/कमल सरोवर|lotus pond/i,'lotus'],[/स्वर्ग|देवलोक|heaven/i,'heavens'],[/आश्रम|hermitage/i,'hermitage'],[/किला|किले|fortress/i,'fort'],[/कब्रिस्तान|graveyard/i,'tomb'],[/गुफा|cave/i,'cavern'],[/पुस्तकालय|लाइब्रेरी|library/i,'library'],[/रंगमंच|theatre/i,'stage']].find(([re])=>re.test(text))?.[1];
+  for(const f of ['pick','pickDesi','pickMore']) if(BG[f]){
+    const oldPick=BG[f]; BG[f]=text=>special(text)||oldPick(text);
+  }
   if (NODE) module.exports = SC;
 })(this);

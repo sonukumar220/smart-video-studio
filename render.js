@@ -358,7 +358,7 @@
   }
   function drawScene(ctx, scene, t, opt) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
-    ctx.save(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.clearRect(0, 0, W, H); if (!opt.transparent) {ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);}
     const cam = camAt(scene, t, W, H), style = scene.charStyle || opt.charStyle || '';
     if (cam) { ctx.save(); ctx.translate(cam.tx, cam.ty); ctx.scale(cam.z, cam.z); }
     let camOn = !!cam;

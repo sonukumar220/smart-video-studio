@@ -455,7 +455,91 @@
   add('ghanta', { cat: 'outdoor', hi: 'घंटी (मंदिर)', en: 'temple bell', e: '🔔', w: 80, s: 0.1, anim: 'sway', shadow: false, kw: ['घंटा', 'घंटी', 'bell'], draw: c => { line(c, 0, -100, 0, -76, INK, 1.4); F(c, B([[-8, -78], [8, -78], [22, -60, 26, -24], [34, -14], [-34, -14], [-26, -24], [-22, -60, -8, -78]]), '#d4a017', 6); S(c, E(0, -10, 6, 6), '#8f6510'); HL(c, -10, -50, 3, 14, 0.2, 0.45); } });
 
   // ---------- categories, lookup, drawing ----------
-  const CATS = { fruit: '🍎 फल', veg: '🥕 सब्ज़ी', utensil: '🍲 बर्तन', home: '🏠 घर का सामान', study: '📚 पढ़ाई / दफ़्तर', outdoor: '🌳 गाँव / बाहर' };
+  // Each item is drawn in prop-local coordinates, with the origin at the foot.
+  function object(key,cat,hi,en,w,draw,s=.14) { add(key,{cat,hi,en,w,s,draw}); }
+  const brass='#ebb144', steel='#c6d9e2', wood='#9b5730';
+  object('gada','legend','गदा','mace',58,c=>{
+    F(c,R(-5,-83,10,82,4),brass);F(c,E(0,-68,26,24),brass);F(c,E(0,-68,12,24),'#ffdb65');F(c,E(0,-94,6,5),brass);
+    for(const y of [-45,-37,-8])F(c,R(-9,y,18,5,2),'#c87521');
+  },.28);
+  object('trishul','legend','त्रिशूल','trident',56,c=>{
+    F(c,R(-3,-84,6,84),brass);
+    F(c,P([[-27,-94],[-14,-80],[-21,-80],[-15,-65],[15,-65],[21,-80],[14,-80],[27,-94],[26,-74],[19,-58],[-19,-58],[-26,-74]]),brass);
+    F(c,P([[0,-100],[8,-81],[0,-74],[-8,-81]]),brass);
+    F(c,P([[0,-51],[24,-56],[19,-42],[0,-46]]),'#ed4921');
+  },.46);
+  object('dhanush','legend','धनुष','bow',58,c=>{
+    F(c,B([[-22,-98],[45,-76,45,-24,-22,-2],[26,-35,26,-65,-22,-98]]),wood);
+    F(c,R(-23,-98,1.6,96),'#ffedbe',0); F(c,R(13,-60,10,20,3),brass);
+  },.35);
+  object('baan','legend','बाण','arrow',27,c=>{
+    F(c,R(-2,-86,4,83),wood);F(c,P([[0,-100],[-12,-76],[0,-81],[12,-76]]),steel);
+    for(const d of [-1,1])F(c,P([[0,-24],[d*9,-14],[d*9,-2],[0,-9]]),'#bb4743');
+  },.27);
+  object('chakra','legend','सुदर्शन चक्र','discus',100,c=>{
+    c.translate(0,-50);
+    for(let i=0;i<16;i++){c.rotate(PI/8);S(c,P([[-7,-38],[8,-49],[7,-35]]),brass,.7)}
+    F(c,E(0,0,39,39),brass);F(c,E(0,0,29,29),'#de8128');
+    for(let i=0;i<8;i++){c.rotate(PI/4);S(c,R(-2,-31,4,25),brass,.4)}
+    F(c,E(0,0,10,10),'#da3140');
+  },.21);
+  object('lotus_flower','legend','कमल','lotus',130,c=>{
+    F(c,R(-3,-58,6,58),'#4f8139');F(c,E(20,-21,22,8,-.4),'#6aab3e');
+    for(let i=-3;i<=3;i++){c.save();c.translate(0,-36);c.rotate(i*.42);F(c,E(0,-31,13,31),i%2?'#ed72a1':'#ffc5da');c.restore()}
+    F(c,E(0,-40,17,6),brass);
+  });
+  object('damru','legend','डमरू','hourglass drum',94,c=>{
+    F(c,P([[-38,-94],[38,-94],[-36,-6],[36,-6]]),'#c45930');
+    for(const y of [-94,-7])F(c,E(0,y,40,6),'#fce8bd');
+    F(c,R(-12,-55,24,10,3),brass);for(const d of [-1,1]){S(c,R(d<0?-38:0,-50,38,2),brass,.7);F(c,E(d*39,-49,6,6),'#ab2630')}
+  });
+  object('kalash','legend','कलश','ritual pot',82,c=>{
+    F(c,E(0,-71,19,26),wood);
+    for(const d of [-1,1])F(c,E(d*18,-64,25,9,d*.49),'#499447');
+    F(c,E(0,-28,37,28),brass);F(c,R(-26,-59,52,10,4),'#fae791');F(c,R(-36,-31,72,8,3),'#bf362a');
+  });
+  object('scroll','legend','फरमान','royal scroll',92,c=>{
+    F(c,R(-36,-93,72,85),'#f3d58e');for(const y of [-98,-13])F(c,R(-44,y,88,12,6),'#c99656');
+    for(let i=0;i<5;i++)S(c,R(-26,-76+9*i,45+(i%2)*9,2),'#94603d',0);
+    F(c,E(14,-26,10,10),'#b32230');
+  });
+  object('shield','legend','ढाल','shield',100,c=>{
+    F(c,E(0,-50,48,48),brass);F(c,E(0,-50,40,40),'#5a3641');
+    for(const x of [-15,15])for(const y of [-65,-35])F(c,E(x,y,9,9),brass);
+  },.25);
+  object('torch_flame','legend','मशाल','flaming torch',50,(c,t)=>{
+    F(c,R(-5,-64,10,63,4),wood);F(c,P([[-17,-61],[17,-61],[8,-45],[-8,-45]]),steel);
+    F(c,B([[-15,-61],[-26,-77,4,-84,6+6*sin(t*5),-100],[12,-87,28,-66,14,-61]]),'#fc6d1d');
+    S(c,E(1,-69,9,12),'#ffe168',0);
+  },.28);
+  object('key_old','legend','चाबी','key',54,c=>{
+    F(c,R(-5,-66,10,65),brass);F(c,E(0,-76,23,23),brass);F(c,E(0,-76,11,11),'#864827');
+    for(const y of [-11,-25])F(c,R(4,y,17,7),brass);
+  },.09);
+  object('cherry','fruit','चेरी','cherry',106,c=>{
+    for(const d of [-1,1]){S(c,P([[0,-97],[d*27,-27],[d*22,-25]]),'#487932',.8);F(c,E(d*23,-27,25,26),'#cf2447');S(c,E(d*23-7,-36,6,4),'#ffa8a9',0)}
+    F(c,E(21,-86,23,8,.4),'#67a636');
+  },.07);
+  object('kiwi','fruit','कीवी','kiwi',90,c=>{
+    for(const [r,col] of [[41,'#9a6438'],[36,'#96c83e'],[14,'#f2f3ad']])F(c,E(0,-50,r,r*1.17),col);
+    for(let i=0;i<16;i++)S(c,E(22*cos(i*PI/8),-50+27*sin(i*PI/8),1.7,3,i*PI/8),'#222126',0);
+  },.07);
+  object('mushroom','veg','मशरूम','mushroom',127,c=>{
+    F(c,E(0,-32,23,32),'#fcf0db');F(c,B([[-61,-44],[-59,-119,59,-119,61,-44]]),'#c6865b');F(c,E(0,-46,61,11),'#efd2a9');
+  },.08);
+  object('beetroot','veg','चुकंदर','beetroot',84,c=>{
+    for(const d of [-1,0,1])F(c,E(d*13,-77,9,21,d*.6),'#408831');
+    F(c,P([[-10,-23],[14,-23],[4,-1]]),'#971849');F(c,E(0,-39,36,29),'#ad1956');S(c,E(-14,-50,10,5,-.5),'#ee6b8c',0);
+  },.08);
+  object('fork','utensil','काँटा','fork',33,c=>{
+    F(c,R(-4,-71,8,70,4),steel);F(c,R(-14,-77,28,14,5),steel);
+    for(let i=-1;i<=1;i++)F(c,R(i*11-2,-99,4,25,2),steel);
+  },.11);
+  object('strainer','utensil','छलनी','strainer',152,c=>{
+    F(c,R(-5,-64,10,64,4),wood);F(c,E(0,-68,73,31),steel);F(c,E(0,-68,64,24),'#95a6af');
+    for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)if(i*i+4*j*j<24)S(c,E(i*12,-68+j*8,2,2),'#334155',0);
+  });
+  const CATS = { legend: '🪷 पौराणिक और रहस्य', fruit: '🍎 फल', veg: '🥕 सब्ज़ी', utensil: '🍲 बर्तन', home: '🏠 घर का सामान', study: '📚 पढ़ाई / दफ़्तर', outdoor: '🌳 गाँव / बाहर' };
   const ANIMS = { '': 'अपने-आप', none: '— स्थिर', bob: '↕️ ऊपर-नीचे', sway: '🍃 झूलना', shake: '📳 हिलना', spin: '🌀 घूमना (पंखा)' };
   const keys = () => Object.keys(LIB);
   const byCat = cat => keys().filter(k => LIB[k].cat === cat);

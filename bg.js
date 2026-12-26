@@ -172,17 +172,161 @@
   };
   const ALIAS = { day: 'village', village: 'village', kids: 'village' };
 
+  // Original sets use the same 1778 x 1000 coordinate space as the core scenes.
+  const worlds = {
+    lotus:'कमल सरोवर', heavens:'स्वर्ग सभा', hermitage:'ऋषि का आश्रम', fort:'किले का द्वार',
+    tomb:'पुराना कब्रिस्तान', cavern:'रहस्यमयी गुफा', library:'पुस्तकालय', stage:'रंगमंच'
+  };
+  function paintWorld(c,kind,t) {
+    const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+    const oval=(x,y,w,h,col,r=0)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fill()};
+    const poly=(col,...p)=>{c.fillStyle=col;c.beginPath();p.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()};
+    const grad=(y,h,...colors)=>{const g=c.createLinearGradient(0,y,0,y+h);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g};
+    const night=kind==='tomb'||kind==='cavern', gold='#eeba58';
+    const sky=night?['#10142d','#414873','#a1bebe']:kind==='heavens'?['#664788','#ea92a4','#ffe3a8']:['#569cc7','#9be2e0','#ffedc1'];
+    rect(-400,-200,2600,1300,grad(0,660,...sky));
+    oval(1230,202,85,85,night?'#deeaff':'#fff4cd');
+    for(let i=0;i<60;i++) {
+      const x=(i*193+t*4)%2600-400, y=65+((i*127)%275);
+      if(night) oval(x,y,2,2,'#fff'); else if(i<14) oval(x,y,155,23,'#fff5');
+    }
+    for(let j=0;j<3;j++) {
+      const pts=[[-450,810]];
+      for(let i=-4;i<23;i++)pts.push([i*112,448+82*j+65*Math.sin(i*.88+j)+36*Math.cos(i*2.1+j)]);
+      poly((night?['#424469','#353856','#21243e']:['#83b6b8','#549997','#377e74'])[j],...pts,[2500,810]);
+    }
+    rect(-400,703,2600,400,grad(700,360,...(night?['#464562','#18182e']:['#babe72','#577433'])));
+    function tree(x,y,s) {
+      c.save();c.translate(x,y);c.scale(s,s);
+      const bark=night?'#16172b':'#68432e';
+      poly(bark,[-90,5],[-28,-65],[-19,-352],[-140,-510],[-17,-421],[65,-604],[19,-389],[170,-470],[25,-321],[46,-53],[90,5]);
+      if(!night) for(let i=0;i<11;i++) oval(135*Math.sin(i*2.5),-455+73*Math.cos(i*1.7),112,105,['#225a49','#377e44','#609845','#89ad43'][i%4]);
+      c.restore();
+    }
+    if(kind==='lotus'){
+      rect(-400,640,2600,375,grad(640,360,'#a3dad1','#277487','#124257'));
+      for(let i=0;i<100;i++)oval((193*i)%2200-200+10*Math.sin(i+t),652+i*3.4,15+i%53,2,'#fffcde77');
+      for(let i=0;i<18;i++){
+        const x=(i*333)%1900,y=720+(i*137)%268+4*Math.sin(t+i);
+        oval(x,y,62,15,'#28644c');oval(x,y-5,60,11,'#73ad57');
+        for(let j=-2;j<=2;j++)oval(x+j*12,y-22,10,26,j%2?'#ec83ae':'#ffd3df',j*.47);
+        oval(x,y-12,10,4,gold);
+      }
+      tree(50,790,1.25);tree(1710,760,.95);
+    }
+    if(kind==='hermitage'){
+      tree(220,745,1.2);tree(1260,710,.9);tree(1620,760,1.3);
+      rect(351,423,600,310,'#d59b5c');rect(375,423,480,306,'#f2c887');
+      rect(525,498,143,235,'#432820');rect(725,515,90,96,'#563326');
+      poly('#77432a',[215,466],[589,193],[1080,466]);
+      for(let i=0;i<80;i++)poly(i%2?'#d8953a':'#edb75f',[589,177],[240+i*10,443],[258+i*10,452+13*Math.sin(i)]);
+      for(let i=0;i<3;i++)rect(450-i*26,729+i*19,320+i*52,18,'#a56744');
+      for(let i=0;i<12;i++)rect(1140+i*55,596,12,155,'#875632');
+      rect(1120,637,680,14,'#a57347');rect(1120,690,680,14,'#a57347');
+    }
+    if(kind==='fort'){
+      rect(-400,362,2600,425,'#a5533c');
+      for(let i=-6;i<33;i++)rect(i*73,300,48,66,'#ab5842');
+      for(let i=0;i<13;i++)rect(-300,370+i*32,2400,2,'#783a3166');
+      for(const x of [325,1453]){
+        rect(x-185,231,370,560,grad(231,560,'#df9063','#94432e'));
+        oval(x,226,184,132,'#b15339');rect(x-204,215,408,38,'#ffb974');
+        for(let j=-1;j<=1;j++){rect(x+j*98-16,330,32,100,'#45282c');oval(x+j*98,330,16,26,'#45282c')}
+        rect(x,0,7,112,'#5a3434');poly('#ff722f',[x,4],[x+160,31+10*Math.sin(t*3)],[x,68]);
+      }
+      for(const [r,col] of [[290,'#efa56e'],[248,'#612f29'],[220,'#231828']]){
+        oval(889,544,r,r,col);rect(889-r,544,2*r,245,col);
+      }
+      poly('#deab7a',[665,785],[1113,785],[1500,1000],[278,1000]);
+    }
+    if(kind==='heavens'||kind==='library'||kind==='stage'){
+      if(kind!=='heavens')rect(-400,-100,2600,900,grad(0,800,'#21172c','#78412b'));
+      rect(-400,730,2600,360,grad(730,300,...(kind==='heavens'?['#fff5cc','#d8a7a9']:['#be7850','#60302d'])));
+      for(let i=-6;i<8;i++)poly('#402a362b',[889+i*176,730],[893+i*176,730],[896+i*347,1020],[888+i*347,1020]);
+      for(let i=0;i<6;i++)rect(-400,736+i*i*11,2600,3,'#ffffff42');
+      if(kind==='library'){
+        for(let shelf=0;shelf<5;shelf++){
+          for(let i=0;i<105;i++){
+            const h=60+(i*31+shelf*17)%54,x=i*23-290,y=164+shelf*135;
+            rect(x,y-h,21,h,['#387c7d','#aa433e','#bc8342','#517197','#59825a'][(i*7+shelf)%5]);
+            rect(x+2,y-h+11,17,4,gold);rect(x+3,y-10,15,2,gold);
+          }
+          rect(-320,164+shelf*135,2530,17,'#ba7143');
+        }
+        for(let i=-1;i<=6;i++)rect(i*350,0,25,740,'#693920');
+      } else if(kind==='heavens'){
+        for(let i=0;i<34;i++)oval((i*233+t*5)%2400-280,602+45*Math.sin(i),150,68,'#fff6edbf');
+        for(const x of [55,387,1391,1723]){
+          rect(x-58,0,116,712,'#f7e6bf');rect(x-29,0,31,696,'#fffbe8');
+          for(const y of [67,102,628,680,707])rect(x-86,y,172,24,gold);
+        }
+        for(let i=0;i<5;i++)rect(560+i*30,744-i*20,658-i*60,20,i%2?gold:'#fff6d3');
+      } else {
+        for(const x of [400,1378])poly('#fff6c526',[x-60,0],[x+60,0],[x+410,850],[x-410,850]);
+        for(let j=0;j<2;j++)for(let i=0;i<10;i++){
+          const x=j?1790-i*37:i*37-12;
+          oval(x,317-i*34,65,562,i%2?'#891139':'#b42142');
+        }
+        for(let i=0;i<10;i++)oval(i*200,0,176,108,'#940f32');
+      }
+    }
+    if(kind==='tomb'){
+      tree(120,800,1.48);tree(1550,761,1.19);
+      for(let i=0;i<11;i++){
+        const x=176*i+20,y=698+68*Math.cos(i*2);
+        c.save();c.translate(x,y);c.rotate(.14*Math.sin(i));oval(0,-90,51,49,'#5e6078');rect(-51,-90,102,110,'#5e6078');
+        for(let k=0;k<3;k++)rect(-29,-83+16*k,58,4,'#323349');c.restore();
+      }
+      for(let i=0;i<12;i++)oval(i*175+80*Math.sin(t*.3+i),748+i*11,324,42,'#d4ebff13');
+    }
+    if(kind==='cavern'){
+      for(let i=-3;i<24;i++){
+        const x=i*94,h=209+108*Math.sin(i*5)+Math.abs(i-9)*27;
+        poly('#29213f',[x-131,-10],[x+89,-10],[x,h]);
+        poly('#18132b',[x-93,-10],[x,-10],[x,h-22]);
+        if(Math.abs(i-9)>4){
+          poly('#3b5678',[x-71,947],[x+15,575+131*Math.sin(i)],[x+91,950]);
+          poly('#569bad',[x+15,575+131*Math.sin(i)],[x+32,920],[x-58,947]);
+        }
+      }
+      oval(880,820,530,80,'#53dcc628');
+    }
+  }
+  for(const [key,label] of Object.entries(worlds)){
+    KINDS[key]=label;
+    SCENES[key]=t=>[{d:0,draw:c=>paintWorld(c,key,t)}];
+  }
+  // Frame and atmosphere are part of the stored background id, shared with the server.
+  function atmosphere(c,mode,W,H,t) {
+    if(!mode) return;
+    c.save();
+    const veil=['','#18385736','#13245136','#ff937023','#10204969'][mode];
+    c.fillStyle=veil; c.fillRect(0,0,W,H);
+    c.scale(W/1778,H/1000);
+    for(let i=0;i<(mode===1?240:89);i++){
+      const x=((i*701+Math.sin(i+t)*34+1900-(mode===1?t*193:0))%1900+1900)%1900-60;
+      const y=(i*269+t*[0,980,68,125,14][mode])%1100-50;
+      c.fillStyle=['','#d4f1ff88','#ffffffe0','#ffa6ba','#fff09d'][mode];
+      c.beginPath(); c.ellipse(x,y,mode===1?1.1:2+i%5,mode===1?22:mode===3?10:2+i%5,mode===1 ? .2 : t+i,0,Math.PI*2); c.fill();
+    }
+    c.restore();
+  }
   // opt: {pan: -1..1 camera x, zoom: 1..}
   function draw(ctx, kind, W, H, t, opt = {}) {
+    const [base,frame,air] = String(kind).split('~');
+    kind=base;
+    const crop=[0,-1,0,1][+frame] || 0;
+    if (+frame>=1 && +frame<=3) opt={...opt,zoom:(opt.zoom||1)*1.26};
     const f = SCENES[ALIAS[kind] || kind] || SCENES.village, zoom = opt.zoom || 1;
     const k = Math.max(W / DW, H / DH) * zoom, ox = (W - DW * k) / 2, oy = (H - DH * k) / 2 + (zoom > 1 ? (H - DH * k) * 0.3 : 0);
-    ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+    ctx.save(); ctx.translate(ox - crop * W * .115, oy); ctx.scale(k, k);
     B.TOD = opt.tod || ''; // time of day for scenes that draw their own sky (bgmore.js)
     for (const L of f(t || 0)) { ctx.save(); ctx.translate(-(opt.pan || 0) * L.d * 160, 0); L.draw(ctx); ctx.restore(); }
     if (opt.tod === 'evening') { ctx.fillStyle = 'rgba(255,110,40,0.16)'; ctx.fillRect(-400, 0, DW + 800, DH); }
     else if (opt.tod === 'night' && !(B.NIGHT_OK || []).includes(kind)) { ctx.fillStyle = 'rgba(10,18,60,0.42)'; ctx.fillRect(-400, 0, DW + 800, DH); }
     B.TOD = '';
     ctx.restore();
+    if (+air>=1 && +air<=4) atmosphere(ctx,+air,W,H,t||0);
   }
   function pick(text) {
     const s = String(text || ''), night = /रात|अँधेर|अंधेर|night|dark/i.test(s);
@@ -196,6 +340,6 @@
     if (night) return 'night';
     return 'village';
   }
-  const B = { draw, pick, KINDS, SCENES, P, DW, DH, TOD: '', NIGHT_OK: ['night', 'haunted', 'forest_night', 'desi_night'] };
+  const B = { worlds, draw, pick, KINDS, SCENES, P, DW, DH, TOD: '', NIGHT_OK: ['night', 'haunted', 'forest_night', 'desi_night'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = B; else root.SVSBg = B;
 })(this);

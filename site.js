@@ -135,6 +135,12 @@ const Site = (() => {
       <div><b>4K MP4</b><span>GitHub पर मुफ़्त सर्वर रेंडर, साथ में सबटाइटल</span></div>
       <div><b>100% हिंदी</b><span>मेनू, स्क्रिप्ट, आवाज़ और सबटाइटल — सब हिंदी में</span></div>
     </section>
+    <section class="l-sec sv-showcase"><div><h2>अपनी कहानी की दुनिया चुनें</h2>
+      <p>25 भूमिकाओं के 1,000 रूप · 38 पशु-पक्षी और जीव · 156 सामान</p>
+      <p>50 जगहों को 4 फ़्रेम और 5 माहौल में देखें।</p>
+      <a class="l-open" href="#new">लाइब्रेरी से प्रोजेक्ट बनाएँ →</a></div>
+      <div class="sv-samples">${['स्वर्ग सभा','ऋषि का आश्रम','रहस्यमयी गुफा','कमल सरोवर'].map((v,i)=>`<figure><canvas data-set-preview="${i}" width="400" height="225"></canvas><figcaption>${v}</figcaption></figure>`).join('')}</div>
+    </section>
     <section id="l-tools" class="l-sec"><h2>कहानी से वीडियो तक — हर औज़ार एक जगह</h2><p class="l-sub">हर तस्वीर हमारे अपने कोड से बनी है — नीचे के नमूने अभी आपके ब्राउज़र में चल रहे हैं।</p>
       <div class="l-tools">${tools.map(([k, t, d, f]) => `<article class="l-tool">${cvs(k, 480, 270, t)}<h3>${t}</h3><p>${d}</p><a href="#f/${f}">और जानें →</a></article>`).join('')}</div></section>
     <section class="l-sec"><h2>🎛️ एनीमेशन कंट्रोल</h2><p class="l-sub">कैरेक्टर को जैसा चाहें वैसा चलाएँ — बिना ड्रॉइंग सीखे।</p>
@@ -147,6 +153,12 @@ const Site = (() => {
       <div><b>टूल</b><a href="#tool/seo">SEO लेखक</a><a href="#tool/story">कहानी लेखक</a><a href="#tool/thumb">थंबनेल</a></div>
       <div><b>मदद</b><a href="#guide">कैसे चलाएँ</a><a href="#help">रिपोर्ट भेजें</a><a href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a></div>
       <p>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></p></footer>`;
+    if(globalThis.SVSCollection) el.querySelectorAll('[data-set-preview]').forEach(canvas=>{
+      const [key,role]=[['heavens',10],['hermitage',14],['cavern',15],['lotus',13]][+canvas.dataset.setPreview];
+      const x=canvas.getContext('2d'), actor=SVSCollection.human(role*40+3);
+      SVSBg.draw(x,key,400,225,.8);
+      SVSPuppet.draw(x,actor.rig,{x:200,y:205,h:155,style:'desi2d',action:actor.action,expr:actor.expr,lt:.5});
+    });
     mountDemos(el);
   }
   const faqHTML = list => list.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');

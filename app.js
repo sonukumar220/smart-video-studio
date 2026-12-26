@@ -60,6 +60,14 @@ $('back').onclick = () => { const h = location.hash; if (h.startsWith('#p/')) { 
 $('help-btn').onclick = () => go('guide');
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
 
+let libraryProject=null;
+$('start-library').onclick = () => {
+  const id=SVSStore.uid();
+  const p={id,title:$('p-title').value.trim() || 'मेरी कहानी '+(load().length+1),type:$('p-type').value,
+    ratio:$('p-ratio').value,minutes:+$('p-len').value,idea:$('p-idea').value.trim(),audience:$('p-aud').value,
+    status:'ड्राफ़्ट',created:new Date().toISOString(),script:null,emptyStage:true};
+  putP(p);libraryProject=id;$('p-title').value='';$('p-idea').value='';go('p/'+id+'/editor');
+};
 $('create').onclick = () => {
   const title = $('p-title').value.trim(); if (!title) { alert('प्रोजेक्ट का नाम लिखें'); $('p-title').focus(); return; }
   const p = { id: Date.now().toString(36), title, type: $('p-type').value, minutes: Math.min(+$('p-len').value, MAX_MIN),
@@ -117,7 +125,15 @@ function setStep(n) {
   $('step-prev').textContent = i > 0 ? '← ' + STEP_INFO[STEPS[i - 1]][0] : '← प्रोजेक्ट';
   $('step-next').textContent = i < STEPS.length - 1 ? STEP_INFO[STEPS[i + 1]][0] + ' →' : '✅ हो गया (होम)';
   if (n === 'script') { if (typeof Editor !== 'undefined') Editor.stop(); }
-  else Editor.open(current, $('step-studio'), n);
+  else {
+    const opening=current;
+    Editor.open(opening,$('step-studio'),n).then(()=>{
+      if(libraryProject===opening && current===opening && curStep==='editor'){
+        libraryProject=null;
+        $('step-studio').querySelector('[data-p="collection"]')?.click();
+      }
+    });
+  }
 }
 document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => go(`p/${current}/${b.dataset.step}`));
 $('step-prev').onclick = () => { const i = STEPS.indexOf(curStep); go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); };

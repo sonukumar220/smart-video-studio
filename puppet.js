@@ -36,7 +36,7 @@
     if (talking) { const bk = Math.floor(t / 1.9), bp = t - bk * 1.9; if (hash(bk * 3.7 + seed) < 0.6 && bp < 0.45) brow = -0.35 * sin(bp / 0.45 * PI); nod = 0.025 * sin(t * 4.1 + seed); }
     return { look: ph < 0.06 ? look * ph / 0.06 : look, brow, nod };
   }
-  const ACTIONS = { idle: '😮‍💨 खड़ा (साँस)', walk: '🚶 चलना', run: '🏃 दौड़ना', sit: '🪑 बैठना', talk: '🗣️ बोलना (हाथ हिलाकर)', wave: '👋 हाथ हिलाना',
+  const ACTIONS = { dance:'नृत्य', bow:'प्रणाम', nod:'सिर हिलाना', think:'सोचना', cheer:'जश्न', cry:'रोना', laugh:'हँसना', sneak:'दबे पाँव', stop:'रुकने का इशारा', explain:'समझाना', idle: '😮‍💨 खड़ा (साँस)', walk: '🚶 चलना', run: '🏃 दौड़ना', sit: '🪑 बैठना', talk: '🗣️ बोलना (हाथ हिलाकर)', wave: '👋 हाथ हिलाना',
     point: '👉 इशारा', namaste: '🙏 नमस्ते', scared: '😱 डरकर काँपना', jump: '🤸 कूदना', none: '— स्थिर' };
   const VISEMES = 'ABCDEFGHX';
   const HAIRSTYLES = { short: 'छोटे बाल', side: 'माँग वाले', spiky: 'खड़े (बच्चा)', bald: 'गंजा (किनारे बाल)', braid: 'चोटी', bun: 'जूड़ा', twotails: 'दो चोटी', long: 'खुले लंबे', none: 'कोई नहीं' };
@@ -159,6 +159,21 @@
     const breathe = sin(lt * 2 * PI / 3) * 0.5; P.breathe = breathe;
     if (sp.body === 'elder') P.lean = 0.1;
     switch (action) {
+      case 'dance': {
+        const a=sin(lt*5),b=cos(lt*5);
+        P.front=true; P.handsOpen=true; P.lean=.13*a; P.head=-.16*a;
+        P.arm.f=[1.83+.73*a,.44+.3*b]; P.arm.b=[-1.83+.73*a,-.44-.3*b];
+        P.leg.f=[.3+.18*b,-.6*Math.max(0,a)];P.leg.b=[-.3+.18*b,-.6*Math.max(0,-a)];break;
+      }
+      case 'bow': P.lean=.16+.33*(1-cos(lt*2)); P.head=.23; P.namaste=true;P.front=true;break;
+      case 'nod': P.head=.18*sin(lt*5);break;
+      case 'think': P.arm.f=[.5,2.5];P.head=.12+.05*sin(lt*2);break;
+      case 'cheer': P.arm.f=[2.4+.21*sin(lt*7),.34];P.arm.b=[-2.4-.21*sin(lt*7),-.34];P.front=true;P.handsOpen=true;P.lift=3*Math.max(0,sin(lt*7));break;
+      case 'cry': P.arm.f=[.92,2.18];P.head=.23+.04*sin(lt*9);P.lean=.14;break;
+      case 'laugh': P.head=-.17+.08*sin(lt*10);P.lean=-.07+.05*sin(lt*10);P.arm.f=[.43,1.77];break;
+      case 'sneak': P.lean=.31;P.head=-.2;P.arm.f=[.7,1.07];P.arm.b=[.52,.8];P.leg.f=[.38+.27*sin(lt*4),-.75];P.leg.b=[.38-.27*sin(lt*4),-.75];break;
+      case 'stop': P.arm.f=[1.24,.74];P.head=-.09;P.handsOpen=true;break;
+      case 'explain': P.front=true;P.arm.f=[.69,1.08+.42*sin(lt*4)];P.arm.b=[-.69,-1.08+.42*cos(lt*4)];P.head=.09*sin(lt*3);P.handsOpen=true;break;
       case 'walk': case 'run': {
         const run = action === 'run', f = run ? 1.55 : 0.95, A = run ? 0.62 : 0.3, ph = lt * f * 2 * PI;
         const leg = p => [A * sin(p), -(run ? 1.15 : 0.5) * Math.max(0, cos(p)) - 0.06];
@@ -746,7 +761,20 @@
       }
     });
     // ---- head ----
-    headTf(() => drawHead2(c, sp, g, o));
+    headTf(() => {
+      drawHead2(c, sp, g, o);
+      const hw=g.hw,hh=g.hh,OL=o.OL;
+    if (sp.acc.crown) {
+      const gold=sp.acc.crown==='silver'?'#cddbea':'#ffcb4b';
+      shape(c,q=>{q.moveTo(-hw,-hh*.48);q.lineTo(-hw*1.03,-hh*1.39);q.lineTo(-hw*.46,-hh*.99);
+        q.lineTo(0,-hh*1.78);q.lineTo(hw*.5,-hh*.99);q.lineTo(hw*1.06,-hh*1.39);q.lineTo(hw,-hh*.48);
+        q.quadraticCurveTo(0,-hh*.82,-hw,-hh*.48);q.closePath()},gold,OL*.85,'#803f26');
+      for(let i=-2;i<=2;i++) {
+        c.fillStyle=i===0?'#be214a':'#086c76';c.beginPath();
+        c.ellipse(hw*i*.4,-hh*(i===0?1.03:.8),hw*(i===0 ? .15:.08),hh*(i===0 ? .28:.09),0,0,PI*2);c.fill();
+      }
+    }
+    });
     if (P.front) drawArm('b', false);
     drawArm('f', false);
     if (o.skel) { // 🦴 skeleton mode: bones + joints over the character (builder preview)
@@ -881,6 +909,8 @@
     const o = { OL: sp.kind === 'human' ? (FLAT ? 0.6 : 0.42) : 1.0, olc: sp.horror ? '#1a1a1a' : '#3a2418', expr: st.expr || 'neutral', blink: st.blink != null ? st.blink : blinkAt(lt, seed), t: lt, look: st.look || 0, skel: !!st.skeleton };
     o.vis = st.vis || (st.talking ? procViseme(lt, seed) : 'X');
     if (st.action === 'scared' && o.expr === 'neutral') o.expr = 'scared';
+    if (o.expr==='neutral' && st.action==='cry') o.expr='sad';
+    if (o.expr==='neutral' && ['dance','cheer','laugh'].includes(st.action)) o.expr='happy';
     applyMood(o, st, lt, seed);
     // soft ground shadow
     const XA = EXTRA[sp.kind], xsw = XA ? (XA.shadow || 18) : 0, xsx = XA ? (XA.shadowX || 0) : 0;
