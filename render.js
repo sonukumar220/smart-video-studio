@@ -268,20 +268,60 @@
 
   // ---- dialogue lines: who talks when, subtitles, mouth shapes ----
   function activeLine(scene, t) { return (scene.lines || []).find(l => t >= l.start && t < l.start + l.dur) || null; }
-  // Smooth attack and release around each spoken phrase. Manual tracks always win.
-  function expressiveJoints(L,ts,t,yaw,J) {
-    if(!L.autoGesture || !ts.line || !ts.talking)return;
-    const p=t-ts.line.start-(+L.lipOffset||0)/1000, d=ts.line.dur;
-    const env=ease(p/.34)*ease((d-p)/.42), question=/[?？]/.test(ts.line.text);
-    const beat=.5+.5*Math.sin(p*4.6),s=yaw<0?'R':'L';
-    J.tilt??=env*((question?5:-2)+3*Math.sin(4*p));
-    J.lean??=env*(2+3*beat);
-    if(L.grips?.[s] || ['arm','reach','bend'].some(k=>J[s+k]!=null))return;
-    J[s+'arm']=8+env*(15+13*beat);
-    J[s+'bend']=10+env*((question?63:43)+12*Math.cos(4*p));
-    J[s+'reach']=env*(17+10*beat);
-    J[s+'wrist']??=env*(28+18*beat);
-    J[s+'curl']??=env*(8+16*beat);
+  // Use the same neighbouring audio cues in scrubbing, playback and offline export.
+  function smoothMouth(scene,L,t,ts) {
+    const kit=PUP().KIT.MOUTH, rest=kit.X;
+    if(!ts.talking)return rest;
+    const line=ts.line, own=line?.audioId&&line.lip?.length;
+    const cues=own?line.lip:L.lipMode==='voice'?scene.lipAudio:scene.lip?.[L.castId]||scene.lipAudio;
+    if(!cues?.length||L.lipMode==='test')return kit[ts.vis||PUP().procViseme(t-L.start,2)]||rest;
+    const at=t-(+L.lipOffset||0)/1000-(own?line.start:0);
+    const value=u=>kit[PUP().visemeAt(cues,u)]||rest;
+    const a=value(at-.028),b=value(at),c=value(at+.032);
+    // Protect a bilabial closure and the quiet centre of a pause.
+    if(b===kit.A||b===rest)return b;
+    return b.map((v,i)=>a[i]*.19+v*.57+c[i]*.24);
+  }
+  function expressiveJoints(scene,L,ts,t,yaw,J) {
+    if(!L.autoGesture)return;
+    const ln=ts.line||activeLine(scene,t);
+    if(!ln)return;
+    const p=t-ln.start-(ts.line?(+L.lipOffset||0)/1000:0), d=ln.dur;
+    const arc=(a,b,c,e)=>ease((p-a)/b)*ease((e-p)/c);
+    const env=arc(0,.33,.38,d);
+    const mood=lineExpr(ln),ask=/[?？]/.test(ln.text);
+    if(!ts.line){
+      if(!ln.castId||ln.castId===L.castId||L.listen===false)return;
+      const other=scene.layers.find(l=>l.castId===ln.castId&&isActive(l,t));
+      if(!other)return;
+      const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
+      const direction=Math.sign(dx)*(L.flip?-1:1);
+      J.turn??=env*clamp(direction*35-yaw,-17,17);
+      J.tilt??=direction*(2.8*env+5*arc(.43,.22,.34,1.01)-2*arc(.96,.19,.28,1.46));
+      J.lean??=env*2.2;
+      return;
+    }
+    const sorry=['sad','shy','cry'].includes(mood),shock=['scared','surprised'].includes(mood);
+    const hold=arc(.11,.45,.56,Math.min(d,2.45));
+    const answer=d>2.65?arc(2.03,.48,.47,d):0;
+    const beat=arc(.42,.17,.28,.97)+arc(d-.95,.23,.32,d-.3);
+    const side=yaw+(J.turn||0)<0?'R':'L',alt=side==='L'?'R':'L';
+    const amplitude=clamp(L.gestureGain??1,0,1.5);
+    J.tilt??=amplitude*(sorry?-10*env:ask?7*env-4*beat:shock?-6*hold:3*hold-4*answer);
+    J.lean??=amplitude*(sorry?12*env:shock?-7*hold:3*env+3.5*beat);
+    J.sway??=amplitude*(side==='R'?-1:1)*(2.6*hold-1.5*answer);
+    function gesture(s,extension,fold,angle){
+      if(L.grips?.[s]||['arm','reach','bend'].some(k=>J[s+k]!=null))return;
+      const w=clamp(extension*amplitude,0,1.3);
+      J[s+'arm']=8+w*angle;
+      J[s+'bend']=10+w*fold;
+      J[s+'reach']=w*(22+beat*7);
+      J[s+'wrist']??=w*53;
+      J[s+'curl']??=14*(1-Math.min(w,1));
+      J[s+'palm']=Math.min(w,1);
+    }
+    gesture(side,sorry?.43*env:hold+.78*answer+.1*beat,ask?80:shock?91:60,ask?38:shock?49:36);
+    gesture(alt,sorry?.25*hold:shock?.78*hold:ask?.54*answer:.50*answer,76,17);
   }
   function talkState(scene, L, t) {
     if(L.lipMode==='off')return {talking:false,vis:'X'};
@@ -420,12 +460,12 @@
       if (spec && PUP()) {
         const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
         const cue = cueAt(L, t - L.start), action = cue?.action || L.action || 'idle';
-        const act = ts.talking && action === 'idle' ? 'talk' : action;
+        const act = ts.talking && !L.autoGesture && action === 'idle' ? 'talk' : action;
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
         const joints=Motion().sample(L,t-L.start);
-        if(action==="idle"||action==="talk")expressiveJoints(L,ts,t,yaw,joints);
-        const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X;
+        if(action==="idle"||action==="talk")expressiveJoints(scene,L,ts,t,yaw,joints);
+        const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(spec.atlas && !L.useRig){
           const img=opt.getImg(L);
@@ -434,7 +474,9 @@
           if(img)Palace().draw(ctx,img,spec.atlas,st.x,st.y,st.h,angle,L.flip,st.alpha,!opt.transparent,{mouth:ts.talking||joints.jaw!=null?mouth:null,blink:PUP().blinkAt(t,3)});
           continue;
         }
-        PUP().draw(ctx, spec, { yaw, joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
+        const stride=action==='walk'||action==='run'?ease(Math.min(at-(cue?.t||0),end-at)/.19):0;
+        PUP().draw(ctx, spec, { stride, yaw, joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -537,6 +579,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { smoothMouth, expressiveJoints, captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

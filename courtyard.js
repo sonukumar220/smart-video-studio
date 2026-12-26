@@ -40,14 +40,33 @@
    sc.lines.forEach((l,i)=>{
      l.start=+t.toFixed(3);l.dur=l.audioDur||l.dur;
      // Keep a safety tail after the last audible syllable. Never cut the audio file.
-     const end=l.lip?.at(-1);
-     if(end?.[1]==='X'&&end[0]>.4&&l.audioDur)l.dur=Math.min(l.audioDur,end[0]+.22);
+     const lastCue=l.lip?.at(-1);
+     if(lastCue?.[1]==='X'&&lastCue[0]>.4&&l.audioDur)l.dur=Math.min(l.audioDur,lastCue[0]+.22);
      const [x,y,z]=frames[i];
-     shot(t-.03,x,y,z);shot(t+l.dur+.08,x,y,z+.07);
+     if(!l.expr)l.expr=['thinking','proud','confused','sad','shy','happy','surprised','thinking','sad','happy'][i];
+     // Wide, speaker and listener cuts align with the pause, rather than panning across the set.
+     const cut=(a,b,u,v,zoom,delta=.045)=>{shot(a,u,v,zoom);shot(b,u,v,zoom+delta)};
+     const start=t-.03, end=t+l.dur+.08;
+     if(i===3||i===5)cut(start,end,.5,.5,1.02);
+     else if(i===7&&l.dur>3){
+       const mark=t+l.dur*.60;
+       cut(start,mark-.012,x,y,z);
+       cut(mark,end,.201,.429,2.38);
+     }else if(i===9&&l.dur>2){
+       const mark=t+l.dur*.53;
+       cut(start,mark-.012,x,y,z);cut(mark,end,.5,.50,1.055,-.05);
+     }else cut(start,end,x,y,z);
+     if(i<9)shot(t+l.dur+(i===4||i===7?.65:.34)-.041,...(i===7?[.201,.429,2.425]:i===3||i===5?[.5,.5,1.065]:[x,y,z+.045]));
      king.joints.turn.push({t:Math.max(0,t-.46),v:king.joints.turn.at(-1)?.v||0},{t,v:[-15,-26,34,36,36,22,-25,-24,-28,27][i]});
      t+=l.dur+(i===4||i===7?.65:.34);
    });
-   shot(t-.18,.5,.5,1.04);shot(t+1.18,.5,.5,1);
+   const boy=sc.layers.find(l=>l.kind==='char'&&doc.cast.find(c=>c.id===l.castId)?.rig?.atlas==='boy');
+   if(boy&&(!boy.cues||boy.cues.every(c=>c.autoAct||c.t<=1.58))){
+     boy.cues=[...(boy.cues||[]).filter(c=>!c.autoAct),
+       {t:sc.lines[7].start+sc.lines[7].dur*.55,action:'idle',expr:'sad',autoAct:true},
+       {t:sc.lines[9].start+sc.lines[9].dur*.40,action:'idle',expr:'happy',autoAct:true}];
+   }
+   shot(t-.18,.5,.5,1.005);shot(t+1.18,.5,.5,1);
    sc.dur=Math.ceil((t+1.18)*25)/25;
    for(const l of sc.layers)if(!old||Math.abs(l.start+l.dur-old)<.08)l.dur=Math.max(.1,sc.dur-l.start);
    return true;

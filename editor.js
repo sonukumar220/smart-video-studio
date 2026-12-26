@@ -587,7 +587,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>पात्र<select data-actor>${options(Object.fromEntries(movable(sc).map(l=>[l.id,getName(l)])),L.id)}</select></label>
       <label>एक्शन<select data-field="action">${options(PU.ACTIONS,L.action||'idle')}</select></label>
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
-      <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><button data-stage>सीन देखें ↑</button>
+      <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
+      <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
+      <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
+      <button data-stage>सीन देखें ↑</button>
     </div>
     <div class="mv-body">
       <div class="mv-left">
@@ -683,6 +686,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     get('[data-stage]').onclick=()=>{panel('motion');ctx.canvas.scrollIntoView({block:'center'})};
     get('[data-play]').onclick=()=>{if(playing)stop();else{if(t<L.start||t>=L.start+L.dur-.03)t=L.start;play('scene')}update()};
     get('[data-expressive]').onchange=e=>dirty(()=>L.autoGesture=e.target.checked,e.target.checked);
+    get('[data-listen-react]').onchange=e=>dirty(()=>{L.listen=e.target.checked;if(L.listen)L.autoGesture=true},e.target.checked);
+    get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
+    get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
     get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);
     get('[data-full]').onclick=()=>dirty(()=>L.spin=!L.spin);
     all('[data-part]').forEach(b=>b.onclick=()=>{part=+b.dataset.part;refresh()});

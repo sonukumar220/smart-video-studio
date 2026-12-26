@@ -88,7 +88,8 @@
       dot(a,r*.87,col);dot(b,r*.83,col);
     }
     const lift=person?pose.lift+(J.lift||0):(act==='jump'?18*max(0,sin(t*5)):abs(step)*2);
-    const bounce=lift+.38*sin(t*3);
+    const gait=move?(st.stride??1):0;
+    const bounce=lift+(move?gait*(1.9*Math.sin(phase)**2-.85):.38*sin(t*3));
     const face=opt.expr,smile=['happy','laugh','love'].includes(face),scared=face==='scared'||face==='surprised';
     const hair=sp.hair.color,skin=costume?'#ffb171':sp.skin,shirt=costume?.[0]||sp.outfit.top,cloth=costume?.[1]||sp.outfit.bottom,trim=costume?.[2]||sp.outfit.accent,acc=sp.acc;
     if(J.blink!=null)opt.blink=1-J.blink/100;
@@ -134,8 +135,21 @@
           if(o)foot[0]=knee[0]+d*n*sin(o*.45)*cos(swing+bend);
           foot[1]=max(3,knee[1]-n*cos(swing+bend)*cos(o*.45));foot[2]=knee[2]+n*sin(swing+bend);
         }
+        // Alternating stance and swing. Plant the heel, roll the toe and solve the knee in the sagittal plane.
+        let toePitch=0;
+        if(move&&!sits&&J[s+'hip']==null&&J[s+'knee']==null&&J[s+'hipOut']==null){
+          const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1, contact=u<.54;
+          const p=contact?u/.54:(u-.54)/.46,arc=contact?0:sin(PI*p)**2;
+          const stepLength=(act==='run'?13:9.4)*(child?.91:1);
+          foot[0]=x;foot[1]=3+lift+arc*gait*(act==='run'?10:5.7);
+          foot[2]=stepLength*gait*(contact?1-2*p:-cos(PI*p));
+          toePitch=gait*(contact?.14*cos(PI*p):-.38*sin(PI*p*2)-.14*cos(PI*p));
+          const dy=hip-foot[1],dz=foot[2],dist=Math.hypot(dy,dz)||1;
+          const reach=(child?17.05:19.1),offset=Math.sqrt(max(0,reach*reach-dist*dist/4));
+          knee[0]=x;knee[1]=hip-dy/2+offset*dz/dist;knee[2]=dz/2+offset*dy/dist;
+        }
         limb([x,hip,0],knee,4.65,cloth);limb(knee,foot,3.72,cloth);
-        const a=(J[s+'ankle']||0)*rad;
+        const a=J[s+'ankle']==null?toePitch:J[s+'ankle']*rad;
         const toe=[foot[0],foot[1]+4*sin(a),foot[2]+5*cos(a)];
         rod(foot,toe,3.48,atlas?'#813220':'#4b3029');
         ball(...toe,3.38,2.7,3.7,atlas?gold:'#583332',.26);
@@ -189,7 +203,13 @@
         }
         if(act==='point'&&d>0){elbow.splice(0,3,side+10,sh,forward+8);hand.splice(0,3,side+20,sh+1,forward+15)}
         const s=d>0?'L':'R',item=st.grips?.[s];
-        if((item&&['idle','none','sit','talk'].includes(act))||['arm','reach','bend'].some(k=>J[s+k]!=null)){
+        if(move&&!item&&J[s+'reach']==null&&J[s+'arm']==null&&J[s+'bend']==null){
+          const swing=-d*cos(phase)*gait*(act==='run'?.66:.37);
+          elbow.splice(0,3,shoulder[0]+d*2,shoulder[1]-arm*cos(swing),forward+arm*sin(swing));
+          const bend=swing+.22+(act==='run'?.88:.12)*gait;
+          hand.splice(0,3,elbow[0]-d,elbow[1]-arm*.9*cos(bend),elbow[2]+arm*.9*sin(bend));
+        }
+        if((item&&['idle','none','sit','talk','walk','run'].includes(act))||['arm','reach','bend'].some(k=>J[s+k]!=null)){
           const chain=M.arm(J,s,d,shoulder,arm,item);
           elbow.splice(0,3,...chain.elbow);hand.splice(0,3,...chain.hand);
         }else{
@@ -211,7 +231,7 @@
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
         const size=(child?32:atlas==='elder'?31:28);
-        headPatch={anchor,size,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt};
+        headPatch={anchor,size,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt};
         left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
         top=max(top,anchor[1]+size*1.25);
       }else{
