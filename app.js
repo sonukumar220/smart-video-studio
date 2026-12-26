@@ -10,6 +10,7 @@ const getP = id => load().find(p => p.id === id);
 const putP = p => { const l = load(); const i = l.findIndex(x => x.id === p.id); if (i >= 0) l[i] = p; else l.unshift(p); save(l); };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+function durationLabel(p){return p.seed?'स्थानीय प्रोजेक्ट':fmt(p.minutes)}
 function fmt(min) { if(min>0&&min<1)return Math.round(min*60)+' सेकंड'; const h = Math.floor(min / 60), m = min % 60; return (h ? h + ' घंटा ' : '') + (m ? m + ' मिनट' : ''); }
 function updLen() {
   const v = +$('p-len').value; $('p-len-val').textContent = fmt(v);
@@ -22,7 +23,7 @@ updLen();
 let current = null, curStep = 'script';
 // ---------- Router (hash → page, rules in core.js). Android Back works because every screen is a history entry. ----------
 // '' → लैंडिंग (पहली बार) / डैशबोर्ड · #home · #new · #projects · #guide · #settings · #p/<id>/<step> · #quick[/style] · #templates · #f/<x> · #tool/<x> · #help · #trash · बाकी → 404
-const PAGES = ['landing', 'home', 'new', 'projects', 'project', 'guide', 'settings', 'quick', 'templates', 'feature', 'tool', 'help', 'trash', 'notfound'];
+const PAGES = ['workbench', 'landing', 'home', 'new', 'projects', 'project', 'guide', 'settings', 'quick', 'templates', 'feature', 'tool', 'help', 'trash', 'notfound'];
 const TITLES = { landing: '🎬 Smart Video Studio', home: '🏠 डैशबोर्ड', new: '➕ नया प्रोजेक्ट', projects: '📁 प्रोजेक्ट', guide: '📘 कैसे चलाएँ', settings: '⚙️ सेटिंग',
   quick: '⚡ क्विक पपेट स्टूडियो', templates: '🎨 टेम्पलेट', feature: '✨ फ़ीचर', tool: '🧰 टूल', help: '🆘 मदद व रिपोर्ट', trash: '🗑️ ट्रैश', notfound: '🤔 पेज नहीं मिला' };
 const STEPS = ['script', 'cast', 'editor', 'voice', 'render'];
@@ -50,6 +51,7 @@ function show(page, args = []) {
   if (page !== 'landing') localStorage.setItem('svs_seen_landing', '1');
   $('back').hidden = page === 'home' || page === 'landing';
   if (page !== 'project') { $('title').textContent = TITLES[page] || TITLES.home; $('subtitle').textContent = page === 'home' ? 'हिंदी कार्टून स्टूडियो' : ''; }
+  if(page==='workbench')setupWorkbench(args[0]);
   if (page === 'projects') render();
   if (page === 'home') renderHome();
   if (page === 'settings') loadSettings();
@@ -59,6 +61,66 @@ function show(page, args = []) {
 $('back').onclick = () => { const h = location.hash; if (h.startsWith('#p/')) { const st = h.split('/')[2], i = STEPS.indexOf(st); return go(i > 0 ? `p/${current}/${STEPS[i - 1]}` : 'projects'); } go('home'); };
 $('help-btn').onclick = () => go('guide');
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); go(b.dataset.go); } });
+
+let workMode,openStudio;
+function setupWorkbench(kind){
+  workMode=['actor','story','stage'].includes(kind)?kind:'stage';
+  const C=SVSCollection,actor=workMode==='actor',story=workMode==='story';
+  $('work-title').textContent=actor?'पात्र स्टूडियो':story?'संवाद से सीन बनाएँ':'एनिमेशन स्टूडियो';
+  $('title').textContent=$('work-title').textContent;
+  $('work-person').hidden=!actor;
+  $('work-script').hidden=$('work-examples').hidden=!story;
+  $('work-go').textContent=actor?'पात्र का रूप बदलें →':story?'सीन बनाकर खोलें →':'स्टेज खोलें →';
+  $('work-note').textContent='';
+  for(const a of document.querySelectorAll('.work-tabs a'))a.classList.toggle('chosen',a.hash===location.hash);
+  const bg=$('work-bg'),role=$('work-role'),screen=$('work-screen');
+  if(!bg.length)for(const [key,label] of Object.entries(SVSBg.KINDS))bg.add(new Option(label,key));
+  function roles(){
+    const query=$('work-find').value.trim().toLowerCase(),prev=role.value;
+    role.replaceChildren();
+    C.roles.forEach(([name,en],i)=>{if((name+' '+en).toLowerCase().includes(query))role.add(new Option(name,i))});
+    if([...role.options].some(o=>o.value===prev))role.value=prev;
+    if(!role.length)role.add(new Option('कोई भूमिका नहीं मिली',''));
+    preview();
+  }
+  function preview(){
+    const ratio=$('work-size').value,variant=+$('work-variant').value;
+    screen.width=ratio==='9:16'?270:ratio==='1:1'?440:640;
+    screen.height=ratio==='9:16'?480:ratio==='1:1'?440:360;
+    const ctx=screen.getContext('2d'),w=screen.width,h=screen.height;
+    SVSBg.draw(ctx,bg.value,w,h,1);
+    $('work-number').value=variant+' / 40';
+    $('work-go').disabled=actor&&!role.value;
+    let label=SVSBg.KINDS[bg.value];
+    if(actor&&role.value){
+      const a=C.human(+role.value*40+variant-1);
+      SVSPuppet.draw(ctx,a.rig,{x:w/2,y:h*.92,h:h*.72,lt:.4,action:'idle',style:'volume'});
+      label=a.name+' · '+label;
+    }
+    if(story)label+=' · '+($('work-text').value.trim().split(/\n\s*\n/).filter(Boolean).length)+' सीन';
+    $('work-label').textContent=label+' · '+ratio;
+  }
+  $('work-find').oninput=roles;
+  for(const input of [bg,role,$('work-text'),$('work-size'),$('work-variant')])input.oninput=preview;
+  const ex=$('work-examples');ex.replaceChildren();
+  for(const [label,[place,text]] of Object.entries(C.examples)){
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.onclick=()=>{if($('work-text').value.trim()&&!confirm('मौजूदा संवाद की जगह नमूना डालें?'))return;bg.value=place;$('work-text').value=text;preview()};ex.append(b);
+  }
+  roles();
+  $('work-form').onsubmit=e=>{
+    e.preventDefault();
+    const idea=story?$('work-text').value.trim():'';
+    if(story&&!idea){$('work-note').textContent='संवाद लिखें या ऊपर एक नमूना चुनें।';return}
+    if(actor&&!role.value)return;
+    const id=SVSStore.uid(),title=$('work-name').value.trim()||(actor?C.roles[+role.value][0]:'मेरी कहानी')+' '+(load().length+1);
+    const seed={kind:workMode,bg:bg.value,actorIndex:+role.value*40+(+$('work-variant').value-1),name:$('work-who').value.trim()};
+    putP({id,title,type:'cartoon',ratio:$('work-size').value,minutes:1,charStyle:'volume',idea,seed,emptyStage:true,
+      created:new Date().toISOString(),status:'ड्राफ़्ट',step:actor?'cast':'editor',script:null});
+    openStudio=id;$('work-name').value='';$('work-who').value='';if(story)$('work-text').value='';
+    go('p/'+id+'/'+(actor?'cast':'editor'));
+  };
+}
 
 let libraryProject=null;
 $('motion-demo').onclick=$('royal-demo').onclick=async e=>{
@@ -102,21 +164,37 @@ $('create').onclick = () => {
 function projCard(p, compact) {
   const d = document.createElement('div'); d.className = 'card proj';
   const n = p.script ? p.script.parts.reduce((a, x) => a + (x.scenes?.length || 0), 0) : 0;
-  d.innerHTML = `<h3></h3><small>${TYPES[p.type]} · ${fmt(p.minutes)} · ${p.ratio} · ${n ? n + ' सीन' : esc(p.status)}</small>${compact ? '' : '<p></p>'}
-    <div class="row"><button class="open primary-s">▶ खोलें</button>${compact ? '' : '<button class="dup">⧉ कॉपी</button><button class="del">🗑️ हटाएँ</button>'}</div>`;
+  d.innerHTML = `<h3></h3><small>${TYPES[p.type]} · ${durationLabel(p)} · ${p.ratio} · ${n ? n + ' सीन' : esc(p.status)}</small>${compact ? '' : '<p></p>'}
+    <div class="row"><button class="open primary-s">▶ खोलें</button>${compact ? '' : '<button class="rename">नाम बदलें</button><button class="dup">⧉ कॉपी</button><button class="del">🗑️ हटाएँ</button>'}</div>`;
   d.querySelector('h3').textContent = p.title; if (!compact) d.querySelector('p').textContent = (p.idea || '').slice(0, 140);
   d.querySelector('.open').onclick = () => go(`p/${p.id}/${p.step || 'script'}`);
   if (!compact) {
     d.querySelector('.del').onclick = () => { if (confirm('यह प्रोजेक्ट ट्रैश में भेजें? (30 दिन तक वापस ला सकते हैं)')) { STORE.trashProject(getP(p.id) || p); save(load().filter(x => x.id !== p.id)); render(); } };
-    d.querySelector('.dup').onclick = () => { const c = JSON.parse(JSON.stringify(p)); c.id = Date.now().toString(36); c.title += ' (कॉपी)'; c.step = 'script'; putP(c); render(); };
+    d.querySelector('.rename').onclick=()=>{
+      const name=prompt('प्रोजेक्ट का नाम',p.title)?.trim();if(!name)return;
+      putP({...p,title:name.slice(0,120)});render();
+    };
+    d.querySelector('.dup').onclick=async e=>{
+      const button=e.currentTarget;button.disabled=true;
+      try{
+        const c={...p,id:SVSStore.uid(),title:p.title+' (कॉपी)',created:new Date().toISOString()};
+        const data=Editor.projectId===p.id?Editor.doc:await SVSStore.loadDoc(p.id);
+        if(data)await SVSStore.saveDoc(c.id,structuredClone(data));
+        putP(c);render();
+      }catch(err){alert('कॉपी नहीं बनी। '+err.message)}finally{button.disabled=false}
+    };
   }
   return d;
 }
 function render() {
-  const l = load(), el = $('list');
+  const query=$('project-search').value.trim().toLowerCase(),kind=$('project-filter').value;
+  const l=load().filter(p=>(!kind||(p.seed?.kind||'other')===kind)&&
+    (p.title+' '+(p.idea||'')).toLowerCase().includes(query)),el=$('list');
+  if(!l.length&&(query||kind)){el.innerHTML='<p>कोई मेल नहीं मिला। खोज या फ़िल्टर बदलें।</p>';return}
   if (!l.length) { el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं। नीचे "➕ नया प्रोजेक्ट" दबाएँ।</p>'; return; }
   el.innerHTML = ''; l.forEach(p => el.appendChild(projCard(p)));
 }
+$('project-search').oninput=render;$('project-filter').onchange=render;
 function renderHome() {
   const l = load(), el = $('home-recent'); el.innerHTML = '';
   if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — <a href="#new">➕ नया प्रोजेक्ट</a> बनाएँ या ऊपर आइडिया लिखकर ⚡ क्विक वीडियो।</p>';
@@ -133,7 +211,7 @@ function openProject(id, step) {
   const p = getP(id); const first = current !== id; current = id; show('project');
   $('title').textContent = p.title; $('subtitle').textContent = STEP_INFO[step][0];
   $('d-title').textContent = p.title;
-  $('d-meta').textContent = `${TYPES[p.type]} · ${fmt(p.minutes)} · ${p.ratio} · दर्शक: ${p.audience || '—'}`;
+  $('d-meta').textContent = `${TYPES[p.type]} · ${durationLabel(p)} · ${p.ratio} · दर्शक: ${p.audience || '—'}`;
   if (first || step === 'script') drawScript(p);
   setStep(step);
   if (p.step !== step) { p.step = step; putP(p); }
@@ -151,6 +229,9 @@ function setStep(n) {
   else {
     const opening=current;
     Editor.open(opening,$('step-studio'),n).then(()=>{
+      if(openStudio===opening && current===opening && n===curStep){
+        openStudio=null;Editor.startWorkspace(getP(opening).seed.kind);
+      }
       if(libraryProject===opening && current===opening && curStep==='editor'){
         libraryProject=null;
         $('step-studio').querySelector('[data-p="collection"]')?.click();

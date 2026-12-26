@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css?v=integrated4">
 <link rel="stylesheet" href="site.css">
 <meta name="description" content="मुफ़्त हिंदी AI कार्टून स्टूडियो: एक लाइन के आइडिया से कार्टून वीडियो, अपने कैरेक्टर, हिंदी आवाज़, लिप-सिंक, 1080p/4K MP4 — बिना क्रेडिट, बिना वॉटरमार्क।">
+<link rel="stylesheet" href="studio.css?v=desk1">
 </head>
 <body>
 <a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
@@ -23,6 +24,9 @@
   <nav>
     <a href="#home" data-nav="home">🏠 डैशबोर्ड</a>
     <a href="#projects" data-nav="projects">📁 प्रोजेक्ट</a>
+    <a href="#workbench/actor" data-nav="workbench/actor">◉ पात्र स्टूडियो</a>
+    <a href="#workbench/stage" data-nav="workbench/stage">▣ एनिमेशन स्टूडियो</a>
+    <a href="#workbench/story" data-nav="workbench/story">≡ संवाद से सीन</a>
     <a href="#quick" data-nav="quick">⚡ क्विक पपेट स्टूडियो</a>
     <a href="3d-studio.html">🧍 3D पात्र स्टूडियो</a>
     <a href="#templates" data-nav="templates">🎨 टेम्पलेट</a>
@@ -58,6 +62,11 @@
         <button class="primary" type="submit">⚡ बनाएँ</button>
       </form>
     </div>
+    <div class="launch-grid">
+      <a href="#workbench/actor"><img src="assets/prev/chars.jpg" alt=""><b>पात्र बनाएँ</b><small>रूप, पोशाक और हावभाव</small></a>
+      <a href="#workbench/stage"><img src="assets/prev/bg.jpg" alt=""><b>स्टेज खोलें</b><small>पात्र, लेयर और कैमरा</small></a>
+      <a href="#workbench/story"><img src="assets/prev/voice.jpg" alt=""><b>संवाद से सीन</b><small>लिखी कहानी को सीधे चलाएँ</small></a>
+    </div>
     <div id="home-status" class="card"></div>
     <h3 class="sec">🎬 मुख्य स्टूडियो</h3>
     <div id="dash-studios" class="studios"></div>
@@ -71,7 +80,33 @@
   </section>
 
   <!-- ➕ नया प्रोजेक्ट -->
+  <section id="page-workbench" class="page" hidden>
+    <div class="work-title"><div><small>SMART VIDEO STUDIO</small><h2 id="work-title"></h2></div><a href="#projects">मेरे प्रोजेक्ट ↗</a></div>
+    <div class="work-tabs">
+      <a href="#workbench/actor">पात्र</a><a href="#workbench/stage">एनिमेशन</a>
+      <a href="#workbench/story">संवाद से सीन</a><a href="#quick">AI वीडियो</a><a href="3d-studio.html">3D पात्र ↗</a>
+    </div>
+    <form id="work-form">
+      <div class="work-input">
+        <label>प्रोजेक्ट का नाम<input id="work-name" maxlength="110" placeholder="मेरी कहानी"></label>
+        <label id="work-script">हर संवाद अलग लाइन में लिखें<textarea rows="7" id="work-text" placeholder="राजा: क्या खबर है?&#10;मंत्री: महाराज, नदी सूख गई है।"></textarea>
+        <small>नया सीन बनाने के लिए बीच में एक लाइन खाली छोड़ें।</small></label>
+        <div id="work-examples"></div>
+        <div id="work-person"><label>पात्र का नाम<input id="work-who" maxlength="40" placeholder="भूमिका का नाम रखें"></label>
+          <label>भूमिका खोजें<input type="search" id="work-find" placeholder="रानी, किसान, king…"></label>
+          <label>भूमिका<select id="work-role"></select></label>
+          <label>रूप <output id="work-number">1 / 40</output><input type="range" min="1" max="40" value="1" id="work-variant"></label>
+        </div>
+        <label>बैकग्राउंड<select id="work-bg"></select></label>
+        <label>आकार<select id="work-size"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+        <button class="primary" id="work-go"></button><p id="work-note" role="status"></p>
+      </div>
+      <div class="work-preview"><canvas width="640" height="360" id="work-screen" aria-label="सीन का नमूना"></canvas>
+        <p id="work-label"></p><small>स्थानीय प्रोजेक्ट · AI कुंजी की ज़रूरत नहीं</small></div>
+    </form>
+  </section>
   <section id="page-new" class="page" hidden>
+    <div class="work-tabs"><a href="#workbench/actor">पात्र बनाएँ</a><a href="#workbench/stage">खाली स्टेज</a><a href="#workbench/story">संवाद से सीन</a><a href="#quick">AI वीडियो</a></div>
     <h2>➕ नया वीडियो प्रोजेक्ट</h2>
     <label>नाम
       <input id="p-title" placeholder="जैसे: लालची कुत्ता – एपिसोड 1" maxlength="120">
@@ -117,6 +152,7 @@
   <!-- 📁 प्रोजेक्ट सूची -->
   <section id="page-projects" class="page" hidden>
     <h2>📁 मेरे प्रोजेक्ट</h2>
+    <div class="project-filters"><input id="project-search" type="search" aria-label="प्रोजेक्ट खोजें" placeholder="नाम या कहानी खोजें…"><select id="project-filter" aria-label="प्रोजेक्ट का प्रकार"><option value="">सभी प्रोजेक्ट</option><option value="actor">पात्र</option><option value="stage">एनिमेशन</option><option value="story">संवाद</option><option value="other">अन्य</option></select></div>
     <div id="list"></div>
     <button class="primary" data-go="new">➕ नया प्रोजेक्ट</button>
   </section>
@@ -154,6 +190,12 @@
 
   <!-- 📘 कैसे चलाएँ -->
   <section id="page-guide" class="page" hidden>
+    <h2>पहला सीन कैसे बनाएँ</h2><ol class="walkthrough">
+      <li><a href="#workbench/story">संवाद से सीन</a> खोलें। नमूना चुनें या अपनी कहानी लिखें।</li>
+      <li>मूवमेंट में समय और मुद्रा चुनें। लेयर में कई पात्र साथ दिखाएँ या छिपाएँ।</li>
+      <li>आवाज़ में रिकॉर्डिंग जोड़ें। वीडियो चलाकर संवाद का समय जाँचें।</li>
+      <li>रेंडर में पहले 720p आज़माएँ। एडिटर में हल्का प्रीव्यू चुनने से फ़ाइल की क्वालिटी नहीं बदलेगी।</li>
+    </ol>
     <h2>📘 कैसे चलाएँ</h2>
     <ol class="guide">
       <li><b>⚙️ सेटिंग (एक बार):</b> Google AI Studio से मुफ़्त <b>Gemini key</b> बनाकर डालें → "मॉडल लाएँ" → <i>gemini-3.5-flash-lite</i> चुनें → सेव। key सिर्फ़ इसी फ़ोन में रहती है।</li>
@@ -246,7 +288,7 @@
 </div>
 <dialog id="gallery" class="gallery" aria-label="नमूना"><div class="gal-head"><b id="gal-title"></b><button class="icon" id="gal-close" aria-label="बंद करें">✕</button></div><div id="gal-body"></div></dialog>
 
-<script src="core.js?v=move2"></script>
+<script src="core.js?v=desk1"></script>
 <script src="ai.js"></script>
 <script src="img4k.js?v=photo1"></script>
 <script src="bg.js?v=integrated4"></script>
@@ -259,7 +301,7 @@
 <script src="animals.js?v=atelier1"></script>
 <script src="autoscene.js"></script>
 <script src="charai.js"></script>
-<script src="actor.js"></script>
+<script src="actor.js?v=desk1"></script>
 <script src="lipsync.js"></script>
 <script src="tts.js?v=director-2"></script>
 <script src="photo.js?v=photo1"></script>
@@ -268,11 +310,11 @@
 <script src="store.js"></script>
 <script src="timeline.js?v=move2"></script>
 <script src="previews.js?v=move2"></script>
-<script src="site.js?v=integrated4"></script>
-<script src="quick.js?v=move2"></script>
+<script src="site.js?v=desk1"></script>
+<script src="quick.js?v=desk1"></script>
 <script src="tools.js?v=photo2"></script>
-<script src="app.js?v=move2"></script>
+<script src="app.js?v=desk1"></script>
 <script src="collection.js?v=integrated4"></script>
-<script src="editor.js?v=integrated4"></script>
+<script src="editor.js?v=desk1"></script>
 </body>
 </html>

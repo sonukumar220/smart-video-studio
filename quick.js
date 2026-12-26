@@ -19,6 +19,7 @@ const Quick = (() => {
       <form id="q-form" class="q-left" novalidate>
         <h3><label for="q-idea">✍️ अपने वीडियो का आइडिया लिखें</label></h3>
         <textarea id="q-idea" rows="4" maxlength="2000" placeholder="जैसे: छोटू की गाय खेत में भाग गई और दादा जी के साथ उसे ढूँढने की मज़ेदार कहानी — बच्चों के लिए सीख के साथ"></textarea>
+        <button type="button" id="q-left-local">लिखे संवाद से सीन बनाएँ · बिना AI →</button>
         <div class="q-count"><span id="q-n">0</span>/2000 · हिंदी या English, दोनों चलेगा</div>
         <fieldset><legend>🤖 AI मॉडल (स्क्रिप्ट कौन लिखेगा)</legend><div class="pills">${models.map(([v, l, d]) => `<label class="pill"><input type="radio" name="q-model" value="${v}" ${opts.model === v ? 'checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}</div>
           ${rd.gemini ? '' : '<p class="warnline">⚠️ पहले <a href="#settings">⚙️ सेटिंग</a> में मुफ़्त Gemini key डालें — 2 मिनट का काम।</p>'}</fieldset>
@@ -30,12 +31,19 @@ const Quick = (() => {
         <div class="q-go"><button id="q-gen" class="primary" type="submit" disabled>🎬 वीडियो बनाएँ</button><p id="q-status" class="hint" role="status" aria-live="polite"></p></div>
       </form>
       <section class="q-right" aria-label="आपके वीडियो">
+        <div id="q-brief"><b>फ़्रेम का नमूना</b><canvas aria-label="पात्र और वीडियो अनुपात का नमूना"></canvas><output></output></div>
         <div id="q-player" class="q-player" hidden></div>
         <h3>🎞️ आपके वीडियो</h3><div id="q-list"></div>
       </section>
     </div>`;
     const f = $id('q-form');
     const sync = () => { const v = $id('q-idea').value.trim(); $id('q-n').textContent = $id('q-idea').value.length; $id('q-gen').disabled = busy || v.length < 4; };
+    $id('q-left-local').onclick=()=>{
+      readOpts();const text=$id('q-idea').value.trim();
+      if(text&&$id('work-text').value&&$id('work-text').value!==text&&!confirm('संवाद बॉक्स में यह कहानी डालें?'))return;
+      if(text)$id('work-text').value=text;
+      $id('work-size').value=opts.ratio;location.hash='workbench/story';
+    };
     $id('q-idea').oninput = sync;
     f.addEventListener('change', () => { readOpts(); hintQ(); });
     f.onsubmit = e => { e.preventDefault(); generate(); };
@@ -48,6 +56,14 @@ const Quick = (() => {
   }
   function hintQ() {
     const [w, h] = C.dims(opts.quality, opts.ratio), p = C.plan(opts.seconds);
+    const card=$id('q-brief'),screen=card.querySelector('canvas');
+    screen.width=opts.ratio==='9:16'?225:opts.ratio==='1:1'?380:576;
+    screen.height=opts.ratio==='9:16'?400:opts.ratio==='1:1'?380:324;
+    const ctx=screen.getContext('2d'),W=screen.width,H=screen.height;
+    const [place,index]=({horror:['ruins',85],bhakti:['sunGate',76],kids:['forest',2],volume:['audience',83],illus:['peaks',92]})[opts.style]||['village',5];
+    SVSBg.draw(ctx,place,W,H,.65);
+    PU.draw(ctx,SVSCollection.human(index*40+2).rig,{x:W/2,y:H*.93,h:H*.7,lt:.4,action:'idle',style:opts.style==='volume'?'volume':opts.style==='25d'?'25d':'desi2d'});
+    card.querySelector('output').value=opts.ratio+' · '+w+' × '+h+' · '+opts.seconds+' सेकंड';
     $id('q-qhint').textContent = `फ़ोन में WebM: ${w}×${h}${opts.quality === '4k' ? ' (भारी — पुराने फ़ोन पर 1080p चुनें)' : ''} · सर्वर MP4: ${opts.quality === '4k' ? '4K' : '1080p'} · लगभग ${p.scenes} सीन${p.parts > 1 ? `, ${p.parts} हिस्सों में लिखा जाएगा` : ''}`;
   }
   function setStatus(t) { const s = $id('q-status'); if (s) s.innerHTML = t; }
@@ -202,7 +218,7 @@ const Quick = (() => {
       const ids = new Set(); doc.cast.forEach(cc => cc.assetId && ids.add(cc.assetId)); doc.scenes.forEach(s => s.layers.forEach(L => L.assetId && ids.add(L.assetId)));
       await Promise.all([...ids].map(id => S.imgAsync(id)));
       const a = ac(), dest = a.createMediaStreamDestination();
-      const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(doc.scenes.some(sc=>sc.lines?.some(l=>l.audioId))?dest.stream.getAudioTracks():[])]);
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 4e6 ? 40e6 : W * H > 1.5e6 ? 12e6 : W * H > 6e5 ? 5e6 : 2.5e6 }), chunks = [];
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
@@ -212,6 +228,8 @@ const Quick = (() => {
       rec.start(1000);
       await new Promise(res => { const tick = () => { const T = a.currentTime - t0; if (T >= total) return res(); R.drawFrame(x, doc.scenes, starts, Math.max(0, T), opt, mk); out.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड — स्क्रीन चालू रखें`; setTimeout(tick, 1000 / 30); }; tick(); });
       await new Promise(r => { rec.onstop = r; rec.stop(); }); srcs.forEach(s => { try { s.stop(); } catch (e) {} });
+      stream.getTracks().forEach(track=>track.stop());
+      if(!chunks.length)throw Error('रिकॉर्डिंग खाली रही। कम क्वालिटी पर फिर कोशिश करें।');
       const ext = mime.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type: mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
       l.href = u; l.download = `${v.title}-${v.quality}.${ext}`; l.click();
       out.innerHTML = `✅ बन गया: ${(blob.size / 1048576).toFixed(1)} MB ${ext.toUpperCase()} (${W}×${H})। डाउनलोड न हुआ हो तो <a href="${u}" download="video.${ext}">यहाँ दबाएँ</a>।`;

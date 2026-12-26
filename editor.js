@@ -73,6 +73,22 @@ const Editor = (() => {
   function buildFromScript(p) {
     const d = { v: 1, ratio: p.ratio || '16:9', cast: [], media: [], scenes: [], styleDefault: p.type === 'cartoon' ? 'village' : 'kids', charStyle: p.charStyle || 'desi2d' };
     doc = d;
+    if(p.seed && !p.script){
+      const seed=p.seed;
+      if(seed.kind==='story'&&p.idea?.trim()){
+        const built=storyScenes(p.idea,seed.bg,true);
+        if(built.scenes.length){Object.assign(d,built);return d}
+      }
+      const sc=newScene({name:'सीन 1',proc:seed.bg});
+      sc.lines=[];d.scenes.push(sc);
+      if(seed.kind==='actor'){
+        const role=COL.human(seed.actorIndex),person=newCast(seed.name||role.name,'');
+        person.rig=role.rig;person.voice=role.rig.voice;d.cast.push(person);
+        const l=charLayer(person.id,person.name,.5);
+        l.dur=sc.dur;l.keys[0].s=.67;sc.layers.push(l);
+      }
+      return d;
+    }
     (p.script?.characters || []).forEach(c => d.cast.push(newCast(c.name, c.look)));
     const all = (p.script?.parts || []).flatMap(x => x.scenes || []);
     all.forEach((s, i) => {
@@ -120,12 +136,15 @@ const Editor = (() => {
 
   // ---------- history / save ----------
   function before() { hist.push(JSON.stringify(doc)); }
-  function changed(noTl) { if(curPanel==='motion'&&q('.mv')&&q('[data-actor]')?.value!==sel)panel('motion',true); if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(); }
+  function changed(noTl) { syncAspect(); if(curPanel==='layers')panel('layers',true); if(curPanel==='motion'&&q('.mv')&&q('[data-actor]')?.value!==sel)panel('motion',true); if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(); }
   function scheduleSave() {
     clearTimeout(saveTimer);
     q('.ed-saved').textContent = '…';
+    const owner=pid,project=doc;
     saveTimer = setTimeout(async () => {
-      await S.saveDoc(pid, doc);
+      await S.saveDoc(owner,project);
+      if(owner!==pid||project!==doc)return;
+      saveTimer=null;
       if (Date.now() - lastSnap > 120000) { lastSnap = Date.now(); await S.snapshot(pid, doc, 'ऑटो'); }
       q('.ed-saved').textContent = '✓ सेव';
     }, 700);
@@ -170,6 +189,15 @@ const Editor = (() => {
         <button data-a="fs" title="पूरी स्क्रीन">⛶</button><button data-a="volume">3D</button><button class="sv-open" data-p="collection">▦ लाइब्रेरी</button><button class="mv-button" data-p="motion">मूवमेंट</button><button data-p="director">🎬 निर्देशन</button><button data-p="scene">⚙️ सीन</button><button data-p="history">🕘 हिस्ट्री</button>
         <button data-a="save">💾 सेव</button><span class="ed-saved"></span><button data-p="frames">🎞️ सीन सूची</button><button data-p="download" class="hot">⬇️ डाउनलोड</button>
       </div>
+      <div class="stage-dock" aria-label="स्टेज के टूल">
+        <button data-shelf="actors">पात्र</button><button data-shelf="animals">जीव</button>
+        <button data-shelf="places">बैकग्राउंड</button><button data-shelf="props">सामान</button>
+        <button data-p="media">मेरी फ़ाइलें</button><button data-p="lines">संवाद</button>
+        <button data-p="fx">इफ़ेक्ट</button><button data-p="director">कैमरा</button>
+        <button data-layers>लेयर</button><button data-still>फ़्रेम PNG</button>
+        <select data-aspect aria-label="वीडियो अनुपात"><option>16:9</option><option>9:16</option><option>1:1</option></select>
+        <select aria-label="प्रीव्यू क्वालिटी" data-preview-size><option value="1">सामान्य</option><option value=".5">हल्का</option><option value="1.5">शार्प</option></select>
+      </div>
       <div class="ed-stage"><canvas></canvas><div class="ed-q"></div></div>
       <div class="ed-bar">
         <button data-a="prev">⏮</button><button data-a="play" class="big">▶</button><button data-a="playall" title="पूरा प्रोजेक्ट चलाएँ">🎬</button><button data-a="next">⏭</button>
@@ -193,27 +221,53 @@ const Editor = (() => {
     tl = TL.create(q('.ed-tl'), { scene, time: () => t, seek, select: (id, fromTl) => { sel = id; if(curPanel==='motion'&&layer(id)?.kind==='char')panel('motion',true);draw(); drawProps(); if (curPanel === 'director') panel('director', true); if (!fromTl) tl.render(); }, selected: () => sel, before, changed: () => changed(), live: draw });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => panel(b.dataset.p));
+    el.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{
+      Object.assign(shelf,{type:b.dataset.shelf,group:'',page:0,query:'',stars:false});panel('collection',true);
+    });
+    q('[data-still]').onclick=e=>snapshot4k(e.currentTarget,false);
+    q('[data-layers]').onclick=()=>panel('layers',true);
+    q('[data-aspect]').onchange=e=>{stop();before();doc.ratio=e.target.value;changed()};
+    q('[data-preview-size]').onchange=()=>{resizePreview();draw()};
     bindCanvas();
     S.onLoaded = () => draw();
     IMG.onStatus = s => { const e = root && q('.ed-q'); if (e) { e.textContent = s; e.hidden = !s; } };
   }
 
+  function syncAspect(){
+    const picker=q('[data-aspect]');
+    if(picker.dataset.active===doc.ratio)return;
+    picker.value=picker.dataset.active=doc.ratio;
+    resizePreview();
+    q('.ed').classList.toggle('vert',isV());q('.ed').classList.toggle('sq',isSq());
+    const p=getP(pid);
+    if(p&&p.ratio!==doc.ratio){
+      putP({...p,ratio:doc.ratio});
+      const meta=document.getElementById('d-meta');
+      if(meta)meta.textContent=meta.textContent.replace(p.ratio,doc.ratio);
+    }
+  }
+  function resizePreview(){
+    const scale=+q('[data-preview-size]').value;
+    cv.width=(isV()?540:isSq()?720:960)*scale;
+    cv.height=(isV()?960:isSq()?720:540)*scale;
+  }
   let mode = 'editor';
   async function open(projectId, el, m) {
     m = m || 'editor';
     if (root && el.contains(root.querySelector('.ed')) && pid === projectId && doc) { setMode(m); usePending(); return; }
     stop();
     if (!root || !el.contains(root.querySelector('.ed'))) mount(el);
+    if(pid&&doc&&saveTimer){clearTimeout(saveTimer);saveTimer=null;await S.saveDoc(pid,doc)}
     pid = projectId; si = 0; t = 0; sel = null; hist.clear();
     const p = getP(pid);
     doc = await S.loadDoc(pid);
     if (!doc) { doc = buildFromScript(p);
       const active=doc;
-      if(active.charStyle==='volume')await dressCast(active.cast,active.scenes);
+      if(p.seed?.kind!=='actor'&&active.charStyle==='volume')await dressCast(active.cast,active.scenes);
       if(pid!==projectId||doc!==active)return;
       await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
     doc.ratio = p.ratio || doc.ratio;
-    cv.width = isV() ? 540 : isSq() ? 720 : 960; cv.height = isV() ? 960 : isSq() ? 720 : 540;
+    resizePreview();
     root.querySelector('.ed').classList.toggle('vert', isV()); root.querySelector('.ed').classList.toggle('sq', isSq());
     q('.ed-saved').textContent = '✓ सेव';
     q('.ed-panel').hidden = true; curPanel = null;
@@ -245,6 +299,11 @@ const Editor = (() => {
     sel = L.id; faceId = L.id; changed(); panel('photoface', true);
   }
   // one editor, four views: 🧑 कैरेक्टर (cast), 🎬 एडिटर (editor), 🎙️ आवाज़ (voice), ⬇️ रेंडर (render)
+  function startWorkspace(kind){
+    if(kind==='actor'&&doc.cast.length){builderId=doc.cast[0].id;panel('builder',true)}
+    if(kind==='stage'){shelf.type='actors';shelf.page=0;shelf.group=shelf.query='';panel('collection',true)}
+    if(kind==='story')panel('lines',true);
+  }
   function setMode(m) {
     mode = m; stop(); const ed = root.querySelector('.ed'); ed.dataset.mode = m; ed.classList.remove('fs'); document.body.classList.remove('ed-lock');
     const P = { cast: 'cast', voice: 'lines', render: 'download' }[m];
@@ -256,9 +315,10 @@ const Editor = (() => {
     el.innerHTML = doc.scenes.map((s, i) => `<button class="${i === si ? 'on' : ''}" data-i="${i}">${i + 1}. ${esc(s.name).slice(0, 14)}</button>`).join('') + '<button data-add>＋</button>';
     el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => goScene(+b.dataset.i));
     el.querySelector('[data-add]').onclick = () => { before(); doc.scenes.splice(si + 1, 0, newScene({ name: 'नया सीन', proc: 'village' })); goScene(si + 1); changed(); };
-    const on = el.querySelector('.on'); curPanel!=='collection' && curPanel!=='motion' && on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const on=el.querySelector('.on');
+    if(on&&el.scrollWidth>el.clientWidth)el.scrollLeft+=on.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-on.offsetWidth)/2;
   }
-  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['lines', 'audio', 'scene', 'fx', 'director','motion'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
+  function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['layers','lines', 'audio', 'scene', 'fx', 'director','motion'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
 
   function drawProps() {
     const el = q('.ed-props'), L = sel && layer(sel);
@@ -1083,10 +1143,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   function panel(name, keep) {
     if (['collection','director','motion'].includes(name) && playing) stop();
     const el = q('.ed-panel');
+    if(!keep && innerWidth<900 && name!=='motion' && name!=='collection')
+      requestAnimationFrame(()=>{if(!el.hidden&&curPanel===name)el.scrollIntoView({block:'center'})});
     if (!keep && curPanel === name && !el.hidden) { el.hidden = true; curPanel = null; return; }
-    curPanel = name; el.hidden = false;
+    curPanel = name; el.hidden = false; el.dataset.panel=name;
     const sc = scene(), close = '<button class="ed-x">✕</button>';
     const P = {
+      layers:()=>`<h4>लेयर · सीन ${si+1}</h4>
+        <p class="hint">ऊपर वाली परत सामने दिखती है। कई परतें चुनकर उन्हें साथ बदलें।</p>
+        <div class="layer-actions">${[['show','दिखाएँ'],['hide','छिपाएँ'],['lock','लॉक'],['unlock','खोलें']].map(([k,v])=>`<button data-many="${k}">${v}</button>`).join('')}</div>
+        ${sc.layers.map((l,i)=>`<div class="layer-line"><input type="checkbox" aria-label="लेयर ${i+1} चुनें" data-layer-index="${i}" ${l.id===sel?'checked':''}><button data-pick-layer="${i}">${l.locked?'🔒 ':''}${l.hidden?'◌ ':''}${esc(getName(l)||l.kind)}</button><span>${Number(l.dur).toFixed(1)}s</span></div>`).reverse().join('')}`,
       collection: collectionView,
       director: () => directorView(sc),
       motion: () => motionView(sc),
@@ -1209,8 +1275,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelector('.ed-x').onclick = () => { el.hidden = true; curPanel = null; };
     el.querySelectorAll('img[data-asset]').forEach(async im => { const a = await S.getAsset(im.dataset.asset); if (a) im.src = URL.createObjectURL(a.blob); });
     el.querySelectorAll('[data-file]').forEach(b => b.onclick = () => saveCaptions(b.dataset.file));
+    if(name==='layers'){
+      el.querySelectorAll('[data-pick-layer]').forEach(b=>b.onclick=()=>{
+        sel=sc.layers[+b.dataset.pickLayer].id;draw();drawProps();tl.render();panel('layers',true);
+      });
+      el.querySelectorAll('[data-many]').forEach(b=>b.onclick=()=>{
+        const picks=[...el.querySelectorAll('[data-layer-index]:checked')].map(n=>sc.layers[+n.dataset.layerIndex]);
+        if(!picks.length||scene()!==sc)return;
+        before();
+        for(const l of picks){
+          if(['lock','unlock'].includes(b.dataset.many))l.locked=b.dataset.many==='lock';
+          else l.hidden=b.dataset.many==='hide';
+        }
+        changed();panel('layers',true);
+        el.querySelectorAll('[data-layer-index]').forEach(n=>n.checked=picks.includes(sc.layers[+n.dataset.layerIndex]));
+      });
+      return;
+    }
     if (name === 'collection') { el.scrollTop=0; bindCollection(el);
-      requestAnimationFrame(()=>{if(curPanel==='collection'&&!el.hidden)el.scrollIntoView({block:'center'});});return; }
+      requestAnimationFrame(()=>{if(curPanel==='collection'&&!el.hidden&&innerWidth<900)el.scrollIntoView({block:'center'});});return; }
     if(name==='motion'){
       bindMotion(el,sc);
       if(!keep){el.scrollTop=0;requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}
@@ -1658,6 +1741,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if (host && ACT && c) ACT.mount(host, { cast: c, style: () => c.rig.style || doc.charStyle || '', before,
         changed: () => { c.voice = c.voice || PU.defaultVoice(PU.normalize(c.rig)); scheduleSave(); draw(); },
         rename: nm => { before(); c.name = nm; changed(); },
+        stage: state=>{
+          before();c.useImage=false;
+          let l=scene().layers.find(v=>v.castId===c.id&&v.kind==='char'&&!v.locked);
+          if(!l){l=charLayer(c.id,c.name,.5);l.dur=scene().dur;scene().layers.push(l)}
+          Object.assign(l,state);l.hidden=false;sel=l.id;changed();
+          if(mode==='editor'){panel('builder');draw()}else go('p/'+pid+'/editor');
+        },
         back: () => panel('cast', true),
         save: () => { before(); c.useImage = false; changed(); panel('cast', true); } });
       const upd = (f, keep) => { before(); f(c.rig); c.rig.preset = keep ? c.rig.preset : ''; scheduleSave(); draw(); };
@@ -1824,7 +1914,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if (name === 'history') S.versions(pid).then(vs => { const box = el.querySelector('[data-vers]'); box.innerHTML = vs.map((v, i) => `<div class="ver"><span>${new Date(v.at).toLocaleString('hi-IN')} · ${esc(v.label)} · ${v.doc.scenes.length} सीन</span> <button data-vi="${i}">वापस लाएँ</button></div>`).join('') || 'अभी कोई वर्ज़न नहीं';
       box.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { if (!confirm('यह वर्ज़न वापस लाएँ? (अनडू से लौट सकते हैं)')) return; before(); doc = JSON.parse(JSON.stringify(vs[+b.dataset.vi].doc)); si = 0; changed(); }); });
     // download
-    on('[data-export]', 'onclick', n => exportWebM(el.querySelector('[data-range]').value, el.querySelector('[data-prog]'), n, el.querySelector('[data-wres]').value));
+    on('[data-export]', 'onclick', async n=>{
+      const out=el.querySelector('[data-prog]');
+      try{await exportWebM(el.querySelector('[data-range]').value,out,n,el.querySelector('[data-wres]').value)}
+      catch(e){out.textContent='वीडियो नहीं बना। '+e.message+' 720p पर फिर कोशिश करें।'}
+      finally{n.disabled=false}
+    });
     on('[data-job]', 'onclick', async n => {
       const pr = el.querySelector('[data-jprog]'); n.disabled = true; pr.textContent = '⏳ फ़ाइल बन रही है…';
       try {
@@ -1850,6 +1945,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   async function exportWebM(range, prog, btn, res) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
+    const sourceDoc=doc,sourceId=pid;
     const scenes = range === 'one' ? [scene()] : doc.scenes;
     const [bw, bh] = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : isSq() ? bh : bw, H = isV() ? bw : bh;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -1861,7 +1957,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     await Promise.all([...ids].map(id => S.imgAsync(id)));
     for (const s of scenes) for (const tr of sceneTracks(s)) if (tr?.assetId) await S.audio(tr.assetId, a);
     const dest = a.createMediaStreamDestination();
-    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(scenes.some(sc=>sceneTracks(sc).some(tr=>tr?.assetId))?dest.stream.getAudioTracks():[])]);
     const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
     const mime = types.find(tp => MediaRecorder.isTypeSupported(tp)) || '';
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 4e6 ? 40_000_000 : W * H > 1.5e6 ? 12_000_000 : 5_000_000 }), chunks = [];
@@ -1874,6 +1970,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     rec.start(1000);
     await new Promise(res => {
       const tick = () => {
+        if(doc!==sourceDoc||pid!==sourceId)return res();
         const T = a.currentTime - t0;
         if (T >= total) return res();
         let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
@@ -1885,12 +1982,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     });
     await new Promise(r => { rec.onstop = r; rec.stop(); });
     srcs.forEach(s => { try { s.stop(); } catch (e) {} });
+    stream.getTracks().forEach(track=>track.stop());
+    if(doc!==sourceDoc||pid!==sourceId)throw Error('प्रोजेक्ट बदल गया।');
+    if(!chunks.length)throw Error('रिकॉर्डिंग खाली रही।');
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     const blob = new Blob(chunks, { type: mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
+    setTimeout(()=>URL.revokeObjectURL(u),30*60*1000);
     l.href = u; l.download = `${getP(pid)?.title || 'video'}-${res || '720'}.${ext}`; l.click();
     prog.innerHTML = `✅ बन गया: ${(blob.size / 1048576).toFixed(1)} MB ${ext.toUpperCase()} (${W}×${H})। डाउनलोड न हुआ हो तो <a href="${u}" download="video.${ext}">यहाँ दबाएँ</a>`;
     btn.disabled = false;
   }
 
-  return { open, stop, setMode, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
+  return { open, stop, setMode, startWorkspace, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
 })();

@@ -147,6 +147,12 @@
             <button data-k="skel" title="स्केलेटन मोड">🦴 स्केलेटन</button>
             <button data-k="zoom" title="चेहरा / पूरा"></button>
           </div>
+          <div class="actor-export">
+            <label>एक्शन<select data-pick-action>${actions.map(k=>`<option value="${k}">${esc(A[k])}</option>`).join('')}</select></label>
+            <label>3D कोण <output data-yaw-label>19°</output><input type="range" data-pick-angle min="-180" max="180" value="19"></label>
+            <button data-cycle>360° देखें</button><button data-cutout>PNG ↓</button>
+            ${opts.stage?'<button data-to-stage>स्टेज पर लगाएँ →</button>':''}
+          </div>
           <p class="hint act-pvh">एनिमेशन प्रीव्यू · ◀ ▶ से एक्शन बदलें</p>
         </div>
         <div class="act-side">
@@ -155,7 +161,22 @@
         </div>
       </div></div>`;
     const q = s => host.querySelector(s), cv = q('.act-pv canvas'), cx = cv.getContext('2d');
+    let spin=false,angle=19,force3d=false;
+    const actorStyle=()=>force3d?'volume':style();
+    q('[data-pick-action]').onchange=e=>{st.ai=actions.indexOf(e.target.value);syncCtl()};
+    q('[data-pick-angle]').oninput=e=>{force3d=true;spin=false;angle=+e.target.value;syncCtl()};
+    q('[data-cycle]').onclick=()=>{force3d=true;spin=!spin;syncCtl()};
+    const state=()=>({yaw:angle,flip:st.flip,expr:exprs[st.ei],action:actions[st.ai],spin,useRig:actorStyle()==='volume'});
+    if(opts.stage)q('[data-to-stage]').onclick=()=>opts.stage(state());
+    q('[data-cutout]').onclick=()=>{
+      const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=2048;
+      PU.draw(canvas.getContext('2d'),c.rig,{...state(),x:768,y:1820,h:1480,lt:.35,noShadow:true,style:actorStyle()});
+      canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=c.name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)});
+    };
     const syncCtl = () => {
+      q('[data-pick-action]').value=actions[st.ai];
+      q('[data-cycle]').textContent=spin?'घूमना रोकें':'360° देखें';
+      q('[data-yaw-label]').value=angle+'°';
       q('.act-al').textContent = A[actions[st.ai]] || actions[st.ai];
       q('[data-k=expr]').textContent = (exprs[st.ei] === 'neutral' ? '🙂 ' : '') + 'भाव: ' + (PU.EXPR[exprs[st.ei]] || '');
       q('[data-k=talk]').classList.toggle('on', st.talk); q('[data-k=flip]').classList.toggle('on', st.flip); q('[data-k=skel]').classList.toggle('on', st.skel);
@@ -165,12 +186,13 @@
     };
     function loop() {
       if (!cv.isConnected) { cancelAnimationFrame(raf); return; }
+      if(!cv.getClientRects().length){raf=requestAnimationFrame(loop);return}
       const tt = (performance.now() - t0) / 1000, W = cv.width, H = cv.height, r = c.rig;
       cx.clearRect(0, 0, W, H);
       const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d6efff'); g.addColorStop(0.8, '#f4f9ff'); g.addColorStop(0.8, '#a5d6a7'); g.addColorStop(1, '#81c784'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-      const head = st.zoom === 'head' && r.kind === 'human', f = PU.frame(r, head ? 'head' : 'full', W, H * (head ? 1 : 0.94), style());
+      const head = st.zoom === 'head' && r.kind === 'human', f = PU.frame(r, head ? 'head' : 'full', W, H * (head ? 1 : 0.94), actorStyle());
       const act = actions[st.ai], walking = act === 'walk' || act === 'run';
-      PU.draw(cx, r, { x: f.x, y: f.y + (head ? 0 : H * 0.03), h: f.h, action: act, lt: tt, expr: exprs[st.ei], talking: st.talk || act === 'talk', seed: 3, style: style(), flip: st.flip, skeleton: st.skel, noShadow: head });
+      PU.draw(cx, r, { x: f.x, y: f.y + (head ? 0 : H * 0.03), h: f.h, action: act, lt: tt, expr: exprs[st.ei], talking: st.talk || act === 'talk', seed: 3, yaw:angle+(spin?tt*65:0), style: actorStyle(), flip: st.flip, skeleton: st.skel, noShadow: head });
       if (walking && !head) { cx.fillStyle = 'rgba(46,125,50,0.35)'; const off = (tt * (act === 'run' ? 160 : 70)) % 60; for (let x = -60; x < W + 60; x += 60) cx.fillRect(st.flip ? x + off : x - off, H * 0.86, 26, 4); }
       raf = requestAnimationFrame(loop);
     }

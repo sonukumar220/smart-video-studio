@@ -110,7 +110,7 @@ const Site = (() => {
     document.addEventListener('click', e => { const b = e.target.closest('[data-scroll]'); if (b) { e.preventDefault(); const t = $id(b.dataset.scroll); t && t.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth' }); } });
   }
   function markNav(page, args) {
-    const key = page === 'tool' ? 'tool/' + args[0] : page;
+    const key = ['tool','workbench'].includes(page) ? page+'/' + args[0] : page;
     $id('side').querySelectorAll('a[data-nav]').forEach(a => { const on = a.dataset.nav === key; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
 
@@ -145,6 +145,12 @@ const Site = (() => {
       <a class="l-open" href="#new">लाइब्रेरी से प्रोजेक्ट बनाएँ →</a></div>
       <div class="sv-samples">${['स्वर्ग सभा','ऋषि का आश्रम','रहस्यमयी गुफा','कमल सरोवर'].map((v,i)=>`<figure><canvas data-set-preview="${i}" width="400" height="225"></canvas><figcaption>${v}</figcaption></figure>`).join('')}</div>
     </section>
+    <section class="l-sec"><h2>अपना स्टूडियो चुनें</h2>
+      <div class="launch-grid">
+        <a href="#workbench/actor"><img src="assets/prev/chars.jpg" alt=""><b>पात्र स्टूडियो</b><small>पात्र का रूप बनाएँ और PNG सेव करें</small></a>
+        <a href="#workbench/stage"><img src="assets/prev/bg.jpg" alt=""><b>एनिमेशन स्टूडियो</b><small>सीन और टाइमलाइन खोलें</small></a>
+        <a href="#workbench/story"><img src="assets/prev/voice.jpg" alt=""><b>संवाद से सीन</b><small>बिना AI कुंजी के कहानी बनाएँ</small></a>
+      </div></section>
     <section id="l-tools" class="l-sec"><h2>कहानी से वीडियो तक — हर औज़ार एक जगह</h2><p class="l-sub">हर तस्वीर हमारे अपने कोड से बनी है — नीचे के नमूने अभी आपके ब्राउज़र में चल रहे हैं।</p>
       <div class="l-tools">${tools.map(([k, t, d, f]) => `<article class="l-tool">${cvs(k, 480, 270, t)}<h3>${t}</h3><p>${d}</p><a href="#f/${f}">और जानें →</a></article>`).join('')}</div></section>
     <section class="l-sec"><h2>🎛️ एनीमेशन कंट्रोल</h2><p class="l-sub">कैरेक्टर को जैसा चाहें वैसा चलाएँ — बिना ड्रॉइंग सीखे।</p>

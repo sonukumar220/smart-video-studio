@@ -6,7 +6,7 @@
   // ---------- routing ----------
   // '' → landing (first visit) or dashboard · #home · #projects · #new · #guide · #settings · #p/<id>/<step>
   // #quick[/<style>] · #templates · #f/<feature> · #tool/<image|img4k|voice|story|seo|thumb> · #help · #trash · #landing · anything else → 404
-  const SIMPLE = ['landing', 'home', 'new', 'projects', 'guide', 'settings', 'quick', 'templates', 'help', 'trash'];
+  const SIMPLE = ['landing', 'home', 'workbench', 'new', 'projects', 'guide', 'settings', 'quick', 'templates', 'help', 'trash'];
   const TOOLS = ['image', 'img4k', 'voice', 'story', 'seo', 'thumb'];
   const FEATURES = ['animation', 'quick', 'characters', 'voice', 'image', 'photo', 'seo', 'story', 'thumb'];
   function resolve(hash, state = {}) {
