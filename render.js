@@ -439,10 +439,48 @@
     if(b===kit.A||b===rest)return b;
     return b.map((v,i)=>a[i]*.19+v*.57+c[i]*.24);
   }
+  // Detect a few separated speech accents, preserving long pauses.
+  const accentCache=new WeakMap();
+  function speechBeats(line){
+    const track=line.lipDetail;
+    if(!line.audioId||track?.id!==line.audioId||!track?.data?.length||!(track.dt>0))return [];
+    const prior=accentCache.get(track);
+    if(prior?.duration===line.dur)return prior.beats;
+    const {dt,data}=track,scores=[];
+    let sum=0,r=Math.max(1,Math.round(.07/dt));
+    for(let i=-r;i<data.length;i++){
+      sum+=(data[i+r]||0)-(data[i-r-1]||0);
+      if(i>=0)scores.push(sum/(2*r+1));
+    }
+    const candidates=[];
+    for(let i=1;i<scores.length-1;i++){
+      if(i*dt>=line.dur-.08)break;
+      if(scores[i]>35&&scores[i]>scores[i-1]&&scores[i]>=scores[i+1])
+        candidates.push({time:i*dt,power:Math.min(1,scores[i]/80)});
+    }
+    const beats=[];
+    for(const b of candidates){
+      const prev=beats.at(-1);
+      if(!prev||b.time-prev.time>=.66)beats.push(b);
+      else if(b.power>prev.power+.12)beats[beats.length-1]=b;
+    }
+    accentCache.set(track,{duration:line.dur,beats});return beats;
+  }
+  function speechPulse(beats,p,lead,tail){
+    let value=0;
+    for(const b of beats){
+      const x=p-b.time;
+      if(x < -lead)break;
+      if(x<tail)value=Math.max(value,b.power*ease(1-Math.abs(x)/(x<0?lead:tail)));
+    }
+    return value;
+  }
   function expressiveJoints(scene,L,ts,t,yaw,J) {
-    if(!L.autoGesture)return;
     const ln=ts.line||activeLine(scene,t);
     if(!ln)return;
+    const style=ts.line?.gestureStyle||'auto';
+    if(style==='manual'||(!L.autoGesture&&style==='auto'))return;
+    const beats=style==='classic'?[]:speechBeats(ln);
     const p=t-ln.start-(ts.line?(+L.lipOffset||0)/1000:0), d=ln.dur;
     const arc=(a,b,c,e)=>ease((p-a)/b)*ease((e-p)/c);
     const env=arc(0,.33,.38,d);
@@ -455,7 +493,7 @@
       const direction=Math.sign(dx)*(L.flip?-1:1);
       J.turn??=env*clamp(direction*35-yaw,-17,17);
       J.tilt??=direction*(2.8*env+5*arc(.43,.22,.34,1.01)-2*arc(.96,.19,.28,1.46));
-      J.lean??=env*2.2;
+      J.lean??=env*(2.2+2.4*speechPulse(beats,p-.18,.14,.28));
       return;
     }
     const sorry=['sad','shy','cry'].includes(mood),shock=['scared','surprised'].includes(mood);
@@ -463,21 +501,39 @@
     const hold=arc(.11,.45,.49,pause?pause[0]+.14:Math.min(d,2.45));
     const answer=pause?arc(pause[1]-.11,.42,.47,d):d>2.65?arc(2.03,.48,.47,d):0;
     if(sorry&&L.useRig)J.blink??=93*arc(.31,.13,.19,.66)+65*arc(d-.59,.14,.17,d-.26);
-    const beat=arc(.42,.17,.28,.97)+arc(d-.95,.23,.32,d-.3);
+    const beat=beats.length?speechPulse(beats,p+.055,.22,.34)*env:arc(.42,.17,.28,.97)+arc(d-.95,.23,.32,d-.3);
+    const wrist=beats.length?speechPulse(beats,p-.045,.24,.38)*env:0;
+    const nod=beats.length?speechPulse(beats,p-.09,.15,.30)*env:0;
+    const lift=beats.length?speechPulse(beats,p,.34,.48)*env:0;
     const side=yaw+(J.turn||0)<0?'R':'L',alt=side==='L'?'R':'L';
     const amplitude=clamp(L.gestureGain??1,0,1.5);
-    J.tilt??=amplitude*(sorry?-10*env:ask?7*env-4*beat:shock?-6*hold:3*hold-4*answer);
-    J.lean??=amplitude*(sorry?12*env:shock?-7*hold:3*env+3.5*beat);
+    J.tilt??=amplitude*((sorry?-10*env:ask?7*env-4*beat:shock?-6*hold:3*hold-4*answer)+(side==='R'?-1:1)*(nod*4-beat*2));
+    J.lean??=amplitude*((sorry?10*env:shock?-7*hold:3*env+2*beat)+nod*(style==='nod'?8:3));
+    if(style==='nod')return;
     J.sway??=amplitude*(side==='R'?-1:1)*(2.6*hold-1.5*answer);
     function gesture(s,extension,fold,angle){
       if(L.grips?.[s]||['arm','reach','bend'].some(k=>J[s+k]!=null))return;
       const w=clamp(extension*amplitude,0,1.3);
       J[s+'arm']=8+w*angle;
       J[s+'bend']=10+w*fold;
-      J[s+'reach']=w*(22+beat*7);
-      J[s+'wrist']??=w*53;
+      J[s+'reach']=w*(22+beat*10);
+      J[s+'wrist']??=w*(53+wrist*14);
       J[s+'curl']??=14*(1-Math.min(w,1));
-      J[s+'palm']=Math.min(w,1);
+      J[s+'palm']??=Math.min(w*(1+wrist*.2),1);
+    }
+    const present=beats.length?.27*env+.75*lift:hold+.78*answer;
+    if(style==='left'||style==='right'){
+      gesture(style==='left'?'L':'R',present,68,39);return;
+    }
+    if(style==='both'){
+      gesture(side,present,68,38);
+      gesture(alt,.77*present+.16*wrist,72,33);return;
+    }
+    if(beats.length){
+      const intensity=sorry?.54:shock?1.04:1;
+      gesture(side,present*intensity,ask?78:shock?81:64,ask?39:shock?44:36);
+      gesture(alt,(shock?.65:ask?.46:sorry?.26:.34)*(.2*env+.8*wrist),73,24);
+      return;
     }
     gesture(side,sorry?.43*env:hold+.78*answer+.1*beat,ask?80:shock?91:60,ask?38:shock?49:36);
     gesture(alt,sorry?.25*hold:shock?.78*hold:ask?.54*answer:.50*answer,76,17);
@@ -753,6 +809,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { speechBeats,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

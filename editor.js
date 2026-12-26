@@ -507,16 +507,28 @@ const Editor = (() => {
   }
   // scene voice + music + every dialogue line that has its own audio (🎙️ बनी या अपनी MP3)
   function sceneTracks(sc) { return [sc.voice, sc.music, ...(sc.lines || []).filter(l => l.audioId).map(l => ({ assetId: l.audioId, offset: l.start || 0, vol: l.vol ?? 1 }))]; }
-  async function restartAudio() { stopAudio(); playStartWall = performance.now(); playStartT = t; sources = await startSceneAudio(scene(), t); }
-  async function play(mode) {
+  let audioGeneration=0;
+  async function restartAudio() {
+    const token=++audioGeneration;
+    stopAudio();playStartWall=performance.now();playStartT=t;
+    const next=await startSceneAudio(scene(),t);
+    if(!playing||token!==audioGeneration){
+      for(const src of next)try{src.stop()}catch{}
+      return;
+    }
+    sources=next;
+  }
+  let playGeneration=0;
+  async function play(mode,endAt=Infinity) {
+    const generation=++playGeneration;
     playMode = mode; playing = true; ac();
     if (t >= R.sceneLength(scene()) - 0.05) t = 0;
     q('[data-a=play]').textContent = '⏸'; q('[data-a=playall]').classList.toggle('on', mode === 'project');
     await restartAudio();
     const loop = () => {
-      if (!playing) return;
+      if (!playing||generation!==playGeneration) return;
       t = playStartT + (performance.now() - playStartWall) / 1000 * speed;
-      const D = R.sceneLength(scene());
+      const D = Math.min(endAt,R.sceneLength(scene()));
       if (t >= D) {
         if (playMode === 'project' && si < doc.scenes.length - 1) { si++; t = 0; drawTabs(); tl.render(); restartAudio(); }
         else { t = D; draw(); return stop(); }
@@ -525,7 +537,7 @@ const Editor = (() => {
     };
     requestAnimationFrame(loop);
   }
-  function stop() { playing = false; stopAudio(); if (root) { q('[data-a=play]').textContent = '▶'; q('[data-a=playall]').classList.remove('on'); draw(); drawProps(); } }
+  function stop() { ++playGeneration; playing = false; stopAudio(); if (root) { q('[data-a=play]').textContent = '▶'; q('[data-a=playall]').classList.remove('on'); draw(); drawProps(); } }
 
   // ---------- AI images ----------
   function stylePrompt(sc) { return IMG.STYLES[sc?.style || doc.styleDefault || 'village'] || IMG.STYLES.village; }
@@ -677,7 +689,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const track=line?.lipDetail,ready=line?.audioId&&track?.id===line.audioId&&track?.data?.length;
       const ratio=line?.dur?R.clamp((t-line.start-offset())/line.dur,0,1):0;
       wave.setAttribute('aria-valuenow',String(Math.round(100*ratio)));
-      get('[data-wave-tip]').textContent=!line?.audioId?'ऊपर से अपना संवाद चुनें।':!ready?'डायलॉग में जाकर “आवाज़ फिर जाँचें” दबाएँ।':'तरंग पर टैप करें। पीला निशान आपका बदलाव है।';
+      get('[data-wave-tip]').textContent=!line?.audioId?'ऊपर से अपना संवाद चुनें।':!ready?'डायलॉग में जाकर “आवाज़ फिर जाँचें” दबाएँ।':'तरंग पर टैप करें। बैंगनी निशान आवाज़ का ज़ोर और पीला आपका बदलाव दिखाता है।';
       if(ready){
         const n=Math.ceil(line.dur/track.dt);
         for(let x=0;x<w;x+=3){
@@ -687,6 +699,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         }
       }
       if(line?.audioId){
+        p.fillStyle='#cfa7ff';
+        for(const b of R.speechBeats(line))p.fillRect(b.time*w/line.dur-3,h-13,6,13);
         p.fillStyle='#ffbf36';
         for(const key of line.lipKeys||[])if(key.id===line.audioId)p.fillRect(key.t*w/line.dur-3,0,6,15);
         p.fillStyle='white';p.fillRect(ratio*w-1,0,3,h);
@@ -1628,6 +1642,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
       ${sc.lines.map((l, i) => `<div class="ln${l.audioId ? ' voiced' : ''}" data-l="${i}"><select data-ls>${opts(l.castId)}</select><textarea data-lt rows="2">${esc(l.text)}</textarea><select data-lx title="इस लाइन पर चेहरे का भाव"><option value="">🙂 भाव: अपने-आप</option>${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${l.expr === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <div class="row" style="flex-wrap:wrap">
+          <label>इशारा <select data-line-gesture aria-label="इशारा ${i+1}">${Object.entries({auto:'पात्र की सेटिंग',left:'बायाँ हाथ',right:'दायाँ हाथ',both:'दोनों हाथ',nod:'सिर झुकाएँ',classic:'तय समय पर',manual:'अपने कीफ़्रेम'}).map(([v,title])=>`<option value="${v}" ${(l.gestureStyle||'auto')===v?'selected':''}>${title}</option>`).join('')}</select></label>
+          <button data-act-preview aria-label="अभिनय देखें ${i+1}">▶ अभिनय देखें</button>
+          <span class="hint">${R.speechBeats(l).length?R.speechBeats(l).length+' बार आवाज़ पर ज़ोर':''}</span>
+        </div>
         <span class="hint">शुरू <input type="number" step="0.1" min="0" data-lst value="${l.start ?? 0}"> s · <input type="number" step="0.1" min="0.3" data-ld value="${l.dur ?? 2}"> s ${l.audioId ? (l.voiceSrc === 'upload' ? '· 📤 अपनी आवाज़' : '· 🎙️ आवाज़ ✓') : '· 🔇 आवाज़ नहीं'}</span>
         <button data-dub>🎤 डबिंग / कट</button><button data-lvoice title="इस लाइन की आवाज़ बनाएँ">🎙️</button>${l.audioId ? `<button data-lhear title="बनी आवाज़ सुनें">▶️</button><label>वॉल्यूम % <input type="number" min="0" max="200" data-volume value="${Math.round((l.vol ?? 1)*100)}"></label>` : ''}<label class="up" title="इस लाइन की अपनी MP3 (smartawaaz.me)">📤<input type="file" accept="audio/*" data-lup2 hidden></label>
         <button data-lplay title="फ़ोन की आवाज़ में जल्दी सुनें">🔈</button><button data-lsa title="टेक्स्ट कॉपी करके smartawaaz.me खोलें">🌐</button><button data-lup>⬆️</button><button data-ldel>🗑️</button></div>`).join('') || '<p class="hint">कोई लाइन नहीं</p>'}
@@ -2030,6 +2049,27 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const dropStale = (l, f) => { f(); if (l.audioId && l.voiceSrc === 'tts' && l.voiceKey !== lineKey(l)) { l.audioId = null; l.words = null; l.lip = null; l.audioDur = 0; } };
       on('[data-ls]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.castId = n.value || null; }); l.speaker = n.value ? doc.cast.find(c => c.id === n.value).name : 'कथावाचक'; changed(); });
       on('[data-lt]', 'onchange', n => { before(); const l = li(n); dropStale(l, () => { l.text = n.value; }); changed(); });
+      on('[data-line-gesture]','onchange',n=>{
+        const l=li(n);
+        stop();before();
+        if(n.value==='auto')delete l.gestureStyle;else l.gestureStyle=n.value;
+        const actor=sc.layers.find(a=>a.kind==='char'&&a.castId===l.castId&&R.isActive(a,l.start));
+        if(actor&&n.value!=='auto'&&n.value!=='manual'&&!actor.locked)actor.useRig=true;
+        seek((+l.start||0)+Math.min((+l.dur||0)/2,R.speechBeats(l)[0]?.time??.55));
+        changed();
+      });
+      on('[data-act-preview]','onclick',async n=>{
+        const l=li(n),at=+l.start||0;
+        stop();
+        const stamp=playGeneration;
+        try{
+          const audio=ac();
+          if(l.audioId)await S.audio(l.audioId,audio);
+          if(stamp!==playGeneration||scene()!==sc||!n.isConnected)return;
+          seek(Math.max(0,at-.08));
+          await play('scene',at+Math.max(.1,+l.dur||0));
+        }catch(e){stop();alert('संवाद का प्रीव्यू नहीं खुला। आवाज़ की फ़ाइल जाँचें।')}
+      });
       on('[data-lx]', 'onchange', n => { before(); const l = li(n); if (n.value) l.expr = n.value; else delete l.expr; changed(); });
       on('[data-lst]', 'onchange', n => { before(); li(n).start = Math.max(0, +n.value); TT.lipTracks(sc, LS); changed(); });
       on('[data-ld]', 'onchange', n => { before(); li(n).dur = Math.max(0.3, +n.value); changed(); });

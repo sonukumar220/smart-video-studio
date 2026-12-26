@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),R=require('./render');
+const data=Array.from({length:150},(_,i)=>Math.max(0,100-10*Math.min(Math.abs(i-21),Math.abs(i-88))));
+const line={start:2,dur:3,text:'मेरी बात सुनो',castId:'a',audioId:'clip',lipDetail:{id:'clip',dt:.02,data}};
+const actor={autoGesture:true,useRig:true,castId:'a'},sc={lines:[line],layers:[actor]};
+const sample=(style,p,extra={},pose={})=>{
+  line.gestureStyle=style;
+  R.expressiveJoints(sc,{...actor,...extra},{line},2+p,35,pose);
+  return pose;
+};
+assert.deepEqual(R.speechBeats(line).map(b=>b.time),[.42,1.76]);
+let a=sample('left',.42),b=sample('left',1.17);
+assert(a.Larm>b.Larm+10&&a.Rarm===undefined);
+assert(sample('right',.42,{autoGesture:false}).Rarm>10);
+assert(sample('both',.42).Rarm>10&&sample('both',.42).Larm>10);
+assert.equal(sample('both',.42,{grips:{R:'cup'}}).Rarm,undefined);
+assert.equal(sample('both',.42,{}, {Larm:87}).Larm,87);
+assert.deepEqual(sample('manual',.42),{});
+assert.equal(sample('nod',.42).Larm,undefined);
+assert.deepEqual(sample('auto',.42,{autoGesture:false}),{});
+assert.equal(R.speechBeats({...line,audioId:'new'}).length,0);
+assert.equal(R.speechBeats({...line,dur:1}).length,1);
+console.log('Speech accents, pauses, per-line gestures, hand overrides and held props passed');
