@@ -1266,45 +1266,72 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
   // Original bitmap assets: source sheets are made from distinct illustrations;
   // each selection is individually cropped into an ordinary stored project asset.
-  const premiumImages = new Map();
+  const premiumImages = new Map(), premiumThumbs = new Map();
   let premiumCatalogPromise = null;
-  const premiumCatalog = () => premiumCatalogPromise || (premiumCatalogPromise = fetch('premium-catalog.json').then(r => {
+  const premiumCatalog = () => premiumCatalogPromise || (premiumCatalogPromise = fetch('premium-catalog.json',{cache:'no-cache'}).then(r => {
     if(!r.ok)throw Error('चित्र सूची नहीं मिली');return r.json();
   }).then(x=>{if(!Array.isArray(x.assets))throw Error('चित्र सूची गलत है');return x.assets;}).catch(e=>{premiumCatalogPromise=null;throw e;}));
-  function premiumSheet(file) {
+  function premiumSheet(file,preview=false) {
     if(!/^[a-z0-9-]+\.webp$/.test(file))return Promise.reject(Error('चित्र नाम गलत है'));
-    if(!premiumImages.has(file)){
-      const p=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('चित्र नहीं खुला'));im.src=file;});
-      premiumImages.set(file,p);p.catch(()=>premiumImages.delete(file));
-    }
-    return premiumImages.get(file);
+    const cache=preview?premiumThumbs:premiumImages,limit=preview?8:3;
+    if(cache.has(file)){const p=cache.get(file);cache.delete(file);cache.set(file,p);return p;}
+    const p=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('चित्र नहीं खुला'));im.src=file;});
+    cache.set(file,p);p.catch(()=>{if(cache.get(file)===p)cache.delete(file);});
+    while(cache.size>limit)cache.delete(cache.keys().next().value);
+    return p;
   }
   async function premiumCrop(item,preview) {
-    const im=await premiumSheet(item.file);
-    const [x,y,w,h]=item.rect||[];
+    const source=preview?item.preview:item;
+    if(!source)throw Error('पूर्वावलोकन अभी नहीं है');
+    const im=await premiumSheet(source.file,preview);
+    const [x,y,w,h]=source.rect||[];
     if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<=0||h<=0||x+w>im.naturalWidth||y+h>im.naturalHeight)throw Error('चित्र की सीमा गलत है');
     const c=document.createElement('canvas');
     c.width=preview?150:w;c.height=preview?104:h;
     const cx=c.getContext('2d'),scale=preview?Math.min(c.width/w,c.height/h):1;
     const dw=w*scale,dh=h*scale;cx.drawImage(im,x,y,w,h,(c.width-dw)/2,(c.height-dh)/2,dw,dh);return c;
   }
-  async function bindPremium(el) {
+  function premiumControls(bgOnly=false){
+    return `<div class="row"><input type="search" data-premium-find aria-label="प्रीमियम चित्र खोजें" placeholder="${bgOnly?'🔍 महल, haveli, मंदिर…':'चित्र का नाम खोजें'}"><select data-premium-category aria-label="प्रीमियम चित्र श्रेणी" ${bgOnly?'hidden':''}><option value="">सभी श्रेणियाँ</option></select></div>
+      <p role="status" data-premium-note>चित्र लोड हो रहे हैं…</p><div class="row"><button type="button" data-premium-prev>‹ पिछला</button><span data-premium-page aria-live="polite"></span><button type="button" data-premium-next>अगला ›</button></div><div class="ed-grid" data-premium-grid></div>`;
+  }
+  function premiumPlacement(layers){
+    const occupied=layers.filter(l=>['char','img','prop','animal','photo'].includes(l.kind)).map(l=>Number(l.keys?.[0]?.x)).filter(Number.isFinite);
+    const slots=[.5,.25,.75,.12,.88,.38,.62];
+    return slots.reduce((best,x)=>Math.min(1,...occupied.map(a=>Math.abs(a-x)))>Math.min(1,...occupied.map(a=>Math.abs(a-best)))?x:best,slots[0]);
+  }
+  const premiumPending=new WeakMap();
+  function premiumMedia(project,item){
+    let inflight=premiumPending.get(project);
+    if(!inflight){inflight=new Map();premiumPending.set(project,inflight);}
+    if(inflight.has(item.id))return inflight.get(item.id);
+    const pending=(async()=>{
+      let m=project.media.find(a=>a.libraryKey===item.id);
+      if(m&&await S.getAsset(m.assetId))return m;
+      const c=await premiumCrop(item,false),blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.94));
+      if(!blob)throw Error('चित्र नहीं बना');
+      const assetId=await S.addAsset(blob,{name:item.name,kind:'image'});
+      if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');
+      return {id:S.uid(),assetId,name:item.name,kind:'image',libraryKey:item.id};
+    })();
+    inflight.set(item.id,pending);
+    const cleanup=()=>{if(inflight.get(item.id)===pending)inflight.delete(item.id);};
+    pending.then(cleanup,cleanup);
+    return pending;
+  }
+  async function bindPremium(el,bgOnly=false) {
     const holder=el.querySelector('[data-premium-grid]'),status=el.querySelector('[data-premium-note]'),search=el.querySelector('[data-premium-find]'),cat=el.querySelector('[data-premium-category]');
     if(!holder)return;let entries;
     try{entries=await premiumCatalog();}catch(e){if(holder.isConnected)status.textContent='❌ '+e.message;return;}
-    if(!holder.isConnected||curPanel!=='premium')return;
+    if(!holder.isConnected||curPanel!==(bgOnly?'bgpick':'premium'))return;
     entries=entries.filter(x=>x&&/^[a-z0-9-]+$/.test(x.id)&&typeof x.name==='string'&&typeof x.category==='string'&&['character','animal','prop','background'].includes(x.kind)&&/^[a-z0-9-]+\.webp$/.test(x.file));
-    for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name,name));
+    if(bgOnly)entries=entries.filter(x=>x.kind==='background');
+    for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name+' ('+entries.filter(x=>x.category===name).length+')',name));
+    const pageSize=12,prev=el.querySelector('[data-premium-prev]'),next=el.querySelector('[data-premium-next]'),pageLabel=el.querySelector('[data-premium-page]');let page=0;
     async function insert(item,button){
-      const project=doc,target=scene();button.disabled=true;status.textContent='चित्र तैयार…';
+      const project=doc,target=scene(),clickedTime=t;button.disabled=true;status.textContent='चित्र तैयार…';
       try{
-        let m=project.media.find(a=>a.libraryKey===item.id);
-        if(!m||!await S.getAsset(m.assetId)){
-          const c=await premiumCrop(item,false);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.94));
-          if(!blob)throw Error('चित्र नहीं बना');
-          const assetId=await S.addAsset(blob,{name:item.name,kind:'image'});if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');
-          m={id:S.uid(),assetId,name:item.name,kind:'image',libraryKey:item.id};
-        }
+        const m=await premiumMedia(project,item);
         if(project!==doc||target!==scene())return;
         before();if(!project.media.some(a=>a.assetId===m.assetId))project.media.push(m);
         if(item.kind==='background'){
@@ -1314,8 +1341,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           const isChar=item.kind==='character';
           let cast=isChar?doc.cast.find(c=>c.premiumKey===item.id):null;
           if(isChar&&!cast){cast=newCast(item.name,'');cast.assetId=m.assetId;cast.useImage=true;cast.premiumKey=item.id;doc.cast.push(cast);}
-          const L=charLayer(cast?.id||null,item.name,.5);
-          L.kind=isChar?'char':'img';L.assetId=m.assetId;L.action='none';L.start=Math.min(+t.toFixed(2),Math.max(0,target.dur-.1));L.dur=target.dur-L.start;
+          const L=charLayer(cast?.id||null,item.name,premiumPlacement(target.layers));
+          L.kind=isChar?'char':'img';L.assetId=m.assetId;L.action='none';L.start=Math.min(+clickedTime.toFixed(2),Math.max(0,target.dur-.1));L.dur=target.dur-L.start;
           L.keys[0].s=item.kind==='prop'?.22:item.kind==='animal'?.36:.63;
           target.layers.push(L);sel=L.id;
         }
@@ -1323,22 +1350,28 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }catch(e){status.textContent='❌ '+e.message;}finally{button.disabled=false;}
     }
     function refresh(){
-      const q=search.value.trim().toLowerCase(),g=cat.value;
-      const shown=entries.filter(x=>(!g||x.category===g)&&(!q||(x.name+' '+(x.search||'')).toLowerCase().includes(q)));
-      holder.replaceChildren();status.textContent=shown.length+' अलग चित्र · कुल '+entries.length;
-      for(const item of shown){
+      const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[‐‑–—-]/g,' ');
+      const terms=normalize(search.value).trim().split(/\s+/).filter(Boolean),g=cat.value;
+      const shown=entries.filter(x=>(!g||x.category===g)&&terms.every(term=>normalize(x.name+' '+x.category+' '+(x.search||'')).includes(term)));
+      const pages=Math.max(1,Math.ceil(shown.length/pageSize));page=Math.max(0,Math.min(page,pages-1));
+      prev.disabled=page===0;next.disabled=page>=pages-1;pageLabel.textContent=(page+1)+' / '+pages;
+      holder.replaceChildren();status.textContent=shown.length?shown.length+' अलग चित्र · कुल '+entries.length:'कोई चित्र नहीं मिला। दूसरा शब्द या श्रेणी आज़माएँ।';
+      for(const item of shown.slice(page*pageSize,(page+1)*pageSize)){
         const card=document.createElement('div');card.className='mi';card.style.color='var(--txt,#f5f2ed)';
         const cv=document.createElement('canvas');cv.width=150;cv.height=104;cv.setAttribute('aria-label',item.name);
-        const title=document.createElement('small');title.textContent=item.name;title.style.color='#514238';
+        const title=document.createElement('small');title.textContent=item.name;title.style.color='#f7ecda';title.style.fontWeight='600';
+        const dims=document.createElement('small');dims.textContent=(item.rect?.[2]||'?')+' × '+(item.rect?.[3]||'?')+' px';dims.style.color='#c5cbd8';dims.title='मूल PNG का पिक्सेल आकार';
         const add=document.createElement('button');add.type='button';add.textContent=item.kind==='background'?'🏞️ लगाएँ':item.kind==='character'?'＋ चित्र पात्र':'＋ जोड़ें';
         add.setAttribute('aria-label',item.name+' सीन में जोड़ें');add.onclick=()=>insert(item,add);
         const dl=document.createElement('button');dl.type='button';dl.textContent='↓ PNG';dl.setAttribute('aria-label',item.name+' PNG डाउनलोड');
         dl.onclick=async()=>{dl.disabled=true;try{const c=await premiumCrop(item,false);c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=item.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);},'image/png');}catch(e){status.textContent='❌ '+e.message;}finally{dl.disabled=false;}};
-        card.append(cv,title,add,dl);holder.append(card);
+        card.append(cv,title,dims,add,dl);holder.append(card);
         premiumCrop(item,true).then(c=>{if(cv.isConnected)cv.getContext('2d').drawImage(c,0,0);}).catch(()=>{title.textContent=item.name+' (चित्र नहीं खुला)';});
       }
     }
-    search.oninput=refresh;cat.onchange=refresh;refresh();
+    const reset=()=>{page=0;refresh();};
+    prev.onclick=()=>{page--;refresh();};next.onclick=()=>{page++;refresh();};
+    search.oninput=reset;cat.onchange=reset;refresh();
   }
 
   function panel(name, keep) {
@@ -1404,13 +1437,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>समय<select data-btod>${TODS.map(([k, v]) => `<option value="${k}" ${(cur?.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <button data-bgall>📚 यही बैकग्राउंड सभी सीन में</button></div>
         <button data-p2="premium">🎨 सभी प्रीमियम चित्र</button>
-        <div class="box"><b>🎨 प्रीमियम चित्र बैकग्राउंड</b><div class="ed-grid">${[['village-sunrise','गाँव की सुबह'],['village-courtyard-day','गाँव का आँगन — दिन'],['village-kitchen','घर की रसोई'],['village-neem','नीम की छाँव']].map(([k,name])=>`<button class="mi fr" data-premium-bg="${k}"><img src="${k}.webp" alt="${name}" width="160" height="90" loading="lazy"><small>${name}</small></button>`).join('')}</div><p class="hint">एक बार जोड़ने के बाद मेरी फ़ाइलों और कई सीन में फिर उपयोग करें।</p></div>
+        <div class="box"><b>🎨 प्रीमियम चित्र बैकग्राउंड</b>${premiumControls(true)}<p class="hint">एक बार जोड़ने के बाद मेरी फ़ाइलों और कई सीन में फिर उपयोग करें।</p></div>
         <div class="row nowrap"><input data-bq placeholder="🔍 खोजें: मंदिर, बाज़ार, रात, स्कूल, नदी…" value="${esc(bgQ)}"></div>
         <div class="presets">${[['all', '✨ सभी'], ...Object.entries(cats)].map(([k, v]) => `<button data-bcat="${k}" class="${bgCat === k ? 'on' : ''}">${v}</button>`).join('')}</div>
         <div class="ed-grid">${list.map(k => `<button class="mi fr ${cur && !cur.assetId && String(cur.proc).split('~')[0] === k ? 'on' : ''}" data-bk="${k}"><canvas width="160" height="90"></canvas><small>${esc(BG.KINDS[k])}</small></button>`).join('')}${list.length ? '' : '<p class="hint">कुछ नहीं मिला — दूसरा शब्द आज़माएँ या "✨ सभी" चुनें</p>'}</div>
         <p class="hint">हर बैकग्राउंड कोड से बनता है — 1080p और 4K दोनों में एकदम साफ़। कैमरा चलाने पर परतें (पैरालैक्स) अलग-अलग चलती हैं।</p>`; },
       lines: () => linesHTML(sc),
-      premium: () => `<h4>🎨 प्रीमियम चित्र लाइब्रेरी</h4><button data-p2="collection">← सामान्य लाइब्रेरी</button><p class="hint">मौलिक 3D-शैली के चित्र। पात्र चित्र के रूप में जुड़ते हैं; स्वतंत्र जोड़/बोलने की रिग अलग सुविधा है। हर चित्र अलग PNG में डाउनलोड करें।</p><div class="row"><input type="search" data-premium-find placeholder="चित्र का नाम खोजें"><select data-premium-category aria-label="प्रीमियम चित्र श्रेणी"><option value="">सभी श्रेणियाँ</option></select></div><p role="status" data-premium-note>चित्र लोड हो रहे हैं…</p><div class="ed-grid" data-premium-grid></div>`,
+      premium: () => `<h4>🎨 प्रीमियम चित्र लाइब्रेरी</h4><button data-p2="collection">← सामान्य लाइब्रेरी</button><p class="hint">मौलिक 3D-शैली के चित्र। चित्र पात्र/जीव अलग रिग वाले मॉडल नहीं हैं। PNG मूल पिक्सेल आकार में डाउनलोड होता है; 4K वीडियो आउटपुट अलग है।</p>${premiumControls()}`,
       media: () => `<h4>🖼️ मीडिया</h4><button data-p2="premium">🎨 प्रीमियम चित्र लाइब्रेरी</button><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
         <div class="ed-grid">${doc.media.map(m => `<div class="mi" data-m="${m.id}">${m.kind === 'image' ? `<img data-asset="${m.assetId}">` : '🎵'}<small>${esc(m.name).slice(0, 18)}</small>
           ${m.kind === 'image' ? '<button data-addimg>➕ सीन</button>' + (globalThis.SVSPhoto ? '<button data-addphoto>📸 किरदार</button>' : '') + '<button data-asbg>🏞️ BG</button><button data-key>✂️ BG हटाएँ</button>' : '<button data-voice>🗣️ आवाज़</button><button data-music>🎶 म्यूज़िक</button>'}</div>`).join('') || '<p class="hint">अभी कुछ नहीं</p>'}</div>`,
@@ -1484,7 +1517,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelector('.ed-x').onclick = () => { el.hidden = true; curPanel = null; };
     el.querySelectorAll('img[data-asset]').forEach(async im => { const a = await S.getAsset(im.dataset.asset); if (a) im.src = URL.createObjectURL(a.blob); });
     el.querySelectorAll('[data-file]').forEach(b => b.onclick = () => saveCaptions(b.dataset.file));
-    if(name==='premium')bindPremium(el);
+    if(name==='premium'||name==='bgpick')bindPremium(el,name==='bgpick');
     if(name==='layers'){
       el.querySelectorAll('[data-pick-layer]').forEach(b=>b.onclick=()=>{
         sel=sc.layers[+b.dataset.pickLayer].id;draw();drawProps();tl.render();panel('layers',true);
@@ -1967,7 +2000,6 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-bk]', 'onclick', n => { before(); const b = bgOf(sc); b.proc = n.dataset.bk; b.assetId = null; b.illus = false; changed(); el.querySelectorAll('[data-bk]').forEach(x2 => x2.classList.toggle('on', x2 === n)); });
       on('[data-btod]', 'onchange', n => { before(); bgOf(sc).tod = n.value; changed(); });
       on('[data-bgall]', 'onclick', () => { const b = bgOf(sc); before(); doc.scenes.forEach(s2 => { const b2 = bgOf(s2); b2.proc = b.proc; b2.assetId = b.assetId; b2.tod = b.tod; }); changed(); alert('✓ सभी सीन में यही बैकग्राउंड'); });
-      on('[data-premium-bg]', 'onclick', async n => {const target=sc,project=doc,libraryKey=n.dataset.premiumBg,names={'village-sunrise':'गाँव की सुबह','village-courtyard-day':'गाँव का आँगन — दिन','village-kitchen':'घर की रसोई','village-neem':'नीम की छाँव'},name=names[libraryKey];if(!name)return;n.disabled=true;try{let m=project.media.find(a=>a.libraryKey===libraryKey);if(!m||!await S.getAsset(m.assetId)){const r=await fetch(libraryKey+'.webp');if(!r.ok)throw Error('चित्र नहीं मिला');const assetId=await S.addAsset(await r.blob(),{name,kind:'image'});if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');m={id:S.uid(),name,assetId,kind:'image',libraryKey};}if(doc!==project||scene()!==target)return;before();if(!project.media.some(a=>a.assetId===m.assetId))project.media.push(m);Object.assign(bgOf(target),{name,assetId:m.assetId,illus:false,tod:''});changed();panel('bgpick',true);}catch(e){alert('चित्र नहीं लगा: '+e.message);}finally{n.disabled=false;}});
       on('[data-bgup]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const id = await S.addAsset(f, { name: f.name, kind: 'image' }); doc.media.push({ id: S.uid(), assetId: id, kind: 'image', name: f.name }); before(); bgOf(sc).assetId = id; changed(); panel('bgpick', true); });
     }
     // builder

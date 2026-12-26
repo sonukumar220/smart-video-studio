@@ -13,7 +13,16 @@
         0,
         176,
         502
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-rural-woman",
@@ -27,7 +36,16 @@
         2,
         175,
         498
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-grandmother",
@@ -41,7 +59,16 @@
         1,
         197,
         499
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-royal-king",
@@ -55,7 +82,16 @@
         501,
         273,
         523
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-royal-queen",
@@ -69,7 +105,16 @@
         507,
         239,
         517
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-folklore-ghost",
@@ -83,7 +128,16 @@
         513,
         199,
         511
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-cow",
@@ -97,7 +151,16 @@
         6,
         401,
         393
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-buffalo",
@@ -111,7 +174,16 @@
         32,
         412,
         362
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-goat",
@@ -125,7 +197,16 @@
         23,
         306,
         372
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-dog",
@@ -139,7 +220,16 @@
         413,
         313,
         361
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-cat",
@@ -153,7 +243,16 @@
         413,
         331,
         358
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-elephant",
@@ -167,7 +266,16 @@
         398,
         415,
         383
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-001-eeeaab1abe39dbdc.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-horse",
@@ -181,7 +289,16 @@
         776,
         382,
         434
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-peacock",
@@ -195,7 +312,16 @@
         783,
         348,
         423
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-sparrow",
@@ -209,7 +335,16 @@
         838,
         372,
         350
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-tomato",
@@ -223,7 +358,16 @@
         39,
         301,
         299
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-eggplant",
@@ -237,7 +381,16 @@
         4,
         266,
         352
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-carrot",
@@ -251,7 +404,16 @@
         5,
         343,
         351
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-gourd",
@@ -265,7 +427,16 @@
         7,
         299,
         349
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-mango",
@@ -279,7 +450,16 @@
         370,
         271,
         306
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-apple",
@@ -293,7 +473,16 @@
         353,
         291,
         332
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-banana",
@@ -307,7 +496,16 @@
         374,
         348,
         298
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-cabbage",
@@ -321,7 +519,16 @@
         367,
         357,
         311
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-matka",
@@ -335,7 +542,16 @@
         696,
         315,
         323
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-002-6d13e4a0c017572a.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-lota",
@@ -349,7 +565,16 @@
         703,
         287,
         310
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-thali",
@@ -363,7 +588,16 @@
         742,
         406,
         254
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-cooking-pot",
@@ -377,7 +611,16 @@
         710,
         379,
         294
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-sage",
@@ -391,7 +634,16 @@
         7,
         236,
         615
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-hanuman",
@@ -405,7 +657,16 @@
         6,
         283,
         613
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-krishna",
@@ -419,7 +680,16 @@
         2,
         292,
         617
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-princess",
@@ -433,7 +703,16 @@
         640,
         332,
         659
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-palace-guard",
@@ -447,7 +726,16 @@
         628,
         292,
         671
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "premium-folklore-demon",
@@ -461,7 +749,16 @@
         618,
         433,
         684
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "village-sunrise",
@@ -475,7 +772,16 @@
         0,
         1672,
         941
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "village-courtyard-day",
@@ -489,7 +795,16 @@
         0,
         1672,
         941
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "village-kitchen",
@@ -503,7 +818,16 @@
         0,
         1672,
         941
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-003-5c95e8027b2aeec0.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
     },
     {
       "id": "village-neem",
@@ -517,7 +841,660 @@
         0,
         1672,
         941
-      ]
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "royal-palace-audience",
+      "name": "राजमहल का दरबार",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "royal palace court raja mahal darbar",
+      "file": "royal-palace-audience.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "myth-forest-ashram",
+      "name": "वन आश्रम और मंदिर",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "myth temple ashram forest jungle mandir van",
+      "file": "myth-forest-ashram.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "horror-haveli-night",
+      "name": "भूतिया हवेली — रात",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "horror spooky haunted haveli night bhoot raat",
+      "file": "horror-haveli-night.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "village-market-haat",
+      "name": "गाँव का हाट-बाज़ार",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village market haat bazaar bazar dukaan",
+      "file": "village-market-haat.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-charpoy",
+      "name": "चारपाई",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "charpoy cot bed khaat",
+      "file": "premium-household-props.webp",
+      "rect": [
+        30,
+        14,
+        505,
+        326
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-broom",
+      "name": "झाड़ू",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "broom jhadu straw",
+      "file": "premium-household-props.webp",
+      "rect": [
+        550,
+        0,
+        415,
+        339
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-woven-mat",
+      "name": "चटाई",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "mat chatai sleeping roll",
+      "file": "premium-household-props.webp",
+      "rect": [
+        1034,
+        35,
+        485,
+        284
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-diya",
+      "name": "पीतल का दीया",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "brass diya oil lamp deepak",
+      "file": "premium-household-props.webp",
+      "rect": [
+        107,
+        339,
+        311,
+        327
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-wood-bucket",
+      "name": "लकड़ी की बाल्टी",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "wood bucket balti",
+      "file": "premium-household-props.webp",
+      "rect": [
+        610,
+        338,
+        292,
+        342
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-chakki",
+      "name": "पत्थर की चक्की",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "chakki grinding stone mill",
+      "file": "premium-household-props.webp",
+      "rect": [
+        1094,
+        338,
+        360,
+        336
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-lantern",
+      "name": "लालटेन",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "lantern lamp lalten",
+      "file": "premium-household-props.webp",
+      "rect": [
+        144,
+        669,
+        228,
+        355
+      ],
+      "preview": {
+        "file": "premium-thumbs-004-b3c5646ecb24c417.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-wicker-basket",
+      "name": "बाँस की टोकरी",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "wicker basket tokri",
+      "file": "premium-household-props.webp",
+      "rect": [
+        550,
+        703,
+        413,
+        315
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-wood-stool",
+      "name": "लकड़ी का स्टूल",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "stool baithak wooden chair",
+      "file": "premium-household-props.webp",
+      "rect": [
+        1058,
+        687,
+        422,
+        337
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-teacher",
+      "name": "गाँव के शिक्षक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "school teacher master adhyapak",
+      "file": "premium-occupations.webp",
+      "rect": [
+        100,
+        4,
+        239,
+        629
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-potter",
+      "name": "कुम्हार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "potter artisan kumhar",
+      "file": "premium-occupations.webp",
+      "rect": [
+        438,
+        0,
+        277,
+        633
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-shopkeeper",
+      "name": "दुकानदार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "shopkeeper grocer dukandar baniya",
+      "file": "premium-occupations.webp",
+      "rect": [
+        810,
+        24,
+        302,
+        610
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-doctor",
+      "name": "महिला चिकित्सक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "doctor woman chikitsak nurse",
+      "file": "premium-occupations.webp",
+      "rect": [
+        90,
+        646,
+        253,
+        658
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-policewoman",
+      "name": "महिला पुलिस अधिकारी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "police woman officer mahila police",
+      "file": "premium-occupations.webp",
+      "rect": [
+        453,
+        638,
+        238,
+        666
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-fisherman",
+      "name": "मछुआरा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "fisherman machhua fish basket",
+      "file": "premium-occupations.webp",
+      "rect": [
+        808,
+        637,
+        357,
+        666
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-tiger",
+      "name": "बाघ",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "tiger bagh sher Bengal",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        8,
+        0,
+        427,
+        373
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-lion",
+      "name": "शेर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "lion sher singh asiatic",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        430,
+        0,
+        482,
+        363
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-monkey",
+      "name": "बंदर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "monkey bandar vanar",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        950,
+        10,
+        341,
+        355
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-rabbit",
+      "name": "खरगोश",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "rabbit khargosh hare",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        92,
+        384,
+        242,
+        377
+      ],
+      "preview": {
+        "file": "premium-thumbs-005-37799ebe042576c6.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-deer",
+      "name": "चीतल हिरण",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "deer hiran chital",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        509,
+        364,
+        327,
+        404
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-fox",
+      "name": "लोमड़ी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "fox lomdi",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        917,
+        381,
+        367,
+        379
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-bear",
+      "name": "भालू",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "bear bhalu sloth",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        9,
+        792,
+        395,
+        384
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-camel",
+      "name": "ऊँट",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "camel unt oont",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        466,
+        764,
+        405,
+        419
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-cobra",
+      "name": "नाग साँप",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "cobra nag snake saanp",
+      "file": "premium-wildlife.webp",
+      "rect": [
+        965,
+        792,
+        313,
+        385
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
     }
   ]
 }
