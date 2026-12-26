@@ -4,7 +4,7 @@
   const P=node?require('./puppet.js'):root.SVSPuppet;
   const B=node?require('./bg.js'):root.SVSBg;
   const PR=node?require('./props.js'):root.SVSProps;
-  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार'];
+  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार','दिव्य और राजसी','हॉरर और रहस्य','कल्पना और विज्ञान'];
   const roles=[
     ['माँ','mother maa','mahila','saree','nod','happy'],
     ['पिता','father papa','masterji','shirt_pant','explain','neutral'],
@@ -80,7 +80,22 @@
     ['रसोइया', 'chef', 'kisan', 'kurta_pajama', 'cheer', 'neutral'],
     ['मिठाईवाली', 'confectioner', 'mahila', 'saree', 'laugh', 'happy'],
     ['दर्जी', 'tailor', 'masterji', 'shirt_pant', 'think', 'neutral'],
-    ['फूलवाली', 'florist', 'mahila', 'salwar', 'wave', 'happy']
+    ['फूलवाली', 'florist', 'mahila', 'salwar', 'wave', 'happy'],
+    ['राज प्रहरी','royal palace guard raj prahari','kisan','kurta_dhoti','stop','neutral'],
+    ['राजदूत','royal ambassador rajdoot','masterji','kurta_pajama','namaste','happy'],
+    ['महल सेविका','palace attendant mahal sevika','mahila','saree','bow','neutral'],
+    ['दिव्य साधक','divine monk divya sadhak','dada','kurta_dhoti','namaste','neutral'],
+    ['राजकवि','court poet rajkavi','masterji','kurta_pajama','explain','happy'],
+    ['रात्रि प्रहरी','night watchman ratri prahari','kisan','shirt_pant','shiver','scared'],
+    ['भटकती आत्मा','wandering spirit atma','chudail','saree','sneak','sad'],
+    ['रहस्यमयी यात्री','mystery traveller yatri','masterji','kurta_pajama','think','surprised'],
+    ['पुरानी हवेली की मालकिन','haunted mansion lady haveli','dadi','saree','laugh','angry'],
+    ['तहकीकात अधिकारी','investigation officer tahkikat','mahila','shirt_pant','point','neutral'],
+    ['जादुई वन की परी','enchanted forest fairy pari','ladki','frock','dance','happy'],
+    ['अंतरिक्ष यात्री','astronaut space traveller','masterji','shirt_pant','wave','surprised'],
+    ['वैज्ञानिक','scientist vaigyanik','mahila','shirt_pant','explain','happy'],
+    ['खोजी बालक','young explorer khoji balak','ladka','shirt_pant','cheer','happy'],
+    ['आविष्कारक दादी','inventor grandma avishkarak','dadi','saree','think','happy']
   ];
   const colors=[
     ['#962a43','#f9c34b','#f9e5b7'],['#216b6a','#f3d272','#26384f'],
@@ -115,7 +130,7 @@
     if(r>=25){
       const metal=['#ffbe40','#cfedea','#df9076'][r%3];
       const tint=(hex,f)=>'#'+hex.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*f).toString(16).padStart(2,'0')).join('');
-      rig.outfit.top=tint(top,.66+.006*(r-25));
+      rig.outfit.top=tint(top,Math.min(.99,.66+.006*(r-25)));
       if(['saree','frock'].includes(outfit))rig.outfit.bottom=rig.outfit.top;
       rig.head+=.005*(r%6);rig.wide+=.015*(r%4);
       rig.acc.medal=metal;rig.acc.beads=3+(r%5);
@@ -128,6 +143,21 @@
       if([26,28,31,34,36,38,45,46,49,51,54,59,72,74].includes(r))rig.acc.earrings=true;
       if(r===25){rig.acc.beard=true;rig.acc.mustache='white';rig.acc.glasses=false}
       if(r===27||r===62)rig.acc.stick=true;
+    }
+    if(r>=75){
+      // Distinct role silhouettes/accessories, plus the 40 editable outfit/face variations.
+      rig.head=.92+.031*v+.007*(r-75);rig.wide=.88+.042*((r+v*2)%5);rig.waist=.88+.05*((r*2+v)%5);
+      if([75,76,78,79,82].includes(r))rig.acc.turban=accent;
+      if([75,80,82,86,88].includes(r))rig.acc.cap=true;
+      if([75,80,82].includes(r))rig.acc.stick=true;
+      if([76,77,85].includes(r)){rig.acc.earrings=true;rig.acc.crown=r===76?'silver':'gold';}
+      if(r===78){rig.acc.beard=true;rig.acc.tilak=true;rig.acc.stick=true;}
+      if([77,79,83,89].includes(r))rig.acc.shawl=accent;
+      if([79,84,87,89].includes(r)){rig.acc.glasses=true;rig.acc.book=true;}
+      if([81,83].includes(r)){rig.horror=true;rig.hair.style='long';rig.acc.glasses=false;}
+      if([86,87,88].includes(r))rig.acc.bag=true;
+      if([84,86,87,88].includes(r))rig.outfit.bottom='#333958';
+      if(r===85){rig.acc.gajra=true;rig.acc.bangles=true;rig.acc.glasses=false;}
     }
     rig.voice=P.defaultVoice(rig);
     return {name,rig,action,expr};
@@ -145,7 +175,7 @@
   const animals=Object.entries(P.PRESETS).filter(([,r])=>r.kind!=='human' && r.kind!=='ghost')
     .map(([key,r])=>({id:'a'+key,key,name:r.label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),info:'पशु-पक्षी',en:key}));
   const props=PR.keys().map(key=>({id:'o'+key,key,name:PR.LIB[key].hi,en:key+' '+PR.LIB[key].en,info:PR.CATS[PR.LIB[key].cat],group:PR.CATS[PR.LIB[key].cat]}));
-  const places=Object.entries(B.KINDS).map(([key,label])=>({id:'b'+key,key,name:label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),en:key,group:B.CATS[B.CAT_OF[key]]}));
+  const places=Object.entries(B.KINDS).map(([key,label])=>({id:'b'+key,key,name:label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),en:key+' '+(B.GENRE_TERMS?.[key]||''),group:B.CATS[B.CAT_OF[key]]}));
   const bgId=(base,f,a)=>+f||+a?[base,+f,+a].join('~'):base;
   function actor(item){
     if(item.role!=null) return human(item.role*40+item.variant);
@@ -158,7 +188,13 @@
     'पारिवारिक': ['desi_kitchen','माँ: बेटा, थाली में एक ही आम क्यों है?\nबेटा: दूसरा दादी के लिए रखा है।\n\nदादी: अरे, तुम दोनों भी आओ।\nमाँ: चलो, मिलकर खाते हैं।'],
     'हॉरर': ['cavern','चौकीदार: गुफा के अंदर यह मशाल किसने जलाई?\nजासूस: रुको, यहाँ चाबी पड़ी है।\n\nपुरानी हवेली से किसी की हँसी सुनाई दी।\nचुड़ैल: इतनी जल्दी लौट जाओगे?'],
     'पशु कथा': ['forest','खरगोश: कबूतर भाई, ये गाजर कहाँ मिली?\nकबूतर: नदी के पास।\n\nजंगल में एक हाथी आया।\nहाथी: चलो, सबके लिए फल लाते हैं।'],
-    'स्कूल': ['b_classroom','शिक्षिका: आज हम फल और सब्ज़ी पहचानेंगे।\nछात्र: यह सेब है।\nछात्रा: और यह गाजर है।']
+    'स्कूल': ['b_classroom','शिक्षिका: आज हम फल और सब्ज़ी पहचानेंगे।\nछात्र: यह सेब है।\nछात्रा: और यह गाजर है।'],
+    'राजा-महाराजा': ['g_fort_gate','राजा: (सोचते हुए) किले का मुख्य द्वार खोल दो।\nराज प्रहरी: महाराज, मुसाफ़िर पानी माँग रहे हैं।\n\nमहारानी: पहले सबको भोजन और पानी दो।\nराजदूत: यही हमारे राज्य की परंपरा है।'],
+    'दिव्य कथा': ['g_mountain_shrine','दिव्य साधक: पहाड़ी तीर्थ पर सबका स्वागत है।\nऋषि: दया से बड़ा कोई खज़ाना नहीं।\n\nपवित्र नदी का वन घाट शांत था।\nराजकुमारी: चलिए, इस जल को सबके लिए बचाएँ।'],
+    'सुनसान रहस्य': ['g_old_well','रात्रि प्रहरी: (डरते हुए) पुराने कुएँ से कैसी आवाज़ आ रही है?\nतहकीकात अधिकारी: (सोचते हुए) पहले लालटेन जलाओ।\n\nसुनसान पुल पर हवा चलने लगी।\nरहस्यमयी यात्री: यह तो हवा में बजती घंटी थी।'],
+    'लोककथा': ['g_potter_workshop','कुम्हार: आज कुम्हार की कार्यशाला में दीये बनाएँगे।\nबेटी: मैं रंग भरूँगी।\n\nत्योहार का मेला सज गया।\nबेटा: चलो, सीखें कि मिट्टी के बर्तन कैसे बनते हैं।'],
+    'जादुई वन': ['g_magic_forest','खोजी बालक: जादुई वन कितना सुंदर है!\nजादुई वन की परी: यहाँ हर फूल की रक्षा करना।\n\nबेटी: हम पेड़ लगाएंगे और पानी बचाएँगे।'],
+    'विज्ञान कथा': ['g_science_lab','वैज्ञानिक: विज्ञान प्रयोगशाला में आज प्रकाश सीखेंगे।\nआविष्कारक दादी: यह छोटा मॉडल हमारे अंतरिक्ष स्टेशन जैसा है।\n\nअंतरिक्ष स्टेशन खिड़की से पृथ्वी दिख रही थी।\nअंतरिक्ष यात्री: पृथ्वी हमारा घर है।']
   };
   const api={sheets,air,frame,moods,groups,roles,actor,human,bgId,roleByName,examples};
   if(node)module.exports=api;else root.SVSCollection=api;

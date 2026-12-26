@@ -15,7 +15,8 @@ for(const list of [C.sheets.actors,C.sheets.animals]){
   }
 }
 console.log(prints.size,'unique actor thumbnails');
-assert.equal(prints.size,3038);
+assert.equal(prints.size,C.sheets.actors.length+C.sheets.animals.length);
+assert.equal(C.sheets.actors.length,3600);
 prints.clear();
 const bg=createCanvas(192,108);
 for(const item of C.sheets.places)for(let f=0;f<4;f++)for(let a=0;a<5;a++){
@@ -26,7 +27,8 @@ for(const item of C.sheets.places)for(let f=0;f<4;f++)for(let a=0;a<5;a++){
   prints.set(data,id);
 }
 console.log(prints.size,'unique place thumbnails');
-assert.equal(prints.size,1000);
+assert.equal(prints.size,C.sheets.places.length*C.frame.length*C.air.length);
+assert.equal(C.sheets.places.length,64);
 assert.ok(PR.find('ऋषि के हाथ में त्रिशूल और डमरू था').includes('trishul'));
 assert.equal(B.pick('स्वर्ग में'), 'heavens');
 const vm=require('node:vm'),fs=require('node:fs');

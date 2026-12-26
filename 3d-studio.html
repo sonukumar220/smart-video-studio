@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Smart Video Studio में वास्तविक 3D पात्र बनाएं, शरीर के जोड़ और कैमरा नियंत्रित करें।">
+<title>3D पात्र स्टूडियो · Smart Video Studio</title>
+<link rel="stylesheet" href="3d-studio.css">
+</head>
+<body>
+<header class="topbar"><a class="back" href="index.html#home">← स्टूडियो</a><div><span class="eyebrow">SMART VIDEO STUDIO</span><h1>3D पात्र स्टूडियो <small>बीटा</small></h1></div><span class="badge">◆ वास्तविक 3D मॉडल</span></header>
+<main>
+<section class="workspace" aria-label="3D पात्र पूर्वावलोकन">
+<div class="viewport-top"><div><span class="eyebrow">लाइव प्रीव्यू</span><h2 id="character-label">ग्रामीण पात्र</h2></div><label class="aspect">फ़्रेम <select id="aspect"><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></label></div>
+<div class="canvas-wrap" id="canvas-wrap"><canvas id="stage" width="1280" height="720" aria-label="तीन आयामी पात्र; खींचकर कैमरा घुमाएँ"></canvas><div class="canvas-hint">खींचें: कैमरा घुमाएँ · स्क्रोल / स्लाइडर: ज़ूम</div></div>
+<div class="view-controls"><button data-view="front" type="button">सामने</button><button data-view="left" type="button">बायाँ</button><button data-view="back" type="button">पीछे</button><button data-view="right" type="button">दायाँ</button><button data-view="top" type="button">ऊपर</button><button data-view="threequarter" type="button">¾ कोण</button></div>
+<div class="camera-sliders"><label>कैमरा घूमाव <input id="camera-yaw" type="range" min="-180" max="180" step="1"><output id="camera-yaw-value"></output></label><label>ऊँचाई का कोण <input id="camera-pitch" type="range" min="-65" max="65" step="1"><output id="camera-pitch-value"></output></label><label>ज़ूम <input id="camera-zoom" type="range" min=".65" max="1.6" step=".05"><output id="camera-zoom-value"></output></label></div><div class="playback"><button id="play" class="primary" type="button">▶ एनिमेशन चलाएँ</button><label>गति <input id="speed" type="range" min=".25" max="2" value="1" step=".25"><output id="speed-value">1×</output></label><button id="reset-camera" type="button">कैमरा रीसेट</button></div>
+<div class="export-bar"><button id="save-png" type="button">⬇ PNG चित्र</button><button id="save-webm" type="button">🎞 5 सेकंड WebM</button><button id="save-json" type="button">⬇ पात्र JSON</button><label class="file-button">⬆ पात्र खोलें <input id="load-json" type="file" accept=".json,application/json"></label></div>
+<p id="status" role="status" aria-live="polite">3D पात्र तैयार।</p>
+</section>
+<aside class="inspector">
+<section class="panel"><h2>01 · पात्र और शैली</h2><label>पात्र की भूमिका<select id="role"></select></label><label>रंग / रूपांतर<select id="variant"></select></label><div class="two"><label>त्वचा<input type="color" id="skin"></label><label>पोशाक<input type="color" id="outfit"></label><label>बाल / सहायक रंग<input type="color" id="hair"></label><label>कद<input id="height" type="range" min=".8" max="1.25" step=".03"><output id="height-value"></output></label></div><label>पृष्ठभूमि<select id="environment"><option value="studio">स्टूडियो</option><option value="village">गाँव</option><option value="royal">राजदरबार</option><option value="mythic">पौराणिक</option><option value="horror">रहस्य / हॉरर</option></select></label></section>
+<section class="panel"><h2>02 · क्रिया और भाव</h2><label>एनिमेशन<select id="motion"></select></label><label>चेहरे का भाव<select id="expression"></select></label><div class="two"><label>शरीर का झुकाव<input id="body-lean" type="range" min="-25" max="25" step="1"><output id="body-lean-value"></output></label><label>शरीर घुमाएँ<input id="body-turn" type="range" min="-180" max="180" step="1"><output id="body-turn-value"></output></label></div><div class="two"><label>बाएँ हाथ में सामान<select id="grip-L"></select></label><label>दाएँ हाथ में सामान<select id="grip-R"></select></label></div><button id="reset-pose" type="button">↶ मुद्रा रीसेट</button></section>
+<section class="panel"><h2>03 · शरीर के जोड़</h2><p class="muted">जोड़ के कोण और चेहरे के भाव। सक्रिय जोड़ उसी अंग के एक्शन पर प्राथमिकता लेते हैं।</p><details open><summary>सिर और धड़</summary><div id="joints-head"></div></details><details><summary>बायाँ हाथ</summary><div id="joints-left-arm"></div></details><details><summary>दायाँ हाथ</summary><div id="joints-right-arm"></div></details><details><summary>बायाँ पैर</summary><div id="joints-left-leg"></div></details><details><summary>दायाँ पैर</summary><div id="joints-right-leg"></div></details></section>
+</aside>
+<section class="notes"><h2>क्या अभी उपलब्ध है?</h2><p>इस बीटा में ठोस, मूल 3D आकृतियाँ, 360° कैमरा, जोड़-आधारित मुद्रा, हाथ में सामान, चेहरे के नियंत्रण और चलने वाले एनिमेशन हैं। ऊँचे/नीचे कैमरा कोणों में कपड़े का सरल ठोस 3D रूप दिखता है। पात्र का JSON, 720p PNG और बिना आवाज़ की छोटी WebM क्लिप अपने डिवाइस में सहेजें। JSON में कोई निजी मीडिया या बाहरी सेवा नहीं है।</p><p>यह स्वतंत्र पात्र उपकरण मौजूदा 3D पात्र लाइब्रेरी और रेंडरर का उपयोग करता है। इसमें बने कस्टम जोड़ की मुद्रा को मुख्य सीन एडिटर में सीधे आयात करना, संवाद की ऑडियो-आधारित लिप-सिंक, GLB आयात, 3D वातावरण और लंबे MP4 का एकीकरण आगे का चरण है।</p></section>
+</main>
+<script src="bg.js" defer></script>
+<script src="bgdesi.js" defer></script>
+<script src="props.js" defer></script>
+<script src="bgmore.js" defer></script>
+<script src="motion.js" defer></script>
+<script src="palace.js" defer></script>
+<script src="volume.js" defer></script>
+<script src="puppet.js" defer></script>
+<script src="animals.js" defer></script>
+<script src="collection.js" defer></script>
+<script src="3d-studio.js" defer></script>
+</body></html>
