@@ -1,0 +1,523 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "premium-farmer",
+      "name": "गाँव का किसान",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "farmer kisan man",
+      "file": "premium-people.webp",
+      "rect": [
+        184,
+        0,
+        176,
+        502
+      ]
+    },
+    {
+      "id": "premium-rural-woman",
+      "name": "गाँव की महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "woman mother sari",
+      "file": "premium-people.webp",
+      "rect": [
+        681,
+        2,
+        175,
+        498
+      ]
+    },
+    {
+      "id": "premium-grandmother",
+      "name": "दादी माँ",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "grandmother dadi",
+      "file": "premium-people.webp",
+      "rect": [
+        1174,
+        1,
+        197,
+        499
+      ]
+    },
+    {
+      "id": "premium-royal-king",
+      "name": "राजा",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "king raja",
+      "file": "premium-people.webp",
+      "rect": [
+        119,
+        501,
+        273,
+        523
+      ]
+    },
+    {
+      "id": "premium-royal-queen",
+      "name": "महारानी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "queen rani",
+      "file": "premium-people.webp",
+      "rect": [
+        664,
+        507,
+        239,
+        517
+      ]
+    },
+    {
+      "id": "premium-folklore-ghost",
+      "name": "रहस्यमयी प्रेत पात्र",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "ghost horror bhoot chudail",
+      "file": "premium-people.webp",
+      "rect": [
+        1163,
+        513,
+        199,
+        511
+      ]
+    },
+    {
+      "id": "premium-cow",
+      "name": "गाय",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "cow gaay",
+      "file": "premium-animals.webp",
+      "rect": [
+        17,
+        6,
+        401,
+        393
+      ]
+    },
+    {
+      "id": "premium-buffalo",
+      "name": "भैंस",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "buffalo bhains",
+      "file": "premium-animals.webp",
+      "rect": [
+        444,
+        32,
+        412,
+        362
+      ]
+    },
+    {
+      "id": "premium-goat",
+      "name": "बकरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "goat bakri",
+      "file": "premium-animals.webp",
+      "rect": [
+        932,
+        23,
+        306,
+        372
+      ]
+    },
+    {
+      "id": "premium-dog",
+      "name": "कुत्ता",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "dog kutta",
+      "file": "premium-animals.webp",
+      "rect": [
+        58,
+        413,
+        313,
+        361
+      ]
+    },
+    {
+      "id": "premium-cat",
+      "name": "बिल्ली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "cat billi",
+      "file": "premium-animals.webp",
+      "rect": [
+        476,
+        413,
+        331,
+        358
+      ]
+    },
+    {
+      "id": "premium-elephant",
+      "name": "हाथी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "elephant hathi",
+      "file": "premium-animals.webp",
+      "rect": [
+        851,
+        398,
+        415,
+        383
+      ]
+    },
+    {
+      "id": "premium-horse",
+      "name": "घोड़ा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "horse ghoda",
+      "file": "premium-animals.webp",
+      "rect": [
+        35,
+        776,
+        382,
+        434
+      ]
+    },
+    {
+      "id": "premium-peacock",
+      "name": "मोर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "peacock mor",
+      "file": "premium-animals.webp",
+      "rect": [
+        478,
+        783,
+        348,
+        423
+      ]
+    },
+    {
+      "id": "premium-sparrow",
+      "name": "गौरैया",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "sparrow bird chidiya",
+      "file": "premium-animals.webp",
+      "rect": [
+        887,
+        838,
+        372,
+        350
+      ]
+    },
+    {
+      "id": "premium-tomato",
+      "name": "टमाटर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "tomato tamatar",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        42,
+        39,
+        301,
+        299
+      ]
+    },
+    {
+      "id": "premium-eggplant",
+      "name": "बैंगन",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "brinjal eggplant baingan",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        429,
+        4,
+        266,
+        352
+      ]
+    },
+    {
+      "id": "premium-carrot",
+      "name": "गाजर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "carrot gajar",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        797,
+        5,
+        343,
+        351
+      ]
+    },
+    {
+      "id": "premium-gourd",
+      "name": "लौकी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "bottle gourd lauki",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        1185,
+        7,
+        299,
+        349
+      ]
+    },
+    {
+      "id": "premium-mango",
+      "name": "आम",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "mango aam",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        51,
+        370,
+        271,
+        306
+      ]
+    },
+    {
+      "id": "premium-apple",
+      "name": "सेब",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "apple seb",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        417,
+        353,
+        291,
+        332
+      ]
+    },
+    {
+      "id": "premium-banana",
+      "name": "केले",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "banana kela",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        773,
+        374,
+        348,
+        298
+      ]
+    },
+    {
+      "id": "premium-cabbage",
+      "name": "पत्तागोभी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "cabbage",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        1167,
+        367,
+        357,
+        311
+      ]
+    },
+    {
+      "id": "premium-matka",
+      "name": "मिट्टी का मटका",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "matka pot",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        31,
+        696,
+        315,
+        323
+      ]
+    },
+    {
+      "id": "premium-lota",
+      "name": "पीतल का लोटा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "lota brass copper",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        406,
+        703,
+        287,
+        310
+      ]
+    },
+    {
+      "id": "premium-thali",
+      "name": "स्टील की थाली",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "plate thali",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        727,
+        742,
+        406,
+        254
+      ]
+    },
+    {
+      "id": "premium-cooking-pot",
+      "name": "ढक्कन वाला बर्तन",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "cooking pot bartan",
+      "file": "premium-food-utensils.webp",
+      "rect": [
+        1152,
+        710,
+        379,
+        294
+      ]
+    },
+    {
+      "id": "premium-sage",
+      "name": "प्राचीन ऋषि",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "sage rishi",
+      "file": "premium-mythology.webp",
+      "rect": [
+        112,
+        7,
+        236,
+        615
+      ]
+    },
+    {
+      "id": "premium-hanuman",
+      "name": "हनुमान जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "hanuman",
+      "file": "premium-mythology.webp",
+      "rect": [
+        448,
+        6,
+        283,
+        613
+      ]
+    },
+    {
+      "id": "premium-krishna",
+      "name": "श्रीकृष्ण",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "krishna",
+      "file": "premium-mythology.webp",
+      "rect": [
+        820,
+        2,
+        292,
+        617
+      ]
+    },
+    {
+      "id": "premium-princess",
+      "name": "राजकुमारी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "princess",
+      "file": "premium-mythology.webp",
+      "rect": [
+        32,
+        640,
+        332,
+        659
+      ]
+    },
+    {
+      "id": "premium-palace-guard",
+      "name": "राजमहल प्रहरी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "guard soldier",
+      "file": "premium-mythology.webp",
+      "rect": [
+        425,
+        628,
+        292,
+        671
+      ]
+    },
+    {
+      "id": "premium-folklore-demon",
+      "name": "काल्पनिक असुर राजा",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "demon fantasy asur",
+      "file": "premium-mythology.webp",
+      "rect": [
+        748,
+        618,
+        433,
+        684
+      ]
+    },
+    {
+      "id": "village-sunrise",
+      "name": "गाँव की सुबह",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village morning",
+      "file": "village-sunrise.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "village-courtyard-day",
+      "name": "गाँव का आँगन — दिन",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village courtyard",
+      "file": "village-courtyard-day.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "village-kitchen",
+      "name": "घर की रसोई",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "kitchen",
+      "file": "village-kitchen.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "village-neem",
+      "name": "नीम की छाँव",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "neem tree",
+      "file": "village-neem.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    }
+  ]
+}
