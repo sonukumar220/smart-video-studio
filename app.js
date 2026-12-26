@@ -199,8 +199,8 @@ function renderHome() {
   const l = load(), el = $('home-recent'); el.innerHTML = '';
   if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — <a href="#new">➕ नया प्रोजेक्ट</a> बनाएँ या ऊपर आइडिया लिखकर ⚡ क्विक वीडियो।</p>';
   l.slice(0, 4).forEach(p => el.appendChild(projCard(p, true)));
-  const s = AI.get(), ok = s.gem && s.gemModel;
-  $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(s.gemModel)}</b>${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
+  const s = AI.get(), own = s.gem && s.gemModel, ok = own || AI.ready().proxy;
+  $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(own ? s.gemModel : AI.PROXY_MODEL)}</b>${own ? '' : ' (☁️ अपना AI सर्वर — key डालने की ज़रूरत नहीं)'}${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
     : `⚠️ AI स्क्रिप्ट/कैरेक्टर के लिए पहले मुफ़्त Gemini key डालें। <button data-go="settings">⚙️ सेटिंग खोलें</button>`;
   if (typeof Site !== 'undefined') Site.renderDash();
   $('home-status').className = 'card status ' + (ok ? 'ok' : 'warn');
