@@ -298,11 +298,149 @@
       S(c, R(fx - 70, 630, 140, 30), '#bdbdbd', 3); pr(c, 'ped', 60, 700, 400, t); pr(c, 'handpump', 600, 760, 120, t); pr(c, 'basta', 900, 900, 60, t); pr(c, 'gend', 1200, 920, 40, t); } },
   ];
 
+
+  // Original genre scenes. Shared browser/server paths, independent of outside image services.
+  const G = {
+    g_fort_gate: ['🏰 किले का मुख्य द्वार', 'royal', 'किला प्रवेश द्वार fort gate ramparts'],
+    g_royal_garden: ['🌺 शाही बाग़ और फव्वारा', 'royal', 'राजसी शाही बगीचा बाग fountain royal garden'],
+    g_treasury: ['💰 शाही ख़ज़ाना कक्ष', 'royal', 'खज़ाना खजाना राजकोष treasury treasure chamber'],
+    g_moon_bridge: ['🌉 चाँदनी का सुनसान पुल', 'horror', 'सुनसान पुल रात moon bridge haunted'],
+    g_haunted_hall: ['🕯️ पुरानी हवेली का गलियारा', 'horror', 'पुरानी हवेली गलियारा haunted corridor hall'],
+    g_old_well: ['🪣 भूतिया पुराना कुआँ', 'horror', 'पुराना कुआं कुआँ भूतिया abandoned well'],
+    g_mountain_shrine: ['🕉️ हिमालय का पहाड़ी तीर्थ', 'myth', 'पौराणिक तीर्थ पहाड़ी मंदिर mountain shrine'],
+    g_sacred_river: ['🪷 पवित्र नदी का वन घाट', 'myth', 'पवित्र नदी तपस्या sacred river forest hermitage'],
+    g_celestial_gate: ['✨ दिव्य लोक का द्वार', 'myth', 'दिव्य लोक स्वर्ग द्वार celestial portal heaven'],
+    g_potter_workshop: ['🏺 कुम्हार की कार्यशाला', 'daily', 'कुम्हार मिट्टी pottery potter workshop'],
+    g_festival_fair: ['🎡 त्योहार का रंगीन मेला', 'daily', 'मेला उत्सव त्योहार festival fair carnival'],
+    g_science_lab: ['🔬 विज्ञान प्रयोगशाला', 'fantasy', 'वैज्ञानिक प्रयोगशाला science laboratory lab'],
+    g_magic_forest: ['🍄 जादुई वन', 'fantasy', 'जादुई वन परीलोक magical forest fantasy'],
+    g_space_station: ['🚀 अंतरिक्ष स्टेशन', 'fantasy', 'अंतरिक्ष स्पेस स्टेशन space station sci fi']
+  };
+  const arch = (c,x,y,w,h,col,trim) => {
+    const shape=c2=>{c2.moveTo(x,y+h);c2.lineTo(x,y+w/2);c2.quadraticCurveTo(x,y+w*.04,x+w/2,y);c2.quadraticCurveTo(x+w,y+w*.04,x+w,y+w/2);c2.lineTo(x+w,y+h);c2.closePath()};
+    S(c,shape,trim,4);
+    c.save();c.translate(x+w*.08,y+w*.09);c.scale(.84,.92);
+    S(c,c2=>{c2.moveTo(0,h);c2.lineTo(0,w/2);c2.quadraticCurveTo(0,w*.04,w/2,0);c2.quadraticCurveTo(w,w*.04,w,w/2);c2.lineTo(w,h);c2.closePath()},col,0);c.restore();
+  };
+  function flag(c,x,y,t,col){ S(c,R(x,y,8,160),'#554354',2);S(c,poly([[x+8,y+3],[x+112+sin(t*2)*12,y+29],[x+8,y+60]]),col,2); }
+  function torch(c,x,y,t,col='#ffca58'){
+    S(c,R(x-7,y+17,14,70),'#533824',3);light(c,x,y,95,rgba(col,.22+.06*sin(t*6+x)));
+    S(c,c2=>{c2.moveTo(x-16,y+24);c2.quadraticCurveTo(x-30,y-8,x+sin(t*4+x)*9,y-42);c2.quadraticCurveTo(x+29,y-14,x+15,y+24);c2.closePath()},col,2);
+    S(c,E(x,y+8,7,12),'#fff4b4',0);
+  }
+  function chamber(c,wallCol,floorCol,trim,t){
+    c.fillStyle=lg(c,0,0,0,710,[sh(wallCol,-.2),wallCol,sh(wallCol,-.13)]);c.fillRect(X0,0,XW,DH);
+    tiles(c,710,floorCol,sh(floorCol,-.16));
+    for(let i=-1;i<6;i++){const x=i*375;pillar(c,x,96,718,55,trim); S(c,R(x-50,43,100,50),trim,3);}
+    S(c,R(X0,696,XW,20),trim,3);
+  }
+  function fountain(c,x,y,t){
+    S(c,E(x,y,260,84),'#d9d8cb',3);S(c,E(x,y-8,223,61),'#469fc1',3);
+    S(c,R(x-18,y-150,36,136),'#d9d8cb',3);S(c,E(x,y-142,100,29),'#eae6d2',3);
+    for(let i=0;i<11;i++){const a=i*2*Math.PI/11; const z=(t*.9+i*.14)%1, xx=x+cos(a)*z*160, yy=y-145-82*sin(Math.PI*z)+z*145;S(c,E(xx,yy,4,8),'#c6f9ff',0);}
+  }
+  SC.g_fort_gate=t=>[
+    {d:0,draw:c=>skyT(c,t,560,['#80b0cf','#fee0a1'],[1350,130])},
+    {d:.12,draw:c=>{hills(c,530,65,'#80968a',2);ground(c,660,'#c9ac79',201);}},
+    {d:.35,draw:c=>{
+      S(c,R(X0,310,XW,350),'#bc8852',4);texture(c,X0,310,XW,350,'#b07a48',78,55,.17);
+      for(let x=X0;x<X0+XW;x+=138) S(c,R(x,262,78,54),'#c99559',3);
+      for(const x of [245,1533]){S(c,R(x-108,180,216,482),'#ac7647',4);S(c,R(x-139,145,278,54),'#dbac67',4);for(let k=0;k<4;k++)S(c,R(x-135+k*76,95,45,60),'#d2a26a',3);flag(c,x,0,t,'#ae3247');}
+      arch(c,615,300,548,370,'#3a281c','#e7c189');for(let x=690;x<1100;x+=90)S(c,R(x,500,3,155),'#b08353',0);
+      S(c,R(610,655,558,20),'#8c653f',3);
+    }},
+    {d:.62,draw:c=>{const a=[[650,675],[1125,675],[1500,1000],[250,1000]];S(c,poly(a),'#e4c193',3);for(let j=0;j<6;j++){const y=690+j*j*10;S(c,R(320-j*10,y,1140+j*20,3),'#a99572',0);}pr(c,'patthar',380,950,58,t);}}
+  ];
+  SC.g_royal_garden=t=>[
+    {d:0,draw:c=>skyT(c,t,460,['#79cde2','#f7e8b9'],[1490,125])},
+    {d:.15,draw:c=>{hills(c,470,32,'#7caa77',6);for(const x of [70,410,1370,1710])tree(c,x,650,.72,t,['#426640','#70934f'],'#6d4b36');}},
+    {d:.35,draw:c=>{ground(c,640,'#659b5a',33,'#406a38');S(c,poly([[735,640],[1043,640],[1320,1000],[458,1000]]),'#eac9a0',2); fountain(c,889,792,t);}},
+    {d:.65,draw:c=>{for(let i=0;i<14;i++){const x=90+i*126;if(Math.abs(x-889)<310)continue; S(c,E(x,890,97,43),'#46734b',2);for(let j=0;j<5;j++){const xx=x-70+j*35,yy=847+8*sin(j);S(c,E(xx,yy,13,13),['#ffcb64','#f49baa','#f1e5b3'][j%3],1);}}}}
+  ];
+  SC.g_treasury=t=>[{d:0,draw:c=>{chamber(c,'#6d493a','#886b4b','#c39968',t);arch(c,630,137,518,565,'#332b23','#dbab61');for(const x of [300,1460])torch(c,x,385,t);
+    for(const [x,y] of [[220,850],[520,918],[1380,853],[1620,932]]){S(c,R(x-100,y-115,200,115),'#80543b',3);S(c,E(x,y-116,100,45),'#a86941',3);S(c,R(x-99,y-90,198,15),'#d6ad4b',2);S(c,R(x-15,y-94,30,55),'#edc757',2);}
+    for(let i=0;i<38;i++){const x=620+(i*93)%520,y=845+(i*37)%80;S(c,E(x,y,15,7),i%3?'#e3b148':'#ffe0a2',1);}
+    for(let i=0;i<12;i++){const a=.34+.3*sin(t*3+i);light(c,665+(i*91)%460,820+(i*47)%115,20,'rgba(255,226,134,'+a+')');}
+  }}];
+  SC.g_moon_bridge=t=>[
+    {d:0,draw:c=>{c.fillStyle=lg(c,0,0,0,720,['#070f28','#455371']);c.fillRect(X0,0,XW,DH);stars(c,80,t);S(c,E(1350,190,68,68),'#faedbd',0);}},
+    {d:.16,draw:c=>{hills(c,565,85,'#253144',8);water(c,580,t,'#243b60',DH);}},
+    {d:.38,draw:c=>{S(c,poly([[725,558],[1053,558],[1510,1000],[268,1000]]),'#716562',4);
+      for(let i=0;i<9;i++){const f=i/8,y=558+f*f*440,w=165+f*455; S(c,R(889-w,y,w*2,8),'#3d3542',2);for(const sign of [-1,1]){const x=889+sign*w;S(c,R(x-9,y-84,18,85),'#554753',2);}}
+      for(const sign of [-1,1]){S(c,poly([[889+sign*160,476],[889+sign*615,904],[889+sign*615,922],[889+sign*160,494]]),'#655662',2);}}},
+    {d:.65,draw:c=>{for(let i=0;i<7;i++)S(c,E((i*310+sin(t*.35+i)*130)%2300-200,605+i*30,230,35),'#c7dfff14',0);}}
+  ];
+  SC.g_haunted_hall=t=>[{d:0,draw:c=>{
+    chamber(c,'#403346','#64504d','#766270',t);
+    const shape=c2=>{c2.moveTo(0,0);c2.lineTo(550,227);c2.lineTo(550,708);c2.lineTo(0,1000);c2.closePath();};
+    S(c,shape,'#4b3b45',3);c.save();c.translate(DW,0);c.scale(-1,1);S(c,shape,'#4b3b45',3);c.restore();
+    for(let i=0;i<3;i++){const x=115+i*145,y=195+i*90, w=140-i*24;arch(c,x,y,w,510-i*112,'#191725','#917d76');arch(c,DW-x-w,y,w,510-i*112,'#1a1927','#917d76');}
+    arch(c,700,235,378,480,'#11121c','#a38b72');for(let i=0;i<6;i++)S(c,R(736+i*55,428,3,266),'#4c3a35',0);torch(c,605,410,t);torch(c,1173,410,t+.6);
+    vignette(c,.46);
+  }}];
+  SC.g_old_well=t=>[
+    {d:0,draw:c=>{c.fillStyle=lg(c,0,0,0,640,['#121a2b','#3c4867']);c.fillRect(X0,0,XW,DH);stars(c,70,t);S(c,E(1375,148,48,48),'#dbe4db',0);}},
+    {d:.25,draw:c=>{hills(c,520,68,'#283740',12);ground(c,660,'#394637',83,'#303d33');for(const x of [55,420,1350,1700])tree(c,x,745,1,t,['#23392d','#304134'],'#302923');}},
+    {d:.45,draw:c=>{
+      S(c,E(889,863,300,64),'#0b1019',0);S(c,R(640,630,498,220),'#6b6b67',4);S(c,E(889,846,249,52),'#73736b',3);
+      for(let j=0;j<5;j++){let y=650+j*40;S(c,R(645,y,488,4),'#3e4344',0);for(let x=658+(j%2)*50;x<1110;x+=101)S(c,R(x,y,4,40),'#424749',0);}
+      S(c,E(889,635,260,66),'#888781',3);S(c,E(889,632,212,43),'#131926',3);
+      S(c,R(663,373,28,260),'#6f5033',3);S(c,R(1086,373,28,260),'#6f5033',3);S(c,R(643,365,491,32),'#957149',3);
+      const x=889+14*sin(t);S(c,R(x,391,5,250),'#c9ae72',1);S(c,E(x,639,38,11),'#141f2b',1);
+    }},
+    {d:.7,draw:c=>{for(let i=0;i<12;i++)S(c,E(i*171-90+sin(i+t*.25)*48,810+i*13,190,36),'#bce2ed18',0);vignette(c,.3);}}
+  ];
+  SC.g_mountain_shrine=t=>[
+    {d:0,draw:c=>skyT(c,t,410,['#85b5e1','#f7dfb9'],[1399,105])},
+    {d:.13,draw:c=>{for(const [x,w,h] of [[100,460,510],[650,380,345],[1150,430,575],[1700,410,410]]){S(c,poly([[x-w,650],[x,650-h],[x+w,650]]),'#7794a8',3);S(c,poly([[x,650-h],[x+w*.32,650-h*.67],[x+w*.07,650-h*.76],[x-w*.12,650-h*.69],[x-w*.29,650-h*.7]]),'#f2f7fa',2);}}},
+    {d:.35,draw:c=>{ground(c,700,'#aab9b0',40);S(c,poly([[650,700],[1128,700],[1390,1000],[388,1000]]),'#b99f89',3);S(c,R(640,505,498,215),'#ddbb86',4);S(c,poly([[592,510],[889,275],[1186,510]]),'#ac583e',3);arch(c,800,563,178,155,'#563a31','#e5b46c');flag(c,889,234,t,'#e7814f');for(const x of [610,1168])torch(c,x,643,t);}},
+    {d:.6,draw:c=>{for(let i=0;i<8;i++)S(c,E((i*320+t*8)%2400-300,731+i*15,220,43),'#fffff51b',0);}}
+  ];
+  SC.g_sacred_river=t=>[
+    {d:0,draw:c=>skyT(c,t,480,['#e9a9a1','#fce3ae'],[1280,223])},
+    {d:.18,draw:c=>{hills(c,520,36,'#749885',8);water(c,520,t,'#609ea4',DH);}},
+    {d:.38,draw:c=>{S(c,poly([[X0,570],[380,570],[720,770],[1040,825],[X0,1000]]),'#bca773',3);for(const [x,y,s] of [[120,720,.9],[420,672,.72],[-160,870,1.1]])tree(c,x,y,s,t,['#52734e','#7a965a'],'#6b5339');for(let i=0;i<10;i++){const x=980+i*76,y=750+25*sin(i*2);S(c,E(x,y,35,13),'#537c62',2);for(let j=0;j<5;j++)S(c,E(x+j*5-12,y-8,8,14),'#f4a8bd',1);}}},
+    {d:.6,draw:c=>{for(const x of [340,520,660]){S(c,E(x,860,52,14),'#9c6b39',2);torch(c,x,827,t+x);}}}
+  ];
+  SC.g_celestial_gate=t=>[
+    {d:0,draw:c=>{c.fillStyle=lg(c,0,0,0,1000,['#7f83c0','#f0c2c5','#f8e4b7']);c.fillRect(X0,0,XW,DH);for(let i=0;i<25;i++)S(c,E(i*110-350,660+sin(i*3)*90,144,60),'#fff5dc99',0);}},
+    {d:.2,draw:c=>{light(c,889,430,390,'rgba(255,250,196,.6)');S(c,E(889,440,310,310),'#d6c489',6);S(c,E(889,440,267,267),'#aabbe1',4);for(let i=0;i<10;i++){let a=i*Math.PI/5;S(c,E(889+288*cos(a),440+288*sin(a),18,30),'#fff2b0',2);}}},
+    {d:.36,draw:c=>{for(const x of [330,1448])pillar(c,x,65,800,84,'#f1d8a0');for(let i=0;i<6;i++)S(c,R(480-i*28,720+i*35,818+i*56,35),i%2?'#dcc792':'#fff0c7',2);for(let i=0;i<25;i++)S(c,E((i*137+sin(t+i)*40)%1778,200+(i*173)%550,4,4),'#fff8d4',0);}}
+  ];
+  SC.g_potter_workshop=t=>[{d:0,draw:c=>{
+    chamber(c,'#b78e64','#c5ab87','#966c46',t);barWindow(c,220,220,270,230,'#755337','#cbe6db');
+    for(let y=310;y<680;y+=155){S(c,R(1170,y,510,18),'#714a2b',3);for(let i=0;i<5;i++)pr(c,'matka',1225+i*94,y,82+(i%3)*15,t,{shadow:false});}
+    S(c,E(520,830,200,52),'#795a3f',4);S(c,R(500,692,40,138),'#795233',3);S(c,E(520,688,185,44),'#bd865b',4);S(c,E(520,677,92,30),'#754d37',2);
+    pr(c,'matka',520,680,146,t,{shadow:false});for(const x of [960,1140,1510])pr(c,'matka',x,950,130,t);
+  }}];
+  SC.g_festival_fair=t=>[
+    {d:0,draw:c=>skyT(c,t,500,['#705ca8','#f4a77b'],[1460,250])},
+    {d:.15,draw:c=>{hills(c,570,32,'#8a8991',7); const x=1350,y=375,r=230;S(c,E(x,y,r,r),null,9,'#cda5cd');S(c,R(x-12,y,24,300),'#845d67',2);for(let i=0;i<12;i++){const a=t*.09+i*Math.PI/6; c.strokeStyle='#aa8caa';c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(x+r*cos(a),y+r*sin(a));c.stroke();S(c,R(x+r*cos(a)-25,y+r*sin(a),50,48,7),['#d84e61','#ffd65c','#6ac5c5'][i%3],2);}S(c,E(x,y,30,30),'#ffcb66',2);}},
+    {d:.4,draw:c=>{ground(c,650,'#b89975',51);for(const [x,col] of [[70,'#b73755'],[450,'#4769a5'],[1080,'#2c9971']]){S(c,R(x,508,300,244),'#e9c892',3);S(c,R(x-20,485,340,60),col,3);S(c,R(x+22,610,256,24),'#946443',3);for(let j=0;j<6;j++)S(c,R(x+j*50,500,25,50),'#ffedd0',1);}bulbs(c,t,X0,X0+XW,94,70,38);}},
+    {d:.6,draw:c=>{for(let i=0;i<12;i++){const x=50+i*153;S(c,E(x,913+8*sin(i),6,6),'#e6cdd1',0);}}}
+  ];
+  SC.g_science_lab=t=>[{d:0,draw:c=>{
+    chamber(c,'#527c91','#9db7bc','#bed2d2',t);S(c,R(530,95,700,370),'#243b50',5);S(c,R(555,120,650,320),'#14303a',0);
+    for(let i=0;i<7;i++){const x=590+i*90;S(c,R(x,400-30*(1+sin(i+t)),46,30*(1+sin(i+t))),'#6de0be',0);}
+    for(const x of [290,1480]){S(c,R(x-190,700,380,55),'#e8e9da',3);S(c,R(x-150,755,300,200),'#748d98',3);for(let j=0;j<4;j++){const xx=x-125+j*82;S(c,R(xx-14,560,28,100,6), '#789ba9',2);S(c,E(xx,674,35,55),['#a9efd4','#efe08e','#c6b8ee'][j%3],2);S(c,E(xx+4,652,14,9),'#ffffff88',0);}}
+  }}];
+  SC.g_magic_forest=t=>[
+    {d:0,draw:c=>{c.fillStyle=lg(c,0,0,0,1000,['#263a61','#658b9b','#9ec0a6']);c.fillRect(X0,0,XW,DH);light(c,889,360,300,'#fff9e05c');}},
+    {d:.2,draw:c=>{hills(c,570,95,'#426a69',7);for(let x=-300;x<2400;x+=250)tree(c,x,680,.85,t,['#38595e','#4c8990'],'#565261');}},
+    {d:.38,draw:c=>{ground(c,690,'#597c66',43);S(c,poly([[780,690],[998,690],[1250,1000],[520,1000]]),'#a8bea2',1);}},
+    {d:.65,draw:c=>{for(let i=0;i<10;i++){const x=((i*197+20)%2100)-100;if(Math.abs(x-889)<190)continue;const y=875+65*sin(i*7);S(c,R(x-12,y-68,24,68),'#e6d5b1',2);S(c,E(x,y-70,55,27),['#d798b6','#88cbbd','#b3a6e1'][i%3],2);for(let j=0;j<4;j++)S(c,E(x-35+j*22,y-76,6,6),'#fff5df',0);}for(let i=0;i<32;i++){const x=(i*137+sin(i+t*.7)*40+1778)%1778,y=250+(i*89)%580;light(c,x,y,18,'#f6ecbb52');S(c,E(x,y,3,3),'#fff4bf',0);}}}
+  ];
+  SC.g_space_station=t=>[{d:0,draw:c=>{
+    chamber(c,'#3f526a','#788795','#a2bbc8',t);S(c,R(445,100,888,495,38),'#acbec5',4);S(c,R(475,130,828,435,30),'#09162e',4);
+    for(let i=0;i<90;i++){const x=490+(i*149)%800,y=142+(i*89)%403;S(c,E(x,y,2+i%3,2+i%3),'#d8e4ff',0);}
+    S(c,E(1110,421,135,135),'#5b8bb8',3);S(c,E(1065,393,50,20),'#78b487',0);S(c,E(1155,475,62,28),'#99bba1',0);
+    for(const x of [210,1568]){S(c,poly([[x-140,614],[x+140,614],[x+180,777],[x-180,777]]),'#9db0bc',3);S(c,R(x-120,632,240,95),'#1b3048',2);for(let j=0;j<6;j++)S(c,R(x-110+j*38,655,25,20),sin(t*4+j)>.2?'#85f6c6':'#657ea7',1);}
+  }}];
   const NAMES = { b_classroom: '🏫 स्कूल की कक्षा (शहर)', b_bazaar: '🛍️ बाज़ार', b_temple: '🛕 बड़ा मंदिर', b_ghat: '🌊 नदी का घाट', b_jungle: '🌴 घना जंगल', b_khet: '🌾 खेत (दिन)', b_khet_raat: '🌙 खेत (रात)',
     b_city: '🏙️ शहर की सड़क', b_station: '🚉 रेलवे स्टेशन', b_hospital: '🏥 अस्पताल', b_police: '👮 पुलिस थाना', b_mahal: '👑 राजा का महल', b_pahad: '🏔️ पहाड़', b_beach: '🏖️ समुद्र तट',
     b_living: '🛋️ घर: बैठक (लिविंग रूम)', b_bedroom: '🛏️ घर: बेडरूम', b_aangan: '🏡 पक्के घर का आँगन', b_dukaan: '🏪 किराना दुकान (अंदर)', b_office: '💼 दफ़्तर', b_park: '🌳 पार्क', b_registan: '🏜️ रेगिस्तान',
     b_barf: '❄️ बर्फ़ / सर्दी', b_baarish: '🌧️ बारिश वाला गाँव', b_shaadi: '💐 शादी का पंडाल', b_school_bahar: '🏫 स्कूल का मैदान' };
-  Object.assign(BG.SCENES, SC); Object.assign(BG.KINDS, NAMES); BG.MORE = Object.keys(SC); BG.NIGHT_OK.push('b_khet_raat', 'b_bedroom');
+  Object.assign(BG.SCENES, SC); Object.assign(BG.KINDS, NAMES, Object.fromEntries(Object.entries(G).map(([k,v])=>[k,v[0]]))); BG.MORE = Object.keys(SC); BG.NIGHT_OK.push('b_khet_raat', 'b_bedroom');
   BG.OUTDOOR = ['village', 'teashop', 'night', 'forest', 'forest_night', 'temple', 'road', 'haunted', 'desi_street', 'desi_khet', 'desi_mandir', 'desi_night', 'desi_aangan', 'b_bazaar', 'b_temple', 'b_ghat', 'b_jungle', 'b_khet', 'b_city', 'b_station', 'b_pahad', 'b_beach', 'b_aangan', 'b_park', 'b_registan', 'b_barf', 'b_school_bahar'];
   // categories for the picker
   BG.CATS = { gaon: '🌾 गाँव', ghar: '🏠 घर के अंदर', shahar: '🏙️ शहर / जगहें', prakriti: '🌳 प्रकृति', dharm: '🛕 मंदिर / महल / शादी', raat: '🌙 रात / डरावना' };
@@ -331,5 +469,27 @@
   for(const f of ['pick','pickDesi','pickMore']) if(BG[f]){
     const oldPick=BG[f]; BG[f]=text=>special(text)||oldPick(text);
   }
+  Object.assign(BG.CATS,{royal:'👑 शाही किले व महल',horror:'👻 हॉरर दृश्य',myth:'🕉️ पौराणिक लोक',daily:'🎡 लोककथा व उत्सव',fantasy:'✨ कल्पना व विज्ञान'});
+  BG.GENRE_TERMS = {};
+  for(const [k,[label,cat,terms]] of Object.entries(G)){BG.CAT_OF[k]=cat;BG.GENRE_TERMS[k]=terms;}
+  BG.OUTDOOR.push('g_fort_gate','g_royal_garden','g_moon_bridge','g_old_well','g_mountain_shrine','g_sacred_river','g_festival_fair','g_magic_forest');
+  BG.NIGHT_OK.push('g_moon_bridge','g_haunted_hall','g_old_well','g_space_station');
+  const genrePick = text => [
+    [/ख़?ज़ाना कक्ष|खजाना कक्ष|राजकोष|treasury/i,'g_treasury'],
+    [/किले का (मुख्य )?द्वार|fort gate/i,'g_fort_gate'],
+    [/शाही बाग़|शाही बाग|royal garden/i,'g_royal_garden'],
+    [/हवेली का गलियारा|haunted corridor/i,'g_haunted_hall'],
+    [/सुनसान पुल|चाँदनी का पुल|moon bridge/i,'g_moon_bridge'],
+    [/पुरान[ाे] कुआ[ँं]|पुराने कुए[ँं]|भूतिया कुआ[ँं]|abandoned well/i,'g_old_well'],
+    [/पहाड़ी तीर्थ|mountain shrine/i,'g_mountain_shrine'],
+    [/पवित्र नदी का वन घाट|sacred river/i,'g_sacred_river'],
+    [/दिव्य लोक का द्वार|celestial portal/i,'g_celestial_gate'],
+    [/कुम्हार की कार्यशाला|potter workshop/i,'g_potter_workshop'],
+    [/त्योहार का मेला|festival fair/i,'g_festival_fair'],
+    [/विज्ञान प्रयोगशाला|science lab/i,'g_science_lab'],
+    [/जादुई वन|magical forest/i,'g_magic_forest'],
+    [/अंतरिक्ष स्टेशन|space station/i,'g_space_station']
+  ].find(([re])=>re.test(String(text||'')))?.[1];
+  for(const f of ['pick','pickDesi','pickMore']) if(BG[f]) { const prev=BG[f]; BG[f]=text=>genrePick(text)||prev(text); }
   if (NODE) module.exports = SC;
 })(this);

@@ -40,7 +40,9 @@
     }[atlas];
     const t=st.lt||0,kind=sp.kind,person=kind==='human',act=st.action||'idle';
     const turn=(Number.isFinite(+st.yaw)?+st.yaw:person?19:54)*PI/180;
-    const ct=cos(turn),sn=sin(turn),tilt=.085,up=cos(tilt),down=sin(tilt);
+    // Camera elevation is opt-in so all existing scene renders keep their projection.
+    const ct=cos(turn),sn=sin(turn),tilt=Number.isFinite(st.pitch)?max(-65,min(65,st.pitch))*rad:.085,up=cos(tilt),down=sin(tilt);
+    const elevated=abs(tilt-.085)>.035;
     const move=act==='walk'||act==='run',phase=t*(act==='run'?10:6);
     const step=move?sin(phase):0;
     const scale=st.h*(person?box.h/1.05:box.h)/100;
@@ -52,7 +54,11 @@
     const view=([x,y,z])=>[ct*x+sn*z,up*y-down*(ct*z-sn*x),down*y+up*(ct*z-sn*x)];
     let transform=null,headPatch=null,dress=null;
     const model=p=>transform?transform(p):p;
-    const axes=[view([1,0,0]),view([0,1,0]),view([0,0,1])];
+    const baseAxes=[[1,0,0],[0,1,0],[0,0,1]],axes=baseAxes.map(view);
+    // The studio's turned face rotates surface axes as well as landmarks.
+    // Legacy portrait and puppet scenes retain their original rendering.
+    const rotateAxes=st.pitch!=null||J.headPitch!=null;
+    const modelVector=v=>{if(!rotateAxes||!transform)return v;const a=transform(v),b=transform([0,0,0]);return a.map((x,i)=>x-b[i]);};
     function shape(center,columns,color,shine){
       let xx=0,xy=0,yy=0,xz=0,yz=0,zz=0;
       for(const [v,q] of columns){
@@ -67,11 +73,12 @@
       shapes.push({x,y,z,rx,ry,A,D,E,dx,dy,dz:sqrt(max(0,zz-xz*dx-yz*dy)),color:rgb(color),shine});
     }
     function ball(x,y,z,a,b,c,col,gloss=.08){
-      shape([x,y,z],[[axes[0],a*a],[axes[1],b*b],[axes[2],c*c]],col,gloss);
+      const basis=rotateAxes&&transform?baseAxes.map(v=>view(modelVector(v))):axes;
+      shape([x,y,z],[[basis[0],a*a],[basis[1],b*b],[basis[2],c*c]],col,gloss);
     }
     function rod(a,b,r,col,gloss=.08){
       const v=b.map((n,i)=>n-a[i]),len=Math.hypot(...v);
-      const dir=view(v.map(n=>n/(len||1)));
+      const dir=view(modelVector(v.map(n=>n/(len||1))));
       shape(a.map((n,i)=>n+v[i]*.5),[[[1,0,0],r*r],[[0,1,0],r*r],[[0,0,1],r*r],[dir,(len*.5+r)**2-r*r]],col,gloss);
     }
     const dot=(v,r,c,g)=>ball(...v,r,r,r,c,g);
@@ -121,10 +128,11 @@
         const x=d*4.8*w;
         const knee=[x+d*(pose.front?2:0),hip-(sits?1:hip*.44)*cos(swing),sin(swing)*(sits?18:16)];
         const foot=[x+d*(pose.front?3:0),3+lift+(move?max(0,cos(phase)*d)*(act==='run'?8:3):0),sits?20:knee[2]+sin(swing+bend)*16];
-        if(J[s+'hip']!=null||J[s+'knee']!=null){
-          const n=(hip-3-lift)*.5;
-          knee[1]=hip-n*cos(swing);knee[2]=n*sin(swing);
-          foot[1]=max(3,knee[1]-n*cos(swing+bend));foot[2]=knee[2]+n*sin(swing+bend);
+        if(J[s+'hip']!=null||J[s+'knee']!=null||J[s+'hipOut']!=null){
+          const n=(hip-3-lift)*.5,o=max(-30,min(70,+J[s+'hipOut']||0))*rad;
+          knee[0]+=d*n*sin(o)*cos(swing);knee[1]=hip-n*cos(swing)*cos(o);knee[2]=n*sin(swing);
+          if(o)foot[0]=knee[0]+d*n*sin(o*.45)*cos(swing+bend);
+          foot[1]=max(3,knee[1]-n*cos(swing+bend)*cos(o*.45));foot[2]=knee[2]+n*sin(swing+bend);
         }
         limb([x,hip,0],knee,4.65,cloth);limb(knee,foot,3.72,cloth);
         const a=(J[s+'ankle']||0)*rad;
@@ -136,8 +144,26 @@
       const waist=(sp.waist||1)*w;
       const sari=atlas?['queen','mother','girl'].includes(atlas):sp.outfit.style==='saree';
       const hem=sits?hip-6:sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
-      dress={hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
-      left=min(left,-22);right=max(right,22);
+      if(!elevated){
+        dress={hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
+        left=min(left,-22);right=max(right,22);
+      }else{
+        // The detailed front/side fabric raster assumes the usual camera height.
+        // At elevated views, use solid model-space garment geometry so the
+        // costume turns and occludes correctly instead of stretching a bitmap.
+        rod([0,hip+1,0],[shift,sh-5,forward],10*waist,shirt);
+        ball(shift,sh-3,forward,side+2.25,7.1,7.5,shirt);
+        ball(0,hip+5,0,10.1*waist,1.4,9.99*waist,trim,.3);
+        if(robe||sari){
+          const len=max(6,hip-hem);
+          ball(0,hip-len*.35,0,(sari?15:13)*waist,len*.82+3,9,sari?cloth:shirt);
+          ball(0,hip-len*.95,0,11.8*waist,2.1,8.6,trim,.22);
+        }
+        if(sari||acc.crown){
+          rod([shift-side*.8,sh,forward+5],[side*.81,hip+6,7.2],3.1,trim,.24);
+          rod([shift-side*.62,sh,forward+7.5],[side*.94,hip+7,9.4],.62,gold,.6);
+        }
+      }
       if(!portrait){
         for(let j=-9;j<=9;j++){
           const p=j/9;
@@ -181,7 +207,7 @@
       }
       // Face landmarks and hair are positioned on the head surface.
       const r=headRadius;
-      const headYaw=(J.turn||0)*rad,headTilt=(J.tilt||0)*rad+(pose.head||0)*.42;
+      const headYaw=(J.turn||0)*rad,headTilt=(J.tilt||0)*rad+(pose.head||0)*.42,headPitch=max(-55,min(55,+J.headPitch||0))*rad;
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
         const size=(child?32:atlas==='elder'?31:28);
@@ -190,8 +216,9 @@
         top=max(top,anchor[1]+size*1.25);
       }else{
       transform=([x,y,z])=>{
-        const u=cos(headYaw)*(x-hx)+sin(headYaw)*(z-hz),v=y-hy;
-        return [hx+u*cos(headTilt)-v*sin(headTilt),hy+v*cos(headTilt)+u*sin(headTilt),hz+(z-hz)*cos(headYaw)-(x-hx)*sin(headYaw)];
+        const u=cos(headYaw)*(x-hx)+sin(headYaw)*(z-hz),v=y-hy,w=(z-hz)*cos(headYaw)-(x-hx)*sin(headYaw);
+        const a=v*cos(headPitch)-w*sin(headPitch),b=v*sin(headPitch)+w*cos(headPitch);
+        return [hx+u*cos(headTilt)-a*sin(headTilt),hy+a*cos(headTilt)+u*sin(headTilt),hz+b];
       };
       ball(hx,hy+1,hz,r,r*1.1,r,skin);
       ball(hx,hy-r*.32,hz+r*.19,r*.87,r*.77,r*.82,skin);

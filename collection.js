@@ -4,7 +4,7 @@
   const P=node?require('./puppet.js'):root.SVSPuppet;
   const B=node?require('./bg.js'):root.SVSBg;
   const PR=node?require('./props.js'):root.SVSProps;
-  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार','देवलोक','राज्य रक्षा','प्रेत लोक','अभियान','लोक कला'];
+  const groups=['परिवार','गाँव','पौराणिक','रहस्य और हॉरर','शहर और स्कूल','राजदरबार','आश्रम','कारीगर','जनसेवा','कला मंच','बाल कथा','रिश्तेदार','रहस्य लोक','खेल','बाज़ार','देवलोक','राज्य रक्षा','प्रेत लोक','अभियान','लोक कला','दिव्य और राजसी','हॉरर और रहस्य','कल्पना और विज्ञान'];
   const roles=[
     ['माँ','mother maa','mahila','saree','nod','happy'],
     ['पिता','father papa','masterji','shirt_pant','explain','neutral'],
@@ -86,7 +86,7 @@
     ['वनदेवी', 'forest goddess', 'mahila', 'saree', 'namaste', 'neutral'],
     ['जलदेव', 'water god', 'masterji', 'kurta_pajama', 'point', 'neutral'],
     ['दिव्य', 'ऋषि celestial sage', 'dada', 'kurta_dhoti', 'nod', 'neutral'],
-    ['राजदूत', 'ambassador', 'masterji', 'kurta_pajama', 'wave', 'neutral'],
+    ['राजदूत', 'ambassador royal ambassador rajdoot', 'masterji', 'kurta_pajama', 'wave', 'neutral'],
     ['अंगरक्षक', 'guard', 'kisan', 'kurta_dhoti', 'explain', 'neutral'],
     ['राजवैद्य', 'royal healer', 'dada', 'kurta_pajama', 'namaste', 'neutral'],
     ['योद्धा', 'रानी warrior queen', 'mahila', 'saree', 'point', 'neutral'],
@@ -105,7 +105,21 @@
     ['कथावाचिका', 'storyteller', 'mahila', 'saree', 'explain', 'happy'],
     ['ढोलकिया', 'drummer', 'kisan', 'kurta_dhoti', 'namaste', 'happy'],
     ['बाँसुरीवादक', 'flute player', 'masterji', 'kurta_pajama', 'point', 'happy'],
-    ['नट', 'बाजीगर acrobat', 'kisan', 'kurta_dhoti', 'nod', 'happy']
+    ['नट', 'बाजीगर acrobat', 'kisan', 'kurta_dhoti', 'nod', 'happy'],
+    ['राज प्रहरी','royal palace guard raj prahari','kisan','kurta_dhoti','stop','neutral'],
+    ['महल सेविका','palace attendant mahal sevika','mahila','saree','bow','neutral'],
+    ['दिव्य साधक','divine monk divya sadhak','dada','kurta_dhoti','namaste','neutral'],
+    ['राजकवि','court poet rajkavi','masterji','kurta_pajama','explain','happy'],
+    ['रात्रि प्रहरी','night watchman ratri prahari','kisan','shirt_pant','shiver','scared'],
+    ['भटकती आत्मा','wandering spirit atma','chudail','saree','sneak','sad'],
+    ['रहस्यमयी यात्री','mystery traveller yatri','masterji','kurta_pajama','think','surprised'],
+    ['पुरानी हवेली की मालकिन','haunted mansion lady haveli','dadi','saree','laugh','angry'],
+    ['तहकीकात अधिकारी','investigation officer tahkikat','mahila','shirt_pant','point','neutral'],
+    ['जादुई वन की परी','enchanted forest fairy pari','ladki','frock','dance','happy'],
+    ['अंतरिक्ष यात्री','astronaut space traveller','masterji','shirt_pant','wave','surprised'],
+    ['वैज्ञानिक','scientist vaigyanik','mahila','shirt_pant','explain','happy'],
+    ['खोजी बालक','young explorer khoji balak','ladka','shirt_pant','cheer','happy'],
+    ['आविष्कारक दादी','inventor grandma avishkarak','dadi','saree','think','happy']
   ];
   const colors=[
     ['#962a43','#f9c34b','#f9e5b7'],['#216b6a','#f3d272','#26384f'],
@@ -154,7 +168,7 @@
       if(r===25){rig.acc.beard=true;rig.acc.mustache='white';rig.acc.glasses=false}
       if(r===27||r===62)rig.acc.stick=true;
     }
-    if(r>=75){
+    if(r>=75&&r<100){
       if([75,76,77,78,83,85,88].includes(r))rig.acc.crown=r%2?'gold':'silver';
       if(r<=79)rig.acc.tilak=true;
       if([79,82,87,91].includes(r)){rig.acc.beard=true;rig.acc.stick=true}
@@ -162,6 +176,22 @@
       if(r>=85&&r<=89){rig.horror=true;rig.hair.style='long';rig.skin=['#b3b9d9','#adbfb0','#c2adcd','#bbccb7','#abb5cc'][v]}
       if([90,94].includes(r))rig.acc.glasses=true;
       if([91,92,93,99].includes(r))rig.acc.cap=true;
+    }
+    if(r>=100){
+      const g=r-25+(r>100?1:0); // original feature role index (duplicate ambassador omitted)
+      // Distinct role silhouettes/accessories, plus the 40 editable outfit/face variations.
+      rig.head=.92+.031*v+.007*(g-75);rig.wide=.88+.042*((g+v*2)%5);rig.waist=.88+.05*((g*2+v)%5);
+      if([75,76,78,79,82].includes(g))rig.acc.turban=accent;
+      if([75,80,82,86,88].includes(g))rig.acc.cap=true;
+      if([75,80,82].includes(g))rig.acc.stick=true;
+      if([76,77,85].includes(g)){rig.acc.earrings=true;rig.acc.crown=g===76?'silver':'gold';}
+      if(g===78){rig.acc.beard=true;rig.acc.tilak=true;rig.acc.stick=true;}
+      if([77,79,83,89].includes(g))rig.acc.shawl=accent;
+      if([79,84,87,89].includes(g)){rig.acc.glasses=true;rig.acc.book=true;}
+      if([81,83].includes(g)){rig.horror=true;rig.hair.style='long';rig.acc.glasses=false;}
+      if([86,87,88].includes(g))rig.acc.bag=true;
+      if([84,86,87,88].includes(g))rig.outfit.bottom='#333958';
+      if(g===85){rig.acc.gajra=true;rig.acc.bangles=true;rig.acc.glasses=false;}
     }
     rig.voice=P.defaultVoice(rig);
     return {name,rig,action,expr};
@@ -171,7 +201,7 @@
     return i<0?null:human(i*40+(i*11+3)%40);
   }
   const actors=roles.flatMap(([name,en],i)=>Array.from({length:40},(_,n)=>({
-    id:'p'+(i*40+n),group:groups[Math.floor(i/5)],name,
+    id:'p'+(i*40+n),group:groups[i<100?Math.floor(i/5):i<104?20:i<109?21:22],name,
     info:tones[n%8]+' · '+String(n+1).padStart(2,'0'),en,role:i,variant:n
   })));
   // Interleave roles so the first screen presents a varied cast.
@@ -179,7 +209,7 @@
   const animals=Object.entries(P.PRESETS).filter(([,r])=>r.kind!=='human' && r.kind!=='ghost')
     .map(([key,r])=>({id:'a'+key,key,name:r.label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),info:'पशु-पक्षी',en:key}));
   const props=PR.keys().map(key=>({id:'o'+key,key,name:PR.LIB[key].hi,en:key+' '+PR.LIB[key].en,info:PR.CATS[PR.LIB[key].cat],group:PR.CATS[PR.LIB[key].cat]}));
-  const places=Object.entries(B.KINDS).map(([key,label])=>({id:'b'+key,key,name:label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),en:key,group:B.CATS[B.CAT_OF[key]]}));
+  const places=Object.entries(B.KINDS).map(([key,label])=>({id:'b'+key,key,name:label.replace(/^[^ऀ-ॿa-z]+/i,'').trim(),en:key+' '+(B.GENRE_TERMS?.[key]||''),group:B.CATS[B.CAT_OF[key]]}));
   const bgId=(base,f,a)=>+f||+a?[base,+f,+a].join('~'):base;
   function actor(item){
     if(item.role!=null) return human(item.role*40+item.variant);
@@ -195,7 +225,13 @@
     'पारिवारिक': ['desi_kitchen','माँ: बेटा, थाली में एक ही आम क्यों है?\nबेटा: दूसरा दादी के लिए रखा है।\n\nदादी: अरे, तुम दोनों भी आओ।\nमाँ: चलो, मिलकर खाते हैं।'],
     'हॉरर': ['cavern','चौकीदार: गुफा के अंदर यह मशाल किसने जलाई?\nजासूस: रुको, यहाँ चाबी पड़ी है।\n\nपुरानी हवेली से किसी की हँसी सुनाई दी।\nचुड़ैल: इतनी जल्दी लौट जाओगे?'],
     'पशु कथा': ['forest','खरगोश: कबूतर भाई, ये गाजर कहाँ मिली?\nकबूतर: नदी के पास।\n\nजंगल में एक हाथी आया।\nहाथी: चलो, सबके लिए फल लाते हैं।'],
-    'स्कूल': ['b_classroom','शिक्षिका: आज हम फल और सब्ज़ी पहचानेंगे।\nछात्र: यह सेब है।\nछात्रा: और यह गाजर है।']
+    'स्कूल': ['b_classroom','शिक्षिका: आज हम फल और सब्ज़ी पहचानेंगे।\nछात्र: यह सेब है।\nछात्रा: और यह गाजर है।'],
+    'राजा-महाराजा': ['g_fort_gate','राजा: (सोचते हुए) किले का मुख्य द्वार खोल दो।\nराज प्रहरी: महाराज, मुसाफ़िर पानी माँग रहे हैं।\n\nमहारानी: पहले सबको भोजन और पानी दो।\nराजदूत: यही हमारे राज्य की परंपरा है।'],
+    'दिव्य कथा': ['g_mountain_shrine','दिव्य साधक: पहाड़ी तीर्थ पर सबका स्वागत है।\nऋषि: दया से बड़ा कोई खज़ाना नहीं।\n\nपवित्र नदी का वन घाट शांत था।\nराजकुमारी: चलिए, इस जल को सबके लिए बचाएँ।'],
+    'सुनसान रहस्य': ['g_old_well','रात्रि प्रहरी: (डरते हुए) पुराने कुएँ से कैसी आवाज़ आ रही है?\nतहकीकात अधिकारी: (सोचते हुए) पहले लालटेन जलाओ।\n\nसुनसान पुल पर हवा चलने लगी।\nरहस्यमयी यात्री: यह तो हवा में बजती घंटी थी।'],
+    'लोककथा': ['g_potter_workshop','कुम्हार: आज कुम्हार की कार्यशाला में दीये बनाएँगे।\nबेटी: मैं रंग भरूँगी।\n\nत्योहार का मेला सज गया।\nबेटा: चलो, सीखें कि मिट्टी के बर्तन कैसे बनते हैं।'],
+    'जादुई वन': ['g_magic_forest','खोजी बालक: जादुई वन कितना सुंदर है!\nजादुई वन की परी: यहाँ हर फूल की रक्षा करना।\n\nबेटी: हम पेड़ लगाएंगे और पानी बचाएँगे।'],
+    'विज्ञान कथा': ['g_science_lab','वैज्ञानिक: विज्ञान प्रयोगशाला में आज प्रकाश सीखेंगे।\nआविष्कारक दादी: यह छोटा मॉडल हमारे अंतरिक्ष स्टेशन जैसा है।\n\nअंतरिक्ष स्टेशन खिड़की से पृथ्वी दिख रही थी।\nअंतरिक्ष यात्री: पृथ्वी हमारा घर है।']
   };
   const api={sheets,air,frame,moods,groups,roles,actor,human,bgId,roleByName,examples};
   if(node)module.exports=api;else root.SVSCollection=api;

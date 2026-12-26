@@ -15,7 +15,7 @@ const Editor = (() => {
     city: 'शहर सड़क city shahar town', station: 'स्टेशन रेल ट्रेन station train rail', hospital: 'अस्पताल डॉक्टर hospital doctor', police: 'पुलिस थाना police thana', mahal: 'महल राजा रानी palace raja king', pahad: 'पहाड़ पर्वत mountain pahad hill',
     beach: 'समुद्र तट beach sea samundar', living: 'बैठक घर लिविंग living room ghar', bedroom: 'बेडरूम सोना कमरा bedroom', dukaan: 'दुकान किराना shop dukan kirana', office: 'दफ़्तर ऑफ़िस office daftar', park: 'पार्क बगीचा park garden',
     registan: 'रेगिस्तान रेत ऊँट desert registan', barf: 'बर्फ़ बर्फ सर्दी ठंड snow barf winter', baarish: 'बारिश बरसात rain barish monsoon', shaadi: 'शादी विवाह पंडाल wedding shaadi', raat: 'रात night raat' };
-  const bgHay = (BG, k) => [k.replace(/_/g, ' '), BG.KINDS[k], ...Object.keys(BG_WORDS).filter(w => k.includes(w)).map(w => BG_WORDS[w])].join(' ').toLowerCase().split(/[\s(),:/+·-]+/).filter(Boolean);
+  const bgHay = (BG, k) => [k.replace(/_/g, ' '), BG.KINDS[k], BG.GENRE_TERMS?.[k]||'', ...Object.keys(BG_WORDS).filter(w => k.includes(w)).map(w => BG_WORDS[w])].join(' ').toLowerCase().split(/[\s(),:/+·-]+/).filter(Boolean);
   const bgMatch = (BG, k, q) => { const ws = bgHay(BG, k); return q.split(/\s+/).filter(Boolean).every(w => ws.some(x => x.startsWith(w))); };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const q = s => root.querySelector(s);
@@ -820,16 +820,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <div class="sv-filter">
         <input type="search" data-search aria-label="लाइब्रेरी में खोजें" placeholder="नाम खोजें…" value="${esc(shelf.query)}">
         ${names.length?`<select data-group aria-label="श्रेणी">${options({'':'सभी श्रेणियाँ',...Object.fromEntries(names.map(n=>[n,n]))},group)}</select>`:''}
-        <button data-stars aria-pressed="${shelf.stars}" aria-label="पसंदीदा दिखाएँ">★ ${favorites.size}</button>
+        <button data-stars aria-pressed="${shelf.stars}" aria-label="पसंदीदा दिखाएँ">★ ${favorites.size}</button><button data-reset-shelf aria-label="सभी फ़िल्टर हटाएँ">साफ़ करें</button>
       </div>
+      ${names.length?`<div class="sv-chips" role="group" aria-label="श्रेणी का त्वरित चयन"><button data-filter-group="" aria-pressed="${!group}">सभी</button>${names.map(n=>`<button data-filter-group="${esc(n)}" aria-pressed="${n===group}">${esc(n)}</button>`).join('')}</div>`:''}
       ${type==='actors'?`<label>स्वभाव<select data-trait>${options({'':'भूमिका के अनुसार',...Object.fromEntries(Object.keys(COL.moods).map(k=>[k,k]))},shelf.trait)}</select></label>
-        <p>${COL.roles.length} भूमिकाएँ · हर भूमिका के 40 रूप। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
+        <p>${COL.roles.length} भूमिकाएँ · ${COL.sheets.actors.length.toLocaleString('hi-IN')} संपादन योग्य रूप (40 रूप प्रति भूमिका)। स्वभाव से पहला एक्शन और भाव बदलता है।</p>`:''}
       ${type==='places'?`<div class="sv-filter"><label>फ़्रेम<select data-frame>${options(choices(COL.frame),String(shelf.frame))}</select></label>
         <label>माहौल<select data-air>${options(choices(COL.air),String(shelf.air))}</select></label></div>
-        <p>${COL.sheets.places.length} स्थान × ${COL.frame.length} फ़्रेम × ${COL.air.length} माहौल। अपनी तस्वीर चुनने पर वह इस सीन की पृष्ठभूमि बनेगी।</p>
+        <p>${COL.sheets.places.length} मूल वेक्टर स्थान × ${COL.frame.length} फ़्रेम × ${COL.air.length} माहौल = ${(COL.sheets.places.length*COL.frame.length*COL.air.length).toLocaleString('hi-IN')} दृश्य संयोजन। अपनी तस्वीर चुनने पर वह इस सीन की पृष्ठभूमि बनेगी।</p>
         <label class="up">＋ अपना बैकग्राउंड<input data-imagebg type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
         <label class="up">＋ कई तस्वीरों से नए सीन<input data-batch type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>`:''}
-      <div class="sv-pager"><button data-page="-1" aria-label="पिछला पेज">‹</button><span data-count></span><button data-page="1" aria-label="अगला पेज">›</button></div>
+      <div class="sv-pager"><button data-page="-1" aria-label="पिछला पेज">‹</button><span data-count aria-live="polite"></span><label class="sv-jump">पेज <input type="number" data-jump min="1" value="1" aria-label="पेज पर जाएँ"></label><button data-page="1" aria-label="अगला पेज">›</button></div>
       <div data-grid></div><p role="status" data-note></p>
       <div class="sv-pager"><button data-page="-1">पिछला</button><button data-page="1">अगला</button></div>
     </div>`;
@@ -899,7 +900,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }else if(shelf.stars)items=items.filter(m=>favorites.has(starId(m)));
       const pages=Math.max(1,Math.ceil(items.length/limit));
       shelf.page=R.clamp(shelf.page,0,pages-1);
-      get('[data-count]').textContent=items.length+' विकल्प · पेज '+(shelf.page+1)+' / '+pages;
+      get('[data-count]').textContent=items.length.toLocaleString('hi-IN')+' विकल्प · '+(shelf.page+1)+' / '+pages;
+      const jump=get('[data-jump]');jump.max=pages;jump.value=shelf.page+1;
       el.querySelectorAll('[data-page]').forEach(b=>b.disabled=+b.dataset.page<0?!shelf.page:shelf.page===pages-1);
       grid.className='sv-grid '+type;grid.replaceChildren();
       note.textContent=items.length?'कार्ड दबाने पर यह सीन में लगेगा।':'कोई मिलान नहीं मिला। खोज या फ़िल्टर बदलें।';
@@ -1005,10 +1007,18 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       Object.assign(shelf,{type:b.dataset.type,query:'',group:'',page:0,stars:false});panel('collection',true);el.scrollTop=0;
     });
     get('[data-search]').oninput=e=>{shelf.query=e.target.value;shelf.page=0;paint()};
+    get('[data-jump]').onchange=e=>{shelf.page=Math.max(0,(parseInt(e.target.value,10)||1)-1);paint();};
+    get('[data-reset-shelf]').onclick=()=>{Object.assign(shelf,{query:'',group:'',page:0,stars:false,trait:'',frame:0,air:0});panel('collection',true);};
+    el.querySelectorAll('[data-filter-group]').forEach(b=>b.onclick=()=>{
+      shelf.group=b.dataset.filterGroup;shelf.page=0;
+      get('[data-group]').value=shelf.group;
+      el.querySelectorAll('[data-filter-group]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filterGroup===shelf.group)));
+      paint();
+    });
     get('[data-stars]').onclick=e=>{shelf.stars=!shelf.stars;shelf.page=0;e.target.setAttribute('aria-pressed',shelf.stars);paint()};
     for(const k of ['frame','air','group','trait']){
       const f=get('[data-'+k+']');
-      if(f)f.onchange=()=>{shelf[k]=['frame','air'].includes(k)?+f.value:f.value;shelf.page=0;paint()};
+      if(f)f.onchange=()=>{shelf[k]=['frame','air'].includes(k)?+f.value:f.value;shelf.page=0;if(k==='group')el.querySelectorAll('[data-filter-group]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filterGroup===shelf.group)));paint()};
     }
     el.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{shelf.page+=+b.dataset.page;paint();el.scrollTop=0});
     if(get('[data-batch]'))get('[data-batch]').onchange=async e=>{
@@ -1179,7 +1189,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <p class="hint">GitHub पर मुफ़्त बनता है: हर कैरेक्टर की हिंदी आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल (.srt), H.264 + AAC। 5 घंटे तक के वीडियो हिस्सों में बनते हैं।</p>
         <label>क्वालिटी<select data-sres><option value="1080">1080p (Full HD)</option><option value="4k">4K (3840×2160 · 9:16 में 2160×3840)</option></select></label>
         <label>FPS<select data-sfps><option value="30">30</option><option value="25">25</option><option value="24">24</option></select></label>
-        <label class="chk"><input type="checkbox" data-stts checked> आवाज़ अपने-आप (Edge-TTS) — जिन सीन में आपकी MP3 है वहाँ वही चलेगी</label>
+        <label class="chk"><input type="checkbox" data-stts checked> बिना रिकॉर्डिंग वाली लाइन की आवाज़ अपने-आप बनाएँ</label>
+        <label>डायलॉग का समय<select data-stiming><option value="editor">एडिटर जैसा (समय, वॉल्यूम, सीन अवधि)</option><option value="reflow">नई आवाज़ों की लंबाई के अनुसार अपने-आप</option></select></label>
+        <p class="hint">एडिटर मोड में तय समय और कट ज्यों के त्यों रहते हैं। नई TTS आवाज़ें लंबी हों तो ओवरलैप हो सकती हैं; पहले एडिटर में आवाज़ बनाकर समय जाँचें या अपने-आप चुनें।</p>
+        <p class="hint"><strong>निजता:</strong> GitHub पर रेंडर फ़ाइल के साथ आपकी तस्वीरें और रिकॉर्डिंग सार्वजनिक रिपॉज़िटरी में जाती हैं। निजी सामग्री के लिए फ़ोन WebM या अपने PC पर लोकल MP4 रेंडर करें।</p>
         <button class="primary" data-job>1️⃣ रेंडर फ़ाइल बनाएँ (.json)</button><div class="hint" data-jprog></div>
         <ol class="hint"><li>ऊपर का बटन दबाएँ — फ़ाइल फ़ोन में सेव होगी।</li>
           <li><a href="https://github.com/${REPO}/upload/main/render-jobs" target="_blank" rel="noopener">2️⃣ यहाँ GitHub पर अपलोड करें ↗</a> → फ़ाइल चुनें → नीचे हरा <b>Commit changes</b> दबाएँ।</li>
@@ -1815,7 +1828,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-job]', 'onclick', async n => {
       const pr = el.querySelector('[data-jprog]'); n.disabled = true; pr.textContent = '⏳ फ़ाइल बन रही है…';
       try {
-        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked, ttsEngine: engine() === 'edge' ? 'edge' : 'smart' });
+        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked, timing:el.querySelector('[data-stiming]').value, fit:doc.autoFit !== false, ttsEngine: engine() === 'edge' ? 'edge' : 'smart' });
         const txt = JSON.stringify(job), mb = txt.length / 1048576;
         if (mb > 24) { pr.innerHTML = `❌ फ़ाइल ${mb.toFixed(1)} MB है — GitHub वेबसाइट पर 25 MB तक ही अपलोड होता है। AI फ़ोटो/MP3 कम करें, या आवाज़ Edge-TTS से बनवाएँ (MP3 हटाएँ)।`; n.disabled = false; return; }
         const slug = 'svs-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '-' + (job.settings.res) + '.json';
