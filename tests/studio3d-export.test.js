@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),S=require('../3d-studio'),E=require('../3d-export'),P=require('../puppet'),M=require('../motion'),Lip=require('../lipsync');
+require('../bg');require('../bgdesi');require('../bgmore');const C=require('../collection');
+const plan=E.plan(5,24);assert.equal(plan.length,120);assert.equal(plan[0].timestamp,0);assert.equal(plan.at(-1).timestamp+plan.at(-1).duration,5000000);
+for(const duration of [1,10,60]){const p=E.plan(duration);assert.equal(p.length,duration*24);assert.equal(p.at(-1).timestamp+p.at(-1).duration,duration*1e6);}
+assert.throws(()=>E.plan(61));assert.throws(()=>E.plan(2.015));assert.throws(()=>E.plan(121,24,121));
+const longer=E.plan(Math.ceil(62.31*30)/30,30,120);assert.equal(longer.length,1870);assert.equal(longer.at(-1).timestamp+longer.at(-1).duration,62333333);assert.equal(E.plan(120,30,120).length,3600);
+const state=S.makePreset(C,10,0);state.duration=5;state.pose.shoulderLeft=0;state.active=['shoulderLeft'];const a=S.snapshot(state,0);
+state.pose.shoulderLeft=100;state.pose.kneeRight=90;state.camera.yaw=180;state.bodyTurn=90;const b=S.snapshot(state,4);
+state.keyframes=[a,b];const t=S.sampleTimeline(state,2);assert.equal(t.pose.shoulderLeft,50);assert.equal(t.pose.kneeRight,45);assert.equal(t.bodyTurn,45);assert.equal(t.camera.yaw,104);assert.equal(S.nativeJoints(S.sampleTimeline(state,0)).Lreach,0);
+const roundtrip=S.normalize(JSON.parse(JSON.stringify(state)),C,P);assert.deepEqual(roundtrip,state);
+const payload=S.layerPayload(state,C),parsed=E.parseImport(payload,{PUP:P,Motion:M});
+assert.equal(parsed.duration,5);assert.equal(parsed.rig.style,'volume');assert.deepEqual(parsed.joints.Lreach,[{t:0,v:0},{t:4,v:100}]);assert.equal(parsed.angles.at(-1).yaw,270);
+assert.equal(E.parseImport({...payload,name:'<bad>',duration:9999,joints:{Larm:[{t:1,v:1e9},{t:61,v:0}],headPitch:[{t:1,v:100}]},grips:{L:'flower',R:'invalid'}},{PUP:P,Motion:M}).joints.Larm[0].v,170);
+assert.throws(()=>E.parseImport({type:'bad'},{PUP:P,Motion:M}));
+const pcm=new Float32Array(48000);for(let i=9600;i<28800;i++)pcm[i]=.6*Math.sin(i*2*Math.PI*200/48000);
+const cues=Lip.analyze(pcm,48000);assert.equal(P.visemeAt(cues,.05),'X');assert.notEqual(P.visemeAt(cues,.3),'X');assert.equal(P.visemeAt(cues,.85),'X');
+const sample=E.samplePCM({sampleRate:48000,numberOfChannels:1,getChannelData:()=>Float32Array.from([.5,-.5,1])},1,4,1);assert.deepEqual([...sample],[-.5,1,0,0]);
+const webm=E.muxWebM({width:480,height:270,fps:24,duration:5,video:plan.map(q=>({...q,key:true,data:Uint8Array.of(1,2,3)}))});assert.deepEqual([...webm.slice(0,4)],[0x1a,0x45,0xdf,0xa3]);
+const header=E.opusHead(2);assert.equal(new TextDecoder().decode(header.slice(0,8)),'OpusHead');assert.equal(header[9],2);
+console.log('3D export: 120 exact 5-second frame timestamps, 60-second frame plan, keyframe interpolation, layer interchange, voice visemes, PCM padding, and EBML mux passed.');
