@@ -7,7 +7,8 @@ const AI = (() => {
   // ☁️ Sonu का अपना AI सर्वर (Cloudflare Worker): Gemini key वहीं छुपी है, इसलिए बिना key डाले भी AI चलता है।
   // अपनी key ⚙️ सेटिंग में डालें तो वही पहले इस्तेमाल होती है।
   const PROXY = 'https://svs-ai.sonukumar220.workers.dev';
-  const PROXY_MODEL = 'gemini-2.5-flash';
+  const PROXY_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-flash-latest']; // पहला न चले (404) तो अगला
+  const PROXY_MODEL = PROXY_MODELS[0];
   const proxyOn = s => !(s.gem || '').trim() && s.noProxy !== true;
   // Gemini REST URL — अपनी key हो तो सीधे Google, नहीं तो सर्वर से होकर (path जैसे 'v1beta/models/x:generateContent')
   function gemUrl(path, s) {
@@ -39,11 +40,14 @@ const AI = (() => {
   }
 
   async function callGemini(s, prompt) {
-    const model = proxyOn(s) ? (s.gemModel || PROXY_MODEL) : s.gemModel;
-    const url = gemUrl(`v1beta/models/${model}:generateContent`, s);
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const models = proxyOn(s) ? PROXY_MODELS : [s.gemModel];
+    let r;
+    for (const model of models) {
+      r = await fetch(gemUrl(`v1beta/models/${model}:generateContent`, s), { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.9, responseMimeType: 'application/json' } }) });
+      if (r.status !== 404) break;
+    }
     if (!r.ok) { const e = new Error('Gemini ' + r.status); e.status = r.status; e.body = (await r.text()).slice(0, 300); throw e; }
     const j = await r.json();
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -92,7 +96,8 @@ const IMG = (() => {
   // ☁️ Sonu का अपना AI सर्वर (Cloudflare Worker): Gemini key वहीं छुपी है, इसलिए बिना key डाले भी AI चलता है।
   // अपनी key ⚙️ सेटिंग में डालें तो वही पहले इस्तेमाल होती है।
   const PROXY = 'https://svs-ai.sonukumar220.workers.dev';
-  const PROXY_MODEL = 'gemini-2.5-flash';
+  const PROXY_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-flash-latest']; // पहला न चले (404) तो अगला
+  const PROXY_MODEL = PROXY_MODELS[0];
   const proxyOn = s => !(s.gem || '').trim() && s.noProxy !== true;
   // Gemini REST URL — अपनी key हो तो सीधे Google, नहीं तो सर्वर से होकर (path जैसे 'v1beta/models/x:generateContent')
   function gemUrl(path, s) {
