@@ -21,7 +21,7 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     outputs:
       job: ${{ steps.find.outputs.job }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -49,12 +49,19 @@ jobs:
           curl -sSL -o rh.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip
           unzip -q rh.zip -d "$RUNNER_TEMP" && echo "RHUBARB=$RUNNER_TEMP/Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb" >> "$GITHUB_ENV"
       - name: आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल, ऑडियो
-        run: node render-kit/svs-render.mjs prepare "${{ steps.find.outputs.job }}" work ${{ github.event.inputs.res && format('--res {0}', github.event.inputs.res) || '' }}
+        run: node render-kit/svs-render.mjs prepare "${{ steps.find.outputs.job }}" work --compact ${{ github.event.inputs.res && format('--res {0}', github.event.inputs.res) || '' }}
       - id: plan
         run: |
           node render-kit/gh-output.cjs work/prepared.json
       - uses: actions/upload-artifact@v4
-        with: { name: prep, path: work, retention-days: 2 }
+        with:
+          name: prep
+          path: |
+            work/prepared.json
+            work/audio.m4a
+            work/subtitles.srt
+            work/assets/
+          retention-days: 7
   render:
     needs: prepare
     runs-on: ubuntu-latest
@@ -76,7 +83,7 @@ jobs:
       - name: फ़्रेम बनाना (हिस्सा ${{ matrix.chunk }})
         run: node render-kit/svs-render.mjs chunk work/prepared.json ${{ matrix.chunk }} chunk_${{ matrix.chunk }}.mp4
       - uses: actions/upload-artifact@v4
-        with: { name: 'chunk-${{ matrix.chunk }}', path: 'chunk_${{ matrix.chunk }}.mp4', retention-days: 1, compression-level: 0 }
+        with: { name: 'chunk-${{ matrix.chunk }}', path: 'chunk_${{ matrix.chunk }}.mp4', retention-days: 7, compression-level: 0 }
   finish:
     needs: [prepare, render]
     runs-on: ubuntu-latest
@@ -92,7 +99,20 @@ jobs:
         run: |
           FILES=$(ls chunks/chunk_*.mp4 | sort -t_ -k2 -n | tr '\n' ' ')
           node render-kit/svs-render.mjs finish work out/video.mp4 $FILES
-          ls -la out; ffprobe -v error -show_entries stream=codec_name,width,height:format=duration,size -of compact out/*.mp4
+          ls -la out
+          shopt -s nullglob
+          videos=(out/*.mp4)
+          if (( ${#videos[@]} == 0 )); then echo "::error::कोई MP4 फ़ाइल नहीं बनी"; exit 1; fi
+          for f in "${videos[@]}"; do
+            bytes=$(stat -c%s -- "$f")
+            if (( bytes <= 0 || bytes >= 2147483648 )); then
+              echo "::error::रिलीज़ फ़ाइल खाली या 2 GiB से बड़ी है: $f ($bytes bytes)"; exit 1
+            fi
+            ffprobe -v error -show_entries stream=codec_name,width,height:format=duration,size -of compact "$f"
+            v=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$f")
+            a=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$f")
+            if [[ "$v" != h264 || "$a" != aac ]]; then echo "::error::अमान्य वीडियो/आवाज़: $f"; exit 1; fi
+          done
           cp work/subtitles.srt out/subtitles.srt
       - name: Release में डालें
         env:
