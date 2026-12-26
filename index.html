@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0d16">
 <title>Smart Video Studio – हिंदी AI कार्टून व वीडियो स्टूडियो</title>
-<link rel="stylesheet" href="style.css?v=long1">
+<link rel="stylesheet" href="style.css?v=phase2latest3">
 <link rel="stylesheet" href="site.css">
 <meta name="description" content="मुफ़्त हिंदी AI कार्टून स्टूडियो: एक लाइन के आइडिया से कार्टून वीडियो, अपने कैरेक्टर, हिंदी आवाज़, लिप-सिंक, 1080p/4K MP4 — बिना क्रेडिट, बिना वॉटरमार्क।">
 <link rel="stylesheet" href="studio.css?v=desk1">
+<style>#work-script[hidden] ~ .pot-story {display:none}.pot-story small{display:block;margin:5px auto}</style>
 </head>
 <body>
 <a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
@@ -92,6 +93,7 @@
         <label id="work-script">हर संवाद अलग लाइन में लिखें<textarea rows="7" id="work-text" placeholder="राजा: क्या खबर है?&#10;मंत्री: महाराज, नदी सूख गई है।"></textarea>
         <small>नया सीन बनाने के लिए बीच में एक लाइन खाली छोड़ें।</small></label>
         <div id="work-examples"></div>
+                <div class="pot-story"><button id="pot-demo" type="button" class="primary">▶ फूटा घड़ा और फूलों की पगडंडी · 60 सेकंड</button><small id="pot-status" role="status"></small></div>
         <div id="work-person"><label>पात्र का नाम<input id="work-who" maxlength="40" placeholder="भूमिका का नाम रखें"></label>
           <label>भूमिका खोजें<input type="search" id="work-find" placeholder="रानी, किसान, king…"></label>
           <label>भूमिका<select id="work-role"></select></label>
@@ -144,6 +146,11 @@
         <option value="बड़े">बड़े</option>
       </select>
     </label>
+    <section class="royal-launch"><div><b>खाली गमले का इनाम</b><p>गाँव की कहानी · 3D पात्र · 10 हिंदी संवाद · चाल, भाव और प्रतिक्रिया</p><button class="primary" id="yard-story">▶ कहानी एडिटर में खोलें</button><p id="yard-status" role="status"></p><details style="margin-top:12px;max-width:46rem"><summary style="cursor:pointer">चाल, भाव और लिप-सिंक कैसे बदलें?</summary>
+<p>एडिटर में पात्र चुनकर <b>मूवमेंट</b> खोलें। <b>एक्शन</b> से चलना चुनें और टाइमलाइन में शुरू और अंत की जगह तय करें।</p>
+<p><b>संवाद पर अपने-आप इशारे</b> चालू करें। इशारों की तीव्रता बदलें या <b>सुनते समय प्रतिक्रिया</b> बंद करके फ़र्क देखें। किसी हाथ की मुद्रा खुद तय करने पर उस हाथ में वही मुद्रा रहेगी।</p>
+<p><b>डायलॉग</b> में हर लाइन का भाव चुनें। नई आवाज़ लगाने के बाद <b>संवाद के साथ कैमरा फिर मिलाएँ</b> दबाएँ। इससे इस कहानी के पुराने कैमरा कट बदल जाएँगे।</p>
+</details></div></section>
     <section class="royal-launch"><div><b>जादुई तितली</b><p>6 शाही चित्र पात्र · 8 दिशाएँ · संगीत सहित 15 सेकंड</p><button class="primary" id="royal-demo">▶ नमूना एडिटर में खोलें</button> <button class="primary" id="motion-demo">मूवमेंट का नमूना</button><p id="royal-progress" role="status"></p></div></section>
     <div class="sv-launch"><button id="start-library" class="primary">▦ सीधे लाइब्रेरी से शुरू करें</button>
     <p class="hint">खाली सीन में अपने पात्र, सामान और बैकग्राउंड चुनें। नाम खाली रखने पर अपने आप जुड़ जाएगा।</p></div>
@@ -222,6 +229,7 @@
   <!-- ⚙️ सेटिंग -->
   <section id="page-settings" class="page" hidden>
     <h2>⚙️ सेटिंग</h2>
+    <div id="pro-card" class="card pro-card"></div>
     <p class="hint">आपकी API key सिर्फ़ इसी फ़ोन/ब्राउज़र में सेव होती है, कहीं और नहीं भेजी जाती (सिर्फ़ Google/Groq/Pollinations को)।</p>
     <label>Gemini API key (मुफ़्त) – <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">यहाँ से बनाएँ ↗</a>
       <input id="s-gem" type="password" placeholder="AIza…" autocomplete="off">
@@ -289,15 +297,15 @@
 </div>
 <dialog id="gallery" class="gallery" aria-label="नमूना"><div class="gal-head"><b id="gal-title"></b><button class="icon" id="gal-close" aria-label="बंद करें">✕</button></div><div id="gal-body"></div></dialog>
 
-<script src="core.js?v=long1"></script>
+<script src="core.js?v=phase2latest3"></script>
 <script src="ai.js"></script>
 <script src="img4k.js?v=photo1"></script>
 <script src="bg.js?v=integrated4"></script>
 <script src="bgdesi.js"></script>
-<script src="props.js?v=atelier1"></script>
+<script src="props.js?v=pot1"></script>
 <script src="bgmore.js?v=integrated4"></script>
-<script src="motion.js?v=long1"></script>
-<script src="volume.js?v=integrated4"></script>
+<script src="motion.js?v=phase2latest3"></script>
+<script src="volume.js?v=phase2latest3"></script>
 <script src="puppet.js?v=move2"></script>
 <script src="animals.js?v=atelier1"></script>
 <script src="autoscene.js"></script>
@@ -306,17 +314,20 @@
 <script src="lipsync.js"></script>
 <script src="tts.js?v=director-2"></script>
 <script src="photo.js?v=photo1"></script>
-<script src="palace.js?v=move2"></script>
-<script src="render.js?v=long1"></script>
-<script src="store.js?v=long1"></script>
+<script src="palace.js?v=pot1"></script>
+<script src="render.js?v=phase2latest3"></script>
+<script src="store.js?v=phase2latest3"></script>
 <script src="timeline.js?v=move2"></script>
 <script src="previews.js?v=move2"></script>
 <script src="site.js?v=desk1"></script>
 <script src="quick.js?v=desk1"></script>
 <script src="tools.js?v=photo2"></script>
-<script src="app.js?v=long1"></script>
+<script src="pay.js?v=1"></script>
+<script src="app.js?v=phase2latest3"></script>
 <script src="collection.js?v=integrated4"></script>
-<script src="3d-export.js?v=long1"></script>
-<script src="editor.js?v=long1"></script>
+<script src="3d-export.js?v=phase2latest3"></script>
+<script src="editor.js?v=phase2latest3"></script>
+<script src="potter.js"></script>
+<script src="courtyard.js?v=speech4"></script>
 </body>
 </html>

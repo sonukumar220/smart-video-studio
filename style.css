@@ -272,6 +272,20 @@ details.sv-launch summary{cursor:pointer;font-weight:700;padding:5px}
 .sv-library button:focus-visible,.sv-library input:focus-visible,.sv-library select:focus-visible{outline:2px solid #74ebd0;outline-offset:2px}
 @media(max-width:650px){.sv-library .sv-types button,.sv-library .sv-filter button,.sv-library .sv-pager button{min-height:44px}.sv-tile .sv-star,.sv-tile .sv-uhd{min-height:40px;min-width:40px}.sv-grid{gap:8px}}
 
+/* Premium bitmap catalog: readable card names and touch-friendly controls. */
+.ed-panel[data-panel="premium"] [data-premium-grid] .mi small{color:#f7ecda!important;font-weight:650;font-size:12px;line-height:1.35;display:block;min-height:2.3em;}
+.ed-panel[data-panel="premium"] [data-premium-grid] .mi{padding:8px;overflow:hidden;}
+.ed-panel[data-panel="premium"] [data-premium-grid] canvas{max-width:100%;height:auto;display:block;margin:auto;}
+.ed-panel[data-panel="premium"] [data-premium-grid] button{min-height:38px;font-size:12px;}
+@media(max-width:650px){.ed-panel[data-panel="premium"] [data-premium-grid]{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ed-panel[data-panel="premium"] [data-premium-grid] button{min-height:44px}}
+/* 💎 Pro पेमेंट कार्ड */
+.pro-card{border:2px solid #ff7a1a;border-radius:14px;padding:14px;margin:10px 0 16px}
+.pro-card .price{font-size:1.4em;font-weight:700;color:#ff7a1a;margin-left:6px}
+.pro-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.pro-plan{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px;border:1.5px solid #ffb27a;border-radius:12px;background:transparent;cursor:pointer;color:inherit}
+.pro-plan.best{border-color:#ff7a1a;box-shadow:0 0 0 2px #ff7a1a33}
+.pro-plan small{opacity:.8}
+
 /* Chapter navigation: constant-size editing UI for long projects. */
 .ed-projectnav,.script-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px;border:1px solid #544a66;border-radius:10px;background:#252039;color:#f6efff;}
 .ed-projectnav span,.script-pager span{flex:1 1 180px;min-width:0;font-size:.9rem;font-variant-numeric:tabular-nums}

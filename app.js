@@ -201,8 +201,8 @@ function renderHome() {
   const l = load(), el = $('home-recent'); el.innerHTML = '';
   if (!l.length) el.innerHTML = '<p class="hint">अभी कोई प्रोजेक्ट नहीं — <a href="#new">➕ नया प्रोजेक्ट</a> बनाएँ या ऊपर आइडिया लिखकर ⚡ क्विक वीडियो।</p>';
   l.slice(0, 4).forEach(p => el.appendChild(projCard(p, true)));
-  const s = AI.get(), ok = s.gem && s.gemModel;
-  $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(s.gemModel)}</b>${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
+  const s = AI.get(), own = s.gem && s.gemModel, ok = own || AI.ready().proxy;
+  $('home-status').innerHTML = ok ? `✅ AI तैयार: <b>${esc(own ? s.gemModel : AI.PROXY_MODEL)}</b>${own ? '' : ' (☁️ अपना AI सर्वर — key डालने की ज़रूरत नहीं)'}${s.pol ? ' · 🖼️ Pollinations key ✓' : ''}`
     : `⚠️ AI स्क्रिप्ट/कैरेक्टर के लिए पहले मुफ़्त Gemini key डालें। <button data-go="settings">⚙️ सेटिंग खोलें</button>`;
   if (typeof Site !== 'undefined') Site.renderDash();
   $('home-status').className = 'card status ' + (ok ? 'ok' : 'warn');
@@ -534,6 +534,54 @@ document.addEventListener("DOMContentLoaded", route);
         status.textContent='';go('p/'+id+'/editor');
       }catch(e){status.textContent='❌ '+e.message;}
       finally{if(ac)ac.close().catch(()=>{});button.disabled=false;}
+    };
+  });
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+// Original rural story with editable dialogue-driven cuts and consistent illustrated cast.
+(function(root){
+  const TITLE='प्यासे पंछी का मटका';
+  const key=(t,x,y,s,curve='hold')=>({t:+t.toFixed(3),x,y,s,curve});
+  function camera(sc,R){
+    const out=[key(0,.5,.5,1)];const lines=sc.lines.filter(l=>l.castId&&l.dur>0).sort((a,b)=>a.start-b.start);
+    const shot=(l,t,z)=>{const a=sc.layers.find(a=>a.kind==='char'&&a.castId===l.castId&&t>=a.start&&t<a.start+a.dur);if(!a)return;const p=R.interpKeys(a.keys,t-a.start);out.push(key(t,p.x,Math.max(.27,p.y-p.s*(z>1.6?.76:.68)),z));};
+    for(const [i,l] of lines.entries()){const at=Math.max(.75,l.start),end=l.start+l.dur,next=lines[i+1];if(at<end)shot(l,at,1.48);if(end-at>5.5)shot(l,at+2.8,1.78);if(!next||next.start-end>.65)out.push(key(Math.min(sc.dur,end+.15),.5,.5,1));if(next&&next.start-end>=.85&&next.castId!==l.castId)shot(next,end+.36,1.4);}
+    out.push(key(sc.dur,.5,.5,1));const unique=new Map(out.map(k=>[k.t,k]));sc.cam={mode:'track',keys:[...unique.values()].sort((a,b)=>a.t-b.t)};
+  }
+  function doc(P,PU,ids,uid){
+    const cast=[['mother','मीना','hi-IN-SwaraNeural','+0Hz'],['boy','आरव','hi-IN-MadhurNeural','+12Hz'],['girl','तारा','hi-IN-SwaraNeural','+16Hz']].map(([k,name,voice,pitch])=>({id:uid(),...P.actor(k),name,assetId:ids[k],useImage:false,voice:{name:voice,rate:'+0%',pitch}}));
+    const bird={id:uid(),name:'चिड़िया',rig:PU.fromPreset('chidiya'),expr:'neutral',action:'idle'};cast.push(bird);const [mother,boy,girl]=cast;
+    const scene=(name,bg,dur,actors,lines,props=[],birdPath=null)=>{
+      const sc={id:uid(),name,dur,style:'village',lines:[],cam:{mode:'none'},trans:{type:'none',dur:.25},music:{assetId:ids.theme,vol:.10,loop:true},captionStyle:{box:true,size:1},layers:[{id:uid(),kind:'bg',name:bg,proc:bg,start:0,dur,locked:true,keys:[]}]};
+      actors.forEach(([c,x,y,s,yaw,move])=>{sc.layers.push({id:uid(),kind:'char',castId:c.id,name:c.name,start:0,dur,action:'idle',useRig:false,lipPower:.92,keys:[key(0,move?x-.17:x,y,s,'smooth'),key(move?2.5:dur,x,y,s,'smooth')],angles:[{t:0,yaw:move?90:yaw},{t:move?2.5:.1,yaw}]});});
+      for(const [p,x,y,s] of props)sc.layers.push({id:uid(),kind:'prop',name:p,prop:p,start:0,dur,keys:[key(0,x,y,s)]});
+      if(birdPath)sc.layers.push({id:uid(),kind:'char',castId:bird.id,name:bird.name,start:0,dur,action:'idle',keys:birdPath.map(([t,x,y,s])=>key(t,x,y,s,'smooth'))});
+      sc.lines=lines.map(([c,text,expr,start])=>({id:uid(),castId:c.id,speaker:c.name,text,expr,start,dur:3.3,sub:true}));return sc;
+    };
+    const scenes=[
+      scene('गाँव की सुबह','b_khet',4,[],[],[]),
+      scene('आँगन में चिंता','desi_aangan',15,[[mother,.27,.92,.74,45,false],[boy,.72,.92,.56,-45,true]],[[boy,'माँ, बाहर कितनी तेज़ गर्मी है!','thinking',2.8],[mother,'हाँ बेटा, आज पक्षियों को भी पानी की ज़रूरत होगी।','neutral',6.5],[boy,'मैं उनके लिए प्याला रख दूँ?','happy',11.3]],[['matka',.54,.90,.14]]),
+      scene('घर की रसोई','desi_kitchen',13,[[mother,.26,.93,.74,45,false],[girl,.72,.93,.55,-45,true]],[[girl,'माँ, ये कटोरी खाली क्यों रखी है?','thinking',2.9],[mother,'उसमें साफ पानी भरो, फिर छाँव में रख देना।','happy',6.6],[girl,'मैं रोज़ इसका ध्यान रखूँगी।','happy',10.5]],[['katori',.53,.88,.09],['matka',.6,.90,.14]]),
+      scene('नीम के नीचे','village',16,[[boy,.27,.91,.56,45,true],[girl,.67,.92,.54,-45,false]],[[boy,'तारा, देखो! एक चिड़िया आ गई।','surprised',3.1],[girl,'शांत रहो, इसे आराम से पानी पीने दो।','neutral',7.0],[boy,'हम रोज़ नया पानी रखेंगे।','happy',11.6]],[['katori',.49,.92,.10]],[[0,.88,.30,.13],[3,.60,.60,.13],[4.5,.52,.86,.13],[12,.52,.86,.13],[16,.89,.25,.13]]),
+      scene('माँ की सीख','desi_aangan',14,[[mother,.25,.92,.72,45,false],[boy,.53,.92,.54,0,false],[girl,.78,.92,.54,-45,false]],[[mother,'बच्चो, छोटी सी मदद भी किसी का जीवन बचा सकती है।','happy',1.2],[girl,'हम गाँव के हर कोने में पानी रखेंगे!','happy',6.8],[boy,'यही होगी हमारी गर्मियों की अच्छी आदत।','happy',10.4]],[['matka',.40,.92,.12],['katori',.63,.92,.08]])
+    ];
+    scenes[0].cam={mode:'in',zoom:1.15};scenes[0].layers.push({id:uid(),kind:'text',name:'शीर्षक',text:TITLE,color:'#fff4bc',start:.35,dur:3.5,fadeIn:.3,fadeOut:.4,keys:[key(0,.5,.39,.085)]});return {v:1,ratio:'16:9',charStyle:'volume',autoFit:false,subtitles:true,cast,media:[],scenes};
+  }
+  function finish(sc,R){if(!sc.lines.length)return;const first=Math.max(.95,sc.lines[0].start);let time=first;for(const l of sc.lines){l.start=+time.toFixed(3);time+=l.dur+(time===first?.9:.95);}sc.dur=Math.max(sc.dur,+(time+.4).toFixed(3));sc.layers.forEach(L=>{if(L.kind!=='text')L.dur=sc.dur;});camera(sc,R);}
+  if(typeof module!=='undefined'&&module.exports){module.exports={doc,camera,finish,TITLE};return;}root.SVSVillageStory={doc,camera,finish,TITLE};
+  document.addEventListener('DOMContentLoaded',()=>{
+    const old=document.getElementById('royal-quality-demo');if(!old||document.getElementById('village-story-demo'))return;
+    const b=document.createElement('button');b.id='village-story-demo';b.className='primary';b.textContent='🎬 नई गाँव की कहानी · संवाद और कैमरा कट';old.after(b);
+    b.onclick=async()=>{
+      const S=root.SVSStore,P=root.SVSPalace,PU=root.SVSPuppet,R=root.SVSRender,T=root.SVSTTS,status=document.getElementById('royal-progress');const ids={};let ac,done=0,failed=0;b.disabled=true;
+      try{for(const k of ['mother','boy','girl','theme']){status.textContent='चित्र और संगीत तैयार…';const r=await fetch(P.file(k));if(!r.ok)throw Error('फ़ाइल नहीं मिली: '+k);ids[k]=await S.addAsset(await r.blob(),{name:P.file(k),kind:k==='theme'?'audio':'image'});}
+        const d=doc(P,PU,ids,S.uid),total=d.scenes.reduce((n,s)=>n+s.lines.length,0);
+        const painted=[['b_khet','village-sunrise','गाँव की सुबह'],['desi_aangan','village-courtyard-day','गाँव का आँगन — दिन'],['desi_kitchen','village-kitchen','घर की रसोई'],['village','village-neem','नीम की छाँव']];
+        for(const [proc,libraryKey,name] of painted){try{const r=await fetch(libraryKey+'.webp');if(!r.ok)throw Error('चित्र उपलब्ध नहीं');const assetId=await S.addAsset(await r.blob(),{name,kind:'image'});if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');d.media.push({id:S.uid(),name,assetId,kind:'image',libraryKey});for(const sc of d.scenes){const bg=sc.layers.find(l=>l.kind==='bg'&&l.proc===proc);if(bg)Object.assign(bg,{name,assetId});}}catch(e){console.warn('चित्र उपलब्ध नहीं; मूल बैकग्राउंड रहेगा।',name,e);}}
+        ac=new (root.AudioContext||root.webkitAudioContext)();
+        for(const sc of d.scenes){for(const l of sc.lines){try{status.textContent='🎙️ संवाद '+(++done)+'/'+total;const v=d.cast.find(c=>c.id===l.castId).voice;const r=await T.synth(l.text,v,{engine:'smart',direct:false,fallback:false,retries:3});const buf=await ac.decodeAudioData(await r.blob.arrayBuffer());l.audioId=await S.addAsset(r.blob,{name:l.speaker+' - संवाद',kind:'audio'});l.audioDur=buf.duration;l.dur=buf.duration;l.words=r.words;l.lip=root.SVSLip.fromAudioBuffer(buf);l.voiceSrc='tts';l.voiceKey=JSON.stringify([T.clean(l.text),T.normVoice(v),'']);}catch(e){failed++;}}finish(sc,R);T.lipTracks(sc,root.SVSLip);}
+        const id=S.uid();await S.saveDoc(id,d);putP({id,title:TITLE,type:'cartoon',charStyle:'volume',minutes:R.projectLength(d)/60,ratio:'16:9',idea:TITLE,status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});status.textContent=failed?failed+' संवाद नहीं बने; एडिटर में पुनः प्रयास करें।':'';if(failed)alert(failed+' संवाद नहीं बने; आवाज़ टैब से दोबारा बनाएं।');go('p/'+id+'/editor');
+      }catch(e){status.textContent='❌ '+e.message;}finally{if(ac)ac.close().catch(()=>{});b.disabled=false;}
     };
   });
 })(typeof globalThis!=='undefined'?globalThis:this);

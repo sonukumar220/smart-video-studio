@@ -1,0 +1,46 @@
+// Smart Video Studio – 💎 Pro पेमेंट (Razorpay). ऑर्डर और रकम अपने ☁️ सर्वर (Cloudflare Worker) से बनते हैं,
+// Key Secret सिर्फ़ सर्वर में है। पेमेंट के बाद सर्वर signature जाँचता है, तभी Pro चालू होता है (इस ब्राउज़र में)।
+const SVSPay = (() => {
+  const API = 'https://svs-ai.sonukumar220.workers.dev';
+  const PK = 'svs_pro_v1';
+  const pro = () => { try { const p = JSON.parse(localStorage.getItem(PK) || 'null'); return p && p.until > Date.now() ? p : null; } catch (e) { return null; } };
+  const loadSdk = () => window.Razorpay ? Promise.resolve() : new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = res; s.onerror = () => rej(new Error('Razorpay लोड नहीं हुआ — इंटरनेट देखें')); document.head.appendChild(s);
+  });
+  const post = (p, b) => fetch(API + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('सर्वर ' + r.status)); return j; });
+  async function buy(plan, say) {
+    say = say || (() => {});
+    say('⏳ पेमेंट खुल रहा है…');
+    const [, o] = await Promise.all([loadSdk(), post('/pay/order', { plan })]);
+    return new Promise((res, rej) => {
+      const rz = new window.Razorpay({ key: o.key_id, order_id: o.order_id, amount: o.amount, currency: o.currency,
+        name: 'Smart Video Studio', description: o.label, theme: { color: '#ff7a1a' },
+        handler: async r => {
+          try {
+            say('🔐 पेमेंट जाँच रहे हैं…');
+            const v = await post('/pay/verify', r);
+            if (!v.ok) throw new Error('पेमेंट की जाँच फ़ेल');
+            const p = { plan, payment: r.razorpay_payment_id, at: Date.now(), until: Date.now() + (o.days || 31) * 864e5 };
+            localStorage.setItem(PK, JSON.stringify(p)); say('✅ धन्यवाद! 💎 Pro चालू हो गया (पेमेंट ID ' + r.razorpay_payment_id + ')'); render(); res(p);
+          } catch (e) { say('⚠️ ' + e.message + ' — पैसे कटे हों तो पेमेंट ID संभालकर रखें।'); rej(e); }
+        },
+        modal: { ondismiss: () => { say('पेमेंट रद्द किया गया।'); rej(new Error('cancelled')); } } });
+      rz.on('payment.failed', e => say('❌ पेमेंट नहीं हुआ: ' + (e.error && e.error.description || '')));
+      rz.open();
+    });
+  }
+  async function render() {
+    const el = document.getElementById('pro-card'); if (!el) return;
+    const p = pro();
+    if (p) { el.innerHTML = `<b>💎 Pro चालू है</b><p class="hint">${new Date(p.until).toLocaleDateString('hi-IN')} तक · पेमेंट ID ${p.payment}</p>`; return; }
+    let plans = { pro_month: { amount: 69900, label: 'Pro — 1 महीना' }, pro_quarter: { amount: 189900, label: 'Pro — 3 महीने' }, pro_year: { amount: 699900, label: 'Pro — 1 साल' } };
+    try { const c = await fetch(API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) {}
+    const rs = n => '₹' + (n / 100).toLocaleString('en-IN');
+    el.innerHTML = `<b>💎 Pro लें</b><p class="hint">बिना वॉटरमार्क, सारे फ़ीचर। UPI, कार्ड, नेटबैंकिंग — Razorpay से सुरक्षित पेमेंट।</p>
+      <div class="pro-plans">${Object.entries(plans).map(([k, p]) => `<button class="pro-plan${k === 'pro_year' ? ' best' : ''}" data-plan="${k}"><b>${p.label.replace('Pro — ', '')}</b><span class="price">${rs(p.amount)}</span>${p.note ? `<small>${p.note}</small>` : ''}</button>`).join('')}</div><p id="pro-msg" role="status"></p>`;
+    el.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => buy(b.dataset.plan, t => { const m = document.getElementById('pro-msg'); if (m) m.textContent = t; }).catch(() => {}));
+  }
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', render);
+  return { buy, pro, render, API };
+})();
+if (typeof module !== 'undefined') module.exports = SVSPay;

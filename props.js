@@ -457,7 +457,68 @@
   // ---------- categories, lookup, drawing ----------
   // Each item is drawn in prop-local coordinates, with the origin at the foot.
   function object(key,cat,hi,en,w,draw,s=.14) { add(key,{cat,hi,en,w,s,draw}); }
+  object('leakyPot','utensil','दरार वाला घड़ा','cracked water pot',110,(c,t)=>{
+    c.fillStyle='#4bbadb88';c.beginPath();c.ellipse(39,0,31,6,0,0,PI*2);c.fill();
+    const g=c.createRadialGradient(-21,-65,1,0,-43,54);
+    ['#ffbe79','#e77c40','#b65027','#79351d','#512316'].forEach((v,i)=>g.addColorStop(i/4,v));
+    c.save();c.beginPath();c.moveTo(-16,-88);c.bezierCurveTo(-14,-76,-48,-79,-48,-44);c.bezierCurveTo(-48,14,48,14,48,-44);c.bezierCurveTo(48,-79,14,-76,16,-88);c.closePath();c.fillStyle=g;c.fill();c.clip();
+    c.strokeStyle='#ffd097';c.lineWidth=1.8;
+    for(const y of [-65,-53,-27]){c.beginPath();c.moveTo(-50,y);c.quadraticCurveTo(0,y+13,50,y);c.stroke()}
+    for(let i=-5;i<=5;i++){c.fillStyle='#ffd18b';c.beginPath();c.arc(i*8,-53-i*i*.16,1.8,0,PI*2);c.fill()}
+    HL(c,-30,-40,4,12,.18,.18);c.restore();
+    c.fillStyle='#9b4224';c.fillRect(-17,-94,34,10);
+    for(const [r,y,color] of [[23,-92,'#79331e'],[23,-95,'#f3954e'],[18,-95,'#502012']]){
+      c.fillStyle=color;c.beginPath();c.ellipse(0,y,r,4.8,0,0,PI*2);c.fill()
+    }
+    LW=.24;
+    tube(c,[[25,-74],[17,-57],[31,-48],[23,-34],[36,-21]],'#552820',2);
+    const p=t*1.55%1;
+    c.fillStyle='#4fd8ff';c.beginPath();c.ellipse(34+12*p,-21+20*p*p,2.6,4,-.34,0,2*PI);c.fill();
+    c.strokeStyle='#c8f5ff';c.lineWidth=1.3;c.beginPath();c.ellipse(46,0,2+15*p,1+3*p,0,0,2*PI);c.stroke();
+  });
+  object('genda','outdoor','गेंदे की क्यारी','marigolds',174,(c,t)=>{
+    LW=.23;
+    for(let i=0;i<9;i++){
+      const x=(i-4)*17,y=-51-33*hash(i+7),dx=5*sin(t*2+i);
+      tube(c,[[x,0],[x+dx,y]],'#3f7826',3);
+      for(let j=0;j<4;j++)leaf(c,x,y*.21-j*9,19,j%2?-.52:3.72,j%2?'#80af27':'#408221');
+      c.save();c.translate(x+dx,y);
+      for(let k=0;k<13;k++){c.rotate(2.4);c.fillStyle=k%3===0?"#e56607":k>9?'#ffc51a':i%2?'#ff8611':'#ffc005';c.beginPath();c.arc(k>9?3:8,0,6,0,2*PI);c.fill()}
+      c.fillStyle='#cf5a07';c.beginPath();c.arc(0,0,4,0,PI*2);c.fill();c.restore();
+    }
+  });
   const brass='#ebb144', steel='#c6d9e2', wood='#9b5730';
+  for(const bloom of [false,true])object(bloom?'bloomPot':'seedPot','outdoor',bloom?'फूल वाला गमला':'खाली गमला',bloom?'flower pot':'empty clay pot',bloom?60:120,c=>{
+    c.save();if(!bloom)c.scale(2,2);
+    const glaze=(...colors)=>{
+      const g=c.createLinearGradient(-26,0,26,0);
+      colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+    };
+    S(c,E(2,-2,23,3),'#54250f55',0);
+    S(c,g=>{g.moveTo(-26,-41);g.lineTo(-19,-3);g.quadraticCurveTo(0,2,19,-3);g.lineTo(26,-41);g.closePath()},
+      glaze('#9a4023','#ed8852','#e16936','#ac4224','#71261b'),.42);
+    S(c,R(-29,-47,58,10,3),glaze('#b94e29','#ffbb7e','#fa9259','#a03d24'),.42);
+    S(c,E(0,-46,28,4.4),'#ffb077',.25);
+    S(c,E(0,-46,25,3.2),glaze('#662e1c','#2a160f','#774027'),0);
+    S(c,g=>{g.moveTo(-23,-26);g.quadraticCurveTo(0,-21,23,-26);g.lineTo(22,-21);g.quadraticCurveTo(0,-16,-22,-21);g.closePath()},
+      glaze('#af661d','#ffef99','#ffba48','#9f571e'),.21);
+    if(bloom){
+      c.translate(0,-46);c.rotate(.038*sin(T*2.8));c.translate(0,46);
+      S(c,R(-1.8,-84,3.6,39,1),'#478330',.38);
+      leaf(c,0,-56,29,-2.63,'#3b9b38',.35);leaf(c,0,-63,25,-.52,'#8ccb39',.4);
+      c.translate(0,-84);
+      for(let i=0;i<10;i++){
+        c.rotate(PI/5);
+        const petal=c.createLinearGradient(0,-17,0,-3);
+        petal.addColorStop(0,'#ffafbc');petal.addColorStop(.38,'#ff4776');petal.addColorStop(1,'#b61246');
+        S(c,E(0,-10,4.5,7.4),petal,.24);
+      }
+      const core=c.createRadialGradient(-2,-2,1,0,0,6);
+      core.addColorStop(0,'#fff7a7');core.addColorStop(1,'#e98114');
+      S(c,E(0,0,6,6),core,.3);
+    }
+    c.restore();
+  },bloom?.25:.125);
   object('gada','legend','गदा','mace',58,c=>{
     F(c,R(-5,-83,10,82,4),brass);F(c,E(0,-68,26,24),brass);F(c,E(0,-68,12,24),'#ffdb65');F(c,E(0,-94,6,5),brass);
     for(const y of [-45,-37,-8])F(c,R(-9,y,18,5,2),'#c87521');

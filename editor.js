@@ -596,6 +596,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>पात्र<select data-actor>${options(Object.fromEntries(movable(sc).map(l=>[l.id,getName(l)])),L.id)}</select></label>
       <label>एक्शन<select data-field="action">${options(PU.ACTIONS,L.action||'idle')}</select></label>
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
+      <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
+      <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
+      <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
       <button data-stage>सीन देखें ↑</button>
     </div>
     <div class="mv-body">
@@ -627,6 +630,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>देरी (मिलीसेकंड)<input type="number" min="-750" max="750" step="10" data-field="lipOffset" value="${+L.lipOffset||0}"></label>
       <label class="up">＋ अपनी आवाज़<input hidden type="file" data-sound accept="audio/*"></label>
       <button data-lines>डबिंग और डायलॉग</button></div>
+      <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
+      <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
+      <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
+      <div class="mv-head">${Object.entries({A:'बंद · म',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button data-viseme="${v}">${name}</button>`).join('')}</div>
       <p class="hint">अपनी आवाज़ इस समय से चुने हुए पात्र की नई लाइन में लगेगी। अभ्यास मोड में बिना ऑडियो मुँह चलता है। मुँह के स्लाइडर को रीसेट करने से आवाज़ का नियंत्रण लौटता है।</p>
     </div>
     <div class="mv-head"><label>इस पात्र का रूप बदलें<select data-skin>${options(Object.fromEntries(Palace.list.map(a=>[a.key,a.name])),getSpec(L).atlas)}</select></label><button data-replace>सभी सीन में यही रूप लगाएँ</button></div>
@@ -652,6 +659,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const when=Math.min(t,L.start+L.dur-.001);
       R.drawScene(pen,{...sc,layers:[thumb],cam:null,fx:{},look:''},when,{transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
       const vals=Motion.sample(L,local());
+      const sound=R.talkState(sc,L,t);
+      get('[data-sound-pos]').textContent=sound.line?.audioId?
+        (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(sound.manual?'अपना':'ऑटो'):'अपना डायलॉग चुनें';
+      all('[data-viseme]').forEach(b=>{
+        b.disabled=!!L.locked||!sound.line?.audioId||(b.dataset.viseme==='reset'&&!sound.manual);
+        b.setAttribute('aria-pressed',String(!!sound.manual&&sound.vis===b.dataset.viseme));
+      });
       get('[data-clock]').textContent=local().toFixed(2)+' s';
       get('[data-clockbar]').value=local();
       get('[data-degree]').textContent=get('[data-yaw]').value+'°';
@@ -691,6 +705,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     get('[data-actor]').onchange=e=>{stop();sel=e.target.value;refresh()};
     get('[data-stage]').onclick=()=>{panel('motion');ctx.canvas.scrollIntoView({block:'center'})};
     get('[data-play]').onclick=()=>{if(playing)stop();else{if(t<L.start||t>=L.start+L.dur-.03)t=L.start;play('scene')}update()};
+    get('[data-expressive]').onchange=e=>dirty(()=>L.autoGesture=e.target.checked,e.target.checked);
+    get('[data-listen-react]').onchange=e=>dirty(()=>{L.listen=e.target.checked;if(L.listen)L.autoGesture=true},e.target.checked);
+    get('[data-hindi-lip]').onchange=e=>dirty(()=>{
+      L.hindiLip=e.target.checked;if(L.hindiLip)L.smoothLip=true;
+    },false);
+    all('[data-nudge]').forEach(b=>b.onclick=()=>jump(R.clamp(local()+Number(b.dataset.nudge),0,Math.max(0,L.dur-.001))));
+    all('[data-viseme]').forEach(b=>b.onclick=()=>{
+      const ln=R.talkState(sc,L,t).line;
+      if(!ln?.audioId||L.locked)return;
+      const at=t-ln.start-(+L.lipOffset||0)/1000,v=b.dataset.viseme;
+      dirty(()=>{
+        ln.lipKeys=(ln.lipKeys||[]).filter(k=>k.id===ln.audioId&&Math.abs(k.t-at)>=(v==='reset'?.05999:.11999));
+        if(v!=='reset')ln.lipKeys.push({id:ln.audioId,t:at,v});
+        if(!ln.lipKeys.length)delete ln.lipKeys;
+      });
+    });
+    get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
+    get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
     get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);
     get('[data-full]').onclick=()=>dirty(()=>L.spin=!L.spin);
     all('[data-part]').forEach(b=>b.onclick=()=>{part=+b.dataset.part;refresh()});
@@ -877,7 +909,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const names=[...new Set((type==='royal'?(Palace?.list||[]):COL.sheets[type]).map(m=>m.group).filter(Boolean))];
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
-      <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4>
+      <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
       <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
         <p>दो नए सीन जोड़ें। संवाद बदलने और आवाज़ बनाने के लिए डायलॉग खोलें।</p>
         ${['राजा महाराजा','देवलोक','प्रेत लोक'].map(g=>`<button data-start3d="${g}">＋ ${g}</button>`).join('')}
@@ -905,6 +937,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     </div>`;
   }
   function bindCollection(el){
+    el.querySelector('[data-p2="premium"]').onclick=()=>panel('premium',true);
     el.querySelector('[data-viewstage]').onclick=()=>{panel('collection');ctx.canvas.scrollIntoView({block:'center'});};
     if(!COL)return;
     const get=s=>el.querySelector(s),grid=get('[data-grid]'),note=get('[data-note]');
@@ -1149,6 +1182,83 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       a.download=(transparent?getName(focus):sc.name)+'-'+W+'x'+H+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }catch(err){alert(err.message)}finally{button.disabled=false;button.textContent=label}
   }
+  // Original bitmap assets: source sheets are made from distinct illustrations;
+  // each selection is individually cropped into an ordinary stored project asset.
+  const premiumImages = new Map();
+  let premiumCatalogPromise = null;
+  const premiumCatalog = () => premiumCatalogPromise || (premiumCatalogPromise = fetch('premium-catalog.json').then(r => {
+    if(!r.ok)throw Error('चित्र सूची नहीं मिली');return r.json();
+  }).then(x=>{if(!Array.isArray(x.assets))throw Error('चित्र सूची गलत है');return x.assets;}).catch(e=>{premiumCatalogPromise=null;throw e;}));
+  function premiumSheet(file) {
+    if(!/^[a-z0-9-]+\.webp$/.test(file))return Promise.reject(Error('चित्र नाम गलत है'));
+    if(!premiumImages.has(file)){
+      const p=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('चित्र नहीं खुला'));im.src=file;});
+      premiumImages.set(file,p);p.catch(()=>premiumImages.delete(file));
+    }
+    return premiumImages.get(file);
+  }
+  async function premiumCrop(item,preview) {
+    const im=await premiumSheet(item.file);
+    const [x,y,w,h]=item.rect||[];
+    if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<=0||h<=0||x+w>im.naturalWidth||y+h>im.naturalHeight)throw Error('चित्र की सीमा गलत है');
+    const c=document.createElement('canvas');
+    c.width=preview?150:w;c.height=preview?104:h;
+    const cx=c.getContext('2d'),scale=preview?Math.min(c.width/w,c.height/h):1;
+    const dw=w*scale,dh=h*scale;cx.drawImage(im,x,y,w,h,(c.width-dw)/2,(c.height-dh)/2,dw,dh);return c;
+  }
+  async function bindPremium(el) {
+    const holder=el.querySelector('[data-premium-grid]'),status=el.querySelector('[data-premium-note]'),search=el.querySelector('[data-premium-find]'),cat=el.querySelector('[data-premium-category]');
+    if(!holder)return;let entries;
+    try{entries=await premiumCatalog();}catch(e){if(holder.isConnected)status.textContent='❌ '+e.message;return;}
+    if(!holder.isConnected||curPanel!=='premium')return;
+    entries=entries.filter(x=>x&&/^[a-z0-9-]+$/.test(x.id)&&typeof x.name==='string'&&typeof x.category==='string'&&['character','animal','prop','background'].includes(x.kind)&&/^[a-z0-9-]+\.webp$/.test(x.file));
+    for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name,name));
+    async function insert(item,button){
+      const project=doc,target=scene();button.disabled=true;status.textContent='चित्र तैयार…';
+      try{
+        let m=project.media.find(a=>a.libraryKey===item.id);
+        if(!m||!await S.getAsset(m.assetId)){
+          const c=await premiumCrop(item,false);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.94));
+          if(!blob)throw Error('चित्र नहीं बना');
+          const assetId=await S.addAsset(blob,{name:item.name,kind:'image'});if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');
+          m={id:S.uid(),assetId,name:item.name,kind:'image',libraryKey:item.id};
+        }
+        if(project!==doc||target!==scene())return;
+        before();if(!project.media.some(a=>a.assetId===m.assetId))project.media.push(m);
+        if(item.kind==='background'){
+          let b=target.layers.find(l=>l.kind==='bg');if(!b){b=bgLayer('village',target.dur);target.layers.unshift(b);}
+          Object.assign(b,{name:item.name,assetId:m.assetId,illus:false,tod:''});
+        }else{
+          const isChar=item.kind==='character';
+          let cast=isChar?doc.cast.find(c=>c.premiumKey===item.id):null;
+          if(isChar&&!cast){cast=newCast(item.name,'');cast.assetId=m.assetId;cast.useImage=true;cast.premiumKey=item.id;doc.cast.push(cast);}
+          const L=charLayer(cast?.id||null,item.name,.5);
+          L.kind=isChar?'char':'img';L.assetId=m.assetId;L.action='none';L.start=Math.min(+t.toFixed(2),Math.max(0,target.dur-.1));L.dur=target.dur-L.start;
+          L.keys[0].s=item.kind==='prop'?.22:item.kind==='animal'?.36:.63;
+          target.layers.push(L);sel=L.id;
+        }
+        changed();status.textContent='✓ '+item.name+' सीन में जुड़ा';
+      }catch(e){status.textContent='❌ '+e.message;}finally{button.disabled=false;}
+    }
+    function refresh(){
+      const q=search.value.trim().toLowerCase(),g=cat.value;
+      const shown=entries.filter(x=>(!g||x.category===g)&&(!q||(x.name+' '+(x.search||'')).toLowerCase().includes(q)));
+      holder.replaceChildren();status.textContent=shown.length+' अलग चित्र · कुल '+entries.length;
+      for(const item of shown){
+        const card=document.createElement('div');card.className='mi';card.style.color='var(--txt,#f5f2ed)';
+        const cv=document.createElement('canvas');cv.width=150;cv.height=104;cv.setAttribute('aria-label',item.name);
+        const title=document.createElement('small');title.textContent=item.name;title.style.color='#514238';
+        const add=document.createElement('button');add.type='button';add.textContent=item.kind==='background'?'🏞️ लगाएँ':item.kind==='character'?'＋ चित्र पात्र':'＋ जोड़ें';
+        add.setAttribute('aria-label',item.name+' सीन में जोड़ें');add.onclick=()=>insert(item,add);
+        const dl=document.createElement('button');dl.type='button';dl.textContent='↓ PNG';dl.setAttribute('aria-label',item.name+' PNG डाउनलोड');
+        dl.onclick=async()=>{dl.disabled=true;try{const c=await premiumCrop(item,false);c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=item.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);},'image/png');}catch(e){status.textContent='❌ '+e.message;}finally{dl.disabled=false;}};
+        card.append(cv,title,add,dl);holder.append(card);
+        premiumCrop(item,true).then(c=>{if(cv.isConnected)cv.getContext('2d').drawImage(c,0,0);}).catch(()=>{title.textContent=item.name+' (चित्र नहीं खुला)';});
+      }
+    }
+    search.oninput=refresh;cat.onchange=refresh;refresh();
+  }
+
   function panel(name, keep) {
     if (['collection','director','motion'].includes(name) && playing) stop();
     const el = q('.ed-panel');
@@ -1211,12 +1321,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <div class="row"><label class="up">📤 अपनी तस्वीर को बैकग्राउंड बनाएँ<input type="file" accept="image/*" data-bgup hidden></label>
         <label>समय<select data-btod>${TODS.map(([k, v]) => `<option value="${k}" ${(cur?.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <button data-bgall>📚 यही बैकग्राउंड सभी सीन में</button></div>
+        <button data-p2="premium">🎨 सभी प्रीमियम चित्र</button>
+        <div class="box"><b>🎨 प्रीमियम चित्र बैकग्राउंड</b><div class="ed-grid">${[['village-sunrise','गाँव की सुबह'],['village-courtyard-day','गाँव का आँगन — दिन'],['village-kitchen','घर की रसोई'],['village-neem','नीम की छाँव']].map(([k,name])=>`<button class="mi fr" data-premium-bg="${k}"><img src="${k}.webp" alt="${name}" width="160" height="90" loading="lazy"><small>${name}</small></button>`).join('')}</div><p class="hint">एक बार जोड़ने के बाद मेरी फ़ाइलों और कई सीन में फिर उपयोग करें।</p></div>
         <div class="row nowrap"><input data-bq placeholder="🔍 खोजें: मंदिर, बाज़ार, रात, स्कूल, नदी…" value="${esc(bgQ)}"></div>
         <div class="presets">${[['all', '✨ सभी'], ...Object.entries(cats)].map(([k, v]) => `<button data-bcat="${k}" class="${bgCat === k ? 'on' : ''}">${v}</button>`).join('')}</div>
         <div class="ed-grid">${list.map(k => `<button class="mi fr ${cur && !cur.assetId && String(cur.proc).split('~')[0] === k ? 'on' : ''}" data-bk="${k}"><canvas width="160" height="90"></canvas><small>${esc(BG.KINDS[k])}</small></button>`).join('')}${list.length ? '' : '<p class="hint">कुछ नहीं मिला — दूसरा शब्द आज़माएँ या "✨ सभी" चुनें</p>'}</div>
         <p class="hint">हर बैकग्राउंड कोड से बनता है — 1080p और 4K दोनों में एकदम साफ़। कैमरा चलाने पर परतें (पैरालैक्स) अलग-अलग चलती हैं।</p>`; },
       lines: () => linesHTML(sc),
-      media: () => `<h4>🖼️ मीडिया</h4><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
+      premium: () => `<h4>🎨 प्रीमियम चित्र लाइब्रेरी</h4><button data-p2="collection">← सामान्य लाइब्रेरी</button><p class="hint">मौलिक 3D-शैली के चित्र। पात्र चित्र के रूप में जुड़ते हैं; स्वतंत्र जोड़/बोलने की रिग अलग सुविधा है। हर चित्र अलग PNG में डाउनलोड करें।</p><div class="row"><input type="search" data-premium-find placeholder="चित्र का नाम खोजें"><select data-premium-category aria-label="प्रीमियम चित्र श्रेणी"><option value="">सभी श्रेणियाँ</option></select></div><p role="status" data-premium-note>चित्र लोड हो रहे हैं…</p><div class="ed-grid" data-premium-grid></div>`,
+      media: () => `<h4>🖼️ मीडिया</h4><button data-p2="premium">🎨 प्रीमियम चित्र लाइब्रेरी</button><label class="up big">📤 फ़ोन से इमेज / ऑडियो डालें<input type="file" accept="image/*,audio/*" multiple data-up hidden></label>
         <div class="ed-grid">${doc.media.map(m => `<div class="mi" data-m="${m.id}">${m.kind === 'image' ? `<img data-asset="${m.assetId}">` : '🎵'}<small>${esc(m.name).slice(0, 18)}</small>
           ${m.kind === 'image' ? '<button data-addimg>➕ सीन</button>' + (globalThis.SVSPhoto ? '<button data-addphoto>📸 किरदार</button>' : '') + '<button data-asbg>🏞️ BG</button><button data-key>✂️ BG हटाएँ</button>' : '<button data-voice>🗣️ आवाज़</button><button data-music>🎶 म्यूज़िक</button>'}</div>`).join('') || '<p class="hint">अभी कुछ नहीं</p>'}</div>`,
       templates: () => `<h4>🧩 टेम्पलेट</h4><p class="hint">तैयार सीन जोड़ें। बैकग्राउंड पहले सादा बनेगा; "AI बैकग्राउंड" दबाने पर असली तस्वीर।</p>` +
@@ -1289,6 +1402,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     el.querySelector('.ed-x').onclick = () => { el.hidden = true; curPanel = null; };
     el.querySelectorAll('img[data-asset]').forEach(async im => { const a = await S.getAsset(im.dataset.asset); if (a) im.src = URL.createObjectURL(a.blob); });
     el.querySelectorAll('[data-file]').forEach(b => b.onclick = () => saveCaptions(b.dataset.file));
+    if(name==='premium')bindPremium(el);
     if(name==='layers'){
       el.querySelectorAll('[data-pick-layer]').forEach(b=>b.onclick=()=>{
         sel=sc.layers[+b.dataset.pickLayer].id;draw();drawProps();tl.render();panel('layers',true);
@@ -1440,6 +1554,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <textarea data-story rows="6" style="width:100%" placeholder="माँ: आज जल्दी आना।&#10;बेटी: ठीक है माँ।&#10;&#10;शाम हो गई।"></textarea>
         <label>जगह <select data-place>${options(BGK.KINDS,'village')}</select></label>
         <button data-append>＋ अंत में सीन जोड़ें</button></details>
+      ${sc.name==='खाली गमले का इनाम'&&sc.lines.length===10?'<button data-yard-sync>संवाद के साथ कैमरा फिर मिलाएँ</button>':''}
       <div class="row"><button class="primary" data-vscene>🎙️ इस सीन की आवाज़ें बनाएँ (${voiced}/${sc.lines.length})</button><button data-vall>🎙️ पूरे प्रोजेक्ट की आवाज़ें</button><button data-vclear>✖ आवाज़ें हटाएँ</button></div>
       <p class="hint">🙂 <b>भाव टैग:</b> लाइन की शुरुआत में <code>(हँसते हुए)</code>, <code>[गुस्से में]</code>, <code>(रोते हुए)</code>, <code>(सोचते हुए)</code>, <code>(शर्माते हुए)</code> या 😂😭🤔 लिखें — चेहरा उसी भाव में बदलेगा, ⭐ भावपूर्ण आवाज़ भी उसी अंदाज़ में बोलेगी; टैग बोला या सबटाइटल में नहीं दिखेगा।</p>
       <div class="hint" data-vprog></div>
@@ -1744,6 +1859,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-bk]', 'onclick', n => { before(); const b = bgOf(sc); b.proc = n.dataset.bk; b.assetId = null; b.illus = false; changed(); el.querySelectorAll('[data-bk]').forEach(x2 => x2.classList.toggle('on', x2 === n)); });
       on('[data-btod]', 'onchange', n => { before(); bgOf(sc).tod = n.value; changed(); });
       on('[data-bgall]', 'onclick', () => { const b = bgOf(sc); before(); doc.scenes.forEach(s2 => { const b2 = bgOf(s2); b2.proc = b.proc; b2.assetId = b.assetId; b2.tod = b.tod; }); changed(); alert('✓ सभी सीन में यही बैकग्राउंड'); });
+      on('[data-premium-bg]', 'onclick', async n => {const target=sc,project=doc,libraryKey=n.dataset.premiumBg,names={'village-sunrise':'गाँव की सुबह','village-courtyard-day':'गाँव का आँगन — दिन','village-kitchen':'घर की रसोई','village-neem':'नीम की छाँव'},name=names[libraryKey];if(!name)return;n.disabled=true;try{let m=project.media.find(a=>a.libraryKey===libraryKey);if(!m||!await S.getAsset(m.assetId)){const r=await fetch(libraryKey+'.webp');if(!r.ok)throw Error('चित्र नहीं मिला');const assetId=await S.addAsset(await r.blob(),{name,kind:'image'});if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');m={id:S.uid(),name,assetId,kind:'image',libraryKey};}if(doc!==project||scene()!==target)return;before();if(!project.media.some(a=>a.assetId===m.assetId))project.media.push(m);Object.assign(bgOf(target),{name,assetId:m.assetId,illus:false,tod:''});changed();panel('bgpick',true);}catch(e){alert('चित्र नहीं लगा: '+e.message);}finally{n.disabled=false;}});
       on('[data-bgup]', 'onchange', async n => { const f = n.files[0]; if (!f) return; const id = await S.addAsset(f, { name: f.name, kind: 'image' }); doc.media.push({ id: S.uid(), assetId: id, kind: 'image', name: f.name }); before(); bgOf(sc).assetId = id; changed(); panel('bgpick', true); });
     }
     // builder
@@ -1855,6 +1971,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-lsub]', 'onchange', n => { before(); doc.subtitles = n.checked; changed(); });
       const vprog = el.querySelector('[data-vprog]'), busy = on2 => el.querySelectorAll('[data-vscene],[data-vall],[data-lvoice]').forEach(b => b.disabled = on2);
       const runVoice = async (list, force) => { busy(true); try { await voiceScenes(list, vprog, force); changed(); panel('lines', true); } catch (e) { vprog.innerHTML = voiceErr(e); busy(false); changed(); } };
+      on('[data-yard-sync]', 'onclick', () => {
+        if(!confirm('इस कहानी के कैमरा कट, राजा की नज़र और संवाद का समय फिर से तय करें?'))return;
+        stop();before();
+        if(!globalThis.SVSCourtyard.time({scenes:[sc],cast:doc.cast}))return alert('इसमें मूल राजा और दस संवाद होने चाहिए।');
+        TT.lipTracks(sc,LS);t=0;changed();panel('lines',true);
+      });
       on('[data-vscene]', 'onclick', () => { before(); runVoice([sc], false); });
       on('[data-vall]', 'onclick', () => { if (!confirm('सभी ' + doc.scenes.length + ' सीन की आवाज़ें बनें? (बनी हुई आवाज़ें दोबारा नहीं बनेंगी)')) return; before(); runVoice(doc.scenes, false); });
       on('[data-vclear]', 'onclick', () => { if (!confirm('इस सीन की सभी लाइनों की आवाज़ हटाएँ?')) return; before(); sc.lines.forEach(l => { l.audioId = null; l.audioDur = 0; l.words = null; l.lip = null; l.voiceKey = null; }); sc.lip = {}; changed(); panel('lines', true); });
@@ -2122,5 +2244,5 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     btn.disabled = false;
   }
 
-  return { open, stop, setMode, startWorkspace, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
+  return { open, stop, setMode, startWorkspace, takeWav, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
 })();

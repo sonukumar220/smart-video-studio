@@ -63,6 +63,17 @@
     else if(item==='staff')rod(at(-min(42,p[1]-1)),at(34),1.2,wood);
     else if(item==='ball')dot(at(5),5,'#e25429',.25);
     const curl=item?1:(m[s+'curl']||0)/100;
+    const palm=m[s+'palm']||0;
+    if(!item&&palm>.08){
+      const tip=(x,y,z)=>[p[0]+d*x,p[1]+y,p[2]+z];
+      ball(...p,2.7,2.5-1.05*palm,2.47,skin);
+      for(let j=0;j<4;j++){
+        const a=(j-1.5)*1.16,len=5.55-Math.abs(j-1.3)*.66;
+        const root=tip(.8,-.6,a),mid=tip(1.5+2*palm,-2.6+3*palm,a*1.20+.6);
+        rod(root,mid,.76,skin);rod(mid,tip(1.3+len*palm,-4.7+6*palm-curl*2,a*1.36+1.2),.67,skin);
+      }
+      rod(p,tip(.6,1+2*palm,3.1),1.04,skin);return;
+    }
     ball(...p,2.44,2.84,2.18,skin);
     for(let j=0;j<4;j++){
       const y=(j-1.5)*1.03;
@@ -73,10 +84,11 @@
   }
   // Landmarks in the 800-unit reference view: height to neck, mouth and eyes.
   const marks={
+    potter:[174,[3,134,19,127,175,90],[30,132,18,145,183,88],[59,131,9,189,0,88]],
     king:[188,[3,150,22,135,169,120],[24,145,17,154,181,117],[32,148,7,169,0,118]],
     elder:[226,[6,185,26,138,176,149],[24,185,22,151,183,149],[65,189,10,191,0,149]],
     queen:[182,[4,145,19,135,173,116],[33,144,16,164,195,114],[57,145,8,197,0,115]],
-    mother:[177,[1,117,24,121,167,84],[11,114,23,130,171,80],[40,116,10,171,0,82]],
+    mother:[177,[1,117,24,121,167,84],[12,115,23,131,171,78],[40,116,10,171,0,82]],
     boy:[216,[7,163,32,125,181,121],[42,162,26,161,207,121],[88,164,10,214,0,120]],
     girl:[209,[6,152,28,125,185,112],[54,146,22,175,218,107],[83,148,11,213,0,107]]
   };
@@ -135,7 +147,7 @@
     const density=size/(neck*2.8);
     c.rotate(-q.tilt);c.scale(density,density);
     c.beginPath();c.moveTo(-neck,-neck);c.lineTo(neck,-neck);c.lineTo(neck,-neck*.3);c.quadraticCurveTo(0,neck*.34,-neck,-neck*.3);c.closePath();c.clip();
-    P.draw(c,img,k,0,800-neck,800,q.yaw,false,1,false,{mouth,blink,gaze:q.gaze});
+    P.draw(c,img,k,0,800-neck,800,q.yaw,false,1,false,{mouth:Object.assign([...(mouth||[0,.48,0])],{emotion:q.emotion}),blink,gaze:q.gaze});
     c.restore();
     const rgba=c.getImageData(0,0,size,size).data;
     const x=cx*units-left,y=top-cy*units,step=size/(2.8*radius);
@@ -173,7 +185,7 @@
       tex=pair[back];
     }
     const from=atlas?marks[atlas][0]+5:0;
-    const to=sari?735:wide?665:atlas==='king'?488:536;
+    const to=sari?735:wide?665:atlas==='potter'?530:atlas==='king'?488:536;
     const start=max(0,Math.floor(top-(sh+2)*units)),end=min(h,Math.ceil(top-hem*units));
     for(let j=start;j<end;j++){
       const y=(top-j-.5)/units,skirt=y<belt;
@@ -218,7 +230,7 @@
     const f=M.marks[k]?.[view+1];if(!f||!mouth||mouth[0]<.075)return;
     const [x,y,w]=f,open=max(0,min(.72,+mouth[0]||0)),spread=max(0,min(1,+mouth[1]||0)),round=max(0,min(1,+mouth[2]||0));
     const rx=w*(.38+.37*spread)*(1-.30*round),ry=max(.7,w*open*.39);
-    c.save();c.translate(x,y+(k==='king'||k==='elder'?2.3:1.2));
+    c.save();c.translate(x,y+(k==='king'?4.2:k==='elder'?2.3:1.2));
     if(k==='mother'||k==='boy'||k==='girl')c.rotate(-.13);
     c.beginPath();c.moveTo(-rx,0);
     c.bezierCurveTo(-rx*.5,-ry*.77,rx*.5,-ry*.77,rx,0);
@@ -235,3 +247,33 @@
     c.restore();
   };
 })(typeof globalThis!=='undefined'?globalThis:this);
+// Replace the open smile of the two child portraits even during silent cues.
+(function(M){
+  const original=M.face;
+  M.face=function(c,k,v,mouth,blink,gaze){
+    if((k!=='mother'&&k!=='boy'&&k!=='girl')||v>1)return original(c,k,v,mouth,blink,gaze);
+    original(c,k,v,null,blink,gaze);
+    const boy=k==='boy',[x,y,w]=M.marks[k][v+1];
+    c.save();c.translate(x,y+(boy?1:-1));c.rotate(v?-.17:-.07);
+    c.scale(w,boy?w:w*.79);
+    const skin=c.createRadialGradient(0,0,.52,0,0,1.26);
+    const color=k==='mother'?'244,151,94':boy?'255,176,114':'255,183,138';
+    skin.addColorStop(0,'rgb('+color+')');skin.addColorStop(.56,'rgb('+color+')');skin.addColorStop(1,'rgba('+color+',0)');
+    c.save();c.scale(1,.54);c.fillStyle=skin;c.fillRect(-1.3,-1.3,2.6,2.6);c.restore();
+    const mood=mouth?.emotion;
+    const worried=['sad','cry','scared','shy','confused'].includes(mood),surprise=mood==='surprised';
+    const [a,b,r]=mouth||[0,.72,0],open=Math.min(.57,a*.89),rx=(.52+b*.47)*(1-.43*r)*(surprise?.76:1);
+    const curve=worried?-.15:surprise||mood==='angry'||mood==='thinking'?0:mood==='neutral'?.065:.18;
+    c.scale(rx,1);c.beginPath();
+    if(r>.46&&open>.06){
+      c.ellipse(0,.04,.91,open*1.12,0,0,2*Math.PI);
+    }else{
+    c.moveTo(-1,-curve*.7);
+    c.quadraticCurveTo(0,curve-open*.64,1,-curve*.7);c.bezierCurveTo(.58,curve*.48+open*1.14,-.65,curve*.48+open*1.14,-1,-curve*.7);
+    }
+    c.lineWidth=.071;c.lineJoin='round';c.strokeStyle='#aa4934';c.stroke();c.fillStyle='#481c23';c.fill();c.clip();
+    if(open>.13&&r<.7){c.fillStyle='#fff4e3';c.fillRect(-.89,-.3,1.78,.33)}
+    if(open>.22){c.fillStyle='#ed8581';c.beginPath();c.ellipse(0,open*1.1,.72,.17,0,0,7);c.fill()}
+    c.restore();
+  };
+})(typeof module!=='undefined'&&module.exports?module.exports:globalThis.SVSMotion);

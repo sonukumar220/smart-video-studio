@@ -4,10 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Smart Video Studio में वास्तविक 3D पात्र बनाएं, शरीर के जोड़ और कैमरा नियंत्रित करें।">
 <title>3D पात्र स्टूडियो · Smart Video Studio</title>
-<link rel="stylesheet" href="3d-studio.css?v=clock1">
+<link rel="stylesheet" href="3d-studio.css?v=phase2latest1">
 </head>
 <body>
 <header class="topbar"><a class="back" href="index.html#home">← स्टूडियो</a><div><span class="eyebrow">SMART VIDEO STUDIO</span><h1>3D पात्र स्टूडियो <small>बीटा</small></h1></div><span class="badge">◆ वास्तविक 3D मॉडल</span></header>
+<nav aria-label="GLB मॉडल" style="max-width:1200px;margin:12px auto;padding:0 16px"><a href="glb-studio.html" style="display:inline-block;padding:10px 14px;border:1px solid #596e95;border-radius:10px;background:#263650;color:#fff;text-decoration:none">🦊 असली GLB मॉडल आयात · 3D एनिमेशन बीटा →</a></nav>
 <main>
 <section class="workspace" aria-label="3D पात्र पूर्वावलोकन">
 <div class="viewport-top"><div><span class="eyebrow">लाइव प्रीव्यू</span><h2 id="character-label">ग्रामीण पात्र</h2></div><label class="aspect">फ़्रेम <select id="aspect"><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></label></div>
@@ -32,19 +33,19 @@
 <section class="panel"><h2>02 · क्रिया और भाव</h2><label>एनिमेशन<select id="motion"></select></label><label>चेहरे का भाव<select id="expression"></select></label><div class="two"><label>शरीर का झुकाव<input id="body-lean" type="range" min="-25" max="25" step="1"><output id="body-lean-value"></output></label><label>शरीर घुमाएँ<input id="body-turn" type="range" min="-180" max="180" step="1"><output id="body-turn-value"></output></label></div><div class="two"><label>बाएँ हाथ में सामान<select id="grip-L"></select></label><label>दाएँ हाथ में सामान<select id="grip-R"></select></label></div><button id="reset-pose" type="button">↶ मुद्रा रीसेट</button></section>
 <section class="panel"><h2>03 · शरीर के जोड़</h2><p class="muted">जोड़ के कोण और चेहरे के भाव। सक्रिय जोड़ उसी अंग के एक्शन पर प्राथमिकता लेते हैं।</p><details open><summary>सिर और धड़</summary><div id="joints-head"></div></details><details><summary>बायाँ हाथ</summary><div id="joints-left-arm"></div></details><details><summary>दायाँ हाथ</summary><div id="joints-right-arm"></div></details><details><summary>बायाँ पैर</summary><div id="joints-left-leg"></div></details><details><summary>दायाँ पैर</summary><div id="joints-right-leg"></div></details></section>
 </aside>
-<section class="notes"><h2>क्या अभी उपलब्ध है?</h2><p>इस बीटा में ठोस, मूल 3D आकृतियाँ, 360° कैमरा, जोड़-आधारित मुद्रा, हाथ में सामान, चेहरे के नियंत्रण और चलने वाले एनिमेशन हैं। ऊँचे/नीचे कैमरा कोणों में कपड़े का सरल ठोस 3D रूप दिखता है। पात्र का JSON, PNG और 1–60 सेकंड की समय-सटीक WebM क्लिप अपने डिवाइस में सहेजें। समर्थित ब्राउज़र में स्थानीय आवाज़ सहित WebM बनती है। JSON में निजी ऑडियो नहीं जुड़ता।</p><p>यह स्वतंत्र पात्र उपकरण मौजूदा 3D पात्र लाइब्रेरी और रेंडरर का उपयोग करता है। “मुख्य एडिटर पात्र” फ़ाइल में मुद्रा और कैमरा कीफ़्रेम मिलते हैं; आवाज़ एडिटर में अलग से जोड़ें। लंबे वीडियो (अधिकतम पाँच घंटे) के लिए मुख्य सीन एडिटर का उपयोग करें। GLB आयात और वास्तविक 3D वातावरण अभी शामिल नहीं हैं।</p></section>
+<section class="notes"><h2>क्या अभी उपलब्ध है?</h2><p>इस बीटा में ठोस, मूल 3D आकृतियाँ, 360° कैमरा, जोड़-आधारित मुद्रा, हाथ में सामान, चेहरे के नियंत्रण और चलने वाले एनिमेशन हैं। ऊँचे/नीचे कैमरा कोणों में कपड़े का सरल ठोस 3D रूप दिखता है। पात्र का JSON, PNG और 1–60 सेकंड की समय-सटीक WebM क्लिप अपने डिवाइस में सहेजें। समर्थित ब्राउज़र में स्थानीय आवाज़ सहित WebM बनती है। JSON में निजी ऑडियो नहीं जुड़ता।</p><p>यह स्वतंत्र पात्र उपकरण मौजूदा 3D पात्र लाइब्रेरी और रेंडरर का उपयोग करता है। “मुख्य एडिटर पात्र” फ़ाइल में मुद्रा और कैमरा कीफ़्रेम मिलते हैं; आवाज़ एडिटर में अलग से जोड़ें। लंबे वीडियो (अधिकतम पाँच घंटे) के लिए मुख्य सीन एडिटर का उपयोग करें। असली skeletal GLB मॉडल का अलग बीटा ऊपर दिए लिंक से खोलें। GLB को मुख्य कहानी टाइमलाइन और वास्तविक 3D वातावरण/MP4 में जोड़ना अभी बाकी है।</p></section>
 </main>
 <script src="bg.js" defer></script>
 <script src="bgdesi.js" defer></script>
-<script src="props.js" defer></script>
+<script src="props.js?v=phase2latest1" defer></script>
 <script src="bgmore.js" defer></script>
-<script src="motion.js" defer></script>
+<script src="motion.js?v=phase2latest1" defer></script>
 <script src="palace.js" defer></script>
-<script src="volume.js" defer></script>
+<script src="volume.js?v=phase2latest1" defer></script>
 <script src="puppet.js" defer></script>
 <script src="animals.js" defer></script>
 <script src="collection.js" defer></script>
 <script src="lipsync.js" defer></script>
-<script src="3d-export.js?v=clock1" defer></script>
-<script src="3d-studio.js?v=clock1" defer></script>
+<script src="3d-export.js?v=phase2latest1" defer></script>
+<script src="3d-studio.js?v=phase2latest1" defer></script>
 </body></html>

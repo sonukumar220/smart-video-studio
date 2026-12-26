@@ -3,6 +3,7 @@
 (function(root){
   const node=typeof module!=='undefined'&&module.exports;
   const entries={
+    potter:["मोहन","kisan",2172,724,3,720,[237,653,1074,1491,1910],[282,274,218,252,277]],
     king:['राजा','kisan',1774,887,7,869,[185,549,877,1227,1583],[314,268,198,246,316]],
     elder:['महाराजा','dada',2172,724,7,723,[279,705,1085,1478,1889],[340,307,280,288,340]],
     queen:['महारानी','mahila',1774,887,5,866,[184,529,873,1222,1582],[320,306,294,290,286]],
@@ -67,7 +68,7 @@
     c.fillStyle='#472235';c.beginPath();c.ellipse(0,0,.094,.48,0,0,PI*2);c.fill();c.restore();
   }
   function project(ids,uid){
-    const cast=list.map(({key,id})=>({id:uid(),collectionId:id,...actor(key),assetId:ids[key],useImage:false}));
+    const cast=list.filter(m=>m.key!=='potter').map(({key,id})=>({id:uid(),collectionId:id,...actor(key),assetId:ids[key],useImage:false}));
     const layers=[{id:uid(),kind:'bg',assetId:ids.lake,proc:'heavens',name:'झील महल',start:0,dur:15,locked:true,keys:[]}];
     // actors are staged in two depth planes around a central flight path
     const marks=[[.18,.88,.755],[.315,.844,.71],[.68,.844,.717],[.823,.88,.694],[.421,.93,.51],[.579,.93,.49]];
