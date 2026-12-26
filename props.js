@@ -460,15 +460,32 @@
   const brass='#ebb144', steel='#c6d9e2', wood='#9b5730';
   for(const bloom of [false,true])object(bloom?'bloomPot':'seedPot','outdoor',bloom?'फूल वाला गमला':'खाली गमला',bloom?'flower pot':'empty clay pot',bloom?60:120,c=>{
     c.save();if(!bloom)c.scale(2,2);
-    F(c,P([[-26,-41],[26,-41],[19,-2],[-19,-2]]),'#db683c',5);
-    F(c,R(-29,-47,58,10,3),'#ff9861',2);
-    F(c,E(0,-46,27,4),'#603525');
-    F(c,R(-22,-25,44,5,2),'#ffca63',1);
+    const glaze=(...colors)=>{
+      const g=c.createLinearGradient(-26,0,26,0);
+      colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+    };
+    S(c,E(2,-2,23,3),'#54250f55',0);
+    S(c,g=>{g.moveTo(-26,-41);g.lineTo(-19,-3);g.quadraticCurveTo(0,2,19,-3);g.lineTo(26,-41);g.closePath()},
+      glaze('#9a4023','#ed8852','#e16936','#ac4224','#71261b'),.42);
+    S(c,R(-29,-47,58,10,3),glaze('#b94e29','#ffbb7e','#fa9259','#a03d24'),.42);
+    S(c,E(0,-46,28,4.4),'#ffb077',.25);
+    S(c,E(0,-46,25,3.2),glaze('#662e1c','#2a160f','#774027'),0);
+    S(c,g=>{g.moveTo(-23,-26);g.quadraticCurveTo(0,-21,23,-26);g.lineTo(22,-21);g.quadraticCurveTo(0,-16,-22,-21);g.closePath()},
+      glaze('#af661d','#ffef99','#ffba48','#9f571e'),.21);
     if(bloom){
-      F(c,R(-1.8,-84,3.6,39,1),'#3d902f');
+      c.translate(0,-46);c.rotate(.038*sin(T*2.8));c.translate(0,46);
+      S(c,R(-1.8,-84,3.6,39,1),'#478330',.38);
       leaf(c,0,-56,29,-2.63,'#3b9b38',.35);leaf(c,0,-63,25,-.52,'#8ccb39',.4);
-      for(let i=0;i<8;i++){c.save();c.translate(0,-84);c.rotate(i*PI/4);F(c,E(0,-9,5,8),'#ff4c78',1);c.restore()}
-      F(c,E(0,-84,6,6),'#ffcc36');
+      c.translate(0,-84);
+      for(let i=0;i<10;i++){
+        c.rotate(PI/5);
+        const petal=c.createLinearGradient(0,-17,0,-3);
+        petal.addColorStop(0,'#ffafbc');petal.addColorStop(.38,'#ff4776');petal.addColorStop(1,'#b61246');
+        S(c,E(0,-10,4.5,7.4),petal,.24);
+      }
+      const core=c.createRadialGradient(-2,-2,1,0,0,6);
+      core.addColorStop(0,'#fff7a7');core.addColorStop(1,'#e98114');
+      S(c,E(0,0,6,6),core,.3);
     }
     c.restore();
   },bloom?.25:.125);

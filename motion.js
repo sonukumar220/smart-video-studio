@@ -263,8 +263,13 @@
     const worried=['sad','cry','scared','shy','confused'].includes(mood),surprise=mood==='surprised';
     const [a,b,r]=mouth||[0,.72,0],open=Math.min(.57,a*.89),rx=(.52+b*.47)*(1-.43*r)*(surprise?.76:1);
     const curve=worried?-.15:surprise||mood==='angry'||mood==='thinking'?0:mood==='neutral'?.065:.18;
-    c.scale(rx,1);c.beginPath();c.moveTo(-1,-curve*.7);
+    c.scale(rx,1);c.beginPath();
+    if(r>.46&&open>.06){
+      c.ellipse(0,.04,.91,open*1.12,0,0,2*Math.PI);
+    }else{
+    c.moveTo(-1,-curve*.7);
     c.quadraticCurveTo(0,curve-open*.64,1,-curve*.7);c.bezierCurveTo(.58,curve*.48+open*1.14,-.65,curve*.48+open*1.14,-1,-curve*.7);
+    }
     c.lineWidth=.071;c.lineJoin='round';c.strokeStyle='#aa4934';c.stroke();c.fillStyle='#481c23';c.fill();c.clip();
     if(open>.13&&r<.7){c.fillStyle='#fff4e3';c.fillRect(-.89,-.3,1.78,.33)}
     if(open>.22){c.fillStyle='#ed8581';c.beginPath();c.ellipse(0,open*1.1,.72,.17,0,0,7);c.fill()}

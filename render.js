@@ -269,6 +269,50 @@
   // ---- dialogue lines: who talks when, subtitles, mouth shapes ----
   function activeLine(scene, t) { return (scene.lines || []).find(l => t >= l.start && t < l.start + l.dur) || null; }
   // Use the same neighbouring audio cues in scrubbing, playback and offline export.
+  // Fit vowel hints to voiced time only. Never fill silence between phrases.
+  const speechCache=new WeakMap();
+  function phrasing(l){
+    const cues=l.lip, cached=speechCache.get(cues);
+    if(cached&&cached.text===l.text&&cached.duration===l.dur)return cached;
+    const parts=[[]],pauses=[],hints=[];
+    cues.forEach(([a,v],i)=>{
+      const b=Math.min(l.dur,cues[i+1]?.[0]??l.dur);
+      if(b<=a)return;
+      if(v!=='X')parts.at(-1).push({a,b});
+      else if(b-a>.48&&parts.at(-1).length&&i+1<cues.length){
+        pauses.push([a,b]);parts.push([]);
+      }
+    });
+    const phrases=String(l.text||'').split(/[।!?]+/).map(x=>x.trim()).filter(Boolean);
+    const groups=phrases.length===parts.length?parts:[parts.flat()];
+    groups.forEach((spans,i)=>{
+      const words=groups===parts?phrases[i]:l.text;
+      const units=String(words).match(/[अ-हळ-ॹ]़?[ािीुूेैोौ्]?/gu)||[];
+      if(units.length<2)return;
+      const sounds=[];
+      for(const u of units){
+        if(/^[मबप]/.test(u))sounds.push(['A',.42]);
+        if(u.endsWith('्'))continue;
+        const v=/[ऊउुू]/.test(u)?'F':/[ओऔोौ]/.test(u)?'E':/[आा]/.test(u)?'D':/[इईिीएेऐै]/.test(u)?'C':'H';
+        sounds.push([v,/[ाीूेैोौ]/.test(u)?1.35:.86]);
+      }
+      const seconds=spans.reduce((sum,r)=>sum+r.b-r.a,0);
+      const scale=seconds/sounds.reduce((sum,r)=>sum+r[1],0);
+      if(!(scale>.045&&scale<.38))return;
+      let index=0,pos=0;
+      for(const [shape,w] of sounds){
+        let left=w*scale;
+        while(left>1e-7&&index<spans.length){
+          const {a,b}=spans[index],n=Math.min(left,b-a-pos);
+          hints.push({a:a+pos,b:a+pos+n,shape});
+          pos+=n;left-=n;
+          if(pos>=b-a-1e-7){index++;pos=0}
+        }
+      }
+    });
+    const result={text:l.text,duration:l.dur,hints,pauses};
+    speechCache.set(cues,result);return result;
+  }
   function smoothMouth(scene,L,t,ts) {
     const kit=PUP().KIT.MOUTH, rest=kit.X;
     if(!ts.talking)return rest;
@@ -276,7 +320,17 @@
     const cues=own?line.lip:L.lipMode==='voice'?scene.lipAudio:scene.lip?.[L.castId]||scene.lipAudio;
     if(!cues?.length||L.lipMode==='test')return kit[ts.vis||PUP().procViseme(t-L.start,2)]||rest;
     const at=t-(+L.lipOffset||0)/1000-(own?line.start:0);
-    const value=u=>kit[PUP().visemeAt(cues,u)]||rest;
+    if(ts.manual)return kit[ts.vis]||rest;
+    const hints=own&&L.hindiLip!==false?phrasing(line).hints:null;
+    const value=u=>{
+      const raw=kit[PUP().visemeAt(cues,u)]||rest;
+      if(!raw[0]||!hints?.length)return raw;
+      const h=hints.find(k=>u>=k.a&&u<k.b);
+      if(!h)return raw;
+      if(h.shape==='A')return kit.A;
+      const weight=h.shape==='H'?.22:.68;
+      return raw.map((v,i)=>lerp(v,kit[h.shape][i],weight));
+    };
     const a=value(at-.028),b=value(at),c=value(at+.032);
     // Protect a bilabial closure and the quiet centre of a pause.
     if(b===kit.A||b===rest)return b;
@@ -302,8 +356,10 @@
       return;
     }
     const sorry=['sad','shy','cry'].includes(mood),shock=['scared','surprised'].includes(mood);
-    const hold=arc(.11,.45,.56,Math.min(d,2.45));
-    const answer=d>2.65?arc(2.03,.48,.47,d):0;
+    const pause=ln.lip?.length&&phrasing(ln).pauses[0];
+    const hold=arc(.11,.45,.49,pause?pause[0]+.14:Math.min(d,2.45));
+    const answer=pause?arc(pause[1]-.11,.42,.47,d):d>2.65?arc(2.03,.48,.47,d):0;
+    if(sorry&&L.useRig)J.blink??=93*arc(.31,.13,.19,.66)+65*arc(d-.59,.14,.17,d-.26);
     const beat=arc(.42,.17,.28,.97)+arc(d-.95,.23,.32,d-.3);
     const side=yaw+(J.turn||0)<0?'R':'L',alt=side==='L'?'R':'L';
     const amplitude=clamp(L.gestureGain??1,0,1.5);
@@ -334,6 +390,8 @@
     const line = (scene.lines || []).find(l => l.castId && l.castId === L.castId && t >= l.start && t < l.start + l.dur);
     if (line) {
       const P = PUP(), own = scene.lip && scene.lip[L.castId];
+      const key=line.audioId&&line.lipKeys?.find(k=>k.id===line.audioId&&Math.abs(t-line.start-k.t)<.05999);
+      if(key)return {talking:true,manual:true,vis:key.v,line};
       if(line.lip?.length && line.audioId) return {talking:true,vis:P.visemeAt(line.lip,t-line.start),line};
       if (own && own.length) return { talking: true, vis: P.visemeAt(own, t), line };
       if (scene.lipAudio && scene.lipAudio.length) return { talking: true, vis: P.visemeAt(scene.lipAudio, t), line };

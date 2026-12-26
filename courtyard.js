@@ -47,7 +47,13 @@
      // Wide, speaker and listener cuts align with the pause, rather than panning across the set.
      const cut=(a,b,u,v,zoom,delta=.045)=>{shot(a,u,v,zoom);shot(b,u,v,zoom+delta)};
      const start=t-.03, end=t+l.dur+.08;
-     if(i===3||i===5)cut(start,end,.5,.5,1.02);
+     const pause=l.lip?.find(([a,v],j,c)=>v==='X'&&a>.65&&c[j+1]?.[0]-a>.6);
+     if((i===1||i===3)&&pause){
+       const a=t+pause[0],b=t+l.lip[l.lip.indexOf(pause)+1][0];
+       cut(start,a-.012,x,y,z);
+       cut(a,b-.012,i===1?.29:.71,.752,2.39,.085);
+       if(i===3)cut(b,end,.5,.5,1.02);else cut(b,end,x,y,z);
+     }else if(i===3||i===5)cut(start,end,.5,.5,1.02);
      else if(i===7&&l.dur>3){
        const mark=t+l.dur*.60;
        cut(start,mark-.012,x,y,z);

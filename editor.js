@@ -621,6 +621,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>देरी (मिलीसेकंड)<input type="number" min="-750" max="750" step="10" data-field="lipOffset" value="${+L.lipOffset||0}"></label>
       <label class="up">＋ अपनी आवाज़<input hidden type="file" data-sound accept="audio/*"></label>
       <button data-lines>डबिंग और डायलॉग</button></div>
+      <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
+      <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
+      <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
+      <div class="mv-head">${Object.entries({A:'बंद · म',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button data-viseme="${v}">${name}</button>`).join('')}</div>
       <p class="hint">अपनी आवाज़ इस समय से चुने हुए पात्र की नई लाइन में लगेगी। अभ्यास मोड में बिना ऑडियो मुँह चलता है। मुँह के स्लाइडर को रीसेट करने से आवाज़ का नियंत्रण लौटता है।</p>
     </div>
     <div class="mv-head"><label>इस पात्र का रूप बदलें<select data-skin>${options(Object.fromEntries(Palace.list.map(a=>[a.key,a.name])),getSpec(L).atlas)}</select></label><button data-replace>सभी सीन में यही रूप लगाएँ</button></div>
@@ -646,6 +650,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const when=Math.min(t,L.start+L.dur-.001);
       R.drawScene(pen,{...sc,layers:[thumb],cam:null,fx:{},look:''},when,{transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
       const vals=Motion.sample(L,local());
+      const sound=R.talkState(sc,L,t);
+      get('[data-sound-pos]').textContent=sound.line?.audioId?
+        (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(sound.manual?'अपना':'ऑटो'):'अपना डायलॉग चुनें';
+      all('[data-viseme]').forEach(b=>{
+        b.disabled=!!L.locked||!sound.line?.audioId||(b.dataset.viseme==='reset'&&!sound.manual);
+        b.setAttribute('aria-pressed',String(!!sound.manual&&sound.vis===b.dataset.viseme));
+      });
       get('[data-clock]').textContent=local().toFixed(2)+' s';
       get('[data-clockbar]').value=local();
       get('[data-degree]').textContent=get('[data-yaw]').value+'°';
@@ -687,6 +698,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     get('[data-play]').onclick=()=>{if(playing)stop();else{if(t<L.start||t>=L.start+L.dur-.03)t=L.start;play('scene')}update()};
     get('[data-expressive]').onchange=e=>dirty(()=>L.autoGesture=e.target.checked,e.target.checked);
     get('[data-listen-react]').onchange=e=>dirty(()=>{L.listen=e.target.checked;if(L.listen)L.autoGesture=true},e.target.checked);
+    get('[data-hindi-lip]').onchange=e=>dirty(()=>{
+      L.hindiLip=e.target.checked;if(L.hindiLip)L.smoothLip=true;
+    },false);
+    all('[data-nudge]').forEach(b=>b.onclick=()=>jump(R.clamp(local()+Number(b.dataset.nudge),0,Math.max(0,L.dur-.001))));
+    all('[data-viseme]').forEach(b=>b.onclick=()=>{
+      const ln=R.talkState(sc,L,t).line;
+      if(!ln?.audioId||L.locked)return;
+      const at=t-ln.start-(+L.lipOffset||0)/1000,v=b.dataset.viseme;
+      dirty(()=>{
+        ln.lipKeys=(ln.lipKeys||[]).filter(k=>k.id===ln.audioId&&Math.abs(k.t-at)>=(v==='reset'?.05999:.11999));
+        if(v!=='reset')ln.lipKeys.push({id:ln.audioId,t:at,v});
+        if(!ln.lipKeys.length)delete ln.lipKeys;
+      });
+    });
     get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
     get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
     get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);

@@ -142,7 +142,7 @@
           const p=contact?u/.54:(u-.54)/.46,arc=contact?0:sin(PI*p)**2;
           const stepLength=(act==='run'?13:9.4)*(child?.91:1);
           foot[0]=x;foot[1]=3+lift+arc*gait*(act==='run'?10:5.7);
-          foot[2]=stepLength*gait*(contact?1-2*p:-cos(PI*p));
+          foot[2]=stepLength*gait*(contact?1-2*p:-cos(PI*p)-(.46/.54)*sin(2*PI*p)/PI);
           toePitch=gait*(contact?.14*cos(PI*p):-.38*sin(PI*p*2)-.14*cos(PI*p));
           const dy=hip-foot[1],dz=foot[2],dist=Math.hypot(dy,dz)||1;
           const reach=(child?17.05:19.1),offset=Math.sqrt(max(0,reach*reach-dist*dist/4));
