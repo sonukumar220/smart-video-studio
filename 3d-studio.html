@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Smart Video Studio में वास्तविक 3D पात्र बनाएं, शरीर के जोड़ और कैमरा नियंत्रित करें।">
 <title>3D पात्र स्टूडियो · Smart Video Studio</title>
-<link rel="stylesheet" href="3d-studio.css">
+<link rel="stylesheet" href="3d-studio.css?v=phase2latest1">
 </head>
 <body>
 <header class="topbar"><a class="back" href="index.html#home">← स्टूडियो</a><div><span class="eyebrow">SMART VIDEO STUDIO</span><h1>3D पात्र स्टूडियो <small>बीटा</small></h1></div><span class="badge">◆ वास्तविक 3D मॉडल</span></header>
@@ -15,7 +15,17 @@
 <div class="canvas-wrap" id="canvas-wrap"><canvas id="stage" width="1280" height="720" aria-label="तीन आयामी पात्र; खींचकर कैमरा घुमाएँ"></canvas><div class="canvas-hint">खींचें: कैमरा घुमाएँ · स्क्रोल / स्लाइडर: ज़ूम</div></div>
 <div class="view-controls"><button data-view="front" type="button">सामने</button><button data-view="left" type="button">बायाँ</button><button data-view="back" type="button">पीछे</button><button data-view="right" type="button">दायाँ</button><button data-view="top" type="button">ऊपर</button><button data-view="threequarter" type="button">¾ कोण</button></div>
 <div class="camera-sliders"><label>कैमरा घूमाव <input id="camera-yaw" type="range" min="-180" max="180" step="1"><output id="camera-yaw-value"></output></label><label>ऊँचाई का कोण <input id="camera-pitch" type="range" min="-65" max="65" step="1"><output id="camera-pitch-value"></output></label><label>ज़ूम <input id="camera-zoom" type="range" min=".65" max="1.6" step=".05"><output id="camera-zoom-value"></output></label></div><div class="playback"><button id="play" class="primary" type="button">▶ एनिमेशन चलाएँ</button><label>गति <input id="speed" type="range" min=".25" max="2" value="1" step=".25"><output id="speed-value">1×</output></label><button id="reset-camera" type="button">कैमरा रीसेट</button></div>
-<div class="export-bar"><button id="save-png" type="button">⬇ PNG चित्र</button><button id="save-webm" type="button">🎞 5 सेकंड WebM</button><button id="save-json" type="button">⬇ पात्र JSON</button><label class="file-button">⬆ पात्र खोलें <input id="load-json" type="file" accept=".json,application/json"></label></div>
+<section class="timeline-box" aria-label="मुद्रा और कैमरा एनिमेशन टाइमलाइन">
+<header><h3>कीफ़्रेम टाइमलाइन</h3><span id="keyframe-count">0/120</span></header>
+<div class="clip-settings"><label>क्लिप (1–60 सेकंड)<input id="duration" type="number" min="1" max="60" step="1" value="5"></label><label>WebM गुणवत्ता<select id="quality"><option value="draft">तेज़ प्रीव्यू</option><option value="standard" selected>सामान्य</option><option value="hd">HD 720p / वर्ग 1080p</option></select></label></div>
+<label class="timeline-range">समय <output id="playhead-value">0.00 / 5 सेकंड</output><input id="playhead" type="range" min="0" max="5" step=".01" value="0"></label>
+<div class="keyframe-tools"><button id="add-keyframe" type="button" class="primary">＋ मुद्रा / कैमरा कीफ़्रेम</button><button id="remove-keyframe" type="button">इस समय से हटाएँ</button><button id="clear-keyframes" type="button">सभी साफ़</button></div>
+<div id="keyframe-list" class="keyframe-list"></div><p class="muted">पहले 0 सेकंड पर प्रारंभिक मुद्रा रखें। आगे समय चुनें, शरीर और कैमरा बदलें, फिर नया कीफ़्रेम सहेजें।</p>
+</section>
+<section class="voice-box" aria-label="आवाज़ और लिप सिंक"><h3>स्थानीय आवाज़ और लिप-सिंक</h3>
+<div class="keyframe-tools"><label class="file-button">🎙 आवाज़ फ़ाइल चुनें <input id="voice-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm"></label><button id="clear-voice" type="button">आवाज़ हटाएँ</button></div><p id="voice-name" class="muted">कोई आवाज़ नहीं</p><p class="muted">हिंदी सहित भाषा-स्वतंत्र अनुमानित मुँह के आकार। आवाज़ फ़ाइल इस डिवाइस पर ही डिकोड होती है; कोई सर्वर अपलोड नहीं।</p></section>
+<div class="export-bar"><button id="save-png" type="button">⬇ PNG चित्र</button><button id="save-webm" type="button">🎞 समय-सटीक WebM</button><button id="cancel-export" type="button" hidden>निर्यात रोकें</button><button id="save-json" type="button">⬇ पात्र JSON</button><button id="save-layer" type="button">⬇ मुख्य एडिटर पात्र</button><label class="file-button">⬆ पात्र खोलें <input id="load-json" type="file" accept=".json,application/json"></label></div>
+<progress id="export-progress" max="1" value="0" hidden aria-label="निर्यात की प्रगति"></progress>
 <p id="status" role="status" aria-live="polite">3D पात्र तैयार।</p>
 </section>
 <aside class="inspector">
@@ -23,17 +33,19 @@
 <section class="panel"><h2>02 · क्रिया और भाव</h2><label>एनिमेशन<select id="motion"></select></label><label>चेहरे का भाव<select id="expression"></select></label><div class="two"><label>शरीर का झुकाव<input id="body-lean" type="range" min="-25" max="25" step="1"><output id="body-lean-value"></output></label><label>शरीर घुमाएँ<input id="body-turn" type="range" min="-180" max="180" step="1"><output id="body-turn-value"></output></label></div><div class="two"><label>बाएँ हाथ में सामान<select id="grip-L"></select></label><label>दाएँ हाथ में सामान<select id="grip-R"></select></label></div><button id="reset-pose" type="button">↶ मुद्रा रीसेट</button></section>
 <section class="panel"><h2>03 · शरीर के जोड़</h2><p class="muted">जोड़ के कोण और चेहरे के भाव। सक्रिय जोड़ उसी अंग के एक्शन पर प्राथमिकता लेते हैं।</p><details open><summary>सिर और धड़</summary><div id="joints-head"></div></details><details><summary>बायाँ हाथ</summary><div id="joints-left-arm"></div></details><details><summary>दायाँ हाथ</summary><div id="joints-right-arm"></div></details><details><summary>बायाँ पैर</summary><div id="joints-left-leg"></div></details><details><summary>दायाँ पैर</summary><div id="joints-right-leg"></div></details></section>
 </aside>
-<section class="notes"><h2>क्या अभी उपलब्ध है?</h2><p>इस बीटा में ठोस, मूल 3D आकृतियाँ, 360° कैमरा, जोड़-आधारित मुद्रा, हाथ में सामान, चेहरे के नियंत्रण और चलने वाले एनिमेशन हैं। ऊँचे/नीचे कैमरा कोणों में कपड़े का सरल ठोस 3D रूप दिखता है। पात्र का JSON, 720p PNG और बिना आवाज़ की छोटी WebM क्लिप अपने डिवाइस में सहेजें। JSON में कोई निजी मीडिया या बाहरी सेवा नहीं है।</p><p>यह स्वतंत्र पात्र उपकरण मौजूदा 3D पात्र लाइब्रेरी और रेंडरर का उपयोग करता है। इसमें बने कस्टम जोड़ की मुद्रा को मुख्य सीन एडिटर में सीधे आयात करना, संवाद की ऑडियो-आधारित लिप-सिंक, GLB का मुख्य कहानी टाइमलाइन में एकीकरण, 3D वातावरण और लंबे MP4 का एकीकरण आगे का चरण है।</p></section>
+<section class="notes"><h2>क्या अभी उपलब्ध है?</h2><p>इस बीटा में ठोस, मूल 3D आकृतियाँ, 360° कैमरा, जोड़-आधारित मुद्रा, हाथ में सामान, चेहरे के नियंत्रण और चलने वाले एनिमेशन हैं। ऊँचे/नीचे कैमरा कोणों में कपड़े का सरल ठोस 3D रूप दिखता है। पात्र का JSON, PNG और 1–60 सेकंड की समय-सटीक WebM क्लिप अपने डिवाइस में सहेजें। समर्थित ब्राउज़र में स्थानीय आवाज़ सहित WebM बनती है। JSON में निजी ऑडियो नहीं जुड़ता।</p><p>यह स्वतंत्र पात्र उपकरण मौजूदा 3D पात्र लाइब्रेरी और रेंडरर का उपयोग करता है। “मुख्य एडिटर पात्र” फ़ाइल में मुद्रा और कैमरा कीफ़्रेम मिलते हैं; आवाज़ एडिटर में अलग से जोड़ें। लंबे वीडियो (अधिकतम पाँच घंटे) के लिए मुख्य सीन एडिटर का उपयोग करें। असली skeletal GLB मॉडल का अलग बीटा ऊपर दिए लिंक से खोलें। GLB को मुख्य कहानी टाइमलाइन और वास्तविक 3D वातावरण/MP4 में जोड़ना अभी बाकी है।</p></section>
 </main>
 <script src="bg.js" defer></script>
 <script src="bgdesi.js" defer></script>
-<script src="props.js" defer></script>
+<script src="props.js?v=phase2latest1" defer></script>
 <script src="bgmore.js" defer></script>
-<script src="motion.js" defer></script>
+<script src="motion.js?v=phase2latest1" defer></script>
 <script src="palace.js" defer></script>
-<script src="volume.js" defer></script>
+<script src="volume.js?v=phase2latest1" defer></script>
 <script src="puppet.js" defer></script>
 <script src="animals.js" defer></script>
 <script src="collection.js" defer></script>
-<script src="3d-studio.js" defer></script>
+<script src="lipsync.js" defer></script>
+<script src="3d-export.js?v=phase2latest1" defer></script>
+<script src="3d-studio.js?v=phase2latest1" defer></script>
 </body></html>

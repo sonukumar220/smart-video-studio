@@ -142,11 +142,15 @@ const Editor = (() => {
     q('.ed-saved').textContent = '…';
     const owner=pid,project=doc;
     saveTimer = setTimeout(async () => {
-      await S.saveDoc(owner,project);
-      if(owner!==pid||project!==doc)return;
-      saveTimer=null;
-      if (Date.now() - lastSnap > 120000) { lastSnap = Date.now(); await S.snapshot(pid, doc, 'ऑटो'); }
-      q('.ed-saved').textContent = '✓ सेव';
+      try{
+        await S.saveDoc(owner,project);
+        if(owner!==pid||project!==doc)return;
+        saveTimer=null;
+        if(Date.now()-lastSnap>120000){lastSnap=Date.now();await S.snapshot(pid,doc,'ऑटो');}
+        q('.ed-saved').textContent='✓ सेव';
+      }catch(err){
+        if(owner===pid&&project===doc){saveTimer=null;q('.ed-saved').textContent='⚠️ सेव नहीं हुआ — जगह जाँचें, JSON बैकअप डाउनलोड करें।';}
+      }
     }, 700);
   }
   function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
@@ -209,7 +213,7 @@ const Editor = (() => {
         <button data-a="autokey" title="ऑटो कीफ़्रेम">🔑</button><button data-a="del" title="हटाएँ">🗑️</button>
       </div>
       <div class="ed-props"></div>
-      <div class="ed-scenes"></div>
+      <div class="ed-projectnav"></div><div class="ed-scenes"></div>
       <div class="ed-tl"></div>
       <div class="ed-panel" hidden></div>
       <div class="ed-tools">
@@ -311,10 +315,15 @@ const Editor = (() => {
     draw();
   }
   function drawTabs() {
-    const el = q('.ed-scenes');
-    el.innerHTML = doc.scenes.map((s, i) => `<button class="${i === si ? 'on' : ''}" data-i="${i}">${i + 1}. ${esc(s.name).slice(0, 14)}</button>`).join('') + '<button data-add>＋</button>';
-    el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => goScene(+b.dataset.i));
-    el.querySelector('[data-add]').onclick = () => { before(); doc.scenes.splice(si + 1, 0, newScene({ name: 'नया सीन', proc: 'village' })); goScene(si + 1); changed(); };
+    const el=q('.ed-scenes'),nav=q('.ed-projectnav'),n=doc.scenes.length,win=R.sceneWindow(n,si,24),info=R.timelineStarts(doc.scenes);
+    nav.innerHTML=`<span>सीन ${si+1}/${n} · ${R.timecode(info.starts[si])} / ${R.timecode(info.total)}${info.total>R.MAX_PROJECT_SECONDS?' ⚠️ 5 घंटे से अधिक':''}</span><button data-window="-1" ${win.page===0?'disabled':''} aria-label="पिछले 24 सीन">‹</button><label>सीन <input type="number" data-scene-jump min="1" max="${n}" value="${si+1}" aria-label="सीन नंबर"></label><button data-jump-go>जाएँ</button><button data-window="1" ${win.page>=win.pages-1?'disabled':''} aria-label="अगले 24 सीन">›</button>`;
+    const jump=()=>goScene(R.clamp(Math.floor(+nav.querySelector('[data-scene-jump]').value||1)-1,0,n-1));
+    nav.querySelector('[data-jump-go]').onclick=jump;
+    nav.querySelector('[data-scene-jump]').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jump();}};
+    nav.querySelectorAll('[data-window]').forEach(b=>b.onclick=()=>goScene(Math.max(0,win.first+(+b.dataset.window)*24)));
+    el.innerHTML=doc.scenes.slice(win.first,win.last).map((sc,index)=>{const i=win.first+index;return `<button class="${i===si?'on':''}" data-i="${i}">${i+1}. ${esc(sc.name).slice(0,14)}</button>`;}).join('')+'<button data-add>＋</button>';
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>goScene(+b.dataset.i));
+    el.querySelector('[data-add]').onclick=()=>{if(R.projectLength(doc)+8>R.MAX_PROJECT_SECONDS)return alert('5 घंटे की सीमा में पहले कोई सीन छोटा करें।');before();doc.scenes.splice(si+1,0,newScene({name:'नया सीन',proc:'village'}));goScene(si+1);changed();};
     const on=el.querySelector('.on');
     if(on&&el.scrollWidth>el.clientWidth)el.scrollLeft+=on.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-on.offsetWidth)/2;
   }
@@ -1278,7 +1287,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <li>⬇️ डाउनलोड → ☁️ <b>MP4 सर्वर रेंडर (1080p/4K)</b>: (1) रेंडर फ़ाइल बनाएँ (2) GitHub पर <i>render-jobs</i> फ़ोल्डर में अपलोड करके Commit दबाएँ (3) Actions में रेंडर चलेगा (4) Releases से MP4 + सबटाइटल डाउनलोड करें। आपकी कोई key वेबसाइट या फ़ाइल में नहीं जाती।</li>
         <li>कंप्यूटर हो तो: <code>cd render-kit && npm i && pip install edge-tts</code> फिर <code>node render-kit/svs-render.mjs video.json --res 4k</code></li></ol>
         <p class="hint">AI फ़ोटो (वैकल्पिक): Pollinations मुफ़्त, 45 सेकंड में 1 इमेज, 768px तक — 4K के लिए वेक्टर कैरेक्टर/बैकग्राउंड बेहतर हैं।</p>`,
-      cast: () => `<h4>🧑 कैरेक्टर</h4><button data-p2="collection">▦ पात्र और पशु-पक्षी देखें</button><div class="box"><b>🎨 प्रोजेक्ट स्टाइल</b> <select data-docstyle>${Object.entries(PU.STYLES).map(([k, v]) => `<option value="${k}" ${(doc.charStyle || '25d') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      cast: () => `<h4>🧑 कैरेक्टर</h4><div class="box"><b>3D पात्र स्टूडियो की मुद्रा / हरकत</b> <label class="up">📥 3D लेयर JSON डालें<input type="file" accept=".json,application/json" data-import3d hidden></label><p class="hint">3D पात्र स्टूडियो से निकाली लेयर में शरीर, हरकत और कीफ़्रेम आएँगे। डायलॉग व आवाज़ मुख्य एडिटर में जोड़ें।</p></div><button data-p2="collection">▦ पात्र और पशु-पक्षी देखें</button><div class="box"><b>🎨 प्रोजेक्ट स्टाइल</b> <select data-docstyle>${Object.entries(PU.STYLES).map(([k, v]) => `<option value="${k}" ${(doc.charStyle || '25d') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <br><b>🖌️ आर्ट लुक</b> <select data-doclook>${Object.entries(R.LOOKS || {}).map(([k, v]) => `<option value="${k}" ${(doc.look || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select> <span class="hint">पूरे वीडियो पर रंग-ढंग (प्रीव्यू, WebM और MP4 तीनों में)</span><br>
         <button data-desibg>🏞️ सभी सीन में देसी बैकग्राउंड</button> <button data-p2="illus">🖼️ AI इलस्ट्रेशन मोड</button><p class="hint">देसी 2D = TV कार्टून जैसा: मोटी साफ़ लाइन, सपाट रंग + एक छाया, बड़ी आँखें। हर कैरेक्टर का अपना स्टाइल 🎨 बिल्डर में भी चुन सकते हैं।</p></div><p class="hint">हर कैरेक्टर हमारा अपना <b>वेक्टर (4K)</b> कार्टून है — कोड से बनता है, इसलिए 4K में भी एकदम साफ़। 🎨 बिल्डर में चेहरा, बाल, कपड़े, रंग, आवाज़ बदलें। चाहें तो AI फ़ोटो भी लगा सकते हैं (वैकल्पिक, 768px तक)।</p>` +
         doc.cast.map(c => `<div class="ed-cast" data-c="${c.id}"><div class="thumb">${getSpec({ castId: c.id }) ? '<canvas class="pv" width="120" height="150"></canvas>' : c.assetId ? '<img data-asset="' + c.assetId + '">' : '🧍'}</div>
@@ -1358,14 +1367,18 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
         <button data-g="bg">✨ AI बैकग्राउंड</button> <button data-sdup>⧉ सीन डुप्लिकेट</button> <button data-sl>◀ खिसकाएँ</button> <button data-sr>खिसकाएँ ▶</button> <button data-sdel>🗑️ सीन हटाएँ</button>
         <button data-rebuild>♻️ स्क्रिप्ट से सारे सीन फिर बनाएँ</button>`,
-      frames: () => `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-grid">` + doc.scenes.map((s, i) => `<div class="mi fr" data-i="${i}"><canvas width="160" height="${isV() ? 284 : isSq() ? 160 : 90}"></canvas><small>${i + 1}. ${esc(s.name)} · ${s.dur}s</small></div>`).join('') + '</div>',
+      frames: () => {const win=R.sceneWindow(doc.scenes.length,si,18);return `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-projectnav"><button data-frame-page="-1" ${win.page===0?'disabled':''}>‹ पिछला</button><span>पेज ${win.page+1}/${win.pages}</span><button data-frame-page="1" ${win.page>=win.pages-1?'disabled':''}>अगला ›</button></div><div class="ed-grid">`+doc.scenes.slice(win.first,win.last).map((sc,i)=>`<div class="mi fr" data-i="${win.first+i}"><canvas width="160" height="${isV()?284:isSq()?160:90}"></canvas><small>${win.first+i+1}. ${esc(sc.name)} · ${sc.dur}s</small></div>`).join('')+'</div>';},
       history: () => `<h4>🕘 हिस्ट्री</h4><button data-a2="undo">↶ अनडू</button> <button data-a2="redo">↷ रीडू</button><p class="hint">सेव किए वर्ज़न (हर 2 मिनट ऑटो + 💾 दबाने पर):</p><div data-vers>लोड…</div>`,
       download: () => `<h4>⬇️ डाउनलोड</h4>
+        <div class="box"><b>🎬 किस हिस्से का वीडियो चाहिए?</b><p class="hint">पूरा प्रोजेक्ट ${R.timecode(R.projectLength(doc))} · ${doc.scenes.length} सीन। लंबे वीडियो के लिए सीन के हिस्से बनाना और MP4 स्थानीय रूप से पूरा करना बेहतर है।</p>
+        <label>सीन चुनें<select data-range><option value="all">पूरा प्रोजेक्ट</option><option value="one">सिर्फ़ वर्तमान सीन</option><option value="range">पहले से आख़िरी सीन तक (अध्याय)</option></select></label>
+        <div class="row"><label>पहला सीन<input type="number" data-range-first min="1" max="${doc.scenes.length}" value="${si+1}" disabled></label><label>आख़िरी सीन<input type="number" data-range-last min="1" max="${doc.scenes.length}" value="${Math.min(doc.scenes.length,si+24)}" disabled></label></div>
+        <p class="hint" data-range-status role="status"></p><p class="hint">चुना अध्याय स्वतंत्र वीडियो होगा; उसका समय 00:00 से शुरू होगा। पिछले अध्याय का ट्रांज़िशन पहले सीन में नहीं आएगा।</p></div>
         <div class="box"><b>PNG चित्र · ${isV()?'2160 × 3840':isSq()?'2160 × 2160':'3840 × 2160'}</b>
         <div><button data-shot="all">पूरा फ़्रेम</button><button data-shot="single">चुनी परत · पारदर्शी PNG</button></div>
         <p class="hint">वेक्टर सीधे इस आकार में बनते हैं। छोटी अपलोड की गई तस्वीर में मूल विवरण ही रहेगा।</p></div>
         <div class="box"><b>☁️ MP4 सर्वर रेंडर — 1080p / 4K, बिना वॉटरमार्क (सुझाव)</b>
-        <p class="hint">GitHub पर मुफ़्त बनता है: हर कैरेक्टर की हिंदी आवाज़ (Edge-TTS), लिप-सिंक, सबटाइटल (.srt), H.264 + AAC। 5 घंटे तक के वीडियो हिस्सों में बनते हैं।</p>
+        <p class="hint">MP4 में हिंदी आवाज़, लिप-सिंक, सबटाइटल (.srt), H.264 + AAC। 5 घंटे की टाइमलाइन समर्थित है; लंबे/4K/3D रेंडर के लिए PC का रेंडर किट या छोटे अध्याय चुनें। GitHub रन समय, स्टोरेज और आवाज़-सेवा की सीमाएँ लागू हैं।</p>
         <label>क्वालिटी<select data-sres><option value="1080">1080p (Full HD)</option><option value="4k">4K (3840×2160 · 9:16 में 2160×3840)</option></select></label>
         <label>FPS<select data-sfps><option value="30">30</option><option value="25">25</option><option value="24">24</option></select></label>
         <label class="chk"><input type="checkbox" data-stts checked> बिना रिकॉर्डिंग वाली लाइन की आवाज़ अपने-आप बनाएँ</label>
@@ -1377,11 +1390,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <li><a href="https://github.com/${REPO}/upload/main/render-jobs" target="_blank" rel="noopener">2️⃣ यहाँ GitHub पर अपलोड करें ↗</a> → फ़ाइल चुनें → नीचे हरा <b>Commit changes</b> दबाएँ।</li>
           <li><a href="https://github.com/${REPO}/actions/workflows/render.yml" target="_blank" rel="noopener">3️⃣ रेंडर चलता दिखेगा ↗</a> (1 मिनट वीडियो ≈ 1080p में 2–4 मिनट, 4K में 8–15 मिनट)।</li>
           <li><a href="https://github.com/${REPO}/releases" target="_blank" rel="noopener">4️⃣ MP4 यहाँ से डाउनलोड करें ↗</a> (Releases में आपके वीडियो के नाम से)।</li></ol></div>
-        <div class="box"><b>📱 फ़ोन में ही WebM</b> — असली समय जितना लगता है (${Math.round(R.projectLength(doc))} सेकंड)। स्क्रीन चालू रखें।
-        <label>कौन से सीन<select data-range><option value="all">सभी सीन</option><option value="one">सिर्फ़ यह सीन</option></select></label>
-        <label>क्वालिटी<select data-wres><option value="720">720p</option><option value="1080">1080p</option><option value="4k">4K (तेज़ फ़ोन/कंप्यूटर पर ही)</option></select></label>
-        <button data-export>🎬 WebM बनाएँ</button><div class="hint" data-prog></div>
-        <p class="hint">फ़ोन वाले वीडियो में आवाज़ सिर्फ़ वही जाती है जो आपने 🎵 ऑडियो में डाली है। Edge-TTS आवाज़ के लिए सर्वर रेंडर चुनें।</p></div>
+        <div class="box"><b>📱 फ़ोन में ही WebM</b> — सटीक मोड धीमे डिवाइस पर समय ले सकता है (${Math.round(R.projectLength(doc))} सेकंड)। स्क्रीन चालू रखें।
+
+        <label>क्वालिटी<select data-wres><option value="480">480p (हल्का)</option><option value="720" selected>720p</option><option value="1080">1080p</option><option value="4k">4K (तेज़ फ़ोन/कंप्यूटर पर ही)</option></select></label>
+        <label>सटीक फ़्रेम FPS<select data-wfps><option value="30">30</option><option value="25">25</option><option value="24">24 (हल्का)</option></select></label><label>रिकॉर्डिंग तरीका<select data-web-mode><option value="exact">सटीक फ़्रेम (अधिकतम 2 मिनट)</option><option value="draft">रियल-टाइम ड्राफ़्ट (डिवाइस गति)</option></select></label>
+        <button data-export>🎬 WebM बनाएँ</button><button data-cancel-export hidden>रोकें</button><div class="hint" data-prog role="status"></div>
+        <p class="hint">मौजूदा रिकॉर्ड की गई, अपलोड की गई या पहले से बनाई हुई AI आवाज़ें और म्यूज़िक शामिल होते हैं। बाकी आवाज़ पहले बनाएँ। सटीक WebM (WebCodecs/Opus) अपना फ़्रेम समय रखता है; लंबे/4K प्रोजेक्ट स्थानीय MP4 में बनाएँ।</p></div>
         <button data-file="srt">↓ SRT</button> <button data-file="vtt">↓ WebVTT</button> <button data-json>⬇️ एडिटर प्रोजेक्ट (.json, बैकअप)</button>`,
     };
     el.innerHTML = close + P[name]();
@@ -1523,7 +1537,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         if(place)sc.layers[0].proc=place;
       }
       fitLayers(sc);
-      sc.cam = {mode:actors.size>1?'dialogue':'in',zoom:actors.size>1?1.6:1.12};
+      sc.cam = {mode:actors.size>1?'dialogue':'in',zoom:actors.size>1?1.22:1.12};
       scenes.push(sc);
     }
     return {cast,scenes};
@@ -1741,19 +1755,47 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
   // ---------- server render job (MP4 1080p/4K on GitHub Actions) ----------
   const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
-  async function buildJob(set) {
-    const ids = new Set();
-    doc.cast.forEach(c => { if ((c.useImage||c.rig?.atlas) && c.assetId) ids.add(c.assetId); if (!c.rig && c.assetId) ids.add(c.assetId); });
-    doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); sceneTracks(s).forEach(tr => tr?.assetId && ids.add(tr.assetId)); });
-    const assets = {}; let bytes = 0;
-    for (const id of ids) { const a = await S.getAsset(id); if (!a) continue; bytes += a.blob.size; assets[id] = { type: a.blob.type || a.type, name: a.name, data: await b64(a.blob) }; }
-    doc.cast.forEach(c => { if (!c.useImage) getSpec({ castId: c.id }); });
-    return { job: { svsJob: 1, title: getP(pid)?.title || 'video', created: new Date().toISOString(), settings: { ratio: doc.ratio, subtitles: doc.subtitles !== false, ...set }, doc, assets }, bytes };
+  function exportRange(el) {
+    const mode=el.querySelector('[data-range]').value;
+    const first=mode==='range'?el.querySelector('[data-range-first]').value:mode==='one'?si+1:1;
+    const last=mode==='range'?el.querySelector('[data-range-last]').value:mode==='one'?si+1:doc.scenes.length;
+    return R.sliceProject(doc,first,last);
+  }
+  const chapterSuffix=range=>range.first===1&&range.last===doc.scenes.length?'':`-s${range.first}-${range.last}`;
+  async function buildJob(set,range) {
+    const owner=doc,id=pid;
+    range.doc.cast.forEach(c=>{if(!c.useImage)getSpec({castId:c.id});});
+    const snapshot=JSON.parse(JSON.stringify(range.doc)),assets={};let bytes=0;
+    for(const asset of range.assetIds){
+      if(doc!==owner||pid!==id)throw Error('प्रोजेक्ट बदल गया।');
+      const a=await S.getAsset(asset);if(!a)throw Error('एक संदर्भित मीडिया फ़ाइल नहीं मिली: '+asset);
+      bytes+=a.blob.size;if(bytes>128*1048576)throw Error('इस अध्याय की मीडिया 128 MB से अधिक है। छोटा सीन-अध्याय चुनें।');assets[asset]={type:a.blob.type||a.type,name:a.name,data:await b64(a.blob)};
+    }
+    return {job:{svsJob:1,title:(getP(id)?.title||'video')+chapterSuffix(range),created:new Date().toISOString(),settings:{ratio:snapshot.ratio,subtitles:snapshot.subtitles!==false,...set},doc:snapshot,assets},bytes};
   }
 
   function bindPanel(name, el, sc) {
     const on = (sel, ev, f) => el.querySelectorAll(sel).forEach(n => n[ev] = e => f(n, e));
     on('[data-shot]','onclick',n=>snapshot4k(n,n.dataset.shot==='single'));
+    on('[data-import3d]','onchange',async n=>{
+      const f=n.files?.[0];n.value='';if(!f)return;
+      const owner=doc,target=scene();
+      try{
+        if(f.size>1024*1024)throw Error('3D लेयर JSON बहुत बड़ी है।');
+        const K=globalThis.SVS3DExport;if(!K?.parseImport)throw Error('3D आयातक नहीं मिला। पेज फिर खोलें।');
+        const parsed=K.parseImport(await f.text(),{PUP:PU,Motion});
+        if(owner!==doc||target!==scene())throw Error('सीन बदल गया।');
+        const start=Math.min(t,Math.max(0,target.dur-.2)),end=+(start+parsed.duration).toFixed(3);
+        if(end>600||R.projectLength(doc)-target.dur+Math.max(target.dur,end)>R.MAX_PROJECT_SECONDS)throw Error('इस हरकत के लिए दूसरी/छोटी सीन अवधि चुनें।');
+        stop();before();const old=target.dur;target.dur=Math.max(old,end);
+        for(const L of target.layers)if(L.start+L.dur>=old-.05)L.dur=target.dur-L.start;
+        let name=parsed.name,i=2;while(doc.cast.some(c=>c.name===name))name=parsed.name+' '+i++;
+        const cast={id:S.uid(),name,look:'3D स्टूडियो से',assetId:null,rig:parsed.rig,voice:parsed.rig.voice,useImage:false};doc.cast.push(cast);
+        const L=charLayer(cast.id,name,.5);L.keys[0].s*=parsed.height;
+        Object.assign(L,{start,dur:parsed.duration,useRig:true,action:parsed.action,expr:parsed.expr,yaw:parsed.yaw,pitch:parsed.pitch,joints:parsed.joints,grips:parsed.grips,angles:parsed.angles});
+        target.layers.push(L);sel=L.id;fitLayers(target);changed();panel('motion',true);
+      }catch(e){alert(e.message);}
+    });
     on('[data-example]','onclick',n=>{
       const box=el.querySelector('[data-story]');
       if(box.value.trim() && !confirm('लिखे हुए ड्राफ़्ट की जगह नमूना भरें?'))return;
@@ -2023,34 +2065,50 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-docstyle]', 'onchange', n => { before(); doc.charStyle = n.value; changed(); panel('cast', true); });
     on('[data-doclook]', 'onchange', n => { before(); doc.look = n.value; changed(); });
     on('[data-desibg]', 'onclick', () => { if (!SVSBg.pickDesi) return; before(); doc.scenes.forEach(s2 => { const b = s2.layers.find(l => l.kind === 'bg'); if (b && !b.assetId) b.proc = SVSBg.pickDesi((s2.location || '') + ' ' + (s2.text || '') + ' ' + (b.proc || '')); }); changed(); alert('✓ सभी सीन में देसी बैकग्राउंड'); });
-    on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur; sc.dur = Math.max(1, +n.value || 1); sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
+    on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur,newDur=R.clamp(+n.value||1,1,600);if(R.projectLength(doc)-old+newDur>R.MAX_PROJECT_SECONDS&&newDur>old){n.value=old;return alert('कुल वीडियो अधिकतम 5 घंटे का हो सकता है।');}sc.dur=newDur; n.value=newDur; sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; c.layers.forEach(l => l.id = S.uid()); doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });
     on('[data-sl]', 'onclick', () => { if (si < 1) return; before(); [doc.scenes[si - 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si - 1]]; si--; changed(); });
     on('[data-sr]', 'onclick', () => { if (si >= doc.scenes.length - 1) return; before(); [doc.scenes[si + 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si + 1]]; si++; changed(); });
     on('[data-sdel]', 'onclick', () => { if (doc.scenes.length < 2) return alert('कम से कम एक सीन चाहिए'); if (!confirm('यह सीन हटाएँ?')) return; before(); doc.scenes.splice(si, 1); goScene(si - 1 < 0 ? 0 : si - 1); changed(); el.hidden = true; });
     on('[data-rebuild]', 'onclick', async () => { if (!confirm('एडिटर के सारे बदलाव हटकर स्क्रिप्ट से नए सीन बनेंगे (कैरेक्टर की तस्वीरें रहेंगी)। आगे बढ़ें?')) return; before(); const old = doc.cast; buildFromScript(getP(pid)); doc.cast.forEach(c => { const o = old.find(x => x.name === c.name); if (o) { c.id = o.id; c.assetId = o.assetId; c.versions = o.versions; c.rawId = o.rawId; c.useImage = o.useImage; if (o.rig) c.rig = o.rig; if (o.voice) c.voice = o.voice; } }); relinkCast(old); si = 0; changed(); el.hidden = true; });
     // frames
+    if(name==='frames')on('[data-frame-page]','onclick',n=>{
+      const w=R.sceneWindow(doc.scenes.length,si,18);goScene(R.clamp(w.first+(+n.dataset.framePage)*18,0,doc.scenes.length-1));panel('frames',true);
+    });
     if (name === 'frames') el.querySelectorAll('.fr').forEach(fr => { const i = +fr.dataset.i, c = fr.querySelector('canvas'); R.drawScene(c.getContext('2d'), doc.scenes[i], Math.min(1, doc.scenes[i].dur / 2), { getImg, getName, getSpec, subtitles: doc.subtitles !== false, charStyle: doc.charStyle || '', look: doc.look || '' }); fr.onclick = () => { goScene(i); el.hidden = true; }; });
     // history
     on('[data-a2]', 'onclick', n => act(n.dataset.a2));
     if (name === 'history') S.versions(pid).then(vs => { const box = el.querySelector('[data-vers]'); box.innerHTML = vs.map((v, i) => `<div class="ver"><span>${new Date(v.at).toLocaleString('hi-IN')} · ${esc(v.label)} · ${v.doc.scenes.length} सीन</span> <button data-vi="${i}">वापस लाएँ</button></div>`).join('') || 'अभी कोई वर्ज़न नहीं';
       box.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { if (!confirm('यह वर्ज़न वापस लाएँ? (अनडू से लौट सकते हैं)')) return; before(); doc = JSON.parse(JSON.stringify(vs[+b.dataset.vi].doc)); si = 0; changed(); }); });
     // download
+    if(name==='download'){
+      const syncRange=()=>{
+        const custom=el.querySelector('[data-range]').value==='range';
+        el.querySelector('[data-range-first]').disabled=!custom;el.querySelector('[data-range-last]').disabled=!custom;
+        const status=el.querySelector('[data-range-status]');
+        try{const r=exportRange(el);status.textContent='सीन '+r.first+'–'+r.last+' · '+R.timecode(r.duration);el.querySelector('[data-job]').disabled=false;el.querySelector('[data-export]').disabled=false;}
+        catch(err){status.textContent=err.message;el.querySelector('[data-job]').disabled=true;el.querySelector('[data-export]').disabled=true;}
+      };
+      on('[data-range],[data-range-first],[data-range-last]','onchange',syncRange);syncRange();
+    }
     on('[data-export]', 'onclick', async n=>{
-      const out=el.querySelector('[data-prog]');
-      try{await exportWebM(el.querySelector('[data-range]').value,out,n,el.querySelector('[data-wres]').value)}
-      catch(e){out.textContent='वीडियो नहीं बना। '+e.message+' 720p पर फिर कोशिश करें।'}
-      finally{n.disabled=false}
+      const out=el.querySelector('[data-prog]'),cancel=el.querySelector('[data-cancel-export]'),controller=new AbortController();
+      try{
+        const range=exportRange(el),res=el.querySelector('[data-wres]').value;
+        n.disabled=true;cancel.hidden=false;cancel.onclick=()=>controller.abort();
+        if(el.querySelector('[data-web-mode]').value==='exact')await exportExactWebM(range,out,n,res,+el.querySelector('[data-wfps]').value,controller.signal);
+        else await exportWebM(range,out,n,res,controller.signal);
+      }catch(e){out.textContent=e.name==='AbortError'?'⏸ वीडियो बनाना रोक दिया गया।':'वीडियो नहीं बना। '+e.message+' कम गुणवत्ता, छोटा अध्याय या स्थानीय MP4 चुनें।';}
+      finally{n.disabled=false;cancel.hidden=true;cancel.onclick=null;}
     });
     on('[data-job]', 'onclick', async n => {
       const pr = el.querySelector('[data-jprog]'); n.disabled = true; pr.textContent = '⏳ फ़ाइल बन रही है…';
       try {
-        const { job, bytes } = await buildJob({ res: el.querySelector('[data-sres]').value, fps: +el.querySelector('[data-sfps]').value, tts: el.querySelector('[data-stts]').checked, timing:el.querySelector('[data-stiming]').value, fit:doc.autoFit !== false, ttsEngine: engine() === 'edge' ? 'edge' : 'smart' });
-        const txt = JSON.stringify(job), mb = txt.length / 1048576;
-        if (mb > 24) { pr.innerHTML = `❌ फ़ाइल ${mb.toFixed(1)} MB है — GitHub वेबसाइट पर 25 MB तक ही अपलोड होता है। AI फ़ोटो/MP3 कम करें, या आवाज़ Edge-TTS से बनवाएँ (MP3 हटाएँ)।`; n.disabled = false; return; }
-        const slug = 'svs-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '-' + (job.settings.res) + '.json';
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = slug; a.click();
-        pr.innerHTML = `✅ ${slug} (${mb.toFixed(2)} MB) सेव हुई। अब स्टेप 2 पर जाएँ।`;
+        const range=exportRange(el),{job}=await buildJob({res:el.querySelector('[data-sres]').value,fps:+el.querySelector('[data-sfps]').value,tts:el.querySelector('[data-stts]').checked,timing:el.querySelector('[data-stiming]').value,fit:doc.autoFit!==false,ttsEngine:engine()==='edge'?'edge':'smart'},range);
+        const txt=JSON.stringify(job),mb=new Blob([txt]).size/1048576;
+        const slug='svs-'+new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')+chapterSuffix(range)+'-'+job.settings.res+'.json';
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=slug;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+        pr.textContent='✅ '+slug+' ('+mb.toFixed(2)+' MB) सेव हुई। '+(mb>24?'GitHub वेबसाइट की फ़ाइल सीमा से बड़ी है: स्थानीय PC रेंडर करें या छोटा अध्याय चुनें।':'GitHub या स्थानीय PC रेंडर किट से MP4 बनाएँ।');
       } catch (e) { pr.textContent = '❌ ' + e.message; }
       n.disabled = false;
     });
@@ -2064,54 +2122,125 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
 
   // ---------- export WebM (canvas.captureStream + MediaRecorder + WebAudio mix) ----------
-  async function exportWebM(range, prog, btn, res) {
+  async function exportExactWebM(range,prog,btn,res,fps,signal){
+    const exportKit=globalThis.SVS3DExport;
+    if(!exportKit?.exportClip)throw Error('सटीक WebM एन्कोडर नहीं मिला। पेज अपडेट करें या MP4 चुनें।');
+    stop();const owner=doc,id=pid,total=range.duration,duration=Math.ceil(total*fps-1e-7)/fps;if(![24,25,30].includes(fps))throw Error('FPS 24, 25 या 30 चुनें।');
+    if(duration>120)throw Error('सटीक ब्राउज़र WebM एक बार में अधिकतम 2 मिनट। छोटे सीन-अध्याय चुनें।');
+    if(res==='4k')throw Error('सटीक फ़ोन WebM के लिए 480p/720p/1080p या 4K के लिए स्थानीय MP4 चुनें।');
+    const snapshot=JSON.parse(JSON.stringify(range.doc)),scenes=snapshot.scenes;
+    const [bw,bh]=res==='1080'?[1920,1080]:res==='480'?[854,480]:[1280,720],W=snapshot.ratio==='16:9'?bw:bh,H=snapshot.ratio==='9:16'?bw:bh;
+    const canvas=mkCanvas(W,H),pen=canvas.getContext('2d'),{starts}=R.timelineStarts(scenes);
+    const abort=()=>{if(signal.aborted||owner!==doc||pid!==id||!btn.isConnected)throw new DOMException('Export cancelled','AbortError');};
+    const castMap=new Map(snapshot.cast.map(c=>[c.id,c])),imageMap=new Map(),audioMap=new Map();
+    const imageIds=new Set(),audioIds=new Set();
+    for(const c of snapshot.cast){if(c.assetId&&(c.useImage||c.rig?.atlas||!c.rig))imageIds.add(c.assetId);}
+    for(const sc of scenes){for(const l of sc.layers||[])if(l.assetId)imageIds.add(l.assetId);for(const tr of sceneTracks(sc))if(tr?.assetId)audioIds.add(tr.assetId);}
+    if(imageIds.size>32||audioIds.size>48)throw Error('एक बार में बहुत बड़ी मीडिया सूची। छोटा अध्याय चुनें।');
+    prog.textContent='⏳ चित्र और आवाज़ लोड हो रही हैं…';
+    for(const id of imageIds){abort();const im=await S.imgAsync(id);if(!im)throw Error('चित्र लोड नहीं हुआ: '+id);imageMap.set(id,im);}
+    let voice;
+    if(audioIds.size){
+      const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+      if(!Offline)throw Error('इस ब्राउज़र में ऑफ़लाइन ऑडियो उपलब्ध नहीं।');
+      const a=new Offline(2,Math.round(duration*48000),48000);
+      for(const id of audioIds){abort();const buf=await S.audio(id,a);if(!buf)throw Error('आवाज़ लोड नहीं हुई: '+id);audioMap.set(id,buf);}
+      for(const tr of R.chapterAudioPlan(scenes)){
+        const buffer=audioMap.get(tr.assetId);if(!buffer||(!tr.loop&&tr.skip>=buffer.duration))continue;
+        const src=a.createBufferSource(),gain=a.createGain();src.buffer=buffer;src.loop=tr.loop;gain.gain.value=tr.vol;
+        src.connect(gain);gain.connect(a.destination);src.start(tr.at,tr.loop?tr.skip%buffer.duration:tr.skip);src.stop(tr.end);
+      }
+      prog.textContent='⏳ आवाज़ें सटीक समय पर मिल रही हैं…';voice=await a.startRendering();abort();
+    }
+    const opt={getImg:L=>imageMap.get(L.kind==='char'?(castMap.get(L.castId)?.assetId||L.assetId):L.assetId),getName:L=>castMap.get(L.castId)?.name||L.name,getSpec:L=>{const c=castMap.get(L.castId);if(!c||c.useImage&&c.assetId)return null;return c.rig||PUPFallback(c);},subtitles:snapshot.subtitles!==false,charStyle:snapshot.charStyle||'',look:snapshot.look||''};
+    function PUPFallback(c){return c.assetId&&c.useImage!==false?null:PU.autoSpec(c.name,c.look);}
+    const result=await exportKit.exportClip({canvas,duration,fps,maxDuration:120,voice,signal,render:T=>{abort();R.drawFrame(pen,scenes,starts,Math.min(T,total-.0001),opt,mkCanvas);},progress:(phase,p)=>{abort();prog.textContent=(phase==='audio'?'🎙️ आवाज़':'🎬 सटीक फ़्रेम')+' '+Math.round(p*100)+'% — समय डिवाइस की गति पर निर्भर है।';}});
+    abort();const url=URL.createObjectURL(result.blob),a=document.createElement('a'),name=(getP(id)?.title||'video')+chapterSuffix(range)+'-'+(res||'720')+'-'+fps+'fps.webm';a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30*60*1000);
+    prog.innerHTML=`✅ सटीक WebM: ${result.frames} फ़्रेम · ${fps} FPS · ${duration.toFixed(3)} सेकंड (${W}×${H}), ${(result.blob.size/1048576).toFixed(1)} MB। <a href="${url}" download="video.webm">डाउनलोड</a>`;
+  }
+
+  async function exportWebM(range, prog, btn, res, signal) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
     const sourceDoc=doc,sourceId=pid;
-    const scenes = range === 'one' ? [scene()] : doc.scenes;
-    const [bw, bh] = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : isSq() ? bh : bw, H = isV() ? bw : bh;
+    const scenes=range.doc.scenes;
+    const [bw, bh] = { '480':[854,480],'720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] }[res || '720'], W = isV() ? bh : isSq() ? bh : bw, H = isV() ? bw : bh;
+    const bitrate=W*H>4e6?40_000_000:W*H>1.5e6?12_000_000:W*H<600000?2_500_000:5_000_000;
+    const estimateMB=(bitrate+192000)*range.duration/8/1048576;
+    if(estimateMB>480)throw Error('इस हिस्से का अनुमानित WebM '+Math.round(estimateMB)+' MB है। छोटे सीन-अध्याय या स्थानीय MP4 चुनें।');
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     btn.disabled = true; prog.textContent = '⏳ तस्वीरें व आवाज़ तैयार हो रही है…';
     const a = ac();
-    // preload everything
-    const ids = new Set(); doc.cast.forEach(cc => cc.assetId && ids.add(cc.assetId));
-    scenes.forEach(s => s.layers.forEach(L => L.assetId && ids.add(L.assetId)));
-    await Promise.all([...ids].map(id => S.imgAsync(id)));
-    for (const s of scenes) for (const tr of sceneTracks(s)) if (tr?.assetId) await S.audio(tr.assetId, a);
-    const dest = a.createMediaStreamDestination();
-    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(scenes.some(sc=>sceneTracks(sc).some(tr=>tr?.assetId))?dest.stream.getAudioTracks():[])]);
-    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
-    const mime = types.find(tp => MediaRecorder.isTypeSupported(tp)) || '';
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 4e6 ? 40_000_000 : W * H > 1.5e6 ? 12_000_000 : 5_000_000 }), chunks = [];
-    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    const total = scenes.reduce((s, sc) => s + R.sceneLength(sc), 0);
-    const starts = []; let acc = 0; scenes.forEach(sc => { starts.push(acc); acc += R.sceneLength(sc); });
-    const t0 = a.currentTime + 0.5; let srcs = [];
-    for (let i = 0; i < scenes.length; i++) srcs.push(...await startSceneAudio(scenes[i], 0, dest, 1, t0 + starts[i]));
-    // also monitor on speakers quietly? keep silent to avoid echo; audio goes only to the file
-    rec.start(1000);
-    await new Promise(res => {
-      const tick = () => {
-        if(doc!==sourceDoc||pid!==sourceId)return res();
-        const T = a.currentTime - t0;
-        if (T >= total) return res();
-        let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
-        R.drawFrame(x, scenes, starts, Math.max(0, T), { getImg, getName, getSpec, subtitles: doc.subtitles !== false, charStyle: doc.charStyle || '', look: doc.look || '' }, mkCanvas);
-        prog.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड (सीन ${i + 1}/${scenes.length}) — स्क्रीन चालू रखें`;
-        setTimeout(tick, 1000 / 30);
+    // Preload only the selected chapter; bounded cache avoids silently missing images on mobile.
+    const ids=new Set(),audioIds=new Set();
+    range.doc.cast.forEach(cc=>{if(cc.assetId&&(cc.useImage||cc.rig?.atlas||!cc.rig))ids.add(cc.assetId);});
+    scenes.forEach(s=>{s.layers.forEach(L=>L.assetId&&ids.add(L.assetId));sceneTracks(s).forEach(tr=>{if(tr?.assetId)audioIds.add(tr.assetId);});});
+    if(ids.size>32||audioIds.size>48)throw Error('इस हिस्से में बहुत सारी अलग मीडिया फ़ाइलें हैं। छोटे अध्याय चुनें या MP4 रेंडर किट इस्तेमाल करें।');
+    await Promise.all([...ids].map(async id=>{if(!await S.imgAsync(id))throw Error('चित्र लोड नहीं हुआ: '+id);}));
+    for(const id of audioIds){if(!await S.audio(id,a))throw Error('आवाज़ लोड नहीं हुई: '+id);}
+    if(doc!==sourceDoc||pid!==sourceId)throw Error('प्रोजेक्ट बदल गया।');
+    await a.resume();
+    const dest=a.createMediaStreamDestination(),hasAudio=audioIds.size>0;
+    const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...(hasAudio?dest.stream.getAudioTracks():[])]);
+    const types=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4'];
+    const mime=types.find(tp=>MediaRecorder.isTypeSupported(tp))||'';
+    const chunks=[],srcs=[];let rec=null,bytes=0,failure=null,drawn=0,wallElapsed=0,audioElapsed=0;
+    const {starts,total}=R.timelineStarts(scenes),drawOpt={getImg,getName,getSpec,subtitles:doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''};
+    try{
+      rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:bitrate});
+      rec.ondataavailable=e=>{
+        if(!e.data.size)return;bytes+=e.data.size;
+        if(bytes>512*1048576){failure=Error('वेब रिकॉर्डिंग सुरक्षित मेमोरी सीमा तक पहुँच गई। छोटा अध्याय चुनें।');return;}
+        chunks.push(e.data);
       };
-      tick();
-    });
-    await new Promise(r => { rec.onstop = r; rec.stop(); });
-    srcs.forEach(s => { try { s.stop(); } catch (e) {} });
-    stream.getTracks().forEach(track=>track.stop());
+      let stopResolve;const stopped=new Promise(resolve=>{stopResolve=resolve;});
+      rec.onstop=stopResolve;
+      rec.onerror=e=>{failure=Error(e.error?.message||'ब्राउज़र रिकॉर्डर बंद हो गया।');stopResolve();};
+      if(document.hidden)throw Error('वीडियो रिकॉर्डिंग के लिए यह टैब खुला रखें।');
+      // Draw the first frame before starting, then align audio to a short pre-roll.
+      R.drawFrame(x,scenes,starts,0,drawOpt,mkCanvas);
+      const t0=a.currentTime+.25;
+      for(let i=0;i<scenes.length;i++)srcs.push(...await startSceneAudio(scenes[i],0,dest,1,t0+starts[i]));
+      if(a.currentTime>t0+.05)throw Error('डायलॉग तैयार करने में देर हुई। छोटा अध्याय चुनें।');
+      const preRoll=Math.max(0,(t0-a.currentTime)*1000),wallRecord=performance.now();
+      const wallStart=wallRecord+preRoll;
+      rec.start(1000);
+      await new Promise((resolve,reject)=>{
+        function tick(){
+          if(failure)return reject(failure);
+          if(signal?.aborted||!btn.isConnected)return reject(new DOMException('Export cancelled','AbortError'));
+          if(doc!==sourceDoc||pid!==sourceId)return reject(Error('प्रोजेक्ट बदल गया।'));
+          if(document.hidden)return reject(Error('वीडियो रिकॉर्डिंग रुकी: टैब या स्क्रीन बंद हुई।'));
+          const now=performance.now(),plan=R.realtimeFrame(wallStart,now,total,30);
+          if(plan.done){wallElapsed=(now-wallRecord)/1000;audioElapsed=a.currentTime-t0;return resolve();}
+          if(now<wallStart){setTimeout(tick,Math.max(0,wallStart-now));return;}
+          try{
+            // Do not let a slow 3D draw extend the intended timeline: skip elapsed frames.
+            const i=R.sceneIndexAt(starts,plan.time);
+            R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);drawn++;
+            prog.textContent=`🎬 रिकॉर्डिंग ${R.timecode(plan.time)} / ${R.timecode(total)} (सीन ${range.first+i}/${range.last}) — स्क्रीन चालू रखें`;
+            setTimeout(tick,Math.max(0,plan.nextMs-performance.now()));
+          }catch(err){reject(err);}
+        }
+        tick();
+      });
+      if(rec.state!=='inactive')rec.stop();
+      await Promise.race([stopped,new Promise((_,reject)=>setTimeout(()=>reject(Error('रिकॉर्डिंग बंद करते समय समय सीमा पार हुई।')),10000))]);
+      if(failure)throw failure;
+    }finally{
+      if(rec&&rec.state!=='inactive'){try{rec.stop();}catch{}}
+      srcs.forEach(s=>{try{s.stop();}catch{}});
+      stream.getTracks().forEach(track=>track.stop());
+      dest.stream.getTracks().forEach(track=>track.stop());
+    }
     if(doc!==sourceDoc||pid!==sourceId)throw Error('प्रोजेक्ट बदल गया।');
     if(!chunks.length)throw Error('रिकॉर्डिंग खाली रही।');
-    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(chunks, { type: mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
+    const drawFPS=drawn/Math.max(total,.1),drift=Math.abs(audioElapsed-total),draft=drawFPS<20||Math.abs(wallElapsed-total)>.9||(hasAudio&&drift>.75);
+    const ext = (rec?.mimeType||mime).includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type: rec?.mimeType || mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
     setTimeout(()=>URL.revokeObjectURL(u),30*60*1000);
-    l.href = u; l.download = `${getP(pid)?.title || 'video'}-${res || '720'}.${ext}`; l.click();
-    prog.innerHTML = `✅ बन गया: ${(blob.size / 1048576).toFixed(1)} MB ${ext.toUpperCase()} (${W}×${H})। डाउनलोड न हुआ हो तो <a href="${u}" download="video.${ext}">यहाँ दबाएँ</a>`;
+    l.href = u; l.download = `${getP(pid)?.title || 'video'}${chapterSuffix(range)}-${res || '720'}.${ext}`; l.click();
+    prog.innerHTML=`${draft?'⚠️ पूर्वावलोकन / ड्राफ़्ट':'✅ ब्राउज़र रिकॉर्डिंग'}: ${(blob.size/1048576).toFixed(1)} MB ${ext.toUpperCase()} (${W}×${H}), कैनवास ~${drawFPS.toFixed(1)} FPS, रिकॉर्डर समय ~${wallElapsed.toFixed(1)} सेकंड / टाइमलाइन ${total.toFixed(1)} सेकंड। ${draft?'डिवाइस की गति/समय में अंतर है; अंतिम वीडियो के सटीक 24/25/30 FPS के लिए MP4 रेंडर चुनें।':'वास्तविक फ़ाइल FPS और अवधि डिवाइस पर निर्भर हैं।'} डाउनलोड न हुआ हो तो <a href="${u}" download="video.${ext}">यहाँ दबाएँ</a>`;
     btn.disabled = false;
   }
 

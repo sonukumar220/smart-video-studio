@@ -4,6 +4,8 @@
 import { createRequire } from 'module';
 import { spawn, spawnSync } from 'child_process';
 import fs from 'fs';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -21,6 +23,17 @@ require(path.join(ROOT, 'bgmore.js'));  // 25 more देसी 2D backgrounds (
 export const RES = { '720': [1280, 720], '1080': [1920, 1080], '4k': [3840, 2160] };
 export function size(res, ratio) { const [w, h] = RES[res] || RES['1080']; return ratio === '9:16' ? [h, w] : ratio === '1:1' ? [h, h] : [w, h]; }
 const log = (...a) => console.log('[svs]', ...a);
+const digest=(v)=>createHash('sha256').update(v).digest('hex');
+export function renderIdentity(jobFile,settings={},chunkSec){
+  const hash=createHash('sha256').update(fs.readFileSync(jobFile)).update(JSON.stringify({settings,chunkSec:chunkSec||null}));
+  for(const name of ['render.js','puppet.js','volume.js','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','palace.js','render-kit/lib.mjs']){
+    const f=path.join(ROOT,name);if(fs.existsSync(f))hash.update(name).update(fs.readFileSync(f));
+  }
+  return hash.digest('hex');
+}
+const validGain=(n,def=1)=>Number.isFinite(Number(n))?Math.max(0,Math.min(2,Number(n))):def;
+const validOffset=n=>Number.isFinite(Number(n))?Math.max(0,Number(n)):0;
+
 
 function run(cmd, args, opt = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opt });
@@ -85,24 +98,32 @@ function stretchScene(sc, newDur) {
 
 // ---------------- prepare ----------------
 export async function prepare(jobFile, work, o = {}) {
-  fs.mkdirSync(work, { recursive: true }); fs.mkdirSync(path.join(work, 'assets'), { recursive: true }); fs.mkdirSync(path.join(work, 'voice'), { recursive: true });
-  const job = JSON.parse(fs.readFileSync(jobFile, 'utf8')), doc = job.doc, set = { res: '1080', fps: 30, tts: true, fit: true, subtitles: true, ...(job.settings || {}), ...(o.settings || {}) };
-  doc.ratio = set.ratio || doc.ratio || '16:9';
-  const files = {};
-  for (const [id, a] of Object.entries(job.assets || {})) { const f = path.join(work, 'assets', id + '.' + ext(a.type)); fs.writeFileSync(f, Buffer.from(a.data, 'base64')); files[id] = f; }
+  const job=JSON.parse(fs.readFileSync(jobFile,'utf8')),doc=job.doc,set={res:'1080',fps:30,tts:true,fit:true,subtitles:true,...(job.settings||{}),...(o.settings||{})};
+  R.validateProjectDuration(doc);
+  set.fps=Number(set.fps);if(!Number.isInteger(set.fps)||set.fps<1||set.fps>60)throw Error('FPS 1–60 होना चाहिए।');
+  if(!Object.hasOwn(RES,set.res))throw Error('क्वालिटी 720, 1080 या 4k चुनें।');
+  doc.ratio=set.ratio||doc.ratio||'16:9';if(!['16:9','9:16','1:1'].includes(doc.ratio))throw Error('अमान्य अनुपात।');
+  fs.mkdirSync(work,{recursive:true});fs.mkdirSync(path.join(work,'assets'),{recursive:true});fs.mkdirSync(path.join(work,'voice'),{recursive:true});
+  // Invalidate a previous completed manifest before overwriting its inputs.
+  fs.rmSync(path.join(work,'prepared.json'),{force:true});
+  const files={};
+  for(const [id,a] of Object.entries(job.assets||{})){
+    if(!/^[a-zA-Z0-9_-]{1,160}$/.test(id))throw Error('अमान्य एसेट ID: '+id);
+    const f=path.join(work,'assets',id+'.'+ext(a.type));fs.writeFileSync(f,Buffer.from(a.data,'base64'));files[id]=f;
+  }
   const rh = rhubarbPath(); log('lip-sync engine:', rh ? 'Rhubarb (' + rh + ')' : 'built-in analyzer');
   const castVoice = id => { const c = doc.cast.find(x => x.id === id); return (c && (c.voice || (c.rig && c.rig.voice))) || (c && c.rig ? PUP.defaultVoice(c.rig) : null) || { name: 'hi-IN-MadhurNeural' }; };
   const narrator = set.narrator || { name: 'hi-IN-MadhurNeural', rate: '-5%' };
-  let lineNo = 0;
+
   for (let si = 0; si < doc.scenes.length; si++) {
     const sc = doc.scenes[si]; sc.lip = {}; sc.lipAudio = null; sc._clips = [];
     const hasDubbing = (sc.lines || []).some(l => l.audioId && files[l.audioId]);
     const preserveTiming = set.timing === 'editor' || (set.timing !== 'reflow' && hasDubbing);
     const wholeVoice = !!(sc.voice && sc.voice.assetId && files[sc.voice.assetId]);
     if (wholeVoice) { // uploaded voice (e.g. smartawaaz.me MP3)
-      sc.lipAudio = lipFor(files[sc.voice.assetId], work, rh).map(([t, v]) => [+(t + (sc.voice.offset || 0)).toFixed(3), v]);
-      sc._clips.push({ file: files[sc.voice.assetId], at: sc.voice.offset || 0, vol: sc.voice.vol ?? 1 });
-      const d = dur(files[sc.voice.assetId]) + (sc.voice.offset || 0) + 0.4; if (!preserveTiming && set.fit && d > sc.dur) stretchScene(sc, d);
+      sc.lipAudio = lipFor(files[sc.voice.assetId], work, rh).map(([t, v]) => [+(t + (validOffset(sc.voice.offset))).toFixed(3), v]);
+      sc._clips.push({ file: files[sc.voice.assetId], at: validOffset(sc.voice.offset), vol: validGain(sc.voice.vol??1) });
+      const d = dur(files[sc.voice.assetId]) + (validOffset(sc.voice.offset)) + 0.4; if (!preserveTiming && set.fit && d > sc.dur) stretchScene(sc, d);
     }
     // Editor playback mixes a scene voice alongside uploaded lines. Keep legacy reflow jobs'
     // whole-track precedence, but include explicit per-line dubbing when preserving the timeline.
@@ -111,8 +132,13 @@ export async function prepare(jobFile, work, o = {}) {
       for (const ln of sc.lines) {
         const own = ln.audioId && files[ln.audioId]; // voice made in the browser (🎙️) or the user's MP3 for this line
         if (!own && (!(ln.text || '').trim() || !set.tts || wholeVoice)) continue;
-        let f = own || path.join(work, 'voice', `s${si + 1}_${++lineNo}.mp3`);
-        if (!own) { const wv = f.replace(/\.mp3$/, '.wav'); if (o.cache && fs.existsSync(wv)) f = wv; else if (!fs.existsSync(f) || !o.cache) f = await voiceFile(R.spoken(ln.text).trim(), ln.castId ? castVoice(ln.castId) : (ln.voice || doc.narratorVoice || narrator), f, set.ttsEngine); }
+        const spoken=R.spoken(ln.text).trim(),voice=ln.castId?castVoice(ln.castId):(ln.voice||doc.narratorVoice||narrator);
+        let f=own||path.join(work,'voice','voice_'+digest(JSON.stringify([spoken,voice,set.ttsEngine||'smart'])).slice(0,32)+'.mp3');
+        if(!own){
+          const wv=f.replace(/\.mp3$/,'.wav');
+          const cached=o.cache?[wv,f].find(q=>{try{return fs.statSync(q).size>500&&Number.isFinite(dur(q))&&dur(q)>0;}catch{return false;}}):null;
+          if(cached)f=cached;else f=await voiceFile(spoken,voice,f,set.ttsEngine);
+        }
         const d = dur(f);
         const start = Number(ln.start), length = Number(ln.dur);
         ln.start = preserveTiming && Number.isFinite(start) && start >= 0 ? start : +t.toFixed(2);
@@ -125,40 +151,71 @@ export async function prepare(jobFile, work, o = {}) {
       for (const k in lists) sc.lip[k] = LIP.merge(lists[k]);
       const need = t + 0.5; if (!preserveTiming && (set.fit ? Math.abs(need - sc.dur) > 0.05 : need > sc.dur)) stretchScene(sc, Math.max(need, 1.5));
     }
-    if (sc.music && sc.music.assetId && files[sc.music.assetId]) sc._music = { file: files[sc.music.assetId], vol: sc.music.vol ?? 0.3, loop: !!sc.music.loop };
+    if (sc.music && sc.music.assetId && files[sc.music.assetId]) sc._music = { file: files[sc.music.assetId], vol: validGain(sc.music.vol??.3,.3), loop: !!sc.music.loop };
     log(`scene ${si + 1}/${doc.scenes.length}: ${sc.dur}s, ${sc._clips.length} voice clip(s)`);
   }
-  // audio per scene → one AAC track
-  const list = [];
+  R.validateProjectDuration(doc); // automatic reflow cannot silently exceed five hours
+  // audio per scene → one AAC track. Compact mode uses lossless FLAC to limit disk use.
+  const list=[],audioParts=[];
   for (let si = 0; si < doc.scenes.length; si++) {
-    const sc = doc.scenes[si], out = path.join(work, `aud_${si}.wav`), args = ['-v', 'error', '-y', '-f', 'lavfi', '-t', String(sc.dur), '-i', 'anullsrc=r=48000:cl=stereo'];
+    const sc = doc.scenes[si], out = path.join(work,`aud_${si}.${o.compact?'flac':'wav'}`), args = ['-v', 'error', '-y', '-f', 'lavfi', '-t', String(sc.dur), '-i', 'anullsrc=r=48000:cl=stereo'];
     const fl = []; let n = 1;
     sc._clips.forEach(c => { args.push('-i', c.file); fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${c.vol},adelay=${Math.round(c.at * 1000)}|${Math.round(c.at * 1000)}[a${n}]`); n++; });
     if (sc._music) { if (sc._music.loop) args.push('-stream_loop', '-1'); args.push('-i', sc._music.file); fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${sc._music.vol}[a${n}]`); n++; }
     const ins = ['[0:a]', ...Array.from({ length: n - 1 }, (_, i) => `[a${i + 1}]`)].join('');
     fl.push(`${ins}amix=inputs=${n}:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
     run('ffmpeg', [...args, '-filter_complex', fl.join(';'), '-map', '[out]', '-ac', '2', '-ar', '48000', out]);
-    list.push(`file '${path.resolve(out)}'`); delete sc._clips; delete sc._music;
+    list.push(`file '${path.resolve(out).replace(/'/g,"'\\''")}'`);audioParts.push(out);delete sc._clips;delete sc._music;
   }
   fs.writeFileSync(path.join(work, 'aud.txt'), list.join('\n'));
-  run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(work, 'aud.txt'), '-c:a', 'aac', '-b:a', '192k', path.join(work, 'audio.m4a')]);
+  const audioTmp=path.join(work,'audio.partial.m4a');
+  run('ffmpeg',['-v','error','-y','-f','concat','-safe','0','-i',path.join(work,'aud.txt'),'-c:a','aac','-b:a','192k',audioTmp]);
+  fs.renameSync(audioTmp,path.join(work,'audio.m4a'));
+  if(o.compact){
+    for(const f of audioParts)fs.rmSync(f,{force:true});
+    // Keep the original job and content-keyed voice cache; render workers only need image assets and final mixed audio.
+    for(const [id,f] of Object.entries(files))if(!/\.(png|jpe?g|webp)$/i.test(f)){fs.rmSync(f,{force:true});delete files[id];}
+    for(const name of fs.readdirSync(work))if(/^lip_.*\.wav$/.test(name))fs.rmSync(path.join(work,name),{force:true});
+  }
   // Browser and MP4 share the same caption generator: sorted, bounded to the scene, respects sub:false.
   fs.writeFileSync(path.join(work, 'subtitles.srt'), R.captionFile(doc.scenes, 'srt'));
   // asset paths for the renderer
-  const prep = { title: job.title || 'video', settings: set, doc, files, total: R.projectLength(doc) };
+  const prep={title:job.title||'video',identity:o.identity||null,settings:set,doc,files,total:R.projectLength(doc)};
   prep.chunks = plan(prep, o.chunkSec || set.chunkSec);
-  fs.writeFileSync(path.join(work, 'prepared.json'), JSON.stringify(prep));
+  fs.writeFileSync(path.join(work,'prepared.partial.json'),JSON.stringify(prep));fs.renameSync(path.join(work,'prepared.partial.json'),path.join(work,'prepared.json'));
   log(`prepared: ${prep.total.toFixed(1)} s, ${prep.chunks.length} render chunk(s)`);
   return prep;
 }
 
-// Split the timeline into equal frame ranges so each GitHub job stays well under its 6-hour limit (any length up to 5 h+).
-export function plan(prep, chunkSec) {
-  const fps = prep.settings.fps || 30, is4k = prep.settings.res === '4k';
-  const maxSec = +chunkSec || (is4k ? 12 * 60 : 40 * 60); // video seconds per job (4K ≈ 3–6 fps on a free 4-core runner)
-  const total = Math.round(prep.total * fps), per = Math.max(1, Math.round(maxSec * fps)), out = [];
-  for (let f = 0, i = 0; f < total; f += per, i++) out.push({ id: i, f0: f, f1: Math.min(total, f + per) });
+// Small independent ranges avoid risking an entire long project on one encoder.
+// 5h / 120s = 150 chunks at the heaviest default; custom local chunk length is allowed.
+export function plan(prep,chunkSec){
+  const fps=Number(prep.settings.fps||30),totalSec=Number(prep.total);
+  if(!Number.isInteger(fps)||fps<1||fps>60||!Number.isFinite(totalSec)||totalSec<=0||totalSec>R.MAX_PROJECT_SECONDS+.00001)throw Error('अमान्य रेंडर अवधि / FPS।');
+  const volume=prep.doc?.charStyle==='volume'||prep.doc?.cast?.some(c=>c.rig?.style==='volume')||prep.doc?.scenes?.some(sc=>sc.charStyle==='volume'||sc.layers?.some(l=>l.useRig));
+  const is4k=prep.settings.res==='4k',defaultSec=volume?(is4k?120:180):(is4k?180:300);
+  const maxSec=chunkSec==null?defaultSec:Number(chunkSec);
+  if(!Number.isFinite(maxSec)||maxSec<=0)throw Error('chunk-sec सकारात्मक होना चाहिए।');
+  const total=Math.round(totalSec*fps),per=Math.max(1,Math.round(maxSec*fps)),out=[];
+  if(Math.ceil(total/per)>18000)throw Error('बहुत छोटे रेंडर हिस्से। chunk-sec बढ़ाएँ।');
+  for(let f=0,i=0;f<total;f+=per,i++)out.push({id:i,f0:f,f1:Math.min(total,f+per)});
   return out;
+}
+export function validChunk(file,chunk,settings,ratio){
+  try{
+    const [w,h]=size(settings.res,ratio);
+    const q=JSON.parse(run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_name,width,height,nb_frames','-of','json',file])).streams[0];
+    return q?.codec_name==='h264'&&q.width===w&&q.height===h&&Number(q.nb_frames)===chunk.f1-chunk.f0;
+  }catch{return false;}
+}
+export function resumablePrepared(work,identity){
+  try{const p=JSON.parse(fs.readFileSync(path.join(work,'prepared.json'),'utf8'));
+    if(p.identity!==identity||!fs.existsSync(path.join(work,'audio.m4a'))||!fs.existsSync(path.join(work,'subtitles.srt')))return null;
+    const length=dur(path.join(work,'audio.m4a'));if(!Number.isFinite(length)||Math.abs(length-p.total)>.25)return null;
+    if(!Array.isArray(p.chunks)||!p.chunks.length||p.chunks[0].f0!==0||p.chunks.at(-1).f1!==Math.round(p.total*p.settings.fps)||p.chunks.some((c,i)=>c.id!==i||c.f1<=c.f0||(i>0&&c.f0!==p.chunks[i-1].f1)))return null;
+    if(Object.values(p.files).some(f=>/\.(png|jpe?g|webp)$/i.test(f)&&!fs.existsSync(f)))return null;
+    return p;
+  }catch{return null;}
 }
 
 // ---------------- render one chunk ----------------
@@ -168,40 +225,69 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
     if (fs.existsSync(f)) GlobalFonts.registerFromPath(f, 'Noto Sans Devanagari');
   PHOTO.setCanvas((w, h) => createCanvas(w, h));
   const prep = JSON.parse(fs.readFileSync(prepFile, 'utf8')), doc = prep.doc, set = prep.settings, fps = set.fps || 30;
-  const [W, H] = size(o.res || set.res, doc.ratio), ch = prep.chunks[chunkId];
-  const imgs = {}; for (const [id, f] of Object.entries(prep.files)) if (/\.(png|jpe?g|webp)$/i.test(f)) { try { imgs[id] = await loadImage(fs.readFileSync(f)); } catch (e) { log('image load failed', id); } }
-  const castOf = L => L.castId ? doc.cast.find(c => c.id === L.castId) : null;
+  const [W,H]=size(o.res||set.res,doc.ratio),ch=prep.chunks[chunkId];
+  if(!ch||ch.f1<=ch.f0)throw Error('रेंडर हिस्सा नहीं मिला: '+chunkId);
+  const {starts}=R.timelineStarts(doc.scenes),first=R.sceneIndexAt(starts,ch.f0/fps),last=R.sceneIndexAt(starts,(ch.f1-1)/fps);
+  const castMap=new Map(doc.cast.map(c=>[c.id,c])),needed=new Set();
+  for(const scene of doc.scenes.slice(Math.max(0,first-1),last+1))for(const L of scene.layers||[]){
+    if(L.assetId)needed.add(L.assetId);const c=castMap.get(L.castId);
+    if(c?.assetId&&(c.useImage||c.rig?.atlas||!c.rig))needed.add(c.assetId);
+  }
+  const imgs={};for(const id of needed){const f=prep.files[id];if(!f||!/\.(png|jpe?g|webp)$/i.test(f))continue;
+    try{imgs[id]=await loadImage(fs.readFileSync(f));}catch(e){throw Error('चित्र लोड नहीं हुआ: '+id+' ('+e.message+')');}
+  }
+  const castOf=L=>castMap.get(L.castId)||null;
   const getImg = L => imgs[L.kind === 'char' ? (castOf(L)?.assetId || L.assetId) : L.assetId] || null;
   const getSpec = L => { const c = castOf(L); return c && c.rig && !c.useImage ? c.rig : (c && !c.assetId ? PUP.autoSpec(c.name, c.look) : null); };
   const getName = L => castOf(L)?.name || L.name;
-  const starts = []; let s = 0; doc.scenes.forEach(sc => { starts.push(s); s += R.sceneLength(sc); });
   const cv = createCanvas(W, H), ctx = cv.getContext('2d');
   const crf = String(o.crf || set.crf || (W * H > 4e6 ? 20 : 19)), preset = o.preset || set.preset || (W * H > 4e6 ? 'veryfast' : 'faster');
-  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', preset, '-tune', 'animation', '-crf', crf, '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(fps), '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const done = new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('ffmpeg exit ' + c))));
-  const write = buf => new Promise(r => { if (!ff.stdin.write(buf)) ff.stdin.once('drain', r); else r(); });
-  const t0 = Date.now(), N = ch.f1 - ch.f0; let si = 0; while (si < doc.scenes.length - 1 && ch.f0 / fps >= starts[si + 1]) si++;
-  for (let f = ch.f0; f < ch.f1; f++) {
-    const T = f / fps; while (si < doc.scenes.length - 1 && T >= starts[si + 1]) si++;
-    R.drawFrame(ctx, doc.scenes, starts, T, { getImg, getName, getSpec, subtitles: set.subtitles !== false, charStyle: doc.charStyle || '', look: doc.look || '' }, (w, h) => createCanvas(w, h));
-    await write(Buffer.from(ctx.getImageData(0, 0, W, H).data.buffer));
-    if ((f - ch.f0) % (fps * 5) === 0) { const el = (Date.now() - t0) / 1000, k = f - ch.f0 + 1; log(`chunk ${chunkId}: frame ${k}/${N} · ${(k / el).toFixed(1)} fps · ETA ${Math.round((N - k) / (k / el))} s`); }
-  }
-  ff.stdin.end(); await done;
+  fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});const temp=out+'.partial.mp4';
+  const ff=spawn('ffmpeg',['-v','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(fps),'-i','-',
+    '-c:v','libx264','-preset',preset,'-tune','animation','-crf',crf,'-pix_fmt','yuv420p','-profile:v','high','-r',String(fps),'-g',String(fps*2),'-movflags','+faststart',temp],{stdio:['pipe','inherit','inherit']});
+  let pipeError;ff.stdin.on('error',e=>{pipeError=e;});
+  const done=new Promise((resolve,reject)=>{ff.once('error',reject);ff.once('close',c=>c===0?resolve():reject(Error('ffmpeg exit '+c)));});done.catch(()=>{});
+  const write=async buf=>{if(pipeError)throw pipeError;if(!ff.stdin.write(buf))await Promise.race([once(ff.stdin,'drain'),done.then(()=>{throw Error('Encoder ended before all frames');})]);};
+  const t0=Date.now(),N=ch.f1-ch.f0;
+  try{
+    for(let f=ch.f0;f<ch.f1;f++){
+      const T=f/fps;
+      R.drawFrame(ctx,doc.scenes,starts,T,{getImg,getName,getSpec,subtitles:set.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''},(w,h)=>createCanvas(w,h));
+      await write(Buffer.from(ctx.getImageData(0,0,W,H).data.buffer));
+      if((f-ch.f0)%(fps*5)===0){const el=(Date.now()-t0)/1000,k=f-ch.f0+1;log(`chunk ${chunkId}: frame ${k}/${N} · ${(k/Math.max(.01,el)).toFixed(1)} fps · ETA ${Math.round((N-k)*el/k)} s`);}
+    }
+    ff.stdin.end();await done;
+    if(!validChunk(temp,ch,{...set,res:o.res||set.res},doc.ratio))throw Error('रेंडर हिस्से का फ़्रेम/रिज़ॉल्यूशन सत्यापन असफल: '+chunkId);
+    fs.renameSync(temp,out);
+  }catch(err){try{ff.stdin.destroy();ff.kill();}catch{}await done.catch(()=>{});throw err;}
+  finally{fs.rmSync(temp,{force:true});}
   log(`chunk ${chunkId} done: ${N} frames ${W}x${H} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
 // ---------------- join chunks + audio ----------------
 export function finish(work, chunkFiles, out, o = {}) {
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  const lst = path.join(work, 'chunks.txt'); fs.writeFileSync(lst, chunkFiles.map(f => `file '${path.resolve(f)}'`).join('\n'));
-  run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', path.join(work, 'audio.m4a'), '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', out]);
-  const sz = fs.statSync(out).size, parts = [out];
-  if (sz > (o.maxBytes || 1.9e9)) { // GitHub release assets must be < 2 GB → split into playable parts
-    const d = dur(out), n = Math.ceil(sz / (o.maxBytes || 1.9e9)), seg = Math.ceil(d / n), base = out.replace(/\.mp4$/, '');
-    run('ffmpeg', ['-v', 'error', '-y', '-i', out, '-c', 'copy', '-map', '0', '-f', 'segment', '-segment_time', String(seg), '-reset_timestamps', '1', base + '_part%02d.mp4']);
-    parts.length = 0; fs.readdirSync(path.dirname(out)).filter(f => f.startsWith(path.basename(base) + '_part')).sort().forEach(f => parts.push(path.join(path.dirname(out), f)));
+  const prep=JSON.parse(fs.readFileSync(path.join(work,'prepared.json'),'utf8'));
+  if(chunkFiles.length!==prep.chunks.length)throw Error('अधूरे रेंडर हिस्से: '+chunkFiles.length+'/'+prep.chunks.length);
+  chunkFiles.forEach((f,i)=>{if(!validChunk(f,prep.chunks[i],prep.settings,prep.doc.ratio))throw Error('गलत/अधूरा हिस्सा: '+i);});
+  const lst=path.join(work,'chunks.txt');fs.writeFileSync(lst,chunkFiles.map(f=>`file '${path.resolve(f).replace(/'/g,"'\\''")}'`).join('\n'));
+
+  const temp=out+'.partial.mp4';run('ffmpeg',['-v','error','-y','-f','concat','-safe','0','-i',lst,'-i',path.join(work,'audio.m4a'),'-map','0:v','-map','1:a','-c','copy','-shortest','-movflags','+faststart',temp]);fs.renameSync(temp,out);
+  const sz=fs.statSync(out).size,parts=[out],limit=o.maxBytes??1.9e9;
+  if(!Number.isFinite(limit)||limit<=0)throw Error('अमान्य रिलीज़ आकार सीमा।');
+  if(o.split!==false&&sz>=limit){ // GitHub release assets must each be safely below 2 GiB.
+    const d=dur(out),n=Math.ceil(sz/limit),base=out.replace(/\.mp4$/,''),splitList=path.join(work,'finished-parts.txt');
+    let segmentSec=Math.max(.05,d/Math.max(2,n)*.92),ok=false;
+    for(let attempt=0;attempt<6;attempt++){
+      run('ffmpeg',['-v','error','-y','-i',out,'-c','copy','-map','0','-f','segment','-segment_time',String(segmentSec),'-segment_time_delta',String(.5/prep.settings.fps),'-reset_timestamps','1','-segment_list',splitList,'-segment_list_type','flat',base+'_part%03d.mp4']);
+      parts.length=0;
+      for(const f of fs.readFileSync(splitList,'utf8').trim().split(/\r?\n/).filter(Boolean))parts.push(path.isAbsolute(f)?f:path.join(path.dirname(out),path.basename(f)));
+      if(parts.length>1&&parts.every(f=>fs.existsSync(f)&&fs.statSync(f).size>0&&fs.statSync(f).size<limit)){ok=true;break;}
+      // Remove only the parts generated by this attempt; the complete MP4 remains available.
+      for(const f of parts)fs.rmSync(f,{force:true});
+      segmentSec=Math.max(.05,segmentSec*.62);
+    }
+    if(!ok)throw Error('सुरक्षित आकार सीमा में वीडियो विभाजित नहीं हुआ। पूरा MP4 सुरक्षित है; छोटे अध्याय बनाएँ।');
     fs.unlinkSync(out);
   }
   log('final:', parts.join(', '));

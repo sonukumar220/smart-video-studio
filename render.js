@@ -83,11 +83,86 @@
     return { x: st.x - st.w / 2, y: st.y - st.h, w: st.w, h: st.h };
   }
 
+  const MAX_PROJECT_SECONDS = 18000;
   function sceneLength(scene) {
-    let m = scene.dur || 5;
-    return Math.max(m, 0.5);
+    const n=Number(scene?.dur);
+    return Number.isFinite(n)&&n>0 ? Math.max(n,.5) : 5;
   }
   function projectLength(doc) { return doc.scenes.reduce((a, s) => a + sceneLength(s), 0); }
+  function timelineStarts(scenes) {
+    const starts=[];let total=0;
+    for(const scene of scenes){starts.push(total);total+=sceneLength(scene);}
+    return {starts,total};
+  }
+  // Binary seek across hundreds/thousands of scenes; precise on scene boundaries.
+  function sceneIndexAt(starts,T) {
+    let lo=0,hi=starts.length-1;
+    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(starts[mid]<=T)lo=mid;else hi=mid-1;}
+    return lo;
+  }
+  function timecode(seconds) {
+    const v=Math.max(0,Math.floor(Number(seconds)||0));
+    return [Math.floor(v/3600),Math.floor(v/60)%60,v%60].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+  // Wall-clock capture plan. A slow draw jumps to the next elapsed frame rather than stretching the recording.
+  function realtimeFrame(startMs,nowMs,total,fps=30){
+    const elapsed=Math.max(0,(nowMs-startMs)/1000);
+    const frame=Math.floor(elapsed*fps);
+    return {time:Math.min(elapsed,Math.max(0,total-.0001)),frame,done:elapsed>=total,nextMs:startMs+(frame+1)*1000/fps};
+  }
+  function sampleView(layer,lt,baseYaw){
+    const keys=Array.isArray(layer.angles)?layer.angles:[];
+    if(!keys.length||layer.spin)return {yaw:baseYaw,pitch:Number.isFinite(layer.pitch)?layer.pitch:undefined};
+    let i=0;while(i<keys.length-1&&+keys[i+1].t<=lt)i++;
+    const a=keys[i],b=keys[i+1]||a,f=clamp((lt-a.t)/(b.t-a.t||1),0,1);
+    const ay=Number.isFinite(a.yaw)?a.yaw:baseYaw,by=Number.isFinite(b.yaw)?b.yaw:ay;
+    const ap=Number.isFinite(a.pitch)?a.pitch:undefined,bp=Number.isFinite(b.pitch)?b.pitch:ap;
+    return {yaw:lerp(ay,by,f),pitch:ap==null&&bp==null?(Number.isFinite(layer.pitch)?layer.pitch:undefined):lerp(ap??bp,bp??ap,f)};
+  }
+  // Absolute, bounded chapter audio schedule for deterministic OfflineAudioContext export.
+  function chapterAudioPlan(scenes){
+    const {starts}=timelineStarts(scenes),tracks=[];
+    for(let i=0;i<scenes.length;i++){
+      const sc=scenes[i],len=sceneLength(sc),items=[sc.voice,sc.music,...(sc.lines||[]).filter(l=>l.audioId).map(l=>({assetId:l.audioId,offset:l.start||0,vol:l.vol??1}))];
+      for(const tr of items){if(!tr?.assetId)continue;const offset=Number(tr.offset)||0,at=Math.max(0,offset);
+        if(at>=len)continue;const gain=Number(tr.vol??1);
+        tracks.push({assetId:tr.assetId,at:starts[i]+at,end:starts[i]+len,skip:Math.max(0,-offset),vol:Number.isFinite(gain)?clamp(gain,0,2):1,loop:!!tr.loop});
+      }
+    }
+    return tracks;
+  }
+  function sceneWindow(count,index,limit=24) {
+    if(count<1)return {first:0,last:0,page:0,pages:0};
+    limit=Math.max(1,Math.floor(limit));index=clamp(Math.floor(index),0,count-1);
+    const page=Math.floor(index/limit),first=page*limit;
+    return {first,last:Math.min(count,first+limit),page,pages:Math.ceil(count/limit)};
+  }
+  function validateProjectDuration(doc,max=MAX_PROJECT_SECONDS) {
+    if(!Array.isArray(doc?.scenes)||!doc.scenes.length)throw Error('कम से कम एक सीन चाहिए।');
+    for(const [i,s] of doc.scenes.entries())if(!Number.isFinite(Number(s.dur))||Number(s.dur)<.5)throw Error('सीन '+(i+1)+' की अवधि अमान्य है।');
+    const total=projectLength(doc);
+    if(total>max+.00001)throw Error('सीन की अवधि '+timecode(total)+' है; अधिकतम '+timecode(max)+'। अलग हिस्से चुनें या समय घटाएँ।');
+    return total;
+  }
+  // 1-based inclusive range, without changing the original timeline or its cast IDs.
+  function sliceProject(doc,first=1,last=doc.scenes.length) {
+    const n=doc.scenes.length;
+    first=Number(first);last=Number(last);
+    if(!Number.isInteger(first)||!Number.isInteger(last)||first<1||last>n||first>last)throw Error('पहला और आख़िरी सीन 1–'+n+' के भीतर सही क्रम में चुनें।');
+    const scenes=doc.scenes.slice(first-1,last),castIds=new Set(),assetIds=new Set();
+    for(const s of scenes){
+      for(const l of s.layers||[]){if(l.castId)castIds.add(l.castId);if(l.assetId)assetIds.add(l.assetId);}
+      for(const ln of s.lines||[]){if(ln.castId)castIds.add(ln.castId);if(ln.audioId)assetIds.add(ln.audioId);}
+      if(s.voice?.assetId)assetIds.add(s.voice.assetId);
+      if(s.music?.assetId)assetIds.add(s.music.assetId);
+    }
+    const cast=(doc.cast||[]).filter(c=>castIds.has(c.id));
+    cast.forEach(c=>{if(c.assetId&&(c.useImage||c.rig?.atlas||!c.rig))assetIds.add(c.assetId);});
+    const media=(doc.media||[]).filter(m=>assetIds.has(m.assetId));
+    const selected={...doc,scenes,cast,media};
+    const duration=validateProjectDuration(selected);
+    return {doc:selected,first,last,duration,assetIds:[...assetIds]};
+  }
   // Global time -> {index, t}
   function locate(doc, T) {
     let acc = 0;
@@ -521,8 +596,9 @@
         const act = ts.talking && !L.autoGesture && action === 'idle' ? 'talk' : action;
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
         const yaw = baseYaw + (L.spin ? 360 : Number.isFinite(+L.yawTo) ? L.yawTo-baseYaw : 0) * clamp((t-L.start)/Math.max(.01,L.dur),0,1);
+        const view=sampleView(L,t-L.start,yaw);
         const joints=Motion().sample(L,t-L.start);
-        if(action==="idle"||action==="talk")expressiveJoints(scene,L,ts,t,yaw,joints);
+        if(action==="idle"||action==="talk")expressiveJoints(scene,L,ts,t,view.yaw,joints);
         const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(spec.atlas && !L.useRig){
@@ -534,7 +610,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const stride=action==='walk'||action==='run'?ease(Math.min(at-(cue?.t||0),end-at)/.19):0;
-        PUP().draw(ctx, spec, { stride, yaw, joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -579,7 +655,7 @@
   // Whole-timeline frame with scene transitions. scene.trans = {type, dur} = how THIS scene comes in (over the previous scene's last frame).
   // mk(W,H) → offscreen canvas (browser: document.createElement; node: createCanvas). Audio timing is unchanged.
   function transAt(scenes, starts, T) {
-    let i = 0; while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
+    const i=sceneIndexAt(starts,T);
     const sc = scenes[i], tr = sc.trans || {}, td = clamp(+tr.dur || 0.6, 0.1, 3), t = T - starts[i];
     if (i > 0 && tr.type && tr.type !== 'none' && t < td) return { i, t, type: tr.type, p: t / td };
     return { i, t, type: null, p: 1 };
@@ -637,6 +713,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { smoothMouth, expressiveJoints, captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
