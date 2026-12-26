@@ -11,14 +11,21 @@
     return L;
   }
   function resizeClip(L, dur, sceneDur) {
+    if (L.cues) L.cues = L.cues.filter(c => c.t < R.clamp(snap(dur), MIN, sceneDur - L.start));
     L.dur = +R.clamp(snap(dur), MIN, sceneDur - L.start).toFixed(2);
     L.keys = (L.keys || []).map(k => ({ ...k, t: Math.min(k.t, L.dur) }));
     return L;
   }
   function trimStart(L, newStart, sceneDur) { // left handle: keep end fixed
     const end = L.start + L.dur, s = R.clamp(snap(newStart), 0, end - MIN), d = s - L.start;
+    if (L.cues) L.cues = trimCues(L, d);
     L.keys = (L.keys || []).map(k => ({ ...k, t: Math.max(0, +(k.t - d).toFixed(2)) }));
     L.start = +s.toFixed(2); L.dur = +(end - s).toFixed(2); return L;
+  }
+  function trimCues(L, d) {
+    const active = R.cueAt(L, d);
+    return [...(active ? [{...active, t:0}] : []),
+      ...L.cues.filter(c => c.t > d + 1e-7).map(c => ({...c, t:+(c.t - d).toFixed(2)}))];
   }
   // Split one clip at scene time t -> [first, second] (second gets new id from mkId)
   function splitClip(L, t, mkId) {
@@ -28,6 +35,10 @@
     a.dur = +lt.toFixed(2); a.keys = R.setKey((L.keys || []).filter(k => k.t < lt), lt, mid); a.fadeOut = 0;
     b.id = mkId(); b.start = +t.toFixed(2); b.dur = +(L.dur - lt).toFixed(2); b.fadeIn = 0;
     b.keys = R.setKey((L.keys || []).filter(k => k.t > lt).map(k => ({ ...k, t: +(k.t - lt).toFixed(2) })), 0, mid);
+    if (L.cues) {
+      a.cues = L.cues.filter(c => c.t < lt);
+      b.cues = trimCues(L, lt);
+    }
     return [a, b];
   }
   function tickStep(pps) { return pps >= 80 ? 1 : pps >= 30 ? 2 : pps >= 12 ? 5 : pps >= 5 ? 10 : 30; }
@@ -48,7 +59,7 @@
         return `<div class="tl-row ${o.selected() === L.id ? 'sel' : ''} ${L.locked ? 'locked' : ''}" data-id="${L.id}">
           <div class="tl-head"><button class="tl-lock" title="लॉक">${L.locked ? '🔒' : '🔓'}</button><button class="tl-eye" title="छिपाएँ">${L.hidden ? '🙈' : '👁'}</button><span>${KIND[L.kind] || ''} ${esc(L.name || '')}</span></div>
           <div class="tl-lane" style="width:${w}px"><div class="tl-clip k-${L.kind}" style="left:${L.start * pps}px;width:${Math.max(8, L.dur * pps)}px">
-            <b class="h-l"></b><em>${esc(label)}</em>${keys}<b class="h-r"></b></div></div></div>`;
+            <b class="h-l"></b><em>${esc(label)}</em>${keys}${(L.cues || []).map(c => `<i class="kf" style="background:#54ebca;top:70%;left:${Number(c.t) * pps}px"></i>`).join('')}<b class="h-r"></b></div></div></div>`;
       }).join('');
       el.innerHTML = `<div class="tl-scroll"><div class="tl-inner" style="width:${w + 110}px">
         <div class="tl-ruler" style="width:${w}px">${ticks}</div>${rows}

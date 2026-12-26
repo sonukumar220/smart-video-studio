@@ -17,7 +17,8 @@
     for (let i = 0; i < k.length - 1; i++) {
       const a = k[i], b = k[i + 1];
       if (t >= a.t && t <= b.t) {
-        const f = b.t === a.t ? 1 : (t - a.t) / (b.t - a.t);
+        const raw = b.t === a.t ? 1 : (t - a.t) / (b.t - a.t);
+        const f = a.curve === 'smooth' ? ease(raw) : a.curve === 'hold' && raw < 1 ? 0 : raw;
         return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), s: lerp(a.s, b.s, f) };
       }
     }
@@ -27,7 +28,8 @@
   // Set (or insert) a keyframe at local time t, keeping keys sorted. Returns new array.
   function setKey(keys, t, v) {
     const out = (keys || []).filter(k => Math.abs(k.t - t) > 0.05);
-    out.push({ t: +t.toFixed(2), x: v.x, y: v.y, s: v.s });
+    const curve = v.curve || (keys || []).find(k => Math.abs(k.t - t) <= 0.05)?.curve;
+    out.push({ t: +t.toFixed(2), x: v.x, y: v.y, s: v.s, ...(curve ? {curve} : {}) });
     return out.sort((a, b) => a.t - b.t);
   }
 
@@ -56,8 +58,14 @@
   }
 
   // Full state of a layer at scene time t (for draw + hit-test). Positions in pixels.
+  // Action cues are relative to the clip, independent of dialogue timing.
+  function cueAt(L, time) {
+    const cues = L.cues || [];
+    for (let i = cues.length - 1; i >= 0; i--) if (cues[i].t <= time + 1e-7) return cues[i];
+    return null;
+  }
   function layerState(L, t, W, H, ar, puppet) {
-    const lt = t - L.start, k = interpKeys(L.keys, lt), fx = puppet ? { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0 } : actionFx(L.action, lt);
+    const lt = t - L.start, k = interpKeys(L.keys, lt), cue = cueAt(L, lt), fx = puppet ? { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0 } : actionFx(cue?.action || L.action, lt - (cue?.t || 0));
     const h = k.s * H * fx.sy, w = (L.kind === 'text' ? 0 : k.s * H * (ar || 0.6)) * fx.sx;
     return { x: (k.x + fx.dx) * W, y: (k.y + fx.dy) * H, w, h, rot: fx.rot * (L.flip ? -1 : 1), alpha: fadeAlpha(L, t), s: k.s, base: k };
   }
@@ -271,9 +279,9 @@
   // B3: a line's face = its own 🙂 भाव, else its tag "(हँसते हुए) …"/emoji; spoken/subtitle text drops the tag
   function lineExpr(l) { if (!l) return ''; if (l.expr) return l.expr; const P = PUP(); return P && P.tagExpr ? P.tagExpr(l.text).expr : ''; }
   function spoken(text) { const P = PUP(); return P && P.tagExpr ? P.tagExpr(text).text : String(text || ''); }
-  function drawSubtitle(ctx, text, W, H, vert) {
-    const s = vert ? 0.03 : 0.045, L = { text, color: '#fff' };
-    drawText(ctx, L, { x: W / 2, y: H * (vert ? 0.8 : 0.88), s, alpha: 1 }, W, H);
+  function drawSubtitle(ctx, text, W, H, vert, style = {}) {
+    const s = (vert ? 0.03 : 0.045) * clamp(+style.size || 1, .7, 1.5), L = { text, color: style.color || '#fff', box: style.box };
+    drawText(ctx, L, { x: W / 2, y: H * (style.top ? .14 : vert ? .8 : .88), s, alpha: 1 }, W, H);
   }
   function camOf(L, t) { // background camera: pan left/right + slow zoom
     const p = clamp((t - L.start) / Math.max(L.dur, 0.1), 0, 1), e = p * p * (3 - 2 * p);
@@ -282,14 +290,17 @@
   }
 
   // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
-  const CAMS = { none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
+  const CAMS = { track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
   // ---- transitions between scenes (drawn in canvas → same in editor and server MP4)
   const TRANS = { none: '— सीधा कट', fade: '⚫ काले से फ़ेड', dissolve: '🌫️ डिज़ॉल्व', wipe: '➡️ वाइप', slide: '⏩ स्लाइड', zoom: '🔍 ज़ूम', whip: '💨 व्हिप पैन', circle: '⭕ गोल (आइरिस)' };
   const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
   function camAt(scene, t, W, H, getSpec) {
     const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
     let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
-    if (mode === 'in') z = 1 + (Z - 1) * ease(p);
+    if (mode === 'track' && cm.keys?.length) {
+      const key = interpKeys(cm.keys, t);
+      z = clamp(key.s, 1, 2.5); fx = key.x; fy = key.y;
+    } else if (mode === 'in') z = 1 + (Z - 1) * ease(p);
     else if (mode === 'out') z = Z - (Z - 1) * ease(p);
     else if (mode === 'punch') z = 1 + (Z - 1) * ease(t / 0.35);
     else if (mode === 'pan') { z = Z; fx = 0.3 + 0.4 * ease(p); }
@@ -374,8 +385,9 @@
       const spec = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
       if (spec && PUP()) {
         const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
-        const act = ts.talking && (L.action === 'idle' || !L.action) ? 'talk' : (L.action || 'idle');
-        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start + (L.phase || 0), expr: lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
+        const cue = cueAt(L, t - L.start), action = cue?.action || L.action || 'idle';
+        const act = ts.talking && action === 'idle' ? 'talk' : action;
+        PUP().draw(ctx, spec, { x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: cue?.expr || lineExpr(ts.line) || L.expr || 'neutral', micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -389,7 +401,7 @@
     if (camOn) ctx.restore();
     drawEffects(ctx, scene.fx, W, H, t);
     applyLook(ctx, scene.look || opt.look || '', W, H, t);
-    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, spoken(ln.text), W, H, H > W); }
+    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, spoken(ln.text), W, H, H > W, scene.captionStyle); }
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
@@ -455,6 +467,27 @@
     if (/pan|पैन/i.test(c)) return { mode: 'pan', zoom: 1.2 };
     if (/drift|बहाव/i.test(c)) return { mode: 'drift', zoom: 1.15 };
     return { mode: 'none', zoom: 1.3 }; }
-  const R = { lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  function captionFile(scenes, format = 'srt') {
+    const vtt = format === 'vtt', rows = [];
+    const pad = (n, w = 2) => String(n).padStart(w, '0');
+    const stamp = ms => pad(Math.floor(ms / 3600000)) + ':' + pad(Math.floor(ms / 60000) % 60) + ':' +
+      pad(Math.floor(ms / 1000) % 60) + (vtt ? '.' : ',') + pad(ms % 1000, 3);
+    let offset = 0;
+    for (const scene of scenes) {
+      const length = sceneLength(scene);
+      for (const l of [...(scene.lines || [])].sort((a,b) => a.start - b.start)) {
+        const start = +l.start || 0;
+        const a = Math.round((offset + Math.max(0, start)) * 1000);
+        const b = Math.round((offset + Math.min(length, start + (+l.dur || 0))) * 1000);
+        const text = spoken(l.text).replace(/\s+/g, ' ').trim();
+        if (l.sub === false || !text || b <= a) continue;
+        const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        rows.push((rows.length + 1) + '\n' + stamp(a) + ' --> ' + stamp(b) + '\n' + safe);
+      }
+      offset += length;
+    }
+    return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
+  }
+  const R = { captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
