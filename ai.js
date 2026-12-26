@@ -1,4 +1,11 @@
 // Smart Video Studio – AI helper (Gemini free tier, Groq backup). Keys stay in this browser.
+// 🪙 रोज़ का क्रेडिट: सर्वर इस डिवाइस-ID (और Pro टोकन) से गिनता है
+function svsIds() {
+  let d = localStorage.getItem('svs_dev_v1');
+  if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9]/g, '').slice(0, 32); localStorage.setItem('svs_dev_v1', d); }
+  let t = ''; try { t = (JSON.parse(localStorage.getItem('svs_pro_v1') || 'null') || {}).token || ''; } catch (e) {}
+  return 'svs_dev=' + d + (t ? '&svs_pro=' + t : '');
+}
 const AI = (() => {
   const SK = 'svs_settings_v1';
   const get = () => JSON.parse(localStorage.getItem(SK) || '{}');
@@ -13,7 +20,7 @@ const AI = (() => {
   // Gemini REST URL — अपनी key हो तो सीधे Google, नहीं तो सर्वर से होकर (path जैसे 'v1beta/models/x:generateContent')
   function gemUrl(path, s) {
     s = s || get(); const k = (s.gem || '').trim();
-    return k ? 'https://generativelanguage.googleapis.com/' + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k) : PROXY + '/gemini/' + path;
+    return k ? 'https://generativelanguage.googleapis.com/' + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k) : PROXY + '/gemini/' + path + (path.includes('?') ? '&' : '?') + svsIds();
   }
 
   async function geminiModels(key) {
@@ -48,6 +55,12 @@ const AI = (() => {
         generationConfig: { temperature: 0.9, responseMimeType: 'application/json' } }) });
       if (r.status !== 404) break;
     }
+    const left = r.headers.get('X-SVS-Credits-Left');
+    if (left !== null && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('svs-credits', { detail: { left: +left, limit: +r.headers.get('X-SVS-Credits-Limit') } }));
+    if (r.status === 429 && proxyOn(s)) {
+      const b = await r.clone().json().catch(() => ({}));
+      if (b.error === 'credits') { const e = new Error('🪙 ' + b.message); e.credits = true; e.status = 429; if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('svs-credits', { detail: { left: 0, limit: b.limit } })); throw e; }
+    }
     if (!r.ok) { const e = new Error('Gemini ' + r.status); e.status = r.status; e.body = (await r.text()).slice(0, 300); throw e; }
     const j = await r.json();
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -78,6 +91,7 @@ const AI = (() => {
         try { return await fn(s, prompt); }
         catch (e) { last = e; console.warn(name, e, e.body); }
       }
+      if (last && last.credits) throw last; // क्रेडिट ख़त्म — इंतज़ार से फ़ायदा नहीं
       const wait = 15000 * (attempt + 1);
       onWait && onWait(Math.round(wait / 1000), last);
       await sleep(wait);
@@ -102,7 +116,7 @@ const IMG = (() => {
   // Gemini REST URL — अपनी key हो तो सीधे Google, नहीं तो सर्वर से होकर (path जैसे 'v1beta/models/x:generateContent')
   function gemUrl(path, s) {
     s = s || get(); const k = (s.gem || '').trim();
-    return k ? 'https://generativelanguage.googleapis.com/' + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k) : PROXY + '/gemini/' + path;
+    return k ? 'https://generativelanguage.googleapis.com/' + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k) : PROXY + '/gemini/' + path + (path.includes('?') ? '&' : '?') + svsIds();
   }
   const STYLES = {
     village: 'Indian 2D cartoon animation style, colorful rural Indian village, flat vector art, vibrant, clean lines',
