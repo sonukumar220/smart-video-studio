@@ -2115,5 +2115,5 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     btn.disabled = false;
   }
 
-  return { open, stop, setMode, startWorkspace, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
+  return { open, stop, setMode, startWorkspace, takeWav, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
 })();

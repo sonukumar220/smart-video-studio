@@ -34,6 +34,7 @@
     const M=node?require('./motion.js'):root.SVSMotion;
     const J=st.joints||{},rad=PI/180,atlas=sp.atlas,portrait=atlas&&st.portrait;
     const costume={
+      potter:["#078481","#ffde9a","#e8b55b"],
       king:['#243a98','#f98a16','#ffbe38'],elder:['#991328','#ffe2af','#ffc653'],
       queen:['#05764f','#037348','#e5a441'],mother:['#ab2920','#eda323','#c03920'],
       boy:['#0b9294','#ffdfb4','#dfaf58'],girl:['#e73b55','#ee4658','#ffb32a']
@@ -91,7 +92,7 @@
     const gait=move?(st.stride??1):0;
     const bounce=lift+(move?gait*(1.9*Math.sin(phase)**2-.85):.38*sin(t*3));
     const face=opt.expr,smile=['happy','laugh','love'].includes(face),scared=face==='scared'||face==='surprised';
-    const hair=sp.hair.color,skin=costume?'#ffb171':sp.skin,shirt=costume?.[0]||sp.outfit.top,cloth=costume?.[1]||sp.outfit.bottom,trim=costume?.[2]||sp.outfit.accent,acc=sp.acc;
+    const hair=sp.hair.color,skin=atlas==='potter'?'#de9056':costume?'#ffb171':sp.skin,shirt=costume?.[0]||sp.outfit.top,cloth=costume?.[1]||sp.outfit.bottom,trim=costume?.[2]||sp.outfit.accent,acc=sp.acc;
     if(J.blink!=null)opt.blink=1-J.blink/100;
     function eyes(x,y,z,gap,r,curve=0){
       for(const d of [-1,1]){
@@ -217,9 +218,9 @@
         }
         limb(shoulder,elbow,3.56,atlas==='king'?skin:shirt);
         limb(elbow,hand,2.52,atlas==='elder'?shirt:skin);
-        dot(elbow,3.15,trim,.28);
+        dot(elbow,3.15,atlas==='potter'?shirt:trim,.28);
         const cuff=hand.map((n,i)=>n*.76+elbow[i]*.24);
-        dot(cuff,2.86,trim,.48);
+        if(atlas!=='potter')dot(cuff,2.86,trim,.48);
         if(pose.namaste&&!item)ball(...hand,1.76,4.43,2.8,skin);
         else M.grip({rod,ball,dot},d,hand,s,J,item,skin);
         if(!item&&act==='point'&&d>0)rod(hand,[hand[0]+5,hand[1]+1,hand[2]+3],1.23,skin);
@@ -231,7 +232,7 @@
       if(portrait){
         const anchor=view([hx,sh+1.7+pose.head*3,hz]);
         const size=(child?32:atlas==='elder'?31:28);
-        headPatch={anchor,size,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt};
+        headPatch={anchor,size,emotion:face,gaze:J.gaze,yaw:turn/rad+(J.turn||0),tilt:headTilt+(atlas==='mother'?-.195:atlas==='potter'?-.09:0)*Math.sign(turn)};
         left=min(left,anchor[0]-size*1.25);right=max(right,anchor[0]+size*1.25);
         top=max(top,anchor[1]+size*1.25);
       }else{

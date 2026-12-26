@@ -457,6 +457,36 @@
   // ---------- categories, lookup, drawing ----------
   // Each item is drawn in prop-local coordinates, with the origin at the foot.
   function object(key,cat,hi,en,w,draw,s=.14) { add(key,{cat,hi,en,w,s,draw}); }
+  object('leakyPot','utensil','दरार वाला घड़ा','cracked water pot',110,(c,t)=>{
+    c.fillStyle='#4bbadb88';c.beginPath();c.ellipse(39,0,31,6,0,0,PI*2);c.fill();
+    const g=c.createRadialGradient(-21,-65,1,0,-43,54);
+    ['#ffbe79','#e77c40','#b65027','#79351d','#512316'].forEach((v,i)=>g.addColorStop(i/4,v));
+    c.save();c.beginPath();c.moveTo(-16,-88);c.bezierCurveTo(-14,-76,-48,-79,-48,-44);c.bezierCurveTo(-48,14,48,14,48,-44);c.bezierCurveTo(48,-79,14,-76,16,-88);c.closePath();c.fillStyle=g;c.fill();c.clip();
+    c.strokeStyle='#ffd097';c.lineWidth=1.8;
+    for(const y of [-65,-53,-27]){c.beginPath();c.moveTo(-50,y);c.quadraticCurveTo(0,y+13,50,y);c.stroke()}
+    for(let i=-5;i<=5;i++){c.fillStyle='#ffd18b';c.beginPath();c.arc(i*8,-53-i*i*.16,1.8,0,PI*2);c.fill()}
+    HL(c,-30,-40,4,12,.18,.18);c.restore();
+    c.fillStyle='#9b4224';c.fillRect(-17,-94,34,10);
+    for(const [r,y,color] of [[23,-92,'#79331e'],[23,-95,'#f3954e'],[18,-95,'#502012']]){
+      c.fillStyle=color;c.beginPath();c.ellipse(0,y,r,4.8,0,0,PI*2);c.fill()
+    }
+    LW=.24;
+    tube(c,[[25,-74],[17,-57],[31,-48],[23,-34],[36,-21]],'#552820',2);
+    const p=t*1.55%1;
+    c.fillStyle='#4fd8ff';c.beginPath();c.ellipse(34+12*p,-21+20*p*p,2.6,4,-.34,0,2*PI);c.fill();
+    c.strokeStyle='#c8f5ff';c.lineWidth=1.3;c.beginPath();c.ellipse(46,0,2+15*p,1+3*p,0,0,2*PI);c.stroke();
+  });
+  object('genda','outdoor','गेंदे की क्यारी','marigolds',174,(c,t)=>{
+    LW=.23;
+    for(let i=0;i<9;i++){
+      const x=(i-4)*17,y=-51-33*hash(i+7),dx=5*sin(t*2+i);
+      tube(c,[[x,0],[x+dx,y]],'#3f7826',3);
+      for(let j=0;j<4;j++)leaf(c,x,y*.21-j*9,19,j%2?-.52:3.72,j%2?'#80af27':'#408221');
+      c.save();c.translate(x+dx,y);
+      for(let k=0;k<13;k++){c.rotate(2.4);c.fillStyle=k%3===0?"#e56607":k>9?'#ffc51a':i%2?'#ff8611':'#ffc005';c.beginPath();c.arc(k>9?3:8,0,6,0,2*PI);c.fill()}
+      c.fillStyle='#cf5a07';c.beginPath();c.arc(0,0,4,0,PI*2);c.fill();c.restore();
+    }
+  });
   const brass='#ebb144', steel='#c6d9e2', wood='#9b5730';
   for(const bloom of [false,true])object(bloom?'bloomPot':'seedPot','outdoor',bloom?'फूल वाला गमला':'खाली गमला',bloom?'flower pot':'empty clay pot',bloom?60:120,c=>{
     c.save();if(!bloom)c.scale(2,2);

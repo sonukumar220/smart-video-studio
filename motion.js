@@ -84,10 +84,11 @@
   }
   // Landmarks in the 800-unit reference view: height to neck, mouth and eyes.
   const marks={
+    potter:[174,[3,134,19,127,175,90],[30,132,18,145,183,88],[59,131,9,189,0,88]],
     king:[188,[3,150,22,135,169,120],[24,145,17,154,181,117],[32,148,7,169,0,118]],
     elder:[226,[6,185,26,138,176,149],[24,185,22,151,183,149],[65,189,10,191,0,149]],
     queen:[182,[4,145,19,135,173,116],[33,144,16,164,195,114],[57,145,8,197,0,115]],
-    mother:[177,[1,117,24,121,167,84],[11,114,23,130,171,80],[40,116,10,171,0,82]],
+    mother:[177,[1,117,24,121,167,84],[12,115,23,131,171,78],[40,116,10,171,0,82]],
     boy:[216,[7,163,32,125,181,121],[42,162,26,161,207,121],[88,164,10,214,0,120]],
     girl:[209,[6,152,28,125,185,112],[54,146,22,175,218,107],[83,148,11,213,0,107]]
   };
@@ -184,7 +185,7 @@
       tex=pair[back];
     }
     const from=atlas?marks[atlas][0]+5:0;
-    const to=sari?735:wide?665:atlas==='king'?488:536;
+    const to=sari?735:wide?665:atlas==='potter'?530:atlas==='king'?488:536;
     const start=max(0,Math.floor(top-(sh+2)*units)),end=min(h,Math.ceil(top-hem*units));
     for(let j=start;j<end;j++){
       const y=(top-j-.5)/units,skirt=y<belt;
@@ -250,13 +251,13 @@
 (function(M){
   const original=M.face;
   M.face=function(c,k,v,mouth,blink,gaze){
-    if((k!=='boy'&&k!=='girl')||v>1)return original(c,k,v,mouth,blink,gaze);
+    if((k!=='mother'&&k!=='boy'&&k!=='girl')||v>1)return original(c,k,v,mouth,blink,gaze);
     original(c,k,v,null,blink,gaze);
     const boy=k==='boy',[x,y,w]=M.marks[k][v+1];
     c.save();c.translate(x,y+(boy?1:-1));c.rotate(v?-.17:-.07);
     c.scale(w,boy?w:w*.79);
     const skin=c.createRadialGradient(0,0,.52,0,0,1.26);
-    const color=boy?'255,176,114':'255,183,138';
+    const color=k==='mother'?'244,151,94':boy?'255,176,114':'255,183,138';
     skin.addColorStop(0,'rgb('+color+')');skin.addColorStop(.56,'rgb('+color+')');skin.addColorStop(1,'rgba('+color+',0)');
     c.save();c.scale(1,.54);c.fillStyle=skin;c.fillRect(-1.3,-1.3,2.6,2.6);c.restore();
     const mood=mouth?.emotion;
