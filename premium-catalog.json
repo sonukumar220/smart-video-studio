@@ -16,12 +16,12 @@
         1402
       ],
       "preview": {
-        "file": "art-tara-24.webp",
+        "file": "portrait-tara-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -43,12 +43,12 @@
         1402
       ],
       "preview": {
-        "file": "art-veer-24.webp",
+        "file": "portrait-veer-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -70,12 +70,12 @@
         1402
       ],
       "preview": {
-        "file": "art-jyoti-24.webp",
+        "file": "portrait-jyoti-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -97,12 +97,12 @@
         1402
       ],
       "preview": {
-        "file": "art-amba-24.webp",
+        "file": "portrait-amba-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -124,12 +124,12 @@
         1402
       ],
       "preview": {
-        "file": "art-neel-24.webp",
+        "file": "portrait-neel-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -151,12 +151,12 @@
         1402
       ],
       "preview": {
-        "file": "art-badal-24.webp",
+        "file": "portrait-badal-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
@@ -178,12 +178,12 @@
         1402
       ],
       "preview": {
-        "file": "kesar-premium.webp",
+        "file": "portrait-kesar-card.webp",
         "rect": [
           0,
           0,
-          1122,
-          1402
+          320,
+          400
         ]
       },
       "original": true,
