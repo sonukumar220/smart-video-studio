@@ -1,0 +1,203 @@
+const MovieTools=(()=>{
+function audit(d){
+ const out=[],cast=new Map((d.cast||[]).map(c=>[c.id,c])),names=new Map()
+ function add(i,msg,panel='lines',line=-1){out.push({i,msg,panel,line})}
+ if(!d.scenes?.length)add(-1,'कोई सीन नहीं','scene')
+ for(const c of cast.values()){
+  const name=String(c.name||'').trim()
+  if(names.has(name)&&names.get(name)!==c.id)add(d.scenes.findIndex(s=>s.layers?.some(x=>x.castId===c.id)),'एक नाम के दो पात्र • '+name,'layers')
+  names.set(name,c.id)
+ }
+ for(const [i,s] of (d.scenes||[]).entries()){
+  const ls=s.lines||[],layers=(s.layers||[]).filter(x=>!x.hidden),actors=layers.filter(x=>x.kind==='char')
+  if(!(s.dur>0&&Number.isFinite(s.dur))||!layers.length)add(i,'सीन खाली या अवधि गलत','scene')
+  if(!layers.some(x=>x.kind==='bg'&&(x.proc||x.assetId||x.color)))add(i,'बैकग्राउंड जाँचें','layers')
+  if(!ls.length&&!s.voice?.assetId)add(i,'बिना संवाद का दृश्य','audio')
+  if(d.subtitles===false&&ls.length)add(i,'कैप्शन बंद हैं','director')
+  for(const x of actors){
+   if(!cast.has(x.castId))add(i,'पात्र का रिकॉर्ड गायब','layers')
+   if(s.dur>6&&!x.autoGesture&&(!x.action||['none','idle'].includes(x.action))&&!(x.keys?.length>1||x.cues?.length))add(i,'स्थिर पात्र • '+(x.name||''),'director')
+  }
+  let prev=-Infinity
+  for(const k of s.cam?.keys||[]){
+   if(![k.t,k.x,k.y,k.s].every(Number.isFinite)||k.t<0||k.t>s.dur||k.t-prev<.18||k.s<1||k.s>2.5||Math.min(k.x,k.y)<0||Math.max(k.x,k.y)>1)add(i,'कैमरा कट या फ़ोकस जाँचें','director')
+   prev=k.t
+  }
+  let end=0
+  for(const [j,l] of ls.entries()){
+   const flag=m=>add(i,'संवाद '+(j+1)+' • '+m,'lines',j)
+   const t=(l.text||'').trim(),a=+l.start,b=+l.dur,len=+l.audioDur||b
+   if(!t||!/[ऀ-ॿ]/.test(t))flag('हिंदी पाठ जाँचें')
+   if(!l.audioId&&!s.voice?.assetId)flag('आवाज़ बाकी')
+   if(!Number.isFinite(a+b)||!(b>0)||a<0||a+Math.max(len,b)>s.dur+.08)flag('समय सीन से बाहर')
+   if(a<end-.08)flag('आवाज़ें एक साथ')
+   if(a-end>2.5)flag('लंबा विराम')
+   end=Math.max(end,a+len)
+   if(l.sub===false||t.length>115||t.length/b>22)flag('कैप्शन की लंबाई या समय')
+   if(l.audioId){
+    const rate=t.split(/\s+/).length*60/len
+    if(t.length>10&&(rate<65||rate>205))flag('गति '+Math.round(rate)+' शब्द प्रति मिनट')
+    if(Math.abs(len-b)>.35)flag('ऑडियो और संवाद की अवधि अलग')
+    if(l.castId&&(!l.lip?.length||l.lip.every(v=>v[1]==='X')||l.lip.some(v=>v[0]>len+.1)))flag('लिप-सिंक ट्रैक जाँचें')
+   }
+   if(l.castId){
+    const c=cast.get(l.castId)
+    if(!c||l.speaker&&c.name.trim()!==l.speaker.trim())flag('वक्ता और पात्र अलग')
+    if(!actors.some(x=>x.castId===l.castId&&x.start<=a+.05&&x.start+x.dur>=a+b-.1))flag('वक्ता दिखाई नहीं दे रहा')
+   }
+  }
+  if(ls.length&&s.dur-end>3)add(i,'अंत में लंबा विराम')
+ }
+ return out
+}
+function silence(buf){
+ const size=Math.max(1,Math.round(buf.sampleRate*.05)),channels=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i))
+ let max=0,run=0,loud=false
+ for(let i=0;i<buf.length;i+=size){
+  const stop=Math.min(i+size,buf.length)
+  let sum=0
+  for(const c of channels)for(let j=i;j<stop;j++)sum+=c[j]*c[j]
+  if(sum<.00001*(stop-i)*channels.length)run+=stop-i
+  else{run=0;loud=true}
+  max=Math.max(max,run)
+ }
+ return !loud?'रिकॉर्डिंग में आवाज़ नहीं':max/buf.sampleRate>1.6?'रिकॉर्डिंग में '+(max/buf.sampleRate).toFixed(1)+' सेकंड चुप्पी':''
+}
+function chapters(scenes,limit=75){
+ const out=[]
+ for(let i=0;i<scenes.length;i++){
+  let g=out.at(-1),s=scenes[i]
+  if(!Number.isFinite(s.dur)||s.dur<=0)throw Error('सीन '+(i+1)+' की अवधि गलत')
+  if(!g||g.sec+s.dur>limit||s.chapter!==g.chapter){g={first:i+1,sec:0,chapter:s.chapter};out.push(g)}
+  g.last=i+1;g.sec+=s.dur
+ }
+ return out
+}
+function direct(s,i){
+ s.cam=s.lines?.some(l=>l.castId)?{mode:'dialogue',zoom:1.45+(i%3)*.12}:{mode:i%2?'in':'drift',zoom:1.15}
+ for(const x of s.layers||[])if(x.kind==='char'){
+  x.autoGesture=true;x.eyeAct=true;x.listen=true;x.gestureGain=1
+ }
+}
+function progress(done,total,elapsed,rendered){
+ const left=Math.max(0,total-done)
+ return {pc:Math.min(100,Math.floor(100*done/total)),eta:rendered>0?Math.ceil(elapsed*left/rendered):null}
+}
+return {audit,silence,chapters,direct,progress}
+})()
+;(function(){
+ const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t
+ const R=SVSRender,desk=el('filmDesk')
+ let task=null,urls=[]
+ function clear(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];el('filmParts').replaceChildren();el('filmIssues').replaceChildren()}
+ function link(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent='डाउनलोड • '+name;el('filmParts').append(a)
+ }
+ function summary(d){el('filmSummary').textContent=d.scenes.length+' सीन · '+R.timecode(R.projectLength(d));el('filmScene').max=d.scenes.length}
+ document.addEventListener('movie-open',e=>{
+  if(e.detail!==current||Editor.projectId!==current||curStep==='script')return
+  clear();desk.hidden=false;el('filmScene').value=1;summary(Editor.doc)
+  note('प्रीव्यू के बाद आवाज़ और गुणवत्ता जाँचें।')
+  const p=getP(current)
+  if(p?.movieDub&&!task){p.movieDub=false;putP(p);el('filmVoice').click()}
+ })
+ window.addEventListener('hashchange',()=>{task?.abort();clear()})
+ el('filmForm').onsubmit=async e=>{
+  e.preventDefault()
+  const idea=el('filmIdea').value.trim(),minutes=Number(el('filmMin').value)
+  if(!idea||!Number.isInteger(minutes)||minutes<15||minutes>50||running)return
+  const id=SVSStore.uid(),p={id,title:idea.split('\n')[0].slice(0,95),idea,type:'cartoon',minutes,ratio:'16:9',charStyle:'volume',audience:'परिवार',created:new Date().toISOString(),status:'ड्राफ़्ट',script:null,movieAuto:true,movieDub:el('filmDub').checked,movieMusic:el('filmMusic').checked}
+  try{putP(p);history.pushState(null,'','#p/'+id+'/script');route();await generate(false)}
+  catch(err){alert(err.message)}
+ }
+ const index=()=>Math.min(Editor.doc.scenes.length-1,Math.max(0,Math.floor(Number(el('filmScene').value)||1)-1))
+ el('filmPreview').onclick=()=>Editor.film.preview(index()).catch(e=>note(e.message))
+ el('filmEdit').onclick=()=>Editor.film.go(index(),'lines',0)
+ el('filmPause').onclick=()=>task?.abort()
+ function run(id,fn){
+  el(id).onclick=async()=>{
+   if(task||Editor.projectId!==current||desk.hidden)return
+   const d=Editor.doc,owner=current,ctl=task=new AbortController(),signal=ctl.signal
+   const stale=()=>signal.aborted||current!==owner||d!==Editor.doc
+   const tell=t=>{if(current===owner)note(t)}
+   const lock=b=>{desk.querySelectorAll('button:not(#filmPause),select,input').forEach(x=>x.disabled=b);el('filmPause').disabled=!b}
+   lock(true);el('filmProgress').value=0
+   try{await fn(d,tell,stale,signal,owner);if(!stale()){summary(d);el('filmProgress').value=100}}
+   catch(e){tell('त्रुटि • '+e.message)}
+   finally{if(signal.aborted)tell('रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।');lock(false);task=null}
+  }
+ }
+ run('filmVoice',async(d,tell,stale,signal,id)=>{
+  if(await Editor.film.voice(id,tell,stale))tell('आवाज़ तैयार। प्रीव्यू और जाँच करें।')
+ })
+ run('filmScore',async(d,tell)=>{await Editor.film.music(d);tell('खाली संगीत ट्रैक पर धुन लगाई गई।')})
+ function show(issues){
+  const list=el('filmIssues');list.replaceChildren()
+  for(const x of issues){
+   const b=document.createElement('button');b.textContent=(x.i<0?'प्रोजेक्ट':'सीन '+(x.i+1))+' • '+x.msg+' ↗'
+   b.onclick=()=>{if(x.i<0||!Editor.doc.scenes[x.i])return note('सीन जोड़ें या फिर जाँचें');el('filmScene').value=x.i+1;Editor.film.go(x.i,x.panel,x.line)}
+   list.append(b)
+  }
+ }
+ async function scan(d,tell,stale){
+  const issues=await Editor.film.check(d,tell,stale)
+  if(stale())return false
+  show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')
+  if(issues.length)desk.querySelector('details').open=true
+  return !issues.length||confirm(issues.length+' सुझाव हैं। फिर भी रेंडर करें?')
+ }
+ run('filmCheck',async(d,tell,stale)=>{const issues=await Editor.film.check(d,tell,stale);if(!stale()){show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')}})
+ run('filmJob',async(d,tell,stale)=>{
+  if(!await scan(d,tell,stale)||stale())return
+  const {job}=await Editor.film.job(el('filmRes').value,+el('filmFPS').value)
+  if(stale())return
+  link(new Blob([JSON.stringify(job)],{type:'application/json'}),'video.json')
+  tell('रेंडर जॉब तैयार। इसे निजी रखें। चलाने के लिए PC पर Node और FFmpeg के साथ render-kit में npm install करें।')
+ })
+ async function cache(){
+  return new Promise((ok,no)=>{
+   const r=indexedDB.open('svs_film_parts_v1',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('chunks')
+   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+  })
+ }
+ function chunk(db,key,blob){
+  return new Promise((ok,no)=>{
+   const tx=db.transaction('chunks',blob?'readwrite':'readonly'),s=tx.objectStore('chunks')
+   const r=blob?s.put(blob,key):s.get(key)
+   tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error||Error('स्टोरेज खाली करें'))
+  })
+ }
+ run('filmLocal',async(d,tell,stale,signal,id)=>{
+  if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream)throw Error('यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं। PC जॉब चुनें।')
+  if(!await scan(d,tell,stale)||stale())return
+  const res=el('filmRes').value,groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
+  const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
+  const key='svs-movie-aa66985-r1-'+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
+  const total=R.projectLength(d),db=await cache()
+  let done=0
+  el('filmParts').replaceChildren()
+  try{
+   for(const [j,g] of groups.entries()){
+    if(stale())return
+    if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
+    const k=key+'-'+j;let blob=await chunk(db,k)
+    const update=(t,i)=>{
+      const v=MovieTools.progress(done+t,total,t,t)
+      el('filmProgress').value=v.pc
+      tell(v.pc+'% • सीन '+(g.first+i)+' • भाग '+(j+1)+'/'+groups.length+' • बाकी लगभग '+R.timecode(total-done-t))
+    }
+    if(!blob?.size){
+      blob=await Editor.film.record(g,res,document.createElement('span'),el('filmLocal'),signal,update)
+      if(stale())return
+      if(JSON.stringify(d)!==source)throw Error('रेंडर के दौरान बदलाव हुआ। फिर शुरू करें।')
+      if(!blob?.size||!blob.type.startsWith('video/mp4'))throw Error('MP4 नहीं बनी')
+      await chunk(db,k,blob)
+    }
+    link(blob,'film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4')
+    done+=g.sec;update(0,g.last-g.first)
+   }
+   tell('पूरे भाग • '+groups.length+' । फ़्रेम दर डिवाइस पर निर्भर है।')
+  }finally{db.close()}
+ })
+})()

@@ -252,6 +252,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   try{
     for(let f=ch.f0;f<ch.f1;f++){
       const T=f/fps;
+      if(o.onFrame&&((f-ch.f0)%Math.max(1,Math.floor(fps/2))===0||f+1===ch.f1))await o.onFrame(f,R.sceneIndexAt(starts,T));
       R.drawFrame(ctx,doc.scenes,starts,T,{getImg,getName,getSpec,subtitles:set.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''},(w,h)=>createCanvas(w,h));
       await write(Buffer.from(ctx.getImageData(0,0,W,H).data.buffer));
       if((f-ch.f0)%(fps*5)===0){const el=(Date.now()-t0)/1000,k=f-ch.f0+1;log(`chunk ${chunkId}: frame ${k}/${N} · ${(k/Math.max(.01,el)).toFixed(1)} fps · ETA ${Math.round((N-k)*el/k)} s`);}

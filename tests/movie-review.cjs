@@ -1,0 +1,83 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process'),{chromium}=require('playwright-core')
+function test(m,R){
+ let count=0
+ const ok=(v,msg)=>{if(!v)throw Error(msg);count++}
+ const s={dur:5,layers:[{kind:'bg',proc:'school'},{kind:'char',castId:'a',start:0,dur:5}],lines:[{speaker:'बिरजू',castId:'a',start:.4,dur:4,audioId:'q',audioDur:4,text:'आज हम सब मिलकर नदी पार करेंगे',lip:[[0,'D']]}]}
+ m.direct(s,0)
+ const d={scenes:[s],cast:[{name:'बिरजू',id:'a'}]}
+ ok(!m.audit(d).length,'valid')
+ ok(s.layers[1].autoGesture&&s.cam.mode==='dialogue','direction')
+ const x=JSON.stringify(d);m.audit(d);ok(JSON.stringify(d)===x,'mutation')
+ for(let [patch,re] of [[{audioId:null},/आवाज़/],[{lip:[]},/लिप/],[{text:'text'},/हिंदी/],[{sub:false},/कैप्शन/],[{speaker:'राम'},/वक्ता/],[{audioDur:8},/अवधि/],[{start:3},/विराम/],[{dur:.5},/अवधि/]]){
+   const b=JSON.parse(x);Object.assign(b.scenes[0].lines[0],patch);ok(m.audit(b).some(q=>q.i===0&&re.test(q.msg)),String(re))
+ }
+ ok(m.audit({scenes:[]}).length,'blank')
+ const b=JSON.parse(x);b.scenes[0].cam.keys=[{t:7,x:-1,y:.5,s:5}];ok(m.audit(b).some(v=>v.panel==='director'),'camera')
+ const buf={sampleRate:100,numberOfChannels:1,length:300,getChannelData:()=>new Float32Array(300)}
+ ok(!!m.silence(buf),'silent');buf.getChannelData=()=>new Float32Array(300).fill(.15);ok(!m.silence(buf),'voice')
+ for(let t of [900,3000]){
+   let scenes=Array.from({length:t/15},(_,i)=>({...s,dur:15,chapter:Math.floor(i/20)}))
+   let groups=m.chapters(scenes)
+   ok(groups.reduce((sum,g)=>sum+g.sec,0)===t,'duration')
+   ok(groups.every((g,i)=>g.first===(groups[i-1]?.last||0)+1&&g.sec<=75)&&groups.at(-1).last===scenes.length,'range')
+   ok(R.projectLength({scenes})===t,'renderer')
+   ok(R.timelineStarts(scenes).total===t,'timeline')
+ }
+ ok(m.progress(60,120,15,30).eta===30,'eta')
+ return count
+}
+
+async function main(){
+ const server=cp.spawn('python3',['-m','http.server','8443','--bind','127.0.0.1'],{stdio:'ignore'})
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+ for(const width of [390,1366]){
+ const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500})
+ page.on('pageerror',e=>console.log('Browser error',e.message))
+ page.on('dialog',async d=>{console.log('dialog',d.message().slice(0,120));await d.accept()})
+ await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8443/')?r.continue():r.abort())
+ await page.goto('http://127.0.0.1:8443/#home')
+ page.setDefaultTimeout(12000)
+ await page.locator('#filmIdea').fill('नीली पतंग')
+ assert.equal(await page.evaluate(test=>Function('return ('+test+')(MovieTools,SVSRender)')(),test.toString()),24)
+ await page.evaluate(()=>{
+  const old=AI.json
+  let calls=0
+  AI.json=async()=>++calls===1?{characters:[{name:'दीपा',gender:'महिला'},{name:'राजू',gender:'पुरुष'}],parts:[1,2,3].map(i=>({title:'भाग '+i,summary:'कहानी'}))}:{scenes:[{characters:['दीपा','राजू'],background:'गाँव',duration_sec:8,dialogues:[{speaker:'दीपा',text:'तुम कहाँ जा रहे हो?'},{speaker:'राजू',text:'मैं घर जा रहा हूँ।'}]}]}
+  if(AI.json===old)throw Error('mock failed')
+  putP({id:'legacy',title:'पुरानी फ़िल्म',type:'cartoon',minutes:15,ratio:'16:9',created:new Date().toISOString()})
+ })
+ await page.locator('#filmMusic').uncheck()
+ await page.locator('#filmForm button').click()
+ await page.locator('#filmDesk').waitFor({state:'visible'})
+ await page.evaluate(()=>{
+  if(Editor.doc.scenes.length!==3||Editor.doc.charStyle!=='volume'||!getP('legacy'))throw Error('build failed')
+  if(Editor.doc.scenes[0].cam.mode!=='dialogue')throw Error('camera')
+ })
+ await page.locator('#filmDesk summary').first().click()
+ await page.locator('#filmCheck').click()
+ await page.waitForSelector('#filmIssues button')
+ await page.locator('#filmIssues button').first().click()
+ await page.locator('#filmPreview').click()
+ await page.evaluate(()=>Editor.stop())
+ await page.locator('#filmDesk summary').last().click()
+ const overflow=await page.evaluate(()=>['filmDesk','filmMaker'].filter(id=>{const n=document.getElementById(id);return n.clientWidth&&n.scrollWidth>n.clientWidth+3}))
+ assert.deepEqual(overflow,[])
+ await page.reload()
+ await page.waitForSelector('#filmDesk')
+ assert.equal(await page.evaluate(()=>Editor.doc.scenes.length),3)
+ console.log('Studio UI passed',width)
+ await page.close()
+ }
+ }finally{await browser.close();server.kill()}
+ for(const [res,w] of [['720',1280],['1080',1920],['4k',3840]]){
+ const file='/tmp/'+res
+ fs.writeFileSync(file+'.json',JSON.stringify({title:'review',settings:{res,fps:2,tts:false},doc:{ratio:'16:9',cast:[],scenes:[{dur:1,layers:[{kind:'bg',proc:'village',start:0,dur:1,keys:[]}]}]},assets:{}}))
+ cp.execFileSync('node',['render-kit/svs-render.mjs',file+'.json','--work',file+'-dir','--out',file+'.mp4','--single','--resume'],{stdio:'inherit'})
+ const streams=JSON.parse(cp.execFileSync('ffprobe',['-v','error','-show_streams','-of','json',file+'.mp4'])).streams
+ assert(streams.some(x=>x.width===w&&x.codec_name==='h264'&&+x.nb_frames===2))
+ assert(streams.some(x=>x.codec_name==='aac'))
+ console.log('MP4 passed',res)
+ }
+}
+main().catch(e=>{console.error(e);process.exit(1)})

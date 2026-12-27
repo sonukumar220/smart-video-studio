@@ -210,7 +210,7 @@ function renderHome() {
 
 // ---------- Project page: 5 steps ----------
 function openProject(id, step) {
-  const p = getP(id); const first = current !== id; current = id; show('project');
+  const p = getP(id); if(p.movieAuto&&step!=='script'&&(!p.script?.parts?.length||p.script.parts.some(x=>!x.scenes?.length)))step='script'; const first = current !== id; current = id; show('project');
   $('title').textContent = p.title; $('subtitle').textContent = STEP_INFO[step][0];
   $('d-title').textContent = p.title;
   $('d-meta').textContent = `${TYPES[p.type]} · ${durationLabel(p)} · ${p.ratio} · दर्शक: ${p.audience || '—'}`;
@@ -219,7 +219,7 @@ function openProject(id, step) {
   if (p.step !== step) { p.step = step; putP(p); }
 }
 function setStep(n) {
-  curStep = n; const i = STEPS.indexOf(n);
+  $('filmDesk').hidden=true;curStep = n; const i = STEPS.indexOf(n);
   document.querySelectorAll('.stepper button').forEach((b, k) => { b.classList.toggle('active', b.dataset.step === n); b.classList.toggle('done', k < i); });
   const on = document.querySelector('.stepper .active'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('step-hint').textContent = STEP_INFO[n][1];
@@ -231,6 +231,7 @@ function setStep(n) {
   else {
     const opening=current;
     Editor.open(opening,$('step-studio'),n).then(()=>{
+      if(current===opening&&curStep===n)document.dispatchEvent(new CustomEvent('movie-open',{detail:opening}));
       if(openStudio===opening && current===opening && n===curStep){
         openStudio=null;Editor.startWorkspace(getP(opening).seed.kind);
       }
@@ -340,7 +341,7 @@ async function generate(resume) {
       if(p.script.parts[i].scenes?.length){no+=p.script.parts[i].scenes.length;continue;}
       if(stopFlag||current!==owner)break;
       msg(`✍️ हिस्सा ${i+1}/${p.script.parts.length} लिखा जा रहा है…`);
-      const r=await AI.json(partPrompt(p,p.script,i),onWait);
+      const r=await AI.json(partPrompt(p,p.script,i)+(p.movieAuto?' हर पात्र के लिए एक ही नाम रखें। छोटे हिंदी संवाद और प्रतिक्रिया लिखें। हर दृश्य में बोलने वाले के अलग dialogues रखें।':''),onWait);
       if(!Array.isArray(r.scenes)||!r.scenes.length)throw Error('इस अध्याय में कोई सीन नहीं मिला; फिर प्रयास करें।');
       const scenes=r.scenes.map(sc=>({...sc,no:++no,duration_sec:Math.max(2,Math.min(180,Number(sc.duration_sec)||25))}));
       p=getP(owner);if(!p)throw Error('प्रोजेक्ट नहीं मिला।');
@@ -348,6 +349,7 @@ async function generate(resume) {
     }
     p=getP(owner);if(!p)return;
     const done=p.script.parts.every(x=>x.scenes?.length);
+    if(done&&p.movieAuto&&active()&&!stopFlag)go('p/'+owner+'/editor');
     p.status=done?'स्क्रिप्ट तैयार':'स्क्रिप्ट अधूरी';putP(p);redraw();
     msg(done?`✅ स्क्रिप्ट तैयार: ${p.script.parts.reduce((a,x)=>a+x.scenes.length,0)} सीन`:'⏸ रुका। "जहाँ रुका वहीं से आगे" दबाएँ।');
   }catch(e){msg('❌ '+(e.message||e)+' — पहले सफल सेव हुए अध्याय सुरक्षित हैं; "जहाँ रुका वहीं से आगे" से जारी रखें।');}

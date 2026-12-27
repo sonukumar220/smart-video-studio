@@ -271,6 +271,18 @@ const Editor = (() => {
       const active=doc;
       if(p.seed?.kind!=='actor'&&active.charStyle==='volume')await dressCast(active.cast,active.scenes);
       if(pid!==projectId||doc!==active)return;
+      if(p.movieAuto&&p.script?.parts?.every(q=>q.scenes?.length)){
+        active.subtitles=true
+        const chapters=p.script.parts.flatMap((q,i)=>q.scenes.map(()=>i))
+        active.cast.forEach((c,i)=>{
+          const info=p.script.characters?.find(a=>a.name===c.name)
+          const female=/महिला|लड़की/.test(info?.gender||'')||c.rig?.fem
+          c.voice={...TT.PRESETS[female?'woman':'man'],pitch:((i%7)-3)*4+'Hz'}
+        })
+        active.scenes.forEach((s,i)=>{s.chapter=chapters[i];MovieTools.direct(s,i)})
+        if(p.movieMusic)try{await film.music(active,true)}catch(err){console.warn(err.message)}
+        if(pid!==projectId||doc!==active)return
+      }
       await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
     // Resolve the first scene's portrait sheets before its first paint.
     const opened=doc;
@@ -2382,7 +2394,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     prog.innerHTML=`✅ सटीक WebM: ${result.frames} फ़्रेम · ${fps} FPS · ${duration.toFixed(3)} सेकंड (${W}×${H}), ${(result.blob.size/1048576).toFixed(1)} MB। <a href="${url}" download="video.webm">डाउनलोड</a>`;
   }
 
-  async function exportWebM(range, prog, btn, res, signal) {
+  async function exportWebM(range, prog, btn, res, signal, report) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
     const sourceDoc=doc,sourceId=pid;
@@ -2406,7 +2418,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const dest=a.createMediaStreamDestination(),hasAudio=audioIds.size>0;
     const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...(hasAudio?dest.stream.getAudioTracks():[])]);
     const types=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4'];
-    const mime=types.find(tp=>MediaRecorder.isTypeSupported(tp))||'';
+    const mime=report?'video/mp4':types.find(tp=>MediaRecorder.isTypeSupported(tp))||'';
     const chunks=[],srcs=[];let rec=null,bytes=0,failure=null,drawn=0,wallElapsed=0,audioElapsed=0;
     const {starts,total}=R.timelineStarts(scenes),drawOpt={getImg,getName,getSpec,subtitles:doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''};
     try{
@@ -2440,7 +2452,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           try{
             // Do not let a slow 3D draw extend the intended timeline: skip elapsed frames.
             const i=R.sceneIndexAt(starts,plan.time);
-            R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);drawn++;
+            R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);drawn++;report?.(plan.time,i);
             prog.textContent=`🎬 रिकॉर्डिंग ${R.timecode(plan.time)} / ${R.timecode(total)} (सीन ${range.first+i}/${range.last}) — स्क्रीन चालू रखें`;
             setTimeout(tick,Math.max(0,plan.nextMs-performance.now()));
           }catch(err){reject(err);}
@@ -2460,6 +2472,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!chunks.length)throw Error('रिकॉर्डिंग खाली रही।');
     const drawFPS=drawn/Math.max(total,.1),drift=Math.abs(audioElapsed-total),draft=drawFPS<20||Math.abs(wallElapsed-total)>.9||(hasAudio&&drift>.75);
     const ext = (rec?.mimeType||mime).includes('mp4') ? 'mp4' : 'webm';
+    if(report){
+      if(draft)throw Error('इस डिवाइस पर फ़्रेम या समय में अंतर। कम गुणवत्ता या PC चुनें।')
+      return new Blob(chunks,{type:rec.mimeType||mime})
+    }
     const blob = new Blob(chunks, { type: rec?.mimeType || mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');
     setTimeout(()=>URL.revokeObjectURL(u),30*60*1000);
     l.href = u; l.download = `${getP(pid)?.title || 'video'}${chapterSuffix(range)}-${res || '720'}.${ext}`; l.click();
@@ -2467,5 +2483,54 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     btn.disabled = false;
   }
 
-  return { open, stop, setMode, startWorkspace, takeWav, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
+    const film={
+    async voice(id,notify,paused){
+      const d=doc,guard=()=>{if(pid!==id||doc!==d||getP(id)==null)throw Error('प्रोजेक्ट बदल गया')}
+      guard();stop();ac()
+      const save=async()=>{guard();await S.saveDoc(id,d)}
+      for(const [i,s] of d.scenes.entries()){
+        for(const [j,l] of (s.lines||[]).entries()){
+          guard();if(paused())return false
+          if(l.audioId&&(l.voiceSrc!=='tts'||l.voiceKey===lineKey(l)))continue
+          if(!l.text?.trim())continue
+          const key=lineKey(l);notify('SmartAwaaz • सीन '+(i+1)+'/'+d.scenes.length+' • संवाद '+(j+1))
+          const r=await TT.synth(l.text,lineVoice(l),{engine:'smart',fallback:false,direct:false,expr:l.expr})
+          guard();if(lineKey(l)!==key||s.lines[j]!==l)throw Error('संवाद बदला है')
+          await attachLineAudio(l,r.blob,'tts',r.words)
+          guard();retime(s);await save()
+        }
+      }
+      changed();return true
+    },
+    async music(d,init=false){
+      const r=await fetch(SVSPalace.file('theme'))
+      if(!r.ok)throw Error('संगीत नहीं मिला')
+      const assetId=await S.addAsset(await r.blob(),{name:'Studio theme',kind:'audio'})
+      if(d!==doc)throw Error('प्रोजेक्ट बदला')
+      d.scenes.forEach(s=>{if(!s.music?.assetId)s.music={assetId,vol:.08,loop:true,name:'Studio theme'}})
+      if(!init){await S.saveDoc(pid,d);changed()}
+    },
+    go(i,p,j){stop();goScene(i);if(j>=0)seek(scene().lines[j]?.start||0);panel(p,true);root.scrollIntoView({block:'start'})},
+    preview(i){stop();goScene(i);root.scrollIntoView({block:'start'});return play('scene')},
+    async check(d,notify,paused){
+      const issues=MovieTools.audit(d),ctx=ac()
+      for(const [i,s] of d.scenes.entries()){
+        if(d!==doc||paused())throw Error('जाँच रुकी')
+        notify('ऑडियो जाँच • '+(i+1)+'/'+d.scenes.length)
+        for(const [j,l] of (s.lines||[]).entries()){
+          if(!l.audioId)continue
+          if(l.voiceSrc==='tts'&&lineKey(l)!==l.voiceKey)issues.push({i,line:j,panel:'lines',msg:'संवाद बदलने के बाद आवाज़ फिर बनाएँ'})
+          try{
+            const buf=await S.audio(l.audioId,ctx)
+            const msg=MovieTools.silence(buf)
+            if(msg||Math.abs(buf.duration-l.dur)>.35)issues.push({i,panel:'lines',line:j,msg:'संवाद '+(j+1)+' • '+(msg||'असली ऑडियो की अवधि अलग')})
+          }catch{issues.push({i,line:j,panel:'lines',msg:'ऑडियो फ़ाइल नहीं खुली'})}
+        }
+      }
+      return issues
+    },
+    job(res,fps){return buildJob({res,fps,tts:false,timing:'editor',fit:false,chunkSec:60},R.sliceProject(doc))},
+    record(group,res,prog,btn,signal,report){return exportWebM(R.sliceProject(doc,group.first,group.last),prog,btn,res,signal,report)}
+  }
+  return { film, open, stop, setMode, startWorkspace, takeWav, get projectId(){return pid}, get mode() { return mode; }, buildFromScript: p => buildFromScript(p), get doc() { return doc; } };
 })();

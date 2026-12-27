@@ -30,17 +30,39 @@ try{
     const cached=resume?resumablePrepared(w,identity):null;
     const prep=cached||await prepare(job,w,{...options,identity});
     if(cached)console.log('[svs] सुरक्षित तैयारी मिली, वहीं से जारी');
-    const files=[];
+    const files=[]
+    let paused=false,completed=0,encoded=0,previous=-1,firstFrame=null,start=0,blocked=0,pausedAt=0,last=-1
+    const control=process.stdin.isTTY?(await import('node:readline')).createInterface({input:process.stdin,output:process.stdout}):null
+    control?.on('line',line=>{
+      if(line.trim().toLowerCase()!=='p')return
+      paused=!paused
+      if(paused)pausedAt=Date.now()
+      else blocked+=Date.now()-pausedAt
+      console.log(paused?'रोक रहे हैं • जारी करने के लिए P और Enter':'फिर शुरू')
+    })
+    const report=async(frame,scene)=>{
+      while(paused)await new Promise(r=>setTimeout(r,200))
+      if(firstFrame===null){firstFrame=frame;start=Date.now();blocked=0}
+      const total=prep.chunks.at(-1).f1,pc=Math.floor(frame*100/total)
+      if(previous>=0)encoded+=Math.min(frame-previous,Math.max(1,Math.floor(prep.settings.fps/2)))
+      previous=frame
+      if(pc===last&&frame%prep.settings.fps!==0)return
+      const elapsed=Date.now()-start-blocked
+      const eta=encoded>0?Math.ceil(elapsed*(total-frame)/encoded/1000):'…'
+      console.log(pc+'% • सीन '+(scene+1)+'/'+prep.doc.scenes.length+' • बाकी लगभग '+eta+' सेकंड • सुरक्षित फ़्रेम '+completed)
+      last=pc
+    }
     for(const c of prep.chunks){
       const f=path.join(w,`chunk_${c.id}.mp4`),mark=f+'.json';let reuse=false;
       if(resume)try{const m=JSON.parse(fs.readFileSync(mark,'utf8'));reuse=m.identity===identity&&m.f0===c.f0&&m.f1===c.f1&&m.bytes===fs.statSync(f).size&&m.sha256===await fileDigest(f)&&validChunk(f,c,prep.settings,prep.doc.ratio);}catch{}
       if(reuse)console.log('[svs] verified chunk',c.id,'reused');
       else{
-        fs.rmSync(mark,{force:true});await renderChunk(path.join(w,'prepared.json'),c.id,f);
+        fs.rmSync(mark,{force:true});await renderChunk(path.join(w,'prepared.json'),c.id,f,{onFrame:report});
         fs.writeFileSync(mark+'.tmp',JSON.stringify({identity,f0:c.f0,f1:c.f1,bytes:fs.statSync(f).size,sha256:await fileDigest(f)}));fs.renameSync(mark+'.tmp',mark);
       }
-      files.push(f);
+      files.push(f);completed=c.f1;
     }
-    finish(w,files,o,{split:!single});
+    if(control)control.close();
+    finish(w,files,o,{split:!single});console.log('100% • MP4 तैयार',o);
   }
 }catch(e){console.error('❌',e.message);process.exit(1);}

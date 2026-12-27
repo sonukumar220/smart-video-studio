@@ -10,6 +10,7 @@
 <meta name="description" content="मुफ़्त हिंदी AI कार्टून स्टूडियो: एक लाइन के आइडिया से कार्टून वीडियो, अपने कैरेक्टर, हिंदी आवाज़, लिप-सिंक, 1080p/4K MP4 — बिना क्रेडिट, बिना वॉटरमार्क।">
 <link rel="stylesheet" href="studio.css?v=desk1">
 <style>#work-script[hidden] ~ .pot-story {display:none}.pot-story small{display:block;margin:5px auto}</style>
+<link rel="stylesheet" href="movie.css?v=1">
 </head>
 <body>
 <a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
@@ -69,6 +70,15 @@
       <a href="#workbench/stage"><img src="assets/prev/bg.jpg" alt=""><b>स्टेज खोलें</b><small>पात्र, लेयर और कैमरा</small></a>
       <a href="#workbench/story"><img src="assets/prev/voice.jpg" alt=""><b>संवाद से सीन</b><small>लिखी कहानी को सीधे चलाएँ</small></a>
     </div>
+    <details class="movieDesk" id="filmMaker" open>
+<summary>Automatic Movie Maker</summary>
+<form id="filmForm">
+<label>हिंदी कहानी या शीर्षक<textarea id="filmIdea" required maxlength="12000" rows="3" placeholder="जैसे, आधी रात में बोलने वाला कुआँ"></textarea></label>
+<div class="mfRow"><label>लक्ष्य मिनट <input id="filmMin" type="number" min="15" max="50" step="1" value="15" required></label>
+<label><input type="checkbox" id="filmMusic" checked> स्टूडियो संगीत</label>
+<label><input type="checkbox" id="filmDub"> स्क्रिप्ट के बाद संवाद SmartAwaaz को भेजकर आवाज़ भी बनाएँ</label><button class="primary">नई फ़िल्म बनाएँ</button></div>
+<small>AI से स्क्रिप्ट के बाद सीन और 3D पात्र बनेंगे। फिर संवाद जाँचकर SmartAwaaz से आवाज़ बनाएँ। असली अवधि आवाज़ के अनुसार बदलेगी।</small>
+</form></details>
     <div id="home-status" class="card"></div>
     <h3 class="sec">🎬 मुख्य स्टूडियो</h3>
     <div id="dash-studios" class="studios"></div>
@@ -201,6 +211,23 @@
       <div id="progress" class="hint"></div>
       <div id="parts"></div>
     </div>
+    <div class="movieDesk" id="filmDesk" hidden>
+<div class="mfRow"><strong id="filmSummary"></strong><label>सीन <input type="number" id="filmScene" min="1" value="1"></label>
+<button id="filmPreview">▶ प्रीव्यू</button><button id="filmEdit">संवाद सुधारें</button><button data-film-run id="filmVoice">SmartAwaaz • बाकी आवाज़ें</button><button data-film-run id="filmScore">संगीत लगाएँ</button></div>
+<details><summary>AI Quality Checker</summary>
+<p>नियम और रिकॉर्डिंग जाँचें। चेहरे और उच्चारण को प्रीव्यू में भी देखें।</p><button data-film-run id="filmCheck">सभी सीन जाँचें</button>
+<div id="filmIssues"></div></details>
+<details><summary>Advanced Render Manager</summary>
+<div class="mfRow"><select aria-label="गुणवत्ता" id="filmRes"><option>720</option><option>1080</option><option value="4k">4K</option></select>
+<select aria-label="फ़्रेम प्रति सेकंड" id="filmFPS"><option>24</option><option>30</option></select>
+<button data-film-run id="filmJob">PC के लिए MP4 जॉब</button>
+<button data-film-run id="filmLocal">डिवाइस MP4 • शुरू / जारी</button></div>
+<p>डिवाइस पर 30 FPS लक्ष्य, MP4 समर्थित ब्राउज़र और खाली स्टोरेज चाहिए। स्क्रीन चालू रखें। छोटे हिस्से इसी ब्राउज़र में सेव होंगे। 4K या पूरी फ़िल्म जोड़ने के लिए PC रेंडर किट में video.json रखें।</p>
+<code>node render-kit/svs-render.mjs video.json --work film-work --out film.mp4 --resume --single</code>
+<p>PC पर रोकने के लिए P और फिर Enter दबाएँ। जारी करने के लिए फिर P और Enter दबाएँ। प्रक्रिया बंद होने पर वही कमांड चलाएँ।</p>
+<div id="filmParts"></div></details>
+<progress id="filmProgress" max="100" value="0"></progress>
+<div class="mfRow"><output id="filmNote" aria-live="polite"></output><button id="filmPause" disabled>रोकें</button></div></div>
     <div id="step-studio" hidden></div>
     <div class="step-nav">
       <button id="step-prev">← पीछे</button>
@@ -335,10 +362,11 @@
 <script src="quick.js?v=desk1"></script>
 <script src="tools.js?v=photo2"></script>
 <script src="pay.js?v=3"></script>
-<script src="app.js?v=phase2latest3"></script>
+<script src="app.js?v=film1"></script>
 <script src="collection.js?v=integrated4"></script>
 <script src="3d-export.js?v=phase2latest3"></script>
-<script src="editor.js?v=golu16"></script>
+<script src="editor.js?v=film1"></script>
+<script src="movie.js?v=1"></script>
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
 <script src="ready-takes.js?v=takes9"></script>
