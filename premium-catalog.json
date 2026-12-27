@@ -3962,6 +3962,37 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-v4"
+    },
+    {
+      "id": "premium-ullu-owl",
+      "name": "चतुर उल्लू — 3D चित्र",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "original": true,
+      "illustration": "static",
+      "collection": "मौलिक 3D मॉडल",
+      "nativeResolution": [
+        3840,
+        2160
+      ],
+      "model": "ullu-v1.glb",
+      "search": "ullu owl nocturnal bird horror forest mythology brown owl",
+      "file": "ullu-v1-4k.webp",
+      "rect": [
+        1423,
+        215,
+        1061,
+        1747
+      ],
+      "preview": {
+        "file": "premium-thumbs-ullu-133e3b792ac73822.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
     }
   ]
 }
