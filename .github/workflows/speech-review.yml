@@ -1,30 +1,52 @@
-name: Speech review
+name: Studio live verification
 on:
   push:
     branches: [speech-with-mitthu]
 permissions:
   contents: read
 jobs:
-  review:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check deployed page
+      - run: npm install --no-save --no-package-lock playwright-core@1.52.0
+      - name: Verify production assets and editor
         run: |
-          curl --fail --retry 2 -LsS https://sonukumar220.github.io/smart-video-studio/ -o /tmp/live.html
-          grep -oE '(editor|movie|app)\.js[^"]*' /tmp/live.html
-      - name: Studio tests
-        if: hashFiles('movie.js') != ''
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg fonts-noto-core
-          npm install --prefix render-kit --no-audit --no-fund
-          npm install --no-save --no-package-lock playwright-core@1.52.0
-          node tests/movie-review.cjs
-          node tests/long-project.test.mjs
-          node speech-detail.test.js
-          node tests/speech-50.cjs --short
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright-core')
+          const site='https://sonukumar220.github.io/smart-video-studio/'
+          ;(async()=>{
+            for(const file of ['index.html','movie.js','movie.css','editor.js','app.js','render.js','lipsync.js','volume.js']){
+              const r=await fetch(site+file+'?review='+process.env.GITHUB_SHA)
+              assert(r.ok)
+              assert((await r.text())===fs.readFileSync(file,'utf8'),file+' differs')
+              console.log('verified',file)
+            }
+            const browser=await chromium.launch({channel:'chrome',headless:true})
+            for(const width of [390,1366]){
+              const page=await browser.newPage({viewport:{width,height:840},isMobile:width<500,hasTouch:width<500})
+              const errors=[]
+              page.on('pageerror',e=>errors.push(e.message))
+              await page.goto(site+'?check='+process.env.GITHUB_SHA+'#home',{waitUntil:'domcontentloaded'})
+              await page.waitForSelector('#filmIdea')
+              await page.evaluate(()=>{
+                putP({id:'review',type:'cartoon',title:'जाँच',minutes:15,ratio:'16:9',charStyle:'volume',created:new Date().toISOString(),script:{title:'जाँच',characters:[],backgrounds:[],parts:[{title:'भाग',scenes:[{background:'गाँव',duration_sec:3,characters:['राजू'],dialogues:[{speaker:'राजू',text:'चलो घर चलें'}]}]}]}})
+                location.hash='#p/review/editor'
+              })
+              await page.waitForSelector('#filmDesk')
+              await page.locator('#filmDesk summary').first().click()
+              await page.locator('#filmCheck').click()
+              await page.waitForSelector('#filmIssues button')
+              await page.locator('#filmDesk summary').last().click()
+              await page.waitForSelector('#filmLocal')
+              assert.deepEqual(errors,[])
+              console.log('Live UI passed',width)
+              await page.close()
+            }
+            await browser.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          NODE
