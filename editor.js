@@ -136,22 +136,26 @@ const Editor = (() => {
 
   // ---------- history / save ----------
   function before() { hist.push(JSON.stringify(doc)); }
-  function changed(noTl) { syncAspect(); if(curPanel==='layers')panel('layers',true); if(curPanel==='motion'&&q('.mv')&&q('[data-actor]')?.value!==sel)panel('motion',true); if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(); }
-  function scheduleSave() {
+  function changed(noTl, immediate=false) { syncAspect(); if(curPanel==='layers')panel('layers',true); if(curPanel==='motion'&&q('.mv')&&q('[data-actor]')?.value!==sel)panel('motion',true); if (curPanel === 'director' && !q('.ed-panel').hidden) panel('director',true); draw(); if (!noTl) tl.render(); drawProps(); drawTabs(); scheduleSave(immediate); }
+  let saveRevision=0;
+  function scheduleSave(immediate=false) {
     clearTimeout(saveTimer);
     q('.ed-saved').textContent = '…';
-    const owner=pid,project=doc;
-    saveTimer = setTimeout(async () => {
+    const owner=pid,project=doc,revision=++saveRevision;
+    const current=()=>owner===pid&&project===doc&&revision===saveRevision;
+    const persist=async () => {
       try{
         await S.saveDoc(owner,project);
-        if(owner!==pid||project!==doc)return;
+        if(!current())return;
         saveTimer=null;
         if(Date.now()-lastSnap>120000){lastSnap=Date.now();await S.snapshot(pid,doc,'ऑटो');}
-        q('.ed-saved').textContent='✓ सेव';
+        if(current())q('.ed-saved').textContent='✓ सेव';
       }catch(err){
-        if(owner===pid&&project===doc){saveTimer=null;q('.ed-saved').textContent='⚠️ सेव नहीं हुआ — जगह जाँचें, JSON बैकअप डाउनलोड करें।';}
+        if(current()){saveTimer=null;q('.ed-saved').textContent='⚠️ सेव नहीं हुआ — जगह जाँचें, JSON बैकअप डाउनलोड करें।';}
       }
-    }, 700);
+    };
+    if(immediate===true){saveTimer=null;void persist();}
+    else saveTimer=setTimeout(persist,700);
   }
   function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
   function redo() { const s = hist.redo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
@@ -1055,7 +1059,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       Object.assign(L,{start,dur:sc.dur-start,yaw:0,useRig:true,autoGesture:true});
       Object.assign(L.keys[0],{s:isV()?.27:.47,y:.75});
       if(preset==='golu_v1')Object.assign(L.keys[0],{s:isV()?.32:.6,y:.9});
-      sc.layers.push(L);t=start;sel=L.id;part=2;changed();panel('motion',true);
+      sc.layers.push(L);t=start;sel=L.id;part=2;changed(false,true);panel('motion',true);
     }
     el.querySelector('[data-deepu]').onclick=()=>addRig('deepu_v1','दीपू जुगनू');
     el.querySelector('[data-golu]').onclick=()=>addRig('golu_v1','गोलू हाथी');
@@ -1112,7 +1116,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const bg=existing||bgLayer('forest',sc.dur);
         if(!existing)sc.layers.unshift(bg);
         Object.assign(bg,{name:'कमल तालाब',assetId,illus:false,tod:''});
-        changed();note.textContent='✓ कमल तालाब लगा दिया';
+        changed(false,true);note.textContent='✓ कमल तालाब लगा दिया';
       }catch{note.textContent='तालाब लोड नहीं हुआ। फिर कोशिश करें।'}
       finally{pond.disabled=false}
     };
