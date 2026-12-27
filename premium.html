@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>कहानी के चित्र · Smart Video Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff8e9;background:radial-gradient(ellipse at 10% 0,#154348,transparent 36rem),#0b1821;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:1220px;padding:20px clamp(14px,3vw,40px) 60px;margin:auto}
+a{color:#a2efe2;text-decoration:none}a:hover{text-decoration:underline}nav,.bar,.row,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+nav{border-bottom:1px solid #ffffff29;padding-bottom:12px}nav a,article a{display:inline-flex;min-height:44px;align-items:center}h1{font-size:clamp(1.85rem,5vw,3rem);line-height:1.25;margin:32px 0 6px}p{margin:4px 0 22px;color:#c1d6dc}
+button,input,select{border-radius:12px;border:1px solid #50737a;font:inherit;background:#152c37;color:inherit;min-height:46px;padding:8px 14px;cursor:pointer}input{flex:1;min-width:130px;cursor:text}input::placeholder{color:#acc9ce}
+.bar{margin-bottom:22px;gap:10px}.bar span,small{color:#ffcf89}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(244px,100%),1fr));gap:20px}article{background:#142936;border-radius:18px;overflow:hidden;border:1px solid #2b4650}
+article button{display:block;width:100%;padding:0;overflow:hidden;border:0;border-radius:0}
+article img{width:100%;display:block;aspect-ratio:1122/1402;object-fit:contain}
+article h2{font-size:1.15rem;margin:15px 14px 0}article .row{padding:0 14px 6px;gap:6px}
+dialog{width:min(94vw,700px);color:inherit;background:#102733;border:1px solid #54777c;border-radius:18px;padding:12px}
+dialog::backdrop{background:#040c13e8}dialog img{display:block;width:100%;max-height:70dvh;object-fit:contain;margin:10px auto}dialog .row{gap:6px}footer{margin-top:24px}button:hover{background:#24505a}button:disabled{opacity:.4} :focus-visible{outline:3px solid #ffd889;outline-offset:2px}
+@media(max-width:550px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}article h2{font-size:1rem;margin:10px 9px 0}article .row{padding:0 9px;gap:0;font-size:14px}.bar span{width:100%}select{max-width:46%}}
+</style></head>
+<body><main>
+<nav><a href="index.html#home">← स्मार्ट वीडियो स्टूडियो</a><a href="glb-studio.html">3D मॉडल →</a></nav>
+<h1>कहानी के प्रीमियम चित्र</h1>
+<p>चित्र खोलकर देखें या डाउनलोड करें। कहानी में लगाने के लिए संपादक की प्रीमियम चित्र लाइब्रेरी में “कहानी के चित्र” चुनें। ये स्थिर चित्र हैं।</p>
+<div class="bar"><input id="q" type="search" placeholder="नाम या विषय खोजें" aria-label="चित्र खोजें"><select id="theme" aria-label="विषय"><option value="">सभी विषय</option></select><span role="status" id="count">चित्र खुल रहे हैं…</span></div>
+<section id="grid" aria-label="चित्र संग्रह"></section>
+<footer hidden id="pager"><button id="prev">← पिछले</button><span id="page"></span><button id="next">अगले →</button></footer>
+<dialog id="viewer" aria-labelledby="title"><div class="row"><strong id="title"></strong><button id="close">बंद करें ×</button></div><img id="full" alt=""><div class="row"><small id="size"></small><a id="save" download>चित्र डाउनलोड करें ↓</a></div></dialog>
+</main><script>
+const by=id=>document.getElementById(id), box=by('viewer'),grid=by('grid'),theme=by('theme'),q=by('q');
+let data=[],page=0;const limit=12;
+function openImage(item){
+ by('title').textContent=item.name;by('full').src=item.file;by('full').alt=item.name;
+ by('size').textContent=item.rect.slice(2).join(' × ')+' px';by('save').href=item.file;box.showModal()
+}
+by('close').onclick=()=>box.close();
+const norm=s=>s.toLowerCase().normalize('NFKC');
+function show(){
+ const terms=norm(q.value).trim().split(/\s+/);
+ const rows=data.filter(r=>(!theme.value||r.theme===theme.value)&&terms.every(t=>norm(r.name+' '+r.search).includes(t)));
+ by('count').textContent=rows.length?rows.length+' चित्र':'कोई चित्र नहीं मिला';grid.replaceChildren();
+ const pages=Math.ceil(rows.length/limit);by('pager').style.display=pages>1?'flex':'none';
+ by('page').textContent=(page+1)+' / '+pages;by('prev').disabled=!page;by('next').disabled=page+1>=pages;
+ for(const item of rows.slice(page*limit,(page+1)*limit)){
+  const card=document.createElement('article');card.innerHTML='<button><img loading="lazy" alt=""></button><h2></h2><div class="row"><small></small><a download>डाउनलोड ↓</a></div>';
+  const get=t=>card.querySelector(t);get('img').src=item.file;get('button').setAttribute('aria-label',item.name+' खोलें');get('button').onclick=()=>openImage(item);
+  get('h2').textContent=item.name;get('small').textContent=item.theme;get('a').href=item.file;get('a').setAttribute('aria-label',item.name+' डाउनलोड');grid.append(card)
+ }
+}
+q.oninput=theme.onchange=()=>{page=0;show()};
+for(const [id,step] of [['prev',-1],['next',1]])by(id).onclick=()=>{page+=step;show();q.focus()};
+fetch('premium-catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(c=>{
+ data=c.assets.filter(x=>x.collection==='portrait-series'&&/^[a-z0-9-]+\.webp$/.test(x.file));
+ for(const name of new Set(data.map(x=>x.theme)))theme.add(new Option(name,name));show()
+}).catch(()=>{by('count').textContent='चित्र सूची नहीं खुली। पेज दोबारा खोलें।'});
+</script></body></html>

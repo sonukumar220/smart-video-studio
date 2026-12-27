@@ -2,6 +2,195 @@
   "version": 1,
   "assets": [
     {
+      "id": "portrait-tara",
+      "name": "तारा और कागज़ की नाव",
+      "theme": "गाँव",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "tara गाँव बच्ची बारिश नाव paper boat",
+      "file": "art-tara-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-tara-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-veer",
+      "name": "वीर और सूरज की मुहर",
+      "theme": "राजमहल",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "veer राजमहल महाराज शेर सिंह राजा lion king",
+      "file": "art-veer-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-veer-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-jyoti",
+      "name": "ज्योति की चाँदनी",
+      "theme": "जंगल",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "jyoti जंगल हिरनी लालटेन जंगल deer",
+      "file": "art-jyoti-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-jyoti-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-amba",
+      "name": "अंबा और मिट्टी का घड़ा",
+      "theme": "गाँव",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "amba गाँव दादी कुम्हार घड़ा grandma potter",
+      "file": "art-amba-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-amba-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-neel",
+      "name": "नील का उड़ता जहाज़",
+      "theme": "गाँव",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "neel गाँव बच्चा हवाई जहाज aeroplane",
+      "file": "art-neel-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-neel-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-badal",
+      "name": "बादल की बाँसुरी",
+      "theme": "जंगल",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "badal जंगल हाथी तितली बांसुरी elephant",
+      "file": "art-badal-24.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "art-badal-24.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
+      "id": "portrait-kesar",
+      "name": "केसर और जुगनू",
+      "theme": "राजमहल",
+      "category": "कहानी के चित्र",
+      "kind": "character",
+      "search": "kesar राजमहल लाल पांडा जुगनू panda",
+      "file": "kesar-premium.webp",
+      "rect": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "preview": {
+        "file": "kesar-premium.webp",
+        "rect": [
+          0,
+          0,
+          1122,
+          1402
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "portrait-series"
+    },
+    {
       "id": "premium-farmer",
       "name": "गाँव का किसान",
       "category": "हिंदी कार्टून पात्र",
