@@ -1731,11 +1731,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const rate = buf.sampleRate, start = Math.max(0,Math.round(from*rate));
     const n = Math.min(buf.length,Math.round(to*rate))-start;
     if (!Number.isFinite(n) || n < rate*.05) throw Error('कम से कम 0.05 सेकंड चुनें');
-    const pcm = new Float32Array(n);
-    for (let c=0; c<buf.numberOfChannels; c++) {
-      const channel = buf.getChannelData(c);
-      for (let i=0;i<n;i++) pcm[i] += channel[start+i]/buf.numberOfChannels;
-    }
+    const pcm = LS.mono(buf).subarray(start,start+n);
     let peak=0;
     for (const v of pcm) peak=Math.max(peak,Math.abs(v));
     const gain=normalize && peak ? Math.min(6,.94/peak) : 1;
@@ -1789,7 +1785,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     modal.showModal();
     function paint() {
       if (!audio) return;
-      const samples=audio.getChannelData(0), stride=samples.length/canvas.width;
+      const samples=LS.mono(audio), stride=samples.length/canvas.width;
       pen.clearRect(0,0,canvas.width,canvas.height);
       for(let i=0;i<canvas.width;i++) {
         let peak=0;

@@ -46,12 +46,38 @@
   // shift + concat cue lists (per line) into one scene track
   function offset(cues, dt) { return cues.map(([t, v]) => [+(t + dt).toFixed(3), v]); }
   function merge(lists) { const all = [].concat(...lists).sort((a, b) => a[0] - b[0]); const out = []; all.forEach(c => { if (!out.length || out[out.length - 1][1] !== c[1]) out.push(c); }); return out; }
-  // decode a mono Float32 from an AudioBuffer (browser)
-  function fromAudioBuffer(buf) { return analyze(buf.getChannelData(0), buf.sampleRate); }
+  // Share the downmix across waveform, trim, cues and jaw analysis.
+  // Use the strongest channel if opposite polarities cancel almost completely.
+  const mixes = new WeakMap();
+  function mono(buf) {
+    if (!(buf.numberOfChannels > 1)) return buf.getChannelData(0);
+    if (mixes.has(buf)) return mixes.get(buf);
+    const sum = new Float32Array(buf.getChannelData(0).length);
+    let loudest, peakEnergy = 0, active = 0;
+    for (let c=0; c<buf.numberOfChannels; c++) {
+      const channel = buf.getChannelData(c);
+      let energy = 0;
+      for (let i=0; i<sum.length; i++) {
+        sum[i] += channel[i];
+        energy += channel[i]*channel[i];
+      }
+      if (energy > 0) active++;
+      if (energy > peakEnergy) { peakEnergy = energy; loudest = channel; }
+    }
+    let total = 0;
+    for (let i=0; i<sum.length; i++) {
+      total += sum[i]*sum[i];
+      sum[i] /= active || 1;
+    }
+    const result = total < peakEnergy*.01 ? loudest : sum;
+    mixes.set(buf,result);
+    return result;
+  }
+  function fromAudioBuffer(buf) { return analyze(mono(buf), buf.sampleRate); }
   // Sample a centred RMS window every 20 ms. Percentiles keep the
   // display and jaw independent of a single loud click or recording gain.
   function detail(buf,id){
-    const sr=buf.sampleRate,s=buf.getChannelData(0),levels=[];
+    const sr=buf.sampleRate,s=mono(buf),levels=[];
     const step=Math.max(1,Math.round(sr*.02)),half=Math.round(sr*.016);
     for(let i=0;i<s.length;i+=step){
       const a=Math.max(i-half,0),b=Math.min(i+half,s.length);
@@ -66,6 +92,6 @@
     const data=levels.map(x=>Math.round(100*Math.sqrt(Math.max(0,Math.min(1,(x-floor)/(peak-floor))))));
     return {id,dt:step/sr,data};
   }
-  const L = { detail, analyze, fromRhubarb, offset, merge, fromAudioBuffer };
+  const L = { mono, detail, analyze, fromRhubarb, offset, merge, fromAudioBuffer };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.SVSLip = L;
 })(this);
