@@ -111,19 +111,57 @@
     return {time:Math.min(elapsed,Math.max(0,total-.0001)),frame,done:elapsed>=total,nextMs:startMs+(frame+1)*1000/fps};
   }
   // Travel in projected body units since the start of this walk, including turns.
-  function walkTravel(L,start,at,until,W,H){
+  function walkPath(L,start,at,until,W,H){
     if(L.stepSync===false||!L.keys?.length||until<=start)return null;
-    const keys=L.keys, times=[start,...keys.map(k=>k.t).filter(t=>t>start&&t<until).sort((a,b)=>a-b),until];
+    const keys=L.keys.slice().sort((a,b)=>a.t-b.t);
     let distance=0,total=0;
-    for(let i=1;i<times.length;i++){
-      const a=interpKeys(keys,times[i-1]),b=interpKeys(keys,times[i]);
-      if(keys.find(k=>k.t===times[i-1])?.curve==='hold')continue;
-      const scale=105/Math.max(.05,(a.s+b.s)/2);
-      const length=q=>scale*Math.hypot((q.x-a.x)*W/H,q.y-a.y);
-      total+=length(b);
-      if(at>times[i-1])distance+=length(at>=times[i]?b:interpKeys(keys,at));
+    const spans=[];
+    for(let i=1;i<keys.length;i++){
+      const prev=keys[i-1],next=keys[i];
+      const from=Math.max(start,prev.t),to=Math.min(until,next.t);
+      // A hold followed by a jump is a cut even if the cue starts inside it.
+      if(from>=to||prev.curve==='hold')continue;
+      const a=interpKeys(keys,from),b=interpKeys(keys,to);
+      // Integrate travel in body units as the actor changes size with depth.
+      const length=q=>{
+        const h=Math.max(.05,a.s),delta=Math.max(.05,q.s)-h;
+        const inv=Math.abs(delta)<1e-8?1/h:Math.log1p(delta/h)/delta;
+        return 105*inv*Math.hypot((q.x-a.x)*W/H,q.y-a.y);
+      };
+      const span=length(b);
+      if(span<1e-7)continue;
+      total+=span;
+      if(at>from)distance+=at>=to?span:length(interpKeys(keys,at));
+      const last=spans[spans.length-1];
+      if(last&&last.to===from)last.to=to;
+      else spans.push({from,to});
     }
-    return total>1?distance:null;
+    if(total<=1)return null;
+    const moving=spans.find(v=>at>=v.from&&at<=v.to);
+    const stride=moving?ease(Math.min(at-moving.from,moving.to-at)/.19):0;
+    return {distance,stride};
+  }
+  function walkTravel(L,start,at,until,W,H){
+    return walkPath(L,start,at,until,W,H)?.distance??null;
+  }
+  function walkState(L,spec,action,at,start,end,W,H){
+    if(action!=='walk'&&action!=='run')return {stride:0,travel:null};
+    const sync=L.useRig&&(spec.body==='child'?L.stepSync!==false:spec.kind==='human'&&L.stepSync===true);
+    if(sync){
+      // Expression-only changes within a walk should not restart the step.
+      start=0;end=L.dur;
+      let previous=L.action;
+      for(const cue of L.cues||[]){
+        const next=cue.action||L.action;
+        if(cue.t>at+1e-7){
+          if(next!==action){end=cue.t;break;}
+        }else if(next===action&&previous!==action)start=cue.t;
+        previous=next;
+      }
+      const path=walkPath(L,start,at,end,W,H);
+      if(path)return {stride:path.stride,travel:path.distance};
+    }
+    return {stride:ease(Math.min(at-start,end-at)/.19),travel:null};
   }
   function sampleView(layer,lt,baseYaw){
     const keys=Array.isArray(layer.angles)?layer.angles:[];
@@ -750,8 +788,7 @@
           continue;
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
-        const stride=action==='walk'||action==='run'?ease(Math.min(at-(cue?.t||0),end-at)/.19):0;
-        const travel=stride&&spec.body==='child'&&L.useRig?walkTravel(L,cue?.t||0,at,end,W,H):null;
+        const {stride,travel}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
         PUP().draw(ctx, spec, { travel,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
@@ -855,6 +892,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { reactionAt,actingFace,speechBeats,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

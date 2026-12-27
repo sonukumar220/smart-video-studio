@@ -1395,7 +1395,7 @@
         404
       ],
       "preview": {
-        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
         "rect": [
           0,
           0,
@@ -1418,7 +1418,7 @@
         379
       ],
       "preview": {
-        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
         "rect": [
           160,
           0,
@@ -1441,7 +1441,7 @@
         384
       ],
       "preview": {
-        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
         "rect": [
           320,
           0,
@@ -1464,7 +1464,7 @@
         419
       ],
       "preview": {
-        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
         "rect": [
           480,
           0,
@@ -1487,9 +1487,607 @@
         385
       ],
       "preview": {
-        "file": "premium-thumbs-006-13bb1807ef062949.webp",
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
         "rect": [
           0,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "village-school-classroom",
+      "name": "गाँव का स्कूल — कक्षा",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village school classroom vidyalaya kaksha pathshala teacher",
+      "file": "village-school-classroom.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "village-bedroom-evening",
+      "name": "गाँव का शयनकक्ष — शाम",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village bedroom evening room bed kamra shayan kaksh raat",
+      "file": "village-bedroom-evening.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-grapes",
+      "name": "अंगूर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "grapes angoor",
+      "file": "premium-produce2.webp",
+      "rect": [
+        111,
+        10,
+        303,
+        340
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-orange",
+      "name": "संतरा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "orange santra",
+      "file": "premium-produce2.webp",
+      "rect": [
+        613,
+        21,
+        311,
+        327
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-guava",
+      "name": "अमरूद",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "guava amrud amrood",
+      "file": "premium-produce2.webp",
+      "rect": [
+        1072,
+        28,
+        376,
+        322
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-cauliflower",
+      "name": "फूलगोभी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "cauliflower phool gobhi",
+      "file": "premium-produce2.webp",
+      "rect": [
+        66,
+        352,
+        416,
+        322
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-bitter-gourd",
+      "name": "करेला",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "bitter gourd karela",
+      "file": "premium-produce2.webp",
+      "rect": [
+        550,
+        359,
+        422,
+        300
+      ],
+      "preview": {
+        "file": "premium-thumbs-006-64ad39f350eaaa8c.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-okra",
+      "name": "भिंडी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "okra bhindi ladyfinger",
+      "file": "premium-produce2.webp",
+      "rect": [
+        1034,
+        367,
+        470,
+        288
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-pumpkin",
+      "name": "कद्दू",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "pumpkin kaddu",
+      "file": "premium-produce2.webp",
+      "rect": [
+        64,
+        674,
+        380,
+        348
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-cucumber",
+      "name": "खीरा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "cucumber kheera khira",
+      "file": "premium-produce2.webp",
+      "rect": [
+        543,
+        726,
+        432,
+        253
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-pomegranate",
+      "name": "अनार",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "pomegranate anar",
+      "file": "premium-produce2.webp",
+      "rect": [
+        1085,
+        668,
+        341,
+        354
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-schoolboy",
+      "name": "स्कूल का छात्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "schoolboy student chhatra balak",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        187,
+        0,
+        195,
+        500
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-schoolgirl",
+      "name": "स्कूल की छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "schoolgirl student chhatra balika",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        662,
+        4,
+        193,
+        496
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-grandfather",
+      "name": "दादा जी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "grandfather dada nana elder",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        1128,
+        0,
+        193,
+        500
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-weaver",
+      "name": "महिला बुनकर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "woman weaver bunakar artisan",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        190,
+        504,
+        204,
+        520
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-minister",
+      "name": "राजदरबार का मंत्री",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "royal palace minister darbar mantri",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        649,
+        500,
+        212,
+        524
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-forest-fairy",
+      "name": "वन की परी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "forest fairy pari fantasy van magical",
+      "file": "premium-family-folklore.webp",
+      "rect": [
+        1059,
+        504,
+        312,
+        520
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-open-book",
+      "name": "खुली किताब",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "open book kitab textbook",
+      "file": "premium-school-props.webp",
+      "rect": [
+        27,
+        29,
+        511,
+        290
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-notebook",
+      "name": "कॉपी",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "notebook copy exercise,(blank)",
+      "file": "premium-school-props.webp",
+      "rect": [
+        594,
+        5,
+        364,
+        327
+      ],
+      "preview": {
+        "file": "premium-thumbs-007-66c3031837e7b29c.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-slate",
+      "name": "स्लेट",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "slate chalkboard patiya",
+      "file": "premium-school-props.webp",
+      "rect": [
+        1056,
+        7,
+        444,
+        312
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-pencil-eraser",
+      "name": "पेंसिल और रबर",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "pencil eraser rubber",
+      "file": "premium-school-props.webp",
+      "rect": [
+        51,
+        378,
+        438,
+        275
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-schoolbag",
+      "name": "स्कूल का बस्ता",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "school bag satchel basta",
+      "file": "premium-school-props.webp",
+      "rect": [
+        525,
+        332,
+        476,
+        351
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-tiffin",
+      "name": "स्टील का टिफिन",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "steel tiffin lunchbox dabba",
+      "file": "premium-school-props.webp",
+      "rect": [
+        1129,
+        333,
+        286,
+        338
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-pen",
+      "name": "कलम",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "pen ballpoint kalam",
+      "file": "premium-school-props.webp",
+      "rect": [
+        52,
+        702,
+        462,
+        305
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-chalk-duster",
+      "name": "चॉक और डस्टर",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "chalk duster eraser",
+      "file": "premium-school-props.webp",
+      "rect": [
+        561,
+        712,
+        416,
+        280
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      }
+    },
+    {
+      "id": "premium-water-bottle",
+      "name": "पानी की बोतल",
+      "category": "पढ़ाई का सामान",
+      "kind": "prop",
+      "search": "water bottle pani ki botal",
+      "file": "premium-school-props.webp",
+      "rect": [
+        1185,
+        677,
+        181,
+        345
+      ],
+      "preview": {
+        "file": "premium-thumbs-008-f9e4515b3055fc2e.webp",
+        "rect": [
+          320,
           112,
           160,
           112

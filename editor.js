@@ -617,7 +617,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>एक्शन<select data-field="action">${options(PU.ACTIONS,L.action||'idle')}</select></label>
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
       <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
-      ${getSpec(L)?.body==='child'?`<label class="chk"><input type="checkbox" data-step-sync ${L.stepSync!==false?'checked':''}> दूरी से कदम मिलाएँ</label>
+      ${(getSpec(L)?.body==='child'||(L.useRig&&getSpec(L)?.kind==='human'))?`<label class="chk"><input type="checkbox" data-step-sync ${(L.stepSync??(getSpec(L)?.body==='child'))?'checked':''}> दूरी से कदम मिलाएँ</label>
       ${['boy','girl'].includes(getSpec(L)?.atlas)?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
