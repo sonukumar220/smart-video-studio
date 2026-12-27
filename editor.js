@@ -624,7 +624,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
       Motion.set(L,key,time,value);
   }
-  function jointGroups(L){return getSpec(L)?.preset==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  function jointGroups(L){const k=getSpec(L)?.preset;return k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -1013,6 +1013,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
       <button class="primary" data-golu>＋ गोलू हाथी · 3D</button>
+      <button class="primary" data-chiku>＋ चीकू खरगोश · 3D</button>
       <button class="primary" data-deepu>＋ दीपू जुगनू · 3D</button>
       ${type==='royal'||type==='places'?`<button data-pond style="display:inline-flex;align-items:center;gap:8px;min-height:48px"><img alt="" src="lotus-pond-thumb.webp" width="64" height="36" style="border-radius:5px">कमल तालाब · 4K लगाएँ</button>`:''}
       <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
@@ -1058,9 +1059,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const L=charLayer(cast.id,cast.name,[.5,.25,.75,.15,.85][count%5]);
       Object.assign(L,{start,dur:sc.dur-start,yaw:0,useRig:true,autoGesture:true});
       Object.assign(L.keys[0],{s:isV()?.27:.47,y:.75});
+      if(preset==='chiku_v1')Object.assign(L.keys[0],{s:isV()?.34:.69,y:.87});
       if(preset==='golu_v1')Object.assign(L.keys[0],{s:isV()?.32:.6,y:.9});
       sc.layers.push(L);t=start;sel=L.id;part=2;changed(false,true);panel('motion',true);
     }
+    el.querySelector('[data-chiku]').onclick=()=>addRig('chiku_v1','चीकू खरगोश');
     el.querySelector('[data-deepu]').onclick=()=>addRig('deepu_v1','दीपू जुगनू');
     el.querySelector('[data-golu]').onclick=()=>addRig('golu_v1','गोलू हाथी');
     el.querySelector('[data-p2="premium"]').onclick=()=>panel('premium',true);

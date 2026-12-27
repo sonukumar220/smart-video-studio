@@ -19,7 +19,9 @@
       return [(pair==='Front'?'अगला ':'पिछला ')+(s==='R'?'दायाँ':'बायाँ')+' पैर',
         [k+'hip','पैर आगे / पीछे',-40,40],[k+'bend','घुटना',-30,55],[k+'foot','पंजा',-38,38]];
     }))];
-  const bounds=Object.fromEntries([...groups,...elephantGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
+  const rabbitGroups=[...groups,['कान और पूँछ',['Rear','दायाँ कान',-24,70],['Lear','बायाँ कान',-24,70],
+    ['Rflop','दायाँ कान आगे',-65,65],['Lflop','बायाँ कान आगे',-65,65],['tail','पूँछ',-55,55],['scarf','स्कार्फ़',-60,60]]];
+  const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
   function sample(layer,t){
     const out={},tracks=layer.joints||{};
     for(const [k,[lo,hi]] of Object.entries(bounds)){
@@ -306,7 +308,7 @@
     }
     if(royal&&g.coverLegs)royalVeil(g,D,veil);
   }
-  const api={garment,paintHead,groups,elephantGroups,bounds,sample,set,items,arm,grip,marks,face};
+  const api={garment,paintHead,groups,elephantGroups,rabbitGroups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
 

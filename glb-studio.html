@@ -4,7 +4,12 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
 <header><a href="3d-studio.html">← 3D पात्र स्टूडियो</a><h1>असली 3D मॉडल · GLB आयात</h1><p class="muted">जोड़ वाले मॉडल और एनिमेशन का पूर्वावलोकन। मॉडल आपके डिवाइस पर खुलता है। गोलू और दीपू को <a href="index.html?v=golu16#new">कहानी की लाइब्रेरी</a> से भी जोड़ सकते हैं। अपनी GLB फ़ाइलों का यहाँ प्रीव्यू देखें।</p></header>
 <main><section class="panel"><div id="viewport" aria-label="3D मॉडल पूर्वावलोकन"></div><p id="status" role="status">3D इंजन लोड हो रहा है…</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 14px">
-<button id="deepu" style="background:#115c56;color:white;min-height:44px">दीपू जुगनू चलाएँ</button>
+<button id="chiku" style="background:#0f6861;color:white;min-height:44px">चीकू खरगोश चलाएँ</button>
+<span class="muted">26 जोड़ · 2 सेकंड की छलाँग</span>
+<a href="chiku-v1.glb" download>चीकू GLB ↓</a>
+<a href="chiku-v1-4k.webp" download>पारदर्शी 4K चित्र ↓</a>
+</div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 14px">
+<button id="deepu"  style="background:#115c56;color:white;min-height:44px">दीपू जुगनू चलाएँ</button>
 <span class="muted">27 जोड़ · 2 सेकंड की उड़ान</span>
 <a href="deepu-v1.glb" download style="padding:10px 4px">मूल GLB ↓</a>
 <a href="deepu-v1-4k.png" download style="padding:10px 4px">पारदर्शी 4K चित्र ↓</a>
@@ -55,7 +60,7 @@ function dispose(){if(mixer&&model){mixer.stopAllAction();mixer.uncacheRoot(mode
 function choose(){if(!mixer||!clips.length)return;mixer.stopAllAction();bones.forEach((b,i)=>b.rotation.copy(rest[i]));action=mixer.clipAction(clips[Number($('clips').value)]);action.reset().play();mixer.timeScale=Number($('speed').value);action.paused=!playing;}
 function syncBone(){const b=bones[Number($('bones').value)];if(!b)return;['x','y','z'].forEach(s=>$('r'+s).value=Math.round(THREE.MathUtils.radToDeg(b.rotation[s])));}
 function install(data,name){dispose();model=new THREE.Group();const raw=data.scene;let box=new THREE.Box3().setFromObject(raw);let size=box.getSize(new THREE.Vector3());const scale=2/Math.max(size.x,size.y,size.z,0.001);raw.scale.multiplyScalar(scale);raw.updateMatrixWorld(true);box.setFromObject(raw);let c=box.getCenter(new THREE.Vector3());raw.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));model.add(raw);scene.add(model);model.updateMatrixWorld(true);box.setFromObject(model);center=box.getCenter(new THREE.Vector3());radius=Math.max(3,box.getSize(new THREE.Vector3()).length()*1.8);view(1,.65,1);bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);});rest=bones.map(b=>b.rotation.clone());clips=data.animations||[];mixer=new THREE.AnimationMixer(model);opts($('clips'),clips.map((c,i)=>c.name||'एनिमेशन '+(i+1)));opts($('bones'),bones.map((b,i)=>b.name||'जोड़ '+(i+1)));for(const id of ['clips','play','pause'])$(id).disabled=!clips.length;for(const id of ['bones','rx','ry','rz','reset','skeleton'])$(id).disabled=!bones.length;for(const id of ['front','side','back','top','png'])$(id).disabled=false;$('skeleton').checked=false;helper=new THREE.SkeletonHelper(model);helper.visible=false;scene.add(helper);playing=clips.length>0;choose();syncBone();$('details').textContent=bones.length+' जोड़ · '+clips.length+' एनिमेशन';say(name+' तैयार। '+bones.length+' जोड़, '+clips.length+' एनिमेशन।');}
-async function load(name,get){if(loading)return;loading=true;say('मॉडल लोड हो रहा है…');$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=true;try{const b=await get();validate(b);const data=await loader.parseAsync(b,'');install(data,name);}catch(e){say('मॉडल नहीं खुला: '+(e?.message||'अज्ञात त्रुटि'));}finally{loading=false;$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=false;}}
+async function load(name,get){if(loading)return;loading=true;say('मॉडल लोड हो रहा है…');$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=true;try{const b=await get();validate(b);const data=await loader.parseAsync(b,'');install(data,name);}catch(e){say('मॉडल नहीं खुला: '+(e?.message||'अज्ञात त्रुटि'));}finally{loading=false;$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=false;}}
 // Use the lighter mesh for the preview, including the 30k triangle canvas path.
 $('deepu').onclick=()=>load('दीपू जुगनू',async()=>{
   const res=await fetch('./deepu-v1-mobile.glb',{credentials:'omit',signal:AbortSignal.timeout(30000)});
@@ -70,6 +75,11 @@ $('golu').onclick=()=>load('गोलू हाथी',async()=>{
 $('mitthu').onclick=()=>load('मिट्ठू तोता',async()=>{
   const res=await fetch('./mitthu-v1-mobile.glb',{credentials:'omit',signal:AbortSignal.timeout(30000)});
   if(!res.ok)throw Error('मिट्ठू का मॉडल डाउनलोड नहीं हुआ। फिर कोशिश करें।');
+  return res.arrayBuffer();
+});
+$('chiku').onclick=()=>load('चीकू खरगोश',async()=>{
+  const res=await fetch('./chiku-v1.glb',{credentials:'omit',signal:AbortSignal.timeout(30000)});
+  if(!res.ok)throw Error('चीकू डाउनलोड नहीं हुआ। फिर कोशिश करें।');
   return res.arrayBuffer();
 });
 $('ullu').onclick=()=>load('चतुर उल्लू',async()=>{
