@@ -11,7 +11,10 @@
 <link rel="stylesheet" href="studio.css?v=desk1">
 <style>#work-script[hidden] ~ .pot-story {display:none}.pot-story small{display:block;margin:5px auto}</style>
 <link rel="stylesheet" href="movie.css?v=1">
-</head>
+<style>
+#ready-takes [data-take]{min-height:46px;white-space:normal;line-height:1.5;max-width:100%}
+@media(max-width:560px){#ready-takes [data-take]{width:100%;text-align:left;padding:10px 12px}}
+</style></head>
 <body>
 <a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
 <header class="appbar">
@@ -165,9 +168,10 @@
     <section id="ready-takes" class="royal-launch" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
       <img src="story-yard.jpg" loading="lazy" alt="गाँव का आँगन" style="width:min(100%,224px);border-radius:14px;aspect-ratio:16/9;object-fit:cover">
       <div style="flex:1 1 240px;min-width:0"><b>आवाज़ के साथ तैयार कहानी</b>
-        <p>हिंदी संवाद, लिप-सिंक और कैमरा कट के साथ अपनी कॉपी खोलें।</p>
+        <p>“फूल का सच” में चीकू की चाल, हाथों के इशारे और कैमरे के कोण बदलकर देखें। हर कहानी की अलग कॉपी खुलेगी।</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="primary" data-take="chiku">▶ चीकू और बीज का राज़ · 15 सेकंड</button>
+          <button type="button" class="primary" data-take="phool">▶ फूल का सच · 15 सेकंड</button>
+          <button type="button" data-take="chiku">▶ चीकू और बीज का राज़ · 15 सेकंड</button>
           <button type="button" data-take="pond">▶ गोलू और दीपू · तालाब पर सच की जीत · 15 सेकंड</button>
           <button type="button" class="primary" data-take="compact">▶ सच की जीत · 15 सेकंड</button>
           <button type="button" data-take="full">खाली गमले का इनाम · 48 सेकंड</button>
@@ -376,6 +380,6 @@
 <script src="movie.js?v=dub51"></script>
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
-<script src="ready-takes.js?v=chiku19"></script>
+<script src="ready-takes.js?v=phool25"></script>
 </body>
 </html>
