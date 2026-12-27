@@ -419,10 +419,10 @@
       if(units.length<2)return;
       const sounds=[];
       for(const u of units){
-        if(/^[मबपभफ]/.test(u))sounds.push(['A',.42]);
+        if(/^[मबपभफ]/.test(u)&&!u.startsWith('फ़'))sounds.push(['A',.42]);
         if(u.endsWith('्'))continue;
         const v=/[ऊउुू]/.test(u)?'F':/[ओऔोौ]/.test(u)?'E':/[आा]/.test(u)?'D':/[इईिीएेऐै]/.test(u)?'C':'H';
-        sounds.push([v,/[ाीूेैोौ]/.test(u)?1.35:.86]);
+        sounds.push([v,/[आईऊएऐओऔाीूेैोौ]/.test(u)?1.35:.86]);
       }
       const seconds=spans.reduce((sum,r)=>sum+r.b-r.a,0);
       const scale=seconds/sounds.reduce((sum,r)=>sum+r[1],0);
