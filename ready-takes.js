@@ -1,10 +1,10 @@
 // Pre-recorded Hindi story templates. Only load the bundled, same-origin assets.
 (function(root){
-  const sourceNames=new Set(['palace-king.webp','palace-boy.webp','palace-girl.webp','story-yard.jpg','palace-theme.mp3']);
+  const sourceNames=new Set(['lotus-pond-4k.webp','palace-king.webp','palace-boy.webp','palace-girl.webp','story-yard.jpg','palace-theme.mp3']);
   async function build(pack,key,S,fetchAsset,report=()=>{}){
-    if(pack.version!==1||!['compact','full'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
+    if(pack.version!==1||!['compact','full','pond'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
     const doc=JSON.parse(JSON.stringify(pack[key])),scene=doc.scenes[0];
-    const ids=new Set([...doc.cast.map(c=>c.assetId),scene.music.assetId,...scene.layers.map(l=>l.assetId).filter(Boolean),...scene.lines.map(l=>l.audioId)]);
+    const ids=new Set([...doc.cast.map(c=>c.assetId),scene.music?.assetId,...scene.layers.map(l=>l.assetId).filter(Boolean),...scene.lines.map(l=>l.audioId)].filter(Boolean));
     const assets=new Map(),change=new Map();
     for(const id of ids){
       const a=pack.assets[id];
@@ -37,12 +37,12 @@
   }
   for(const button of buttons)button.onclick=async()=>{
     const S=root.SVSStore,key=button.dataset.take;
-    const title=key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
+    const title=key==='pond'?'तालाब पर सच की जीत · 15 सेकंड':key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
     buttons.forEach(b=>b.disabled=true);
     status.textContent='तैयार कहानी खुल रही है…';
     const start=location.hash;
     try{
-      const pack=await (await get('story-takes-v1.json')).json();
+      const pack=await (await get(key==='pond'?'pond-take-v1.json':'story-takes-v1.json')).json();
       const {doc,assets}=await build(pack,key,S,async name=>(await get(name)).blob(),
         (done,total)=>status.textContent='चित्र और आवाज़ · '+done+' / '+total);
       if(location.hash!==start){status.textContent='कहानी खोलने के लिए फिर चुनें।';return}
