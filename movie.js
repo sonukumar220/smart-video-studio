@@ -127,7 +127,10 @@ return {audit,faceCheck,silence,chapters,direct,progress}
  function link(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent='डाउनलोड • '+name;el('filmParts').append(a)
  }
- function summary(d){el('filmSummary').textContent=d.scenes.length+' सीन · '+R.timecode(R.projectLength(d));el('filmScene').max=d.scenes.length}
+ function dubbing(stats){
+   el('filmDubStatus').textContent='आवाज़ें '+stats.ready+'/'+stats.total+' · रिकॉर्डिंग '+R.timecode(stats.seconds)
+ }
+ function summary(d){dubbing(Editor.film.voiceStatus());el('filmSummary').textContent=d.scenes.length+' सीन · '+R.timecode(R.projectLength(d));el('filmScene').max=d.scenes.length}
  document.addEventListener('movie-open',e=>{
   if(e.detail!==current||Editor.projectId!==current||curStep==='script')return
   clear();desk.hidden=false;el('filmScene').value=1;el('filmProgress').value=0;summary(Editor.doc)
@@ -158,11 +161,18 @@ return {audit,faceCheck,silence,chapters,direct,progress}
    lock(true);el('filmProgress').value=0
    try{const done=await fn(d,tell,stale,signal,owner);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}}
    catch(e){tell('त्रुटि • '+e.message)}
-   finally{if(signal.aborted)tell('रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।');lock(false);task=null}
+   finally{if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
   }
  }
  run('filmVoice',async(d,tell,stale,signal,id)=>{
-  if(await Editor.film.voice(id,tell,stale))tell('आवाज़ तैयार। प्रीव्यू और जाँच करें।')
+  const update=(msg,stats)=>{
+    if(stale())return
+    dubbing(stats)
+    el('filmProgress').value=Math.floor(100*stats.ready/Math.max(1,stats.total))
+    tell(msg)
+  }
+  if(await Editor.film.voice(id,update,stale,signal))tell('आवाज़ तैयार। प्रीव्यू और जाँच करें।')
+  else return false
  })
  run('filmScore',async(d,tell)=>{await Editor.film.music(d);tell('खाली संगीत ट्रैक पर धुन लगाई गई।')})
  function show(issues){

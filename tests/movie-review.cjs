@@ -71,7 +71,19 @@ async function main(){
    for(let i=0;i<pcm.length;i++)pcm[i]=.18*Math.sin(i*.13)
    const clip=Editor.takeWav(buffer,0,1,false)
    SVSTTS.synth=async(t,v,o)=>{if(o.engine!=='smart'||o.fallback!==false)throw Error('unexpected engine');return {blob:clip,words:[]}}
+   const synth=SVSTTS.synth
+   let calls=0
+   SVSTTS.synth=async(...args)=>{calls++;if(calls===3)throw Error('offline');return synth(...args)}
+   try{await Editor.film.voice(current,()=>{},()=>false);throw Error('missing failure')}
+   catch(e){if(!e.message.includes('2/6'))throw e}
+   const saved=await SVSStore.loadDoc(current)
+   if(saved.scenes.flatMap(s=>s.lines).filter(l=>l.audioId).length!==2)throw Error('checkpoint')
+   let paused=false
+   await Editor.film.voice(current,(msg,x)=>{if(x.ready===3)paused=true},()=>paused)
+   if(Editor.film.voiceStatus().ready!==3)throw Error('pause')
    await Editor.film.voice(current,()=>{},()=>false)
+   if(calls!==7||Editor.film.voiceStatus().ready!==6)throw Error('repeated voice request')
+   console.log('Voice failure, checkpoint and pause/resume passed')
    if(!Editor.doc.scenes.every(s=>s.lines.every(l=>l.audioId&&l.lip?.length)))throw Error('lip data')
    const {job}=await Editor.film.job('720',24)
    if(Object.keys(job.assets).length<7)throw Error('job assets')
@@ -82,6 +94,17 @@ async function main(){
   await page.reload()
  await page.waitForSelector('#filmDesk')
  assert.equal(await page.evaluate(()=>Editor.doc.scenes.length),3)
+ await page.waitForFunction(()=>document.querySelector('#filmDubStatus').textContent.includes('6/6'))
+ if(width===390)await page.evaluate(async()=>{
+   const d=Editor.doc,base=d.scenes[0],l=base.lines[0]
+   d.scenes=Array.from({length:300},(_,i)=>({...base,dur:10,lines:[{...l,text:'कहानी का भाग '+i,audioId:null}]}))
+   if(SVSRender.projectLength(d)!==3000||Editor.film.voiceStatus().total!==300)throw Error('50m')
+   const ctl=new AbortController()
+   SVSTTS.synth=async(t,v,o)=>{ctl.abort();try{await o.fetch(location.href,{})}catch{};throw Error('stopped')}
+   const done=await Editor.film.voice(current,()=>{},()=>ctl.signal.aborted,ctl.signal)
+   if(done!==false||Editor.film.voiceStatus().ready!==0)throw Error('abort')
+   console.log('50 minute draft count and cancel passed')
+ })
  console.log('Studio UI passed',width)
  await page.close()
  }

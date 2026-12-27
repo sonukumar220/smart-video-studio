@@ -1,7 +1,7 @@
 name: Speech review
 on:
   push:
-    branches: [speech-closure-bfbf59]
+    branches: [studio-dub-progress-9aa6]
 permissions:
   contents: read
 jobs:

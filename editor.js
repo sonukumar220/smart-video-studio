@@ -2485,20 +2485,44 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
 
     const film={
-    async voice(id,notify,paused){
+    voiceStatus(){
+      let total=0,ready=0,seconds=0
+      for(const s of doc.scenes)for(const l of s.lines||[]){
+        if(!l.text?.trim())continue
+        total++
+        if(l.audioId&&(l.voiceSrc!=='tts'||l.voiceKey===lineKey(l))){
+          ready++;seconds+=Number(l.audioDur)||0
+        }
+      }
+      return {total,ready,seconds}
+    },
+    async voice(id,notify,paused,signal){
       const d=doc,guard=()=>{if(pid!==id||doc!==d||getP(id)==null)throw Error('प्रोजेक्ट बदल गया')}
       guard();stop();ac()
+      const stats=this.voiceStatus()
       const save=async()=>{guard();await S.saveDoc(id,d)}
       for(const [i,s] of d.scenes.entries()){
         for(const [j,l] of (s.lines||[]).entries()){
           guard();if(paused())return false
           if(l.audioId&&(l.voiceSrc!=='tts'||l.voiceKey===lineKey(l)))continue
           if(!l.text?.trim())continue
-          const key=lineKey(l);notify('SmartAwaaz • सीन '+(i+1)+'/'+d.scenes.length+' • संवाद '+(j+1))
-          const r=await TT.synth(l.text,lineVoice(l),{engine:'smart',fallback:false,direct:false,expr:l.expr})
+          const key=lineKey(l),place='सीन '+(i+1)+' • संवाद '+(j+1)
+          notify('SmartAwaaz • '+place,stats)
+          try{
+          const r=await TT.synth(l.text,lineVoice(l),{engine:'smart',fallback:false,direct:false,expr:l.expr,fetch:(url,opts)=>{
+            if(paused())throw Error('रुका')
+            return fetch(url,{...opts,signal})
+          }})
+          if(paused())return false
           guard();if(lineKey(l)!==key||s.lines[j]!==l)throw Error('संवाद बदला है')
           await attachLineAudio(l,r.blob,'tts',r.words)
           guard();retime(s);await save()
+          stats.ready++;stats.seconds+=l.audioDur||0
+          notify('सेव हुआ • '+place,stats)
+          }catch(err){
+            if(paused())return false
+            throw Error(place+' • '+err.message+' • '+stats.ready+'/'+stats.total+' तैयार। बाकी आवाज़ें फिर शुरू करें।')
+          }
         }
       }
       changed();return true
