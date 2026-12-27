@@ -95,14 +95,14 @@
   function face(c,k,view,mouth,blink,gaze=0){
     const data=marks[k],f=data?.[view+1];if(!f)return;
     const [x,y,w,a,b,eye]=f;
-    if(blink<.35){
+    if(blink<.35&&(k!=='queen'||view>=2)){
       for(const ex of [a,b].filter(Boolean)){
         const r=k==='elder'?8:k==='boy'||k==='girl'?15:10;
         c.fillStyle='#f3ac78';c.beginPath();c.ellipse(ex-150,eye,r*1.21,r*.93,0,0,2*PI);c.fill();
         c.strokeStyle='#53261d';c.lineWidth=2.8;c.beginPath();c.arc(ex-150,eye-r*.92,1.35*r,.27*PI,.73*PI);c.stroke();
       }
     }
-    if(gaze&&blink>=.35){
+    if(gaze&&(blink>=.35||(k==='queen'&&view<2&&blink>.06))){
       for(const ex of [a,b].filter(Boolean)){
         const r=k==='elder'?7:k==='boy'||k==='girl'?13:9;
         const X=ex-150;
@@ -114,6 +114,28 @@
         c.fillStyle='#fff';c.beginPath();c.arc(px-2,eye-3,.16*r,0,2*PI);c.fill();c.restore();
       }
     }
+    // Sweep the upper lid across the portrait, preserving iris and gaze underneath.
+    const royalEyes=k==='queen'&&view<2;
+    if(royalEyes&&blink<1){
+      const closed=Math.min(1,Math.max(0,(1-blink)/.94));
+      for(const ex of [a,b]){
+        const far=view===1&&ex===b;
+        c.save();c.translate(ex-150+(far?-1:0),eye+(far?1:0));
+        c.scale(far ? .67 : 1,1);
+        const y=-4+closed*6,bend=-12+closed*17;
+        c.beginPath();c.ellipse(0,0,12.7,9.6,0,0,2*PI);c.clip();
+        const skin=c.createLinearGradient(0,-10,0,10);
+        skin.addColorStop(0,'#d68457');skin.addColorStop(.55,'#f9b57f');skin.addColorStop(1,'#f6ac76');
+        c.fillStyle=skin;
+        c.beginPath();c.moveTo(-14,y);c.quadraticCurveTo(0,bend,14,y);
+        c.lineTo(14,-11);c.lineTo(-14,-11);c.fill();
+        c.beginPath();c.moveTo(-14,3);c.quadraticCurveTo(0,13-closed*9,14,3);
+        c.lineTo(14,11);c.lineTo(-14,11);c.fill();
+        c.strokeStyle='#53261d';c.lineWidth=2.7;c.lineCap='round';
+        c.beginPath();c.moveTo(-10,y);c.quadraticCurveTo(0,bend,10,y);c.stroke();c.restore();
+      }
+    }
+
     if(!mouth)return;
     c.save();c.translate(x,y);if(k==='mother'||k==='boy'||k==='girl')c.rotate(-.13);
     const open=mouth[0],rx=w*(.53+mouth[1]*.82),ry=max(.8,w*open*.81);
@@ -267,7 +289,11 @@
   const base=M.face,{max,min,PI}=Math;
   M.face=function(c,k,view,mouth,blink,gaze=0){
     base(c,k,view,null,blink,gaze);
-    const f=M.marks[k]?.[view+1];if(!f||!mouth||mouth[0]<.075)return;
+    const f=M.marks[k]?.[view+1];if(!f||!mouth)return;
+    // Only the queen's front/three-quarter emotional closed cues may repaint
+    // the original smile. All other low-openness cues keep existing art.
+    const queenPause=k==='queen'&&view<2&&['sad','cry','shy','scared','confused','angry','surprised'].includes(mouth.emotion);
+    if(mouth[0]<.075&&!queenPause)return;
     // The queen's original portrait has a painted smile. Blend the corners
     // into the cheeks before drawing a closed, rounded or open speaking pose.
     if(k==='queen'&&view<2&&mouth){
@@ -281,7 +307,7 @@
       fade.addColorStop(0,'#ffb585');fade.addColorStop(.63,'#f9aa76');fade.addColorStop(1,'rgba(239,151,87,0)');
       c.fillStyle=fade;c.fillRect(-1.44,-1.42,2.88,2.84);
       c.scale((.56+.59*spread)*(1-.42*round),1/.56);
-      const arc=worried?-.22:bright?.18:surprise?0:.06,h=Math.min(.58,op*.92);
+      const arc=worried?-.22:mouth.emotion==='angry'&&op<.075?-.08:bright?.18:surprise?0:.06,h=Math.min(.58,op*.92);
       c.beginPath();c.moveTo(-1,-arc*.6);
       c.quadraticCurveTo(0,arc-h*.96,1,-arc*.6);
       c.bezierCurveTo(.52,arc*.6+h*1.25,-.52,arc*.6+h*1.25,-1,-arc*.6);
