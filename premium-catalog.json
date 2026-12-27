@@ -3993,6 +3993,216 @@
           112
         ]
       }
+    },
+    {
+      "id": "premium-dot-moonlit-forest-path",
+      "name": "चाँदनी का रहस्यमयी वन-पथ",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "haunted forest moonlit path horror jungle night banyan",
+      "file": "premium-dot-moonlit-forest-path.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "premium-dot-royal-private-chamber",
+      "name": "राजमहल का निजी शयनकक्ष",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "palace royal bedroom private chamber dawn",
+      "file": "premium-dot-royal-private-chamber.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "premium-dot-temple-mandap-interior",
+      "name": "प्राचीन मंदिर का अंदरूनी मंडप",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "ancient temple interior mandap mythology sandstone arch",
+      "file": "premium-dot-temple-mandap-interior.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1672,
+        941
+      ]
+    },
+    {
+      "id": "premium-dot-indian-myna",
+      "name": "भारतीय मैना",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "myna maina bird talking brown black",
+      "file": "premium-dot-indian-myna.webp",
+      "rect": [
+        103,
+        0,
+        1056,
+        1199
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1312,
+        1199
+      ]
+    },
+    {
+      "id": "premium-dot-village-handloom",
+      "name": "गाँव का लकड़ी का करघा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "village handloom wooden weaving cloth kargha",
+      "file": "premium-dot-village-handloom.webp",
+      "rect": [
+        109,
+        0,
+        1354,
+        1024
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "id": "premium-dot-naglok-princess",
+      "name": "नागलोक की राजकुमारी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "naglok princess naga mythology fantasy royal",
+      "file": "premium-dot-naglok-princess.webp",
+      "rect": [
+        272,
+        0,
+        490,
+        1536
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1024,
+        1536
+      ]
+    },
+    {
+      "id": "premium-dot-woman-weaver",
+      "name": "गाँव की बुनकर महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "village woman weaver handloom artisan bunakar",
+      "file": "premium-dot-woman-weaver.webp",
+      "rect": [
+        242,
+        0,
+        519,
+        1536
+      ],
+      "preview": {
+        "file": "premium-thumbs-dot-afternoon-2c83194e5ebd9911.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "27 दिसंबर — मौलिक दृश्य और पात्र",
+      "nativeResolution": [
+        1024,
+        1536
+      ]
     }
   ]
 }
