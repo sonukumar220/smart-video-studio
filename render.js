@@ -662,6 +662,19 @@
     gesture(side,sorry?.43*env:hold+.78*answer+.1*beat,ask?80:shock?91:60,ask?38:shock?49:36);
     gesture(alt,sorry?.25*hold:shock?.78*hold:ask?.54*answer:.50*answer,76,17);
   }
+  // Ease the unoccupied trunk out of the way before dialogue and settle after.
+  function trunkSpeech(scene,L,t,ts){
+    if(L.lipMode==='off')return 0;
+    const at=t-(+L.lipOffset||0)/1000;
+    let strength=0;
+    for(const line of scene.lines||[]){
+      if(!line.castId||line.castId!==L.castId)continue;
+      const near=Math.min((at-line.start+.48)/.48,(line.start+line.dur+.62-at)/.62);
+      if(near>=1)return 1;
+      if(near>0)strength=Math.max(strength,near*near*(3-2*near));
+    }
+    return strength||Number(ts.talking);
+  }
   function talkState(scene, L, t) {
     if(L.lipMode==='off')return {talking:false,vis:'X'};
     t-=(+L.lipOffset||0)/1000;
@@ -838,7 +851,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { travel,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);

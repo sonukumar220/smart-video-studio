@@ -292,12 +292,18 @@
         joint('Body',0,0,(J.sway||0)*rad*.25,.19*sin(cycle));
         joint('Head',-((J.headPitch??(sad?-9:3*sin(cycle)))+(J.lean||0)*.3)*rad,
           (J.turn??6*sin(cycle))*rad,(J.tilt??2*sin(2*cycle))*rad);
-        joint('Jaw',mouth[0]*.56,0,0,-2*mouth[0]);
+        // Keep lip closure narrow while rounding the long Hindi vowels.
+        const [op,width,round=0]=mouth;
+        joint('Jaw',op*.42,0,0,1.1-op*2,.69+.68*width-.24*round,.17+1.54*op);
+        const freeTrunk=!st.grips?.T&&act!=='wave'&&J.trunkTurn==null&&
+          ![0,1,2,3,4,5].some(i=>J['curl'+i]!=null);
+        const liftTrunk=freeTrunk?(st.trunkSpeech??Number(!!st.talking)):0;
+        const restCurl=[49,14,6,-8,16,12];
         joint('Tail',0,(J.tail??24*sin(2*cycle))*rad);
         for(let i=0;i<6;i++){
-          const curl=J['curl'+i]??(5*sin(cycle-i*.4)+(act==='wave'?12:0));
+          const curl=J['curl'+i]??(5*sin(cycle-i*.4)+(act==='wave'?12:liftTrunk*restCurl[i]));
           joint('Trunk'+i,-curl*rad,(J.trunkTurn??12*sin(cycle))*.1667*rad,
-            .04*sin(cycle+i*.24));
+            (i===0 ? .29*liftTrunk : 0)+.04*sin(cycle+i*.24));
         }
         if(st.grips?.T)M.grip({rod,ball,dot},1,poseMap.Trunk5(0,26,73),'T',J,st.grips.T,'#7098c9');
         for(const d of [-1,1]){
