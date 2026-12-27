@@ -2116,6 +2116,1436 @@
           112
         ]
       }
+    },
+    {
+      "id": "premium-potter-man",
+      "name": "कुम्हार मोहन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "potter kumhar mohan village pottery कुम्हार मिट्टी",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        27,
+        9,
+        206,
+        512
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-woman-shopkeeper",
+      "name": "गाँव की दुकानदार महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "shopkeeper woman sari shop kirana दुकान दुकानदार",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        788,
+        12,
+        244,
+        505
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-female-farmer",
+      "name": "महिला किसान",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "farmer woman farming green sari खेती किसान खेत गाँव ग्रामीण village rural",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        30,
+        543,
+        199,
+        503
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-milk-seller",
+      "name": "दूधवाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "milk seller doodhwala dairy दूधवाला गाँव",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        281,
+        538,
+        218,
+        514
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-school-teacher",
+      "name": "गाँव की अध्यापिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "teacher woman school blue sari शिक्षिका अध्यापिका मास्टरनी",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        557,
+        540,
+        186,
+        510
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-village-boy",
+      "name": "गाँव का छोटा लड़का",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "village boy child ladka बच्चा बालक लड़का",
+      "file": "premium-rural-characters-v2.webp",
+      "rect": [
+        822,
+        555,
+        175,
+        479
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-saffron-rishi",
+      "name": "केसरिया वस्त्र वाले महर्षि",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "sage rishi maharshi monk संत महर्षि ऋषि",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        65,
+        10,
+        189,
+        444
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-mythic-prince",
+      "name": "पौराणिक धनुर्धर राजकुमार",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "archer prince mythology bow rajkumar योद्धा धनुष राजकुमार",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        366,
+        10,
+        224,
+        444
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-warrior-princess",
+      "name": "वीरांगना राजकुमारी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "warrior princess rani armour वीरांगना योद्धा महारानी",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        697,
+        10,
+        200,
+        443
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-celestial-dancer",
+      "name": "स्वर्ग की नर्तकी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "celestial dancer apsara myth अप्सरा नर्तकी",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        968,
+        9,
+        296,
+        446
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-white-ghost",
+      "name": "सफ़ेद साड़ी वाली भूतनी",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "ghost bhootni horror भूत चुड़ैल भूतनी",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        55,
+        472,
+        209,
+        448
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-forest-witch",
+      "name": "जंगल की बूढ़ी चुड़ैल",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "witch forest horror chudail डायन चुड़ैल",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        339,
+        478,
+        278,
+        436
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-01.webp"
+      }
+    },
+    {
+      "id": "premium-forest-spirit",
+      "name": "रहस्यमयी वनदेवी",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "forest spirit van devi magic वनदेवी रहस्य जादू",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        650,
+        474,
+        295,
+        443
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-horned-asura",
+      "name": "सींग वाला असुर सम्राट",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "asura demon king myth horror राक्षस असुर सम्राट",
+      "file": "premium-myth-horror-v2.webp",
+      "rect": [
+        965,
+        473,
+        303,
+        446
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-zebu-cow",
+      "name": "सजी हुई देसी गाय",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "cow zebu gai gau गाय गौ पशु",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        41,
+        13,
+        369,
+        362
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-water-buffalo",
+      "name": "देसी काली भैंस",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "buffalo bhains भैंस पशु",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        488,
+        25,
+        379,
+        338
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-long-ear-goat",
+      "name": "लंबे कान वाली बकरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "goat bakri बकरी पशु",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        973,
+        17,
+        314,
+        354
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-blue-peacock",
+      "name": "नीला मोर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "peacock mor bird मोर पक्षी",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        1418,
+        10,
+        328,
+        368
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-village-dog",
+      "name": "गाँव का भूरा कुत्ता",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "dog kutta puppy कुत्ता पशु",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        75,
+        411,
+        301,
+        344
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-green-parrot",
+      "name": "हरा तोता",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "parrot tota bird तोता पक्षी",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        544,
+        397,
+        268,
+        373
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-bullock-cart",
+      "name": "खाली लकड़ी की बैलगाड़ी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "bullock cart bailgadi wooden बैलगाड़ी गाड़ी",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        912,
+        435,
+        436,
+        297
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-bamboo-basket",
+      "name": "बाँस की टोकरी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "basket bamboo tokri टोकरी बांस",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        1408,
+        457,
+        348,
+        252
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-engraved-lota",
+      "name": "नक्काशी वाला पीतल का लोटा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "brass lota water pot पीतल लोटा बर्तन",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        72,
+        814,
+        308,
+        317
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-painted-matka",
+      "name": "चित्रित मिट्टी का घड़ा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "earthen clay pot matka ghada मिट्टी घड़ा मटका बर्तन",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        512,
+        816,
+        331,
+        313
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-02.webp"
+      }
+    },
+    {
+      "id": "premium-iron-kadai",
+      "name": "लोहे की कड़ाही",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "kadai iron pan cooking कड़ाही बर्तन रसोई",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        927,
+        840,
+        406,
+        264
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-wooden-chakla-belan",
+      "name": "लकड़ी का चकला-बेलन",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "rolling pin board chakla belan चकला बेलन रसोई बर्तन",
+      "file": "premium-village-animals-props-v2.webp",
+      "rect": [
+        1400,
+        846,
+        364,
+        253
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-red-tomatoes",
+      "name": "लाल टमाटर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "tomato tamatar टमाटर सब्जी सब्ज़ी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        34,
+        37,
+        352,
+        307
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-purple-brinjal",
+      "name": "बैंगनी बैंगन",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "eggplant brinjal baingan बैंगन सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        483,
+        8,
+        294,
+        366
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-green-lauki",
+      "name": "हरी लंबी लौकी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "bottle gourd lauki लौकी सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        866,
+        9,
+        367,
+        364
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-fresh-carrot",
+      "name": "पत्तों वाली गाजर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "carrot gajar गाजर सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        1275,
+        9,
+        389,
+        364
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-red-onions",
+      "name": "लाल प्याज़",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "onion pyaz प्याज प्याज़ सब्ज़ी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        452,
+        427,
+        355,
+        291
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-potatoes",
+      "name": "आलू",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "potato aloo आलू सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        869,
+        434,
+        361,
+        278
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-green-peas",
+      "name": "हरी मटर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "peas matar मटर सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        14,
+        813,
+        391,
+        284
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-spinach",
+      "name": "पालक की गड्डी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "spinach palak पालक साग सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        444,
+        783,
+        372,
+        344
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-cut-pumpkin",
+      "name": "कद्दू और कटा टुकड़ा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "pumpkin kaddu कद्दू सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        859,
+        785,
+        382,
+        340
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-chili-lime",
+      "name": "हरी मिर्च और नींबू",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "green chili lime mirch nimbu मिर्च नींबू सब्जी",
+      "file": "premium-vegetables-v2.webp",
+      "rect": [
+        1268,
+        807,
+        404,
+        295
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-03.webp"
+      }
+    },
+    {
+      "id": "premium-coin-pouch",
+      "name": "सोने के सिक्कों की थैली",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "coin pouch gold money bag सिक्के धन धनकी थैली सोना",
+      "file": "premium-coin-pouch.webp",
+      "rect": [
+        0,
+        0,
+        1024,
+        683
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-village-lane",
+      "name": "खेतों के बीच गाँव की पगडंडी",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village path lane fields rural खेत सड़क पगडंडी गाँव",
+      "file": "premium-village-lane.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-royal-darbar",
+      "name": "प्रीमियम शाही दरबार",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "royal court palace king darbar राजा महल दरबार",
+      "file": "premium-royal-darbar.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-haunted-haveli",
+      "name": "चाँदनी में पुरानी भूतिया हवेली",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "haunted haveli horror palace night moonlight भूतिया हवेली रात",
+      "file": "premium-haunted-haveli.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-ramu",
+      "name": "रामू — प्रीमियम चित्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "रामू — प्रीमियम चित्र premium illustration",
+      "file": "premium-story-ramu.webp",
+      "rect": [
+        44,
+        8,
+        325,
+        874
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-chotu",
+      "name": "छोटू — प्रीमियम चित्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "छोटू — प्रीमियम चित्र premium illustration",
+      "file": "premium-story-chotu.webp",
+      "rect": [
+        70,
+        7,
+        313,
+        867
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-geeta",
+      "name": "गीता — प्रीमियम चित्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गीता — प्रीमियम चित्र premium illustration",
+      "file": "premium-story-geeta.webp",
+      "rect": [
+        38,
+        4,
+        330,
+        876
+      ],
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v2",
+      "preview": {
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-lavender-dadi",
+      "name": "बैंगनी साड़ी वाली दादी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "grandma grandmother dadi lavender sari दादी माँ",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        68,
+        11,
+        186,
+        407
+      ],
+      "preview": {
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-green-schoolgirl",
+      "name": "हरी पोशाक वाली छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "schoolgirl pupil student girl बच्ची छात्रा स्कूल",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        401,
+        10,
+        164,
+        409
+      ],
+      "preview": {
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-maroon-princess",
+      "name": "लाल रेशमी पोशाक वाली राजकुमारी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "princess royal maroon saree रानी राजकुमारी",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        695,
+        6,
+        219,
+        417
+      ],
+      "preview": {
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-ashram-sage",
+      "name": "आश्रम के बुजुर्ग ऋषि",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "sage rishi monk ashram महर्षि ऋषि साधु",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        1036,
+        8,
+        182,
+        413
+      ],
+      "preview": {
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-forest-guardian",
+      "name": "प्राचीन वन रक्षक योद्धा",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "guardian warrior ancient वन रक्षक योद्धा",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        39,
+        439,
+        243,
+        409
+      ],
+      "preview": {
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-04.webp"
+      }
+    },
+    {
+      "id": "premium-v3-blue-mystic",
+      "name": "नीली साड़ी वाली रहस्यमयी स्त्री",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "mystery spirit ghost blue saree रहस्यमयी स्त्री भूतनी",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        342,
+        438,
+        281,
+        410
+      ],
+      "preview": {
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-blackwhite-goat",
+      "name": "काली-सफ़ेद घंटी वाली बकरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "goat bakri bell बकरी",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        663,
+        459,
+        283,
+        368
+      ],
+      "preview": {
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-bell-buffalo",
+      "name": "घंटी वाली देसी भैंस",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "buffalo bhains bell भैंस",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        972,
+        477,
+        310,
+        333
+      ],
+      "preview": {
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-brass-meal-thali",
+      "name": "पीतल की भोजन थाली",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "brass plate thali meal bowls खाना भोजन थाली कटोरी",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        9,
+        930,
+        304,
+        284
+      ],
+      "preview": {
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-copper-water-lota",
+      "name": "ताँबे का नक्काशीदार लोटा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "copper lota vessel water तांबा ताँबा लोटा",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        357,
+        917,
+        252,
+        311
+      ],
+      "preview": {
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-leafy-palak",
+      "name": "ताज़े हरे पालक के पत्ते",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "spinach greens palak leaves पालक साग सब्जी",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        656,
+        910,
+        298,
+        324
+      ],
+      "preview": {
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
+    },
+    {
+      "id": "premium-v3-brinjal-tomato",
+      "name": "बैंगन और टमाटर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "eggplant tomato brinjal baingan tamatar बैंगन टमाटर सब्जियाँ",
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v3",
+      "file": "premium-original-india-v3.webp",
+      "rect": [
+        982,
+        914,
+        289,
+        316
+      ],
+      "preview": {
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ],
+        "file": "premium-thumbs-dot-v3-05.webp"
+      }
     }
   ]
 }
