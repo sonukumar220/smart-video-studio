@@ -14,13 +14,20 @@
 .browse input::placeholder{color:#bbcbee}
 .browse select{min-height:44px}
 #matches{color:#94e4de}
+.cast .hero button{background:linear-gradient(120deg,#0a424a,#192643);border-color:#e3b963;color:#fff4c4}
+#kesarBar{width:100%;padding:8px;border-radius:12px;background:#14213b}
+#speakKesar{background:#0a605e;min-height:44px}
+#voiceInfo{font-size:14px;color:#cbe5ef}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
 <header><a href="3d-studio.html">← 3D पात्र स्टूडियो</a><h1>असली 3D मॉडल · GLB आयात</h1><p class="muted">जोड़ वाले मॉडल और एनिमेशन का पूर्वावलोकन। मॉडल आपके डिवाइस पर खुलता है। चीकू, गोलू और दीपू को <a href="index.html?v=chiku19#new">कहानी की लाइब्रेरी</a> से भी जोड़ सकते हैं। अपनी GLB फ़ाइलों का यहाँ प्रीव्यू देखें।</p></header>
 <main><section class="panel"><div id="viewport" aria-label="3D मॉडल पूर्वावलोकन"></div><p id="status" role="status">3D इंजन लोड हो रहा है…</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 14px">
+<div id="kesarBar" hidden><button id="speakKesar" disabled>▶ केसर का हिंदी संवाद</button><span id="voiceInfo" role="status"></span></div>
 <div class="browse"><label>नए पात्र <select id="group"><option value="all">सभी</option><option value="produce">फल और सब्ज़ियाँ</option><option value="animals">जीव-जंतु</option></select></label>
 <input type="search" id="query" placeholder="नाम खोजें" aria-label="नए पात्रों में खोजें"><span id="matches" role="status"></span></div>
-<section class="cast" aria-label="नए 3D पात्र"><article data-type="produce"><button data-model="gajju" data-label="गज्जू गाजर"><img loading="lazy" src="gajju-v1-4k.webp" alt="" width="160" height="90">गज्जू गाजर चलाएँ</button>
+<section class="cast" aria-label="नए 3D पात्र">
+<article class="hero"><button data-model="kesar" data-label="केसर लाल पांडा"><img src="kesar-card.png" alt="" width="160" height="90">केसर लाल पांडा चलाएँ</button>
+<div><a download href="kesar-v1.glb" aria-label="केसर GLB">GLB ↓</a><span style="align-self:center;font-size:12px">हिंदी संवाद</span></div></article><article data-type="produce"><button data-model="gajju" data-label="गज्जू गाजर"><img loading="lazy" src="gajju-v1-4k.webp" alt="" width="160" height="90">गज्जू गाजर चलाएँ</button>
 <div><a download href="gajju-v1.glb" aria-label="गज्जू गाजर GLB">GLB ↓</a><a download href="gajju-v1-4k.webp" aria-label="गज्जू गाजर 4K चित्र">4K चित्र ↓</a></div></article><article data-type="produce"><button data-model="meethi" data-label="मीठी स्ट्रॉबेरी"><img loading="lazy" src="meethi-v1-4k.webp" alt="" width="160" height="90">मीठी स्ट्रॉबेरी चलाएँ</button>
 <div><a download href="meethi-v1.glb" aria-label="मीठी स्ट्रॉबेरी GLB">GLB ↓</a><a download href="meethi-v1-4k.webp" aria-label="मीठी स्ट्रॉबेरी 4K चित्र">4K चित्र ↓</a></div></article><article data-type="produce"><button data-model="baingu" data-label="बैंगू बैंगन"><img loading="lazy" src="baingu-v1-4k.webp" alt="" width="160" height="90">बैंगू बैंगन चलाएँ</button>
 <div><a download href="baingu-v1.glb" aria-label="बैंगू बैंगन GLB">GLB ↓</a><a download href="baingu-v1-4k.webp" aria-label="बैंगू बैंगन 4K चित्र">4K चित्र ↓</a></div></article><article data-type="produce"><button data-model="chhatri" data-label="छतरी मशरूम"><img loading="lazy" src="chhatri-v1-4k.webp" alt="" width="160" height="90">छतरी मशरूम चलाएँ</button>
@@ -83,11 +90,40 @@ let model=null,mixer=null,action=null,clips=[],bones=[],helper=null,rest=[],play
 function resize(){const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(viewport);resize();
 function opts(el,items){el.replaceChildren();items.forEach((name,i)=>{const op=document.createElement('option');op.value=i;op.textContent=name;el.append(op);});}
 function view(x,y,z){controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(x,y,z).normalize().multiplyScalar(radius));controls.update();}
-function dispose(){if(mixer&&model){mixer.stopAllAction();mixer.uncacheRoot(model);}if(helper){scene.remove(helper);helper.dispose();helper=null;}if(model){scene.remove(model);const mats=new Set(),geos=new Set(),tex=new Set();model.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mats.add(m);});for(const m of mats){for(const v of Object.values(m))if(v?.isTexture)tex.add(v);m.dispose();}for(const t of tex)t.dispose();for(const g of geos)g.dispose();}model=null;mixer=null;action=null;}
-function choose(){if(!mixer||!clips.length)return;mixer.stopAllAction();bones.forEach((b,i)=>b.rotation.copy(rest[i]));action=mixer.clipAction(clips[Number($('clips').value)]);action.reset().play();mixer.timeScale=Number($('speed').value);action.paused=!playing;}
+function dispose(){stopVoice();$('kesarBar').hidden=true;if(mixer&&model){mixer.stopAllAction();mixer.uncacheRoot(model);}if(helper){scene.remove(helper);helper.dispose();helper=null;}if(model){scene.remove(model);const mats=new Set(),geos=new Set(),tex=new Set();model.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mats.add(m);});for(const m of mats){for(const v of Object.values(m))if(v?.isTexture)tex.add(v);m.dispose();}for(const t of tex)t.dispose();for(const g of geos)g.dispose();}model=null;mixer=null;action=null;}
+const speech=new Audio();
+const info=$('voiceInfo'),speak=$('speakKesar');
+let synced=false;
+function stopVoice(){synced=false;speech.pause();}
+async function prepareVoice(){
+ $('kesarBar').hidden=false;speak.disabled=true;info.textContent='संवाद लोड हो रहा है…';
+ try{
+  if(!speech.src){
+   const r=await fetch('./chiku-take-v1.json',{credentials:'omit',signal:AbortSignal.timeout(20000)});
+   if(!r.ok)throw Error();
+   const data=(await r.json()).assets.a_my4c7sx2o8kpw.data;
+   if(!data||typeof data!=='string')throw Error();
+   speech.src='data:audio/mpeg;base64,'+data;
+  }
+  speak.disabled=false;info.textContent='चीकू की पुरानी रिकॉर्डिंग · 5.6 सेकंड';
+ }catch{info.textContent='ऑडियो नहीं खुला। केसर को दोबारा खोलें।'}
+}
+function playVoice(){
+ speech.playbackRate=Number($('speed').value);
+ speech.play().catch(()=>{if(synced&&playing){stopVoice();info.textContent='आवाज़ नहीं चली। संवाद फिर दबाएँ।'}});
+}
+function startVoice(){
+ const ix=clips.findIndex(c=>c.name==='kesar hindi');
+ if(ix<0||speak.disabled||$('kesarBar').hidden)return;
+ $('clips').value=String(ix);playing=true;choose();
+ action.paused=true;synced=true;speech.currentTime=0;playVoice();
+ info.textContent='मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?';
+}
+speak.onclick=startVoice;
+function choose(){stopVoice();if(!mixer||!clips.length)return;mixer.stopAllAction();bones.forEach((b,i)=>b.rotation.copy(rest[i]));action=mixer.clipAction(clips[Number($('clips').value)]);action.reset().play();mixer.timeScale=Number($('speed').value);action.paused=!playing;}
 function syncBone(){const b=bones[Number($('bones').value)];if(!b)return;['x','y','z'].forEach(s=>$('r'+s).value=Math.round(THREE.MathUtils.radToDeg(b.rotation[s])));}
-function install(data,name){dispose();model=new THREE.Group();const raw=data.scene;let box=new THREE.Box3().setFromObject(raw);let size=box.getSize(new THREE.Vector3());const scale=2/Math.max(size.x,size.y,size.z,0.001);raw.scale.multiplyScalar(scale);raw.updateMatrixWorld(true);box.setFromObject(raw);let c=box.getCenter(new THREE.Vector3());raw.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));model.add(raw);scene.add(model);model.updateMatrixWorld(true);box.setFromObject(model);center=box.getCenter(new THREE.Vector3());radius=Math.max(3,box.getSize(new THREE.Vector3()).length()*1.8);view(1,.65,1);bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);});rest=bones.map(b=>b.rotation.clone());clips=data.animations||[];mixer=new THREE.AnimationMixer(model);opts($('clips'),clips.map((c,i)=>c.name?.endsWith(' walk')?'चलना':c.name?.endsWith(' greeting')?'हाथ हिलाना':c.name||'एनिमेशन '+(i+1)));opts($('bones'),bones.map((b,i)=>b.name||'जोड़ '+(i+1)));for(const id of ['clips','play','pause'])$(id).disabled=!clips.length;for(const id of ['bones','rx','ry','rz','reset','skeleton'])$(id).disabled=!bones.length;for(const id of ['front','side','back','top','png','uhd'])$(id).disabled=false;$('skeleton').checked=false;helper=new THREE.SkeletonHelper(model);helper.visible=false;scene.add(helper);playing=clips.length>0;choose();syncBone();$('details').textContent=bones.length+' जोड़ · '+clips.length+' एनिमेशन';say(name+' तैयार। '+bones.length+' जोड़, '+clips.length+' एनिमेशन।');}
-async function load(name,get){if(loading)return;loading=true;for(const b of castButtons)b.disabled=true;say('मॉडल लोड हो रहा है…');$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=true;try{const b=await get();validate(b);const data=await loader.parseAsync(b,'');install(data,name);for(const b of castButtons)b.setAttribute("aria-pressed",String(b.dataset.label===name));if(castButtons.some(b=>b.dataset.label===name)){view(.22,.25,1);if(innerWidth<741)viewport.scrollIntoView({block:"center"});}}catch(e){say('मॉडल नहीं खुला: '+(e?.message||'अज्ञात त्रुटि'));}finally{loading=false;for(const b of castButtons)b.disabled=false;$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=false;}}
+function install(data,name){dispose();model=new THREE.Group();const raw=data.scene;let box=new THREE.Box3().setFromObject(raw);let size=box.getSize(new THREE.Vector3());const scale=2/Math.max(size.x,size.y,size.z,0.001);raw.scale.multiplyScalar(scale);raw.updateMatrixWorld(true);box.setFromObject(raw);let c=box.getCenter(new THREE.Vector3());raw.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));model.add(raw);scene.add(model);model.updateMatrixWorld(true);box.setFromObject(model);center=box.getCenter(new THREE.Vector3());radius=Math.max(3,box.getSize(new THREE.Vector3()).length()*1.8);view(1,.65,1);bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);});rest=bones.map(b=>b.rotation.clone());clips=data.animations||[];mixer=new THREE.AnimationMixer(model);opts($('clips'),clips.map((c,i)=>c.name==='kesar hindi'?'हिंदी संवाद':c.name?.endsWith(' walk')?'चलना':c.name?.endsWith(' greeting')?'हाथ हिलाना':c.name||'एनिमेशन '+(i+1)));opts($('bones'),bones.map((b,i)=>b.name||'जोड़ '+(i+1)));for(const id of ['clips','play','pause'])$(id).disabled=!clips.length;for(const id of ['bones','rx','ry','rz','reset','skeleton'])$(id).disabled=!bones.length;for(const id of ['front','side','back','top','png','uhd'])$(id).disabled=false;$('skeleton').checked=false;helper=new THREE.SkeletonHelper(model);helper.visible=false;scene.add(helper);playing=clips.length>0;choose();syncBone();$('details').textContent=bones.length+' जोड़ · '+clips.length+' एनिमेशन';say(name+' तैयार। '+bones.length+' जोड़, '+clips.length+' एनिमेशन।');}
+async function load(name,get){if(loading)return;loading=true;for(const b of castButtons)b.disabled=true;say('मॉडल लोड हो रहा है…');$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=true;try{const b=await get();validate(b);const data=await loader.parseAsync(b,'');install(data,name);if(name==='केसर लाल पांडा')prepareVoice();for(const b of castButtons)b.setAttribute("aria-pressed",String(b.dataset.label===name));if(castButtons.some(b=>b.dataset.label===name)){if(name==='केसर लाल पांडा'){radius*=.82;view(-.19,.14,1);}else view(.22,.25,1);if(innerWidth<741)viewport.scrollIntoView({block:"center"});}}catch(e){say('मॉडल नहीं खुला: '+(e?.message||'अज्ञात त्रुटि'));}finally{loading=false;for(const b of castButtons)b.disabled=false;$('chiku').disabled=$('ullu').disabled=$('mitthu').disabled=$('golu').disabled=$('deepu').disabled=$('fox').disabled=$('file').disabled=false;}}
 // Use the lighter mesh for the preview, including the 30k triangle canvas path.
 $('deepu').onclick=()=>load('दीपू जुगनू',async()=>{
   const res=await fetch('./deepu-v1-mobile.glb',{credentials:'omit',signal:AbortSignal.timeout(30000)});
@@ -133,8 +169,8 @@ $('ullu').onclick=()=>load('चतुर उल्लू',async()=>{
   return res.arrayBuffer();
 });
 $('fox').onclick=()=>load('Fox',async()=>{const signal=AbortSignal.timeout(30000);const res=await fetch(SAMPLE,{signal,credentials:'omit'});if(!res.ok)throw Error('नमूना डाउनलोड नहीं हुआ');return res.arrayBuffer();});$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;load(f.name,async()=>{if(f.size>MAX)throw Error('फ़ाइल 50 MB से बड़ी है।');return f.arrayBuffer();});$('file').value='';};
-$('clips').onchange=choose;$('play').onclick=()=>{playing=true;if(!action)choose();if(action)action.paused=false;};$('pause').onclick=()=>{playing=false;if(action)action.paused=true;syncBone();};$('speed').oninput=()=>{if(mixer)mixer.timeScale=Number($('speed').value);};$('skeleton').onchange=()=>{if(helper)helper.visible=$('skeleton').checked;};$('bones').onchange=syncBone;
-for(const axis of ['x','y','z'])$('r'+axis).oninput=()=>{playing=false;if(action)action.paused=true;const b=bones[Number($('bones').value)];if(b)b.rotation[axis]=THREE.MathUtils.degToRad(Number($('r'+axis).value));};$('reset').onclick=()=>{playing=false;if(action){mixer.stopAllAction();action=null;}bones.forEach((b,i)=>b.rotation.copy(rest[i]));syncBone();};
+$('clips').onchange=()=>{if(!$('kesarBar').hidden&&!speak.disabled&&clips[Number($('clips').value)]?.name==='kesar hindi')startVoice();else choose();};$('play').onclick=()=>{playing=true;if(synced){if(speech.currentTime>=5.59)speech.currentTime=0;playVoice();return;}if(!action)choose();if(action)action.paused=false;};$('pause').onclick=()=>{playing=false;speech.pause();if(action)action.paused=true;syncBone();};$('speed').oninput=()=>{if(mixer)mixer.timeScale=Number($('speed').value);if(synced)speech.playbackRate=Number($('speed').value);};$('skeleton').onchange=()=>{if(helper)helper.visible=$('skeleton').checked;};$('bones').onchange=syncBone;
+for(const axis of ['x','y','z'])$('r'+axis).oninput=()=>{playing=false;stopVoice();if(action)action.paused=true;const b=bones[Number($('bones').value)];if(b)b.rotation[axis]=THREE.MathUtils.degToRad(Number($('r'+axis).value));};$('reset').onclick=()=>{playing=false;stopVoice();if(action){mixer.stopAllAction();action=null;}bones.forEach((b,i)=>b.rotation.copy(rest[i]));syncBone();};
 $('front').onclick=()=>view(0,.15,1);$('side').onclick=()=>view(1,.15,0);$('back').onclick=()=>view(0,.15,-1);$('top').onclick=()=>view(0,1,.05);$('png').onclick=()=>{renderer.render(scene,camera);renderer.domElement.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='SVS-GLB-preview.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);},'image/png');};
 async function saveUHD(){
   const button=$('uhd');
@@ -197,5 +233,10 @@ async function saveUHD(){
   }
 }
 $('uhd').onclick=saveUHD;
-const clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(playing&&mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);});say('तैयार। लोमड़ी का नमूना या अपना GLB मॉडल खोलें।');
+const clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(playing&&mixer){
+ if(synced&&action){
+  action.time=Math.min(speech.currentTime,5.599);mixer.update(0);
+  if(speech.currentTime>=5.6||speech.ended){speech.pause();playing=false;info.textContent='संवाद पूरा हुआ। दोबारा सुनने के लिए ▶ दबाएँ।';}
+ }else mixer.update(dt);
+}controls.update();renderer.render(scene,camera);});say('तैयार। लोमड़ी का नमूना या अपना GLB मॉडल खोलें।');
 </script></body></html>
