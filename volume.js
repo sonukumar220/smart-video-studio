@@ -67,7 +67,7 @@
     // Legacy portrait and puppet scenes retain their original rendering.
     const rotateAxes=person||st.pitch!=null||J.headPitch!=null;
     const modelVector=v=>{if(!rotateAxes||!transform)return v;const a=transform(v),b=transform([0,0,0]);return a.map((x,i)=>x-b[i]);};
-    function shape(center,columns,color,shine){
+    function shape(center,columns,color,shine,lid=null){
       let xx=0,xy=0,yy=0,xz=0,yz=0,zz=0;
       for(const [v,q] of columns){
         const [a,b,c]=v;
@@ -78,7 +78,7 @@
       const A=yy/det,D=xx/det,E=-xy/det,dx=xz*A+yz*E,dy=yz*D+xz*E;
       const [x,y,z]=view(model(center)),rx=sqrt(xx),ry=sqrt(yy);
       left=min(left,x-rx);right=max(right,x+rx);bottom=min(bottom,y-ry);top=max(top,y+ry);
-      shapes.push({x,y,z,rx,ry,A,D,E,dx,dy,dz:sqrt(max(0,zz-xz*dx-yz*dy)),color:rgb(color),shine});
+      shapes.push({x,y,z,rx,ry,A,D,E,dx,dy,dz:sqrt(max(0,zz-xz*dx-yz*dy)),color:rgb(color),shine,lid});
     }
     function ball(x,y,z,a,b,c,col,gloss=.08){
       const basis=rotateAxes&&transform?baseAxes.map(v=>view(modelVector(v))):axes;
@@ -317,7 +317,7 @@
           const s=d===1?'L':'R',a=(key,v=0)=>(J[s+key]??v)*rad,held=st.grips?.[s];
           const wave=d===1&&act==='wave',salute=pose.namaste,point=d===1&&act==='point';
           joint('Ear'+s,a('flop',gait*14*sin(phase-.3)+hop*22),0,-d*a('ear',sad?35:4*sin(cycle+d)+5*gait*cos(phase)));
-          joint('Eye'+s,0,0,0,0,1,max(.055,opt.blink));
+          joint('Eye'+s);
           joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:0),(scared?1.8:0)+(J.browLift||0));
           joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
           joint('Fore'+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
@@ -358,7 +358,7 @@
         for(const d of [-1,1]){
           const s=d===1?'L':'R';
           joint('Ear'+s,0,-d*(J[s+'ear']??15*sin(2*cycle))*rad,d*.06*sin(cycle));
-          joint('Eye'+s,0,0,0,0,1,max(.06,opt.blink));
+          joint('Eye'+s);
           joint('Brow'+s,0,0,d*(sad?-.18:angry?.46:0),scared?1.6:0);
           for(const pair of ['Front','Back']){
             const k=pair+s,u=phase+(d<0?PI:0)+(pair==='Back'?PI*.82:0);
@@ -377,7 +377,7 @@
         joint('Lantern',.08*sin(cycle*2));
         for(const d of [-1,1]){
           const s=d===1?'L':'R',angle=(key,v=0)=>(J[s+key]??v)*rad;
-          joint('Eye'+s,0,0,0,0,1,max(.06,opt.blink),0);
+          joint('Eye'+s);
           joint('Brow'+s,0,0,d*(sad?.32:angry?-.49:0),scared?1.4:0);
           joint('Feeler'+s,.09*sin(3*cycle),0,d*.1*sin(2*cycle));
           joint('Wing'+s,0,d*.49*sin(8*cycle),d*.1*cos(8*cycle));
@@ -397,8 +397,38 @@
         const arc=u=>poseMap.Head(5*u,50.7+(smile?1.45:sad?-.88:.52)*u*u,21.55-.6*u*u);
         for(let i=-4;i<4;i++)rod(arc(i/4),arc((i+1)/4),.44,'#6a2132');
       }
+      // Keep pupils round. A curved aperture in head space clips the whole
+      // eye assembly together, including highlights, even with tilt and yaw.
+      const openness=Number.isFinite(opt.blink)?max(0,min(1,opt.blink)):1;
+      const lids={};
+      if(openness<1){
+        const head=poseMap.Head,origin=view(head(0,0,0));
+        const axis=v=>view(head(...v)).map((x,i)=>x-origin[i]);
+        const right=axis([1,0,0]),vertical=axis([0,1,0]);
+        for(const name of ['EyeL','EyeR']){
+          const [,,[x,y,z],[w],,[,h]]=parts.find(a=>a[0]===name);
+          const [cx,cy,cz]=view(head(x,y,z));
+          lids[name]={cx,cy,cz,right,vertical,w,h,open:openness};
+          if(openness>.17)continue;
+          // Place the lash on the actual cheek/head surface, never floating
+          // at the tip of the (now hidden) cornea in a side view.
+          const surface=parts.filter(([k,,,[r]])=>k==='Head'&&r>10);
+          const lash=u=>{
+            const X=x+u*w*.91,Y=y+h*(-.19+.18*u*u);
+            let Z=-Infinity;
+            for(const [,,[a,b,c],[rx],v,t] of surface){
+              const q=1-((X-a)/rx)**2-((Y-b)/t[1])**2;
+              if(q>0)Z=max(Z,c+abs(v[2])*sqrt(q));
+            }
+            return head(X,Y,Number.isFinite(Z)?Z+.12:z);
+          };
+          for(let i=-5;i<5;i++)rod(lash(i/5),lash((i+1)/5),w*(.099-.031*abs(i+.5)/5),'#382338',.01);
+        }
+      }
       for(const [name,col,p,...vectors] of parts){
         if(bunny&&name==='Jaw'&&mouth[0]<.085)continue;
+        const lid=lids[name];
+        if(lid&&openness<=.17)continue;
         const fn=poseMap[name],q=p.slice();
         if(name.startsWith('Eye')&&col!=='#fffffa')q[0]+=(J.gaze||0)*.01;
         const center=fn(...q);
@@ -406,7 +436,7 @@
           const end=fn(...v.map((n,i)=>q[i]+n));
           return [view(end.map((n,i)=>n-center[i])),1];
         });
-        shape(center,columns,col,.1);
+        shape(center,columns,col,.1,lid);
       }
     }else if(person){
       const child=sp.body==='child',female=sp.fem,old=sp.body==='elder';
@@ -718,6 +748,15 @@
           if(part<=0)continue;
           const root=sqrt(part),depth=z+dx*u+dy*v+dz*root;
           if(depth<=zbuf[k])continue;
+          if(q.lid){
+            const {cx,cy,cz,right,vertical,w:rw,h:rh,open}=q.lid;
+            const X=x+u-cx,Y=y+v-cy,Z=depth-cz;
+            const a=(X*right[0]+Y*right[1]+Z*right[2])/rw;
+            const b=(X*vertical[0]+Y*vertical[1]+Z*vertical[2])/rh;
+            const mid=(1-open)*(-.19+.18*a*a);
+            const edge=open*sqrt(max(0,1-a*a*(1-open*open)));
+            if(abs(b-mid)>edge)continue;
+          }
           zbuf[k]=depth;
           const nx=dz*(A*u+E*v)-dx*root,ny=dz*(D*v+E*u)-dy*root;
           const inv=1/sqrt(nx*nx+ny*ny+part);
