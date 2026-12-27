@@ -9,7 +9,17 @@
     ...['R','L'].map((s,i)=>[i?'बायाँ हाथ':'दायाँ हाथ',[s+'arm','कंधा उठाएँ',-45,170],[s+'reach','आगे / पीछे',-80,130],[s+'bend','कोहनी मोड़ें',0,145],[s+'wrist','कलाई घुमाएँ',-180,180],[s+'twist','पकड़ का रुख',-180,180],[s+'curl','उँगलियाँ मोड़ें',0,100]]),
     ...['R','L'].map((s,i)=>[i?'बायाँ पैर':'दायाँ पैर',[s+'hip','जाँघ उठाएँ',-45,110],[s+'hipOut','जाँघ बाहर / अंदर',-30,70],[s+'knee','घुटना मोड़ें',0,135],[s+'ankle','टखना',-50,50]])
   ];
-  const bounds=Object.fromEntries(groups.flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
+  const elephantGroups=[groups[0],groups[1],
+    ['सूँड़',['trunkTurn','सूँड़ की दिशा',-60,60],
+      ...Array.from({length:6},(_,i)=>['curl'+i,'मोड़ '+(i+1),-22,26]),
+      ['Twrist','वस्तु झुकाएँ',-90,90],['Ttwist','वस्तु घुमाएँ',-90,90]],
+    ['कान और पूँछ',['Rear','दायाँ कान',-40,40],['Lear','बायाँ कान',-40,40],['tail','पूँछ',-55,55]],
+    ...['Front','Back'].flatMap(pair=>['R','L'].map(s=>{
+      const k=pair+s;
+      return [(pair==='Front'?'अगला ':'पिछला ')+(s==='R'?'दायाँ':'बायाँ')+' पैर',
+        [k+'hip','पैर आगे / पीछे',-40,40],[k+'bend','घुटना',-30,55],[k+'foot','पंजा',-38,38]];
+    }))];
+  const bounds=Object.fromEntries([...groups,...elephantGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
   function sample(layer,t){
     const out={},tracks=layer.joints||{};
     for(const [k,[lo,hi]] of Object.entries(bounds)){
@@ -277,7 +287,7 @@
     }
     if(royal&&g.coverLegs)royalVeil(g,D,veil);
   }
-  const api={garment,paintHead,groups,bounds,sample,set,items,arm,grip,marks,face};
+  const api={garment,paintHead,groups,elephantGroups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
 

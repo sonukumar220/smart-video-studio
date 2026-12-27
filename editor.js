@@ -607,10 +607,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
       Motion.set(L,key,time,value);
   }
+  function jointGroups(L){return getSpec(L)?.preset==='golu_v1'?Motion.elephantGroups:Motion.groups}
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
-    const group=Motion.groups[part],side=part===2?'R':part===3?'L':'';
+    const groups=jointGroups(L),elephant=groups===Motion.elephantGroups;
+    if(!groups[part])part=0;
+    const group=groups[part],side=elephant?(part===2?'T':''):part===2?'R':part===3?'L':'';
     return `<div class="mv"><h4>मूवमेंट · ${esc(getName(L))}</h4>
     <div class="mv-head">
       <label>पात्र<select data-actor>${options(Object.fromEntries(movable(sc).map(l=>[l.id,getName(l)])),L.id)}</select></label>
@@ -637,9 +640,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <p>चुने समय पर शरीर की मुद्रा लगाएँ। उँगलियाँ, आवाज़ और सामान अलग से बदल सकते हैं।</p>
           ${Object.keys(gestures).map(g=>`<button data-gesture="${g}">${g}</button>`).join('')}
         </details>
-        <div class="mv-parts">${Motion.groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
+        <div class="mv-parts">${groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
         ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
-        <div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button></div>`:''}
+        ${elephant?'':'<div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button></div>'}`:''}
         ${group.slice(1).map(([k,label,a,b])=>`<label class="mv-adjust">${label}<output data-val="${k}"></output>
           <input type="range" aria-label="${label}" data-joint="${k}" min="${a}" max="${b}" step="1"></label>`).join('')}
         <div class="mv-actions"><button data-reset>इस अंग को रीसेट करें</button><button data-clearframe>यह कीफ़्रेम हटाएँ</button></div>
@@ -676,7 +679,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     sel=L.id;
     if(t<L.start||t>=L.start+L.dur)t=L.start;
     drawProps();draw();
-    const local=()=>R.clamp(t-L.start,0,L.dur),group=Motion.groups[part],side=part===2?'R':'L';
+    const local=()=>R.clamp(t-L.start,0,L.dur),group=jointGroups(L)[part],side=jointGroups(L)===Motion.elephantGroups?'T':part===2?'R':'L';
     const status=get('[data-feedback]');
     const refresh=()=>{const pos=el.scrollTop;panel('motion',true);el.scrollTop=pos};
     const dirty=(f,rig=true)=>{if(playing)stop();before();if(rig){L.useRig=true;if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;}f();changed();refresh()};
@@ -992,6 +995,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
+      <button class="primary" data-golu>＋ गोलू हाथी · 3D</button>
       <button class="primary" data-deepu>＋ दीपू जुगनू · 3D</button>
       <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
         <p>दो नए सीन जोड़ें। संवाद बदलने और आवाज़ बनाने के लिए डायलॉग खोलें।</p>
@@ -1020,15 +1024,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     </div>`;
   }
   function bindCollection(el){
-    el.querySelector('[data-deepu]').onclick=()=>{
+    function addRig(preset,label){
       stop();
       const sc=scene(),start=t>=sc.dur-.1?0:+t.toFixed(2);
       before();
-      let cast=doc.cast.find(c=>c.rig?.preset==='deepu_v1'&&!c.useImage);
+      let cast=doc.cast.find(c=>c.rig?.preset===preset&&!c.useImage);
       if(!cast){
-        const rig=PU.normalize({kind:'human',body:'child',preset:'deepu_v1',style:'volume'});
-        let name='दीपू जुगनू',i=2;
-        while(doc.cast.some(c=>c.name===name))name='दीपू जुगनू '+i++;
+        const rig=PU.normalize({kind:'human',body:'child',preset,style:'volume'});
+        let name=label,i=2;
+        while(doc.cast.some(c=>c.name===name))name=label+' '+i++;
         cast={id:S.uid(),name,rig,voice:PU.defaultVoice(rig),useImage:false};
         doc.cast.push(cast);
       }
@@ -1036,8 +1040,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const L=charLayer(cast.id,cast.name,[.5,.25,.75,.15,.85][count%5]);
       Object.assign(L,{start,dur:sc.dur-start,yaw:0,useRig:true,autoGesture:true});
       Object.assign(L.keys[0],{s:isV()?.27:.47,y:.75});
-      sc.layers.push(L);t=start;sel=L.id;changed();panel('motion',true);
-    };
+      if(preset==='golu_v1')Object.assign(L.keys[0],{s:isV()?.32:.6,y:.9});
+      sc.layers.push(L);t=start;sel=L.id;part=2;changed();panel('motion',true);
+    }
+    el.querySelector('[data-deepu]').onclick=()=>addRig('deepu_v1','दीपू जुगनू');
+    el.querySelector('[data-golu]').onclick=()=>addRig('golu_v1','गोलू हाथी');
     el.querySelector('[data-p2="premium"]').onclick=()=>panel('premium',true);
     el.querySelector('[data-viewstage]').onclick=()=>{panel('collection');ctx.canvas.scrollIntoView({block:'center'});};
     if(!COL)return;
