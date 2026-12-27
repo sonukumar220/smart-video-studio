@@ -4203,6 +4203,422 @@
         1024,
         1536
       ]
+    },
+    {
+      "id": "premium-dot-v5-family-father",
+      "name": "परिवार के पिताजी — कुर्ता जैकेट",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "family father papa pitaji dad पिता पापा घर",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        71,
+        7,
+        184,
+        352
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-family-mother",
+      "name": "सलवार सूट वाली माँ",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "family mother mummy maa salwar माता माँ मम्मी",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        418,
+        7,
+        144,
+        351
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-family-boy",
+      "name": "पीली टीशर्ट वाला नन्हा बेटा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "family boy child beta yellow shirt बच्चा बेटा लड़का",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        746,
+        8,
+        143,
+        349
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-family-grandfather",
+      "name": "पगड़ी और छड़ी वाले दादाजी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "family grandfather dada grandfather turban cane दादाजी दादा बुजुर्ग",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        1061,
+        7,
+        167,
+        351
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-ganesh",
+      "name": "श्री गणेश जी — कमल आसन",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "ganesh ganesha ganpati deity गणपति गणेश भगवान कमल",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        20,
+        372,
+        286,
+        354
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-saraswati",
+      "name": "माँ सरस्वती — वीणा और कमल",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "saraswati veena goddess deity सरस्वती वीणा ज्ञान देवी",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        342,
+        374,
+        297,
+        349
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-hooded-spirit",
+      "name": "काले लिबास वाली रहस्यमयी आत्मा",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "shadow hooded spirit ghost horror bhoot भूत आत्मा प्रेत",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        694,
+        376,
+        247,
+        346
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-tiger-cub",
+      "name": "नन्हा बाघ का बच्चा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "tiger cub animal bagh बाघ शावक बाघ का बच्चा",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        995,
+        406,
+        299,
+        285
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-white-duck",
+      "name": "सफेद बत्तख",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "duck white bird batakh बतख बत्तख",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        60,
+        748,
+        206,
+        333
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-antique-lock",
+      "name": "पुराना पीतल का ताला और चाबी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "brass padlock key tala chabi ताला चाबी",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        343,
+        772,
+        295,
+        286
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-woven-lamp",
+      "name": "बुना हुआ मिट्टी का जलता दीया",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "oil lamp diya mud दीप दीया दीपक",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        679,
+        778,
+        276,
+        274
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-pomegranate-pile",
+      "name": "पके अनार का ढेर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "pomegranate anar fruit लाल अनार फल",
+      "file": "premium-dot-v5-sprites.webp",
+      "rect": [
+        987,
+        780,
+        315,
+        269
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-rain-courtyard",
+      "name": "बारिश में गाँव का आँगन",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "rain village courtyard monsoon बरसात बारिश गाँव आंगन आँगन",
+      "file": "premium-dot-v5-scenes.webp",
+      "rect": [
+        0,
+        0,
+        836,
+        468
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-wedding-pavilion",
+      "name": "गाँव का विवाह मंडप — शाम",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village wedding pavilion marriage mandap शादी विवाह मंडप शाम",
+      "file": "premium-dot-v5-scenes.webp",
+      "rect": [
+        836,
+        0,
+        836,
+        468
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-river-ghat",
+      "name": "प्राचीन नदी का घाट — सूर्योदय",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "ancient river ghat temple sunrise myth पौराणिक नदी घाट मंदिर sunrise",
+      "file": "premium-dot-v5-scenes.webp",
+      "rect": [
+        0,
+        468,
+        836,
+        468
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v5-haunted-classroom",
+      "name": "सुनसान स्कूल की कक्षा — आधी रात",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "haunted school classroom horror night भूतिया विद्यालय स्कूल कक्षा रात",
+      "file": "premium-dot-v5-scenes.webp",
+      "rect": [
+        836,
+        468,
+        836,
+        468
+      ],
+      "preview": {
+        "file": "premium-dot-v5-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v5"
     }
   ]
 }
