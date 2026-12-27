@@ -72,6 +72,7 @@
     else if(item==='torch'){rod(at(-7),at(12),1.1,wood);dot(at(12),2.4,gold);rod(at(13),at(19,1),2.3,'#ff5421');rod(at(13,0,1.35),at(17,.5,1.35),1.65,'#fff16b')}
     else if(item==='staff')rod(at(-min(42,p[1]-1)),at(34),1.2,wood);
     else if(item==='ball')dot(at(5),5,'#e25429',.25);
+    if(s==='T')return; // The trunk tip is already modeled, with no human fingers.
     const curl=item?1:(m[s+'curl']||0)/100;
     const palm=m[s+'palm']||0;
     if(!item&&palm>.08){
