@@ -3546,6 +3546,422 @@
         ],
         "file": "premium-thumbs-dot-v3-05.webp"
       }
+    },
+    {
+      "id": "premium-dot-v4-postman",
+      "name": "गाँव का डाकिया",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "postman mail dakia डाक पत्र",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        73,
+        9,
+        205,
+        343
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-vegetable-seller",
+      "name": "सब्ज़ी बेचने वाली महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "vegetable vendor sabzi seller सब्जी मंडी",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        418,
+        13,
+        220,
+        334
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-barber",
+      "name": "गाँव का नाई",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "barber nai haircut नाई",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        764,
+        12,
+        231,
+        336
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-royal-storyteller",
+      "name": "शाही कथावाचक राजकुमार",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "prince royal storyteller rajkumar कहानी राजकुमार",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        1109,
+        6,
+        246,
+        349
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-divine-sage-woman",
+      "name": "पौराणिक तपस्विनी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "sage woman divine tapasvini rishika ऋषिका तपस्विनी",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        107,
+        370,
+        137,
+        343
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-ghost-old-man",
+      "name": "रहस्यमयी बूढ़ा प्रेत",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "ghost old man horror bhoot भूत प्रेत",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        414,
+        368,
+        228,
+        347
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-white-rabbit",
+      "name": "सफेद प्यारा खरगोश",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "white rabbit bunny khargosh खरगोश",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        783,
+        376,
+        194,
+        331
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-baby-monkey",
+      "name": "प्यारा नन्हा बंदर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "baby monkey bandar बंदर",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        1099,
+        384,
+        266,
+        315
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-pressure-cooker",
+      "name": "स्टील का प्रेशर कुकर",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "pressure cooker cooking कुकर रसोई",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        6,
+        773,
+        340,
+        258
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-red-hand-pump",
+      "name": "लाल हैंडपंप",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "hand pump water village हैंडपंप चापाकल",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        381,
+        734,
+        294,
+        336
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-red-radish",
+      "name": "लाल मूली की गड्डी",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "red radish mooli मूली सब्जी",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        718,
+        740,
+        323,
+        325
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-brass-kettle",
+      "name": "पीतल की चाय केतली",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "brass kettle tea chai केतली चाय",
+      "file": "premium-dot-v4-sprites.webp",
+      "rect": [
+        1094,
+        765,
+        275,
+        275
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-market-morning",
+      "name": "गाँव की सब्ज़ी मंडी — सुबह",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village vegetable market morning bazaar मंडी बाजार सुबह",
+      "file": "premium-dot-v4-scenes.webp",
+      "rect": [
+        0,
+        0,
+        836,
+        470
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-family-living-room",
+      "name": "भारतीय परिवार का बैठक कक्ष",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "family drama living room home बैठक कमरा घर",
+      "file": "premium-dot-v4-scenes.webp",
+      "rect": [
+        836,
+        0,
+        836,
+        470
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-ancient-temple-court",
+      "name": "प्राचीन मंदिर का प्रांगण",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "ancient temple courtyard mandir प्राचीन मंदिर प्रांगण",
+      "file": "premium-dot-v4-scenes.webp",
+      "rect": [
+        0,
+        470,
+        836,
+        470
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
+    },
+    {
+      "id": "premium-dot-v4-haunted-railway",
+      "name": "सुनसान रेलवे स्टेशन — रात",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "haunted train railway station horror night स्टेशन रेलवे भूतिया",
+      "file": "premium-dot-v4-scenes.webp",
+      "rect": [
+        836,
+        470,
+        836,
+        470
+      ],
+      "preview": {
+        "file": "premium-dot-v4-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v4"
     }
   ]
 }
