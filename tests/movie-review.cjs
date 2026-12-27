@@ -47,7 +47,7 @@ async function main(){
   if(AI.json===old)throw Error('mock failed')
   putP({id:'legacy',title:'पुरानी फ़िल्म',type:'cartoon',minutes:15,ratio:'16:9',created:new Date().toISOString()})
  })
- await page.locator('#filmMusic').uncheck()
+ await page.locator('#filmMusic').check()
  await page.locator('#filmForm button').click()
  await page.locator('#filmDesk').waitFor({state:'visible'})
  await page.evaluate(()=>{
@@ -63,13 +63,31 @@ async function main(){
  await page.locator('#filmDesk summary').last().click()
  const overflow=await page.evaluate(()=>['filmDesk','filmMaker'].filter(id=>{const n=document.getElementById(id);return n.clientWidth&&n.scrollWidth>n.clientWidth+3}))
  assert.deepEqual(overflow,[])
- await page.reload()
+ await page.evaluate(async()=>{
+   if(!Editor.doc.scenes[0].music?.assetId)throw Error('missing theme')
+   const audio=new AudioContext()
+   const buffer=audio.createBuffer(1,24000,24000)
+   const pcm=buffer.getChannelData(0)
+   for(let i=0;i<pcm.length;i++)pcm[i]=.18*Math.sin(i*.13)
+   const clip=Editor.takeWav(buffer,0,1,false)
+   SVSTTS.synth=async(t,v,o)=>{if(o.engine!=='smart'||o.fallback!==false)throw Error('unexpected engine');return {blob:clip,words:[]}}
+   await Editor.film.voice(current,()=>{},()=>false)
+   if(!Editor.doc.scenes.every(s=>s.lines.every(l=>l.audioId&&l.lip?.length)))throw Error('lip data')
+   const {job}=await Editor.film.job('720',24)
+   if(Object.keys(job.assets).length<7)throw Error('job assets')
+   await audio.close()
+   console.log('voice and job ready')
+  })
+  console.log('audio fixture, music and job passed',width)
+  await page.reload()
  await page.waitForSelector('#filmDesk')
  assert.equal(await page.evaluate(()=>Editor.doc.scenes.length),3)
  console.log('Studio UI passed',width)
  await page.close()
  }
  }finally{await browser.close();server.kill()}
+ const {plan}=await import('../render-kit/lib.mjs')
+ assert.deepEqual(plan({total:9,settings:{fps:10},doc:{scenes:[{dur:3,chapter:0},{dur:6,chapter:1}]}},5).map(c=>c.f1),[30,80,90])
  for(const [res,w] of [['720',1280],['1080',1920],['4k',3840]]){
  const file='/tmp/'+res
  fs.writeFileSync(file+'.json',JSON.stringify({title:'review',settings:{res,fps:2,tts:false},doc:{ratio:'16:9',cast:[],scenes:[{dur:1,layers:[{kind:'bg',proc:'village',start:0,dur:1,keys:[]}]}]},assets:{}}))

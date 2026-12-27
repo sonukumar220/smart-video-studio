@@ -198,7 +198,19 @@ export function plan(prep,chunkSec){
   if(!Number.isFinite(maxSec)||maxSec<=0)throw Error('chunk-sec सकारात्मक होना चाहिए।');
   const total=Math.round(totalSec*fps),per=Math.max(1,Math.round(maxSec*fps)),out=[];
   if(Math.ceil(total/per)>18000)throw Error('बहुत छोटे रेंडर हिस्से। chunk-sec बढ़ाएँ।');
-  for(let f=0,i=0;f<total;f+=per,i++)out.push({id:i,f0:f,f1:Math.min(total,f+per)});
+  const scenes=prep.doc?.scenes||[],edges=[]
+  if(scenes.some(s=>s.chapter!=null)){
+    const {starts}=R.timelineStarts(scenes)
+    for(let i=1;i<scenes.length;i++)if(scenes[i].chapter!==scenes[i-1].chapter){
+      const f=Math.round(starts[i]*fps)
+      if(f>0&&f<total&&f!==edges.at(-1))edges.push(f)
+    }
+  }
+  for(let f=0,i=0,j=0;f<total;i++){
+    while(j<edges.length&&edges[j]<=f)j++
+    const end=Math.min(total,f+per,edges[j]??total)
+    out.push({id:i,f0:f,f1:end});f=end
+  }
   return out;
 }
 export function validChunk(file,chunk,settings,ratio){

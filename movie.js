@@ -2,6 +2,7 @@ const MovieTools=(()=>{
 function audit(d){
  const out=[],cast=new Map((d.cast||[]).map(c=>[c.id,c])),names=new Map()
  function add(i,msg,panel='lines',line=-1){out.push({i,msg,panel,line})}
+ if(d.expectedScenes&&d.expectedScenes!==d.scenes?.length)add(-1,'स्क्रिप्ट में '+d.expectedScenes+' सीन थे, अभी '+d.scenes.length+' हैं','scene')
  if(!d.scenes?.length)add(-1,'कोई सीन नहीं','scene')
  for(const c of cast.values()){
   const name=String(c.name||'').trim()
@@ -96,7 +97,7 @@ return {audit,silence,chapters,direct,progress}
  function summary(d){el('filmSummary').textContent=d.scenes.length+' सीन · '+R.timecode(R.projectLength(d));el('filmScene').max=d.scenes.length}
  document.addEventListener('movie-open',e=>{
   if(e.detail!==current||Editor.projectId!==current||curStep==='script')return
-  clear();desk.hidden=false;el('filmScene').value=1;summary(Editor.doc)
+  clear();desk.hidden=false;el('filmScene').value=1;el('filmProgress').value=0;summary(Editor.doc)
   note('प्रीव्यू के बाद आवाज़ और गुणवत्ता जाँचें।')
   const p=getP(current)
   if(p?.movieDub&&!task){p.movieDub=false;putP(p);el('filmVoice').click()}
@@ -122,7 +123,7 @@ return {audit,silence,chapters,direct,progress}
    const tell=t=>{if(current===owner)note(t)}
    const lock=b=>{desk.querySelectorAll('button:not(#filmPause),select,input').forEach(x=>x.disabled=b);el('filmPause').disabled=!b}
    lock(true);el('filmProgress').value=0
-   try{await fn(d,tell,stale,signal,owner);if(!stale()){summary(d);el('filmProgress').value=100}}
+   try{const done=await fn(d,tell,stale,signal,owner);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}}
    catch(e){tell('त्रुटि • '+e.message)}
    finally{if(signal.aborted)tell('रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।');lock(false);task=null}
   }
@@ -148,7 +149,7 @@ return {audit,silence,chapters,direct,progress}
  }
  run('filmCheck',async(d,tell,stale)=>{const issues=await Editor.film.check(d,tell,stale);if(!stale()){show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')}})
  run('filmJob',async(d,tell,stale)=>{
-  if(!await scan(d,tell,stale)||stale())return
+  if(!await scan(d,tell,stale)||stale())return false
   const {job}=await Editor.film.job(el('filmRes').value,+el('filmFPS').value)
   if(stale())return
   link(new Blob([JSON.stringify(job)],{type:'application/json'}),'video.json')
@@ -170,10 +171,10 @@ return {audit,silence,chapters,direct,progress}
  }
  run('filmLocal',async(d,tell,stale,signal,id)=>{
   if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream)throw Error('यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं। PC जॉब चुनें।')
-  if(!await scan(d,tell,stale)||stale())return
+  if(!await scan(d,tell,stale)||stale())return false
   const res=el('filmRes').value,groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
-  const key='svs-movie-aa66985-r1-'+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
+  const key='svs-movie-aa66985-r2-'+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d),db=await cache()
   let done=0
   el('filmParts').replaceChildren()
@@ -188,6 +189,7 @@ return {audit,silence,chapters,direct,progress}
       tell(v.pc+'% • सीन '+(g.first+i)+' • भाग '+(j+1)+'/'+groups.length+' • बाकी लगभग '+R.timecode(total-done-t))
     }
     if(!blob?.size){
+      if(stale())return
       blob=await Editor.film.record(g,res,document.createElement('span'),el('filmLocal'),signal,update)
       if(stale())return
       if(JSON.stringify(d)!==source)throw Error('रेंडर के दौरान बदलाव हुआ। फिर शुरू करें।')

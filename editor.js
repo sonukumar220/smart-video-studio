@@ -273,6 +273,7 @@ const Editor = (() => {
       if(pid!==projectId||doc!==active)return;
       if(p.movieAuto&&p.script?.parts?.every(q=>q.scenes?.length)){
         active.subtitles=true
+        active.expectedScenes=active.scenes.length
         const chapters=p.script.parts.flatMap((q,i)=>q.scenes.map(()=>i))
         active.cast.forEach((c,i)=>{
           const info=p.script.characters?.find(a=>a.name===c.name)
@@ -280,7 +281,7 @@ const Editor = (() => {
           c.voice={...TT.PRESETS[female?'woman':'man'],pitch:((i%7)-3)*4+'Hz'}
         })
         active.scenes.forEach((s,i)=>{s.chapter=chapters[i];MovieTools.direct(s,i)})
-        if(p.movieMusic)try{await film.music(active,true)}catch(err){console.warn(err.message)}
+        if(p.movieMusic)try{await film.music(active,true)}catch(err){active.musicPending=true}
         if(pid!==projectId||doc!==active)return
       }
       await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
@@ -2508,17 +2509,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const assetId=await S.addAsset(await r.blob(),{name:'Studio theme',kind:'audio'})
       if(d!==doc)throw Error('प्रोजेक्ट बदला')
       d.scenes.forEach(s=>{if(!s.music?.assetId)s.music={assetId,vol:.08,loop:true,name:'Studio theme'}})
+      delete d.musicPending
       if(!init){await S.saveDoc(pid,d);changed()}
     },
     go(i,p,j){stop();goScene(i);if(j>=0)seek(scene().lines[j]?.start||0);panel(p,true);root.scrollIntoView({block:'start'})},
     preview(i){stop();goScene(i);root.scrollIntoView({block:'start'});return play('scene')},
     async check(d,notify,paused){
       const issues=MovieTools.audit(d),ctx=ac()
+      if(d.musicPending)issues.push({i:0,panel:'audio',msg:'संगीत लोड नहीं हुआ। संगीत लगाएँ दबाएँ।'})
       for(const [i,s] of d.scenes.entries()){
         if(d!==doc||paused())throw Error('जाँच रुकी')
         notify('ऑडियो जाँच • '+(i+1)+'/'+d.scenes.length)
         for(const [j,l] of (s.lines||[]).entries()){
           if(!l.audioId)continue
+          if(d!==doc||paused())throw Error('जाँच रुकी')
           if(l.voiceSrc==='tts'&&lineKey(l)!==l.voiceKey)issues.push({i,line:j,panel:'lines',msg:'संवाद बदलने के बाद आवाज़ फिर बनाएँ'})
           try{
             const buf=await S.audio(l.audioId,ctx)
