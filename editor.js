@@ -1010,6 +1010,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
       <button class="primary" data-golu>＋ गोलू हाथी · 3D</button>
       <button class="primary" data-deepu>＋ दीपू जुगनू · 3D</button>
+      ${type==='royal'||type==='places'?`<button data-pond style="display:inline-flex;align-items:center;gap:8px;min-height:48px"><img alt="" src="lotus-pond-thumb.webp" width="64" height="36" style="border-radius:5px">कमल तालाब · 4K लगाएँ</button>`:''}
       <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
         <p>दो नए सीन जोड़ें। संवाद बदलने और आवाज़ बनाने के लिए डायलॉग खोलें।</p>
         ${['राजा महाराजा','देवलोक','प्रेत लोक'].map(g=>`<button data-start3d="${g}">＋ ${g}</button>`).join('')}
@@ -1095,6 +1096,26 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     });
     const {type}=shelf,limit=12;
     const royal=type==='royal';
+    const pond=get('[data-pond]');
+    if(pond)pond.onclick=async()=>{
+      stop();
+      const sc=scene(),existing=sc.layers.find(l=>l.kind==='bg'),old=existing?.assetId;
+      pond.disabled=true;note.textContent='कमल तालाब लोड हो रहा है…';
+      try{
+        const r=await fetch('lotus-pond-4k.webp');
+        if(!r.ok)throw Error();
+        const assetId=await S.addAsset(await r.blob(),{name:'कमल तालाब · 4K'});
+        const pic=await S.imgAsync(assetId);
+        if(pic?.naturalWidth!==3840||pic.naturalHeight!==2160)throw Error();
+        if(scene()!==sc||!pond.isConnected||sc.layers.find(l=>l.kind==='bg')!==existing||existing?.assetId!==old)return;
+        before();
+        const bg=existing||bgLayer('forest',sc.dur);
+        if(!existing)sc.layers.unshift(bg);
+        Object.assign(bg,{name:'कमल तालाब',assetId,illus:false,tod:''});
+        changed();note.textContent='✓ कमल तालाब लगा दिया';
+      }catch{note.textContent='तालाब लोड नहीं हुआ। फिर कोशिश करें।'}
+      finally{pond.disabled=false}
+    };
     if(royal){
       get('[data-direction]').onchange=e=>{shelf.angle=+e.target.value;paint()};
       get('[data-lake]').onclick=async e=>{
