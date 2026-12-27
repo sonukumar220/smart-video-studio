@@ -2,9 +2,10 @@
 (function(root){
   const sourceNames=new Set(['lotus-pond-4k.webp','palace-king.webp','palace-boy.webp','palace-girl.webp','story-yard.jpg','palace-theme.mp3']);
   async function build(pack,key,S,fetchAsset,report=()=>{},acting=null){
-    if(pack.version!==1||!['compact','full','pond','chiku','phool'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
-    const doc=JSON.parse(JSON.stringify(pack[key==='phool'?'chiku':key])),scene=doc.scenes[0];
-    if(key==='phool'){
+    if(pack.version!==1||!['compact','full','pond','chiku','phool','kesar'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
+    const staged=key==='phool'||key==='kesar';
+    const doc=JSON.parse(JSON.stringify(pack[staged?'chiku':key])),scene=doc.scenes[0];
+    if(staged){
       const actor=scene.layers.find(l=>l.kind==='char'&&l.castId===acting?.castId);
       if(!actor||acting.version!==1||scene.dur!==15||!acting.joints)
         throw Error('चीकू और मूवमेंट का संस्करण मेल नहीं खाता।');
@@ -17,6 +18,15 @@
       scene.cam={...acting.cam,keys:track(acting.cam?.keys)};
       for(const k of ['keys','angles','cues'])actor[k]=track(acting[k]);
       actor.joints=Object.fromEntries(Object.entries(acting.joints).map(([k,v])=>[k,track(v)]));
+      if(key==='kesar'){
+        const cast=doc.cast.find(c=>c.id===actor.castId);
+        if(cast?.rig?.preset!=='chiku_v1')throw Error('कहानी का संस्करण बदल गया है।');
+        scene.name='केसर और जादुई बीज';
+        cast.rig.preset='kesar_v1';
+        actor.name=cast.name='केसर लाल पांडा';
+        for(const line of scene.lines)if(line.castId===cast.id)line.speaker=cast.name;
+        actor.grips={R:'flower'};
+      }
     }
     const ids=new Set([...doc.cast.map(c=>c.assetId),scene.music?.assetId,...scene.layers.map(l=>l.assetId).filter(Boolean),...scene.lines.map(l=>l.audioId)].filter(Boolean));
     const assets=new Map(),change=new Map();
@@ -51,13 +61,14 @@
   }
   for(const button of buttons)button.onclick=async()=>{
     const S=root.SVSStore,key=button.dataset.take;
-    const title=key==='phool'?'फूल का सच · 15 सेकंड':key==='chiku'?'चीकू और बीज का राज़ · 15 सेकंड':key==='pond'?'तालाब पर सच की जीत · 15 सेकंड':key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
+    const title=key==='kesar'?'केसर और जादुई बीज · 15 सेकंड':key==='phool'?'फूल का सच · 15 सेकंड':key==='chiku'?'चीकू और बीज का राज़ · 15 सेकंड':key==='pond'?'तालाब पर सच की जीत · 15 सेकंड':key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
     buttons.forEach(b=>b.disabled=true);
     status.textContent='तैयार कहानी खुल रही है…';
     const start=location.hash;
     try{
-      const pack=await (await get((key==='chiku'||key==='phool')?'chiku-take-v1.json':key==='pond'?'pond-take-v1.json':'story-takes-v1.json')).json();
-      const acting=key==='phool'?await (await get('v25-acting.json')).json():null;
+      if(key==='kesar')await root.SVSKesar.load();
+      const pack=await (await get((key==='chiku'||key==='phool'||key==='kesar')?'chiku-take-v1.json':key==='pond'?'pond-take-v1.json':'story-takes-v1.json')).json();
+      const acting=key==='kesar'?await (await get('kesar-acting-v1.json')).json():key==='phool'?await (await get('v25-acting.json')).json():null;
       const {doc,assets}=await build(pack,key,S,async name=>(await get(name)).blob(),
         (done,total)=>status.textContent='चित्र और आवाज़ · '+done+' / '+total,acting);
       if(location.hash!==start){status.textContent='कहानी खोलने के लिए फिर चुनें।';return}

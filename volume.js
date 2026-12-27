@@ -48,9 +48,12 @@
     const ct=cos(turn),sn=sin(turn),tilt=Number.isFinite(st.pitch)?max(-65,min(65,st.pitch))*rad:.085,up=cos(tilt),down=sin(tilt);
     const elevated=abs(tilt-.085)>.035;
     const move=act==='walk'||act==='run';
-    const length=sp.preset==='chiku_v1'?(act==='run'?8:6):(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);
+    const panda=person&&sp.preset==='kesar_v1';
+    const K=panda?(node?require('./kesar-rig.js'):root.SVSKesar):null;
+    let mesh;
+    const length=panda||sp.preset==='chiku_v1'?(act==='run'?8:6):(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);
     const phase=move&&Number.isFinite(st.travel)?
-      st.travel*.54*PI/(length*max(.55,abs(sn))*(sp.preset==='chiku_v1'?box.h:1))+.54*PI:t*(act==='run'?10:6);
+      st.travel*.54*PI/(length*max(.55,abs(sn))*(panda||sp.preset==='chiku_v1'?box.h:1))+.54*PI:t*(act==='run'?10:6);
     const step=move?sin(phase):0;
     const scale=st.h*(person?box.h/1.05:box.h)/100;
     const tr=ctx.getTransform(),baseDensity=Math.hypot(tr.a,tr.b)||1;
@@ -289,9 +292,9 @@
         sweep(at(j),at(j+1),.52,.52,'#723315');
       }
     }
-    if(person&&(sp.preset==='chiku_v1'||sp.preset==='deepu_v1'||sp.preset==='golu_v1')){
+    if(person&&(panda||sp.preset==='chiku_v1'||sp.preset==='deepu_v1'||sp.preset==='golu_v1')){
       // Bind pivots and oriented ellipsoids from the same Blender source as deepu-v1.glb.
-      const [bones,parts]=sp.preset==='golu_v1'?goluRest:sp.preset==='chiku_v1'?chikuRest:deepuRest,poseMap={},cycle=t*PI;
+      const [bones,parts]=panda?[K.get().bones,[]]:sp.preset==='golu_v1'?goluRest:sp.preset==='chiku_v1'?chikuRest:deepuRest,poseMap={},cycle=t*PI;
       const angry=face==='angry',sad=['sad','cry','shy'].includes(face);
       function joint(name,rx=0,ry=0,rz=0,dy=0,sx=1,sy=1,dx=0){
         const [parent,[x,y,z]]=bones[name],up=poseMap[parent]||((a,b,c)=>[a,b,c]);
@@ -302,17 +305,19 @@
           return up(x+dx+m*e-h*f,y+dy+m*f+h*e,z+l*c-i*d);
         };
       }
-      if(sp.preset==='chiku_v1'){
+      if(panda||sp.preset==='chiku_v1'){
         const hop=act==='jump'?Math.max(0,sin(2*cycle)):0;
         const crouch=pose.sit?9:gait*(1.65+.75*cos(2*phase));
         joint('Root',0,0,0,lift-crouch);
         joint('Body',-(J.lean??(pose.lean*22))*rad,0,(J.sway??1.8*sin(cycle))*rad,.28*sin(cycle));
+        if(panda)joint('Neck',.018*sin(cycle));
         joint('Head',-(J.headPitch??(sad?-11:2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0)))*rad,
           (J.turn??5*sin(cycle*.75))*rad,(J.tilt??(sad?7:2*sin(cycle)))*rad);
         const [op,width,round=0]=mouth;
         joint('Jaw',0,0,0,-.9-op,.52+width-.19*round,.14+1.29*op);
-        joint('Tail',(J.tail??16*sin(2*cycle))*rad);
-        joint('Scarf',(J.scarf??(12*sin(cycle)+gait*23))*rad);
+        if(panda)joint('Tail',.065*sin(cycle),.14*sin(cycle*.8)+gait*.09*sin(phase-.65),(J.tail??(6*sin(cycle-1)+gait*4*cos(phase)))*rad);
+        else joint('Tail',(J.tail??16*sin(2*cycle))*rad);
+        if(!panda)joint('Scarf',(J.scarf??(12*sin(cycle)+gait*23))*rad);
         for(const d of [-1,1]){
           const s=d===1?'L':'R',a=(key,v=0)=>(J[s+key]??v)*rad,held=st.grips?.[s];
           const wave=d===1&&act==='wave',salute=pose.namaste,point=d===1&&act==='point';
@@ -320,19 +325,33 @@
           joint('Eye'+s);
           joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:0),(scared?1.8:0)+(J.browLift||0));
           joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
-          joint('Fore'+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
+          joint((panda?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
+          if(panda){
+            joint('Hand'+s,0,d*a('twist'),-d*a('wrist'));
+            joint('Thumb'+s,-a('curl',held?52:0)*.42,0,d*.08);
+            joint('Fingers'+s,-a('curl',held?64:0));
+            if(held){
+              // Stabilize upright props against elbow flexion, while retaining
+              // the hand's moving grip point and independent wrist controls.
+              const anchor=poseMap['Hand'+s](d*18.8,22.5,8);
+              M.grip({rod,ball,dot,modeled:true},d,anchor,s,J,held,'#40202a');
+            }
+          }else{
           joint('Paw'+s,0,a('twist'),-d*a('wrist'));
           joint('Digits'+s,-a('curl',held?70:0));
           if(held)M.grip({rod,ball,dot},d,poseMap['Paw'+s](d*18,19,5),s,J,held,'#ffefd1');
+          }
           // Solve the knee from the ankle target. The support paw stays level.
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1,contact=u<.54;
           const f=contact?u/.54:(u-.54)/.46;
           const reach=pose.sit?10:gait*(act==='run'?8:6)*(contact?1-2*f:-cos(PI*f));
           const rise=contact?0:gait*(act==='run'?7:4)*sin(PI*f)**2;
-          const h=20-crouch-rise,flex=2*Math.acos(min(1,Math.hypot(h,reach)/20));
-          const thigh=a('hip',(Math.atan2(reach,h)+flex/2)/rad+hop*26),knee=a('knee',flex/rad+hop*40);
-          joint('Thigh'+s,-thigh,0,d*a('hipOut'));
-          joint('Shin'+s,knee);
+          const h=(panda?19:20)-crouch-rise;
+          const flex=panda?Math.acos(max(-1,min(1,(h*h+reach*reach-181)/180))):2*Math.acos(min(1,Math.hypot(h,reach)/20));
+          const offset=panda?Math.atan2(9*sin(flex),10+9*cos(flex)):flex/2;
+          const thigh=a('hip',(Math.atan2(reach,h)+offset)/rad+hop*26),knee=a('knee',flex/rad+hop*40);
+          joint((panda?'Hip':'Thigh')+s,-thigh,0,d*a('hipOut'));
+          joint((panda?'Knee':'Shin')+s,knee);
           joint('Foot'+s,a('ankle',(thigh-knee)/rad));
         }
       }else if(sp.preset==='golu_v1'){
@@ -401,7 +420,19 @@
       // eye assembly together, including highlights, even with tilt and yaw.
       const openness=Number.isFinite(opt.blink)?max(0,min(1,opt.blink)):1;
       const lids={};
-      if(openness<1){
+      if(panda){
+        const closed=mouth[0]<.085;
+        mesh=K.project(poseMap,view,openness,J.gaze||0,closed);
+        left=min(left,mesh.left);right=max(right,mesh.right);bottom=min(bottom,mesh.bottom);top=max(top,mesh.top);
+        if(closed){
+          const arc=u=>poseMap.Head(4.7*u,51.9+(smile?1.7:sad?-.95:.66)*u*u,20.24-.14*u*u);
+          for(let i=-5;i<5;i++)rod(arc(i/5),arc((i+1)/5),.42,'#4e1222');
+        }
+        if(openness<=.17)for(const d of [-1,1]){
+          const lash=u=>poseMap.Head(d*(10.2+5.8*u),63.2+1.5*u*u,20.28-.64*u*u-.27*u);
+          for(let i=-5;i<5;i++)rod(lash(i/5),lash((i+1)/5),.55,'#271425');
+        }
+      }else if(openness<1){
         const head=poseMap.Head,origin=view(head(0,0,0));
         const axis=v=>view(head(...v)).map((x,i)=>x-origin[i]);
         const right=axis([1,0,0]),vertical=axis([0,1,0]);
@@ -714,7 +745,7 @@
     }else{
       creatures({kind,sp,st,t,move,step,phase,bounce,skin,shirt,trim,eyes,lips,ball,rod,limb,dot,box});
     }
-    if(!shapes.length)return;
+    if(!shapes.length&&!mesh)return;
     // Render only visible pixels. The pixel density follows camera zoom and
     // export dimensions, never the size of a cached preview thumbnail.
     const ox=tr.a*st.x+tr.c*st.y+tr.e,oy=tr.b*st.x+tr.d*st.y+tr.f;
@@ -730,6 +761,7 @@
     const width=Math.ceil(right*units)-left+1,height=top-Math.floor(bottom*units)+1;
     const w=Math.ceil(width/16)*16,h=Math.ceil(height/16)*16;
     const target=surface(ctx,w,h),pixels=target.image.data,zbuf=target.z;
+    if(mesh)K.paint(mesh,pixels,zbuf,left,top,units,width,height,w);
     const drape=()=>M.garment(ctx,dress,{pixels,zbuf,left,top,units,w,h},node?require('./palace.js'):root.SVSPalace);
     for(let index=0;index<shapes.length;index++){
       // Draw skirt/kurta over the leg pass, then depth-test hands against fabric.

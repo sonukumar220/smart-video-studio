@@ -21,7 +21,8 @@
     }))];
   const rabbitGroups=[...groups,['कान और पूँछ',['Rear','दायाँ कान',-24,70],['Lear','बायाँ कान',-24,70],
     ['Rflop','दायाँ कान आगे',-65,65],['Lflop','बायाँ कान आगे',-65,65],['tail','पूँछ',-55,55],['scarf','स्कार्फ़',-60,60]]];
-  const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
+  const pandaGroups=[...groups,['कान, भौंहें और पूँछ',...rabbitGroups.at(-1).slice(1,-1),['browLift','भौंहें उठाएँ',-2,3]]];
+  const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups,...pandaGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
   function sample(layer,t){
     const out={},tracks=layer.joints||{};
     for(const [k,[lo,hi]] of Object.entries(bounds)){
@@ -74,7 +75,7 @@
     else if(item==='torch'){rod(at(-7),at(12),1.1,wood);dot(at(12),2.4,gold);rod(at(13),at(19,1),2.3,'#ff5421');rod(at(13,0,1.35),at(17,.5,1.35),1.65,'#fff16b')}
     else if(item==='staff')rod(at(-min(42,p[1]-1)),at(34),1.2,wood);
     else if(item==='ball')dot(at(5),5,'#e25429',.25);
-    if(s==='T')return; // The trunk tip is already modeled, with no human fingers.
+    if(s==='T'||o.modeled)return; // The trunk tip is already modeled, with no human fingers.
     const curl=item?1:(m[s+'curl']||0)/100;
     const palm=m[s+'palm']||0;
     if(!item&&palm>.08){
@@ -308,7 +309,7 @@
     }
     if(royal&&g.coverLegs)royalVeil(g,D,veil);
   }
-  const api={garment,paintHead,groups,elephantGroups,rabbitGroups,bounds,sample,set,items,arm,grip,marks,face};
+  const api={garment,paintHead,groups,elephantGroups,rabbitGroups,pandaGroups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
 
