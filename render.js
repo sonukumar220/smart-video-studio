@@ -451,15 +451,17 @@
     if(ts.manual)return kit[ts.vis]||rest;
     const detail=own&&L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
     const hints=own&&L.hindiLip!==false?phrasing(line).hints:null;
+    const bands=detail?.bands;
+    const features=u=>bands?.[Math.round(u/detail.dt)];
     const value=u=>{
       const raw=kit[PUP().visemeAt(cues,u)]||rest;
       // Sample short closures at the nearest visible frame even in fast Hindi.
       const h=hints?.find(k=>u>=k.a&&u<k.b);
       if(hints&&raw!==rest&&h?.shape!=='A'){
         const closure=hints.find(k=>k.shape==='A'&&k.b-k.a>=.015&&k.b-k.a<.05&&Math.abs(u-(k.a+k.b)/2)<.025);
-        if(closure)return kit.A;
+        if(closure&&(!bands||features(u)?.[0]<72))return kit.A;
       }
-      if(h?.shape==='A')return kit.A;
+      if(h?.shape==='A'&&(!bands||features(u)?.[0]<72))return kit.A;
       let base=raw,energy=null;
       if(detail?.data?.length&&detail.dt>0){
         if(u<0)return rest;
@@ -469,11 +471,20 @@
         if(!raw[0]&&energy>=(raw===rest?.27:.34))base=kit.B;
       }
       if(!base[0])return base;
-      const weight=h?.shape==='H'?.22:.68;
+      const band=features(u);
+      const weight=h?.shape==='H'?.22:h?.shape==='A'&&band?0:.68;
       const out=h?base.map((v,i)=>lerp(v,kit[h.shape][i],weight)):base.slice();
       if(energy!=null){
         const opening=.07+.5*energy;
         out[0]=Math.min(.61,out[0]*.64+opening*(1-.5*out[2])*.36);
+      }
+      if(band&&hints){
+        const [strength,bright,noise]=band
+        const roll=(h?.shape==='F'||h?.shape==='E')*(1-bright/100)
+        out[2]=clamp(out[2]+.21*roll-.11*bright/100)
+        out[1]=clamp(out[1]+.09*bright/100-.055*roll,.12,.95)
+        out[0]*=1-.29*noise/100
+        if(strength<3)return rest
       }
       return out;
     };
@@ -561,6 +572,12 @@
       if(!other)return;
       const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
       const direction=Math.sign(dx)*(L.flip?-1:1);
+      if(L.filmAct&&L.eyeAct!==false){
+        const shift=arc(.04,.14,.27,Math.min(d,.96))
+        J.gaze??=direction*(13*env+14*shift)
+        J.headPitch??=env*(ask?-3:2)+2.6*speechPulse(beats,p-.26,.17,.28)
+        J.sway??=direction*env*(1.4+1.25*Math.sin(2.1*p))
+      }
       J.turn??=env*clamp(direction*35-yaw,-17,17);
       // Delay the listener's response, then settle before the next line.
       const urgent=/जल्दी|भागो|रुको|खतरा|बचाओ|हटो/.test(ln.text);
@@ -581,6 +598,12 @@
     const nod=beats.length?speechPulse(beats,p-.09,.15,.30)*env:0;
     const lift=beats.length?speechPulse(beats,p,.34,.48)*env:0;
     const side=yaw+(J.turn||0)<0?'R':'L',alt=side==='L'?'R':'L';
+    if(L.filmAct){
+      const sign=L.flip?-1:1
+      J.headPitch??=env*(ask?-3.6:1.3)+nod*3.4-1.8*beat
+      J.turn??=sign*env*(3.8*Math.sin(2.1*p)+2*lift)
+      if(L.eyeAct!==false)J.gaze??=sign*(8*env-13*beat+6*nod)
+    }
     const amplitude=clamp(L.gestureGain??1,0,1.5);
     J.tilt??=amplitude*((sorry?-10*env:ask?7*env-4*beat:shock?-6*hold:3*hold-4*answer)+(side==='R'?-1:1)*(nod*4-beat*2));
     J.lean??=amplitude*((sorry?10*env:shock?-7*hold:3*env+2*beat)+nod*(style==='nod'?8:3));

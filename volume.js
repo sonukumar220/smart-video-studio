@@ -113,12 +113,14 @@
       }
     }
     function lips(x,y,z,r){
-      const open=mouth[0]*r*1.5,w=r*(mouth[1]*1.7+.16);
+      const round=person?max(0,min(1,mouth[2]||0)):0;
+      const open=mouth[0]*r*1.5,w=r*(mouth[1]*1.7+.16)*(1-.18*round);
+      if(person){y-=open*.24;z+=round*r*.22;}
       const slope=smile?.38:face==='sad'||face==='angry'?-.36:0;
       if(open>.04){
         ball(x,y,z,w,open+.18*r,.29*r,'#521c29');
         ball(x,y-.54*open,z+.24*r,w*.63,.28*open,.08*r,'#ef6f74');
-        if(open>.52*r)ball(x,y+.6*open,z+.23*r,w*.75,.13*open,.1*r,white);
+        if(open>.52*r&&round<.62)ball(x,y+.6*open,z+.23*r,w*.75,.13*open,.1*r,white);
       }else for(const d of [-1,1])rod([x,y,z+.12*r],[x+d*w,y+slope*r,z],.105*r,'#762e32');
     }
     // Swept spheres with smoothly tapered radii. All points are in model space.

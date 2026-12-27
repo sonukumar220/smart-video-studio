@@ -1,0 +1,30 @@
+name: Speech review
+on:
+  push:
+    branches: [speech-with-mitthu]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check deployed page
+        run: |
+          curl --fail --retry 2 -LsS https://sonukumar220.github.io/smart-video-studio/ -o /tmp/live.html
+          grep -oE '(editor|movie|app)\.js[^"]*' /tmp/live.html
+      - name: Studio tests
+        if: hashFiles('movie.js') != ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          npm install --prefix render-kit --no-audit --no-fund
+          npm install --no-save --no-package-lock playwright-core@1.52.0
+          node tests/movie-review.cjs
+          node tests/long-project.test.mjs
+          node speech-detail.test.js
+          node tests/speech-50.cjs --short

@@ -51,6 +51,28 @@ function audit(d){
  }
  return out
 }
+function faceCheck(sc,line,R,ratio,track){
+ const L=sc.layers.find(x=>x.kind==='char'&&!x.hidden&&x.castId===line.castId)
+ if(!L||!line.castId||!line.lip?.length||!track?.data?.length)return ''
+ const w=ratio==='9:16'?540:960,h=ratio==='16:9'?540:960
+ let quiet=0,leak=0,voiced=0,flat=0,miss=0,n=0
+ for(let k=0;k<track.data.length;k+=3){
+  const t=line.start+k*track.dt
+  if(t>=line.start+line.dur||t>=sc.dur)break
+  const state=R.layerState(L,t,w,h,.5,true),cam=R.camAt(sc,t,w,h)||{tx:0,ty:0,z:1}
+  const x=state.x*cam.z+cam.tx,y=(state.y-.82*state.h)*cam.z+cam.ty
+  n++;if(x<0||x>w||y<0||y>h||!R.isActive(L,t))miss++
+  const ts=R.talkState(sc,L,t),gap=R.smoothMouth(sc,L,t,ts)[0]*(L.lipPower??1)
+  if(track.data[k]<4){quiet++;if(gap>.11)leak++}
+  if(track.data[k]>60){voiced++;if(gap<.025)flat++}
+ }
+ const msgs=[]
+ if(n&&miss/n>.28)msgs.push('वक्ता का चेहरा फ़्रेम से बाहर हो सकता है')
+ if(quiet>=5&&leak/quiet>.34)msgs.push('विराम में होंठ खुल रहे हैं')
+ if(voiced>=6&&flat/voiced>.48)msgs.push('तेज़ आवाज़ पर भी होंठ बंद हैं')
+ if(line.lipDetail&&line.lipDetail.id!==line.audioId)msgs.push('पुरानी रिकॉर्डिंग का लिप डेटा')
+ return msgs.join(' • ')
+}
 function silence(buf){
  const size=Math.max(1,Math.round(buf.sampleRate*.05)),channels=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i))
  let max=0,run=0,loud=false
@@ -77,14 +99,14 @@ function chapters(scenes,limit=75){
 function direct(s,i){
  s.cam=s.lines?.some(l=>l.castId)?{mode:'dialogue',zoom:1.45+(i%3)*.12}:{mode:i%2?'in':'drift',zoom:1.15}
  for(const x of s.layers||[])if(x.kind==='char'){
-  x.autoGesture=true;x.eyeAct=true;x.listen=true;x.gestureGain=1
+  x.filmAct=true;x.autoGesture=true;x.eyeAct=true;x.listen=true;x.gestureGain=1
  }
 }
 function progress(done,total,elapsed,rendered){
  const left=Math.max(0,total-done)
  return {pc:Math.min(100,Math.floor(100*done/total)),eta:rendered>0?Math.ceil(elapsed*left/rendered):null}
 }
-return {audit,silence,chapters,direct,progress}
+return {audit,faceCheck,silence,chapters,direct,progress}
 })()
 ;(function(){
  const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t

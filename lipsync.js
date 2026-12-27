@@ -90,7 +90,18 @@
     const peak=Math.max(.001,sorted[Math.floor(sorted.length*.96)]||0);
     const floor=Math.max(.00015,peak*.035,Math.min(.15*peak,2*(sorted[Math.floor(sorted.length*.12)]||0)));
     const data=levels.map(x=>Math.round(100*Math.sqrt(Math.max(0,Math.min(1,(x-floor)/(peak-floor))))));
-    return {id,dt:step/sr,data};
+    // Relative strength, treble and frication at the same timestamps as the jaw.
+    const bands=levels.map((r,i)=>{
+      const end=Math.min(s.length,i*step+half)
+      let crossings=0,diff=0,count=0
+      for(let j=Math.max(1,i*step-half);j<end;j++){
+        const delta=s[j]-s[j-1]
+        diff+=delta*delta;crossings+=(s[j]<0)!==(s[j-1]<0);count++
+      }
+      const norm=x=>Math.round(100*Math.max(0,Math.min(1,x)))
+      return [norm(r/peak),norm(Math.sqrt(diff/Math.max(1,count))*sr/(Math.max(.001,r)*15000)),norm((crossings*sr/Math.max(count,1)-3200)/6700)]
+    })
+    return {id,dt:step/sr,data,bands};
   }
   const L = { mono, detail, analyze, fromRhubarb, offset, merge, fromAudioBuffer };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.SVSLip = L;
