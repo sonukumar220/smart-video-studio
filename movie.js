@@ -71,6 +71,17 @@ function faceCheck(sc,line,R,ratio,track){
  if(quiet>=5&&leak/quiet>.34)msgs.push('विराम में होंठ खुल रहे हैं')
  if(voiced>=6&&flat/voiced>.48)msgs.push('तेज़ आवाज़ पर भी होंठ बंद हैं')
  if(line.lipDetail&&line.lipDetail.id!==line.audioId)msgs.push('पुरानी रिकॉर्डिंग का लिप डेटा')
+ if(L.hindiLip!==false&&L.smoothLip!==false&&track.bands?.length){
+   const failed=[]
+   for(const h of R.alignedHints(line,track)){
+     if(h.shape!=='A'||h.b-h.a<.025)continue
+     const u=(h.a+h.b)/2,t=line.start+u
+     if((track.bands[Math.round(u/track.dt)]?.[0]??0)<15||!R.isActive(L,t))continue
+     const ts=R.talkState(sc,L,t)
+     if(ts.line===line&&R.smoothMouth(sc,L,t,ts)[0]*(L.lipPower??1)>.12)failed.push(u.toFixed(2))
+   }
+   if(failed.length)msgs.push('प/ब/म पर होंठ जाँचें • संवाद में '+failed.slice(0,3).join(', ')+' सेकंड (अनुमान)')
+ }
  return msgs.join(' • ')
 }
 function silence(buf){

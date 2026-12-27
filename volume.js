@@ -107,9 +107,12 @@
           ball(X,Y,z,r,r*1.17*b,.63*r,white);
           ball(X+(J.gaze||0)*r*.003,Y,z+.48*r,r*.68,r*.93*b,r*.34,sp.horror?'#dc253a':sp.eye,.17);
           ball(X+(J.gaze||0)*r*.003,Y,z+.72*r,.42*r,.68*r*b,.2*r,ink);
-          ball(X-.23*r,Y+.35*r*b,z+.91*r,.2*r,.2*r,.09*r,'#ffffff');
+          ball(X+((J.gaze||0)*.003-.23)*r,Y+.35*r*b,z+.91*r,.2*r,.2*r,.09*r,'#ffffff');
         }else ball(X,Y,z+.35*r,r,.11*r,.24*r,ink);
-        if(person)rod([X-d*r*.87,Y+1.63*r-brow,z-.16*r],[X+d*r*.91,Y+1.69*r+brow,z-.2*r],.2*r,ink);
+        if(person){
+          const lift=(J.browLift||0)*r*(1+.18*d)
+          rod([X-d*r*.87,Y+1.63*r-brow+lift,z-.16*r],[X+d*r*.91,Y+1.69*r+brow+.65*lift,z-.2*r],.2*r,ink)
+        }
       }
     }
     function lips(x,y,z,r){

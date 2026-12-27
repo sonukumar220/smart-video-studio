@@ -441,6 +441,30 @@
     const result={text:l.text,duration:l.dur,hints,pauses};
     speechCache.set(cues,result);return result;
   }
+  const alignedCache=new WeakMap()
+  function alignedHints(line,track){
+    const src=phrasing(line).hints
+    if(!track?.bands?.length||!(track.dt>0))return src
+    const cache=alignedCache.get(track)
+    if(cache?.src===src)return cache.list
+    // Move a predicted bilabial to a nearby measured dip, within its voiced phrase.
+    const list=src.map(h=>({...h}))
+    for(let i=0;i<list.length;i++){
+      const h=list[i],prev=list[i-1],next=list[i+1]
+      if(h.shape!=='A'||!prev||!next||prev.shape==='A'||next.shape==='A'||Math.abs(prev.b-h.a)>.001||Math.abs(next.a-h.b)>.001)continue
+      const mid=(h.a+h.b)/2,dt=track.dt,k=Math.round(mid/dt)
+      let score=track.bands[k]?.[0]??100,move=0
+      for(let j=Math.max(1,k-4);j<=k+4&&j<track.bands.length-1;j++){
+        const delta=j*dt-mid
+        if(Math.abs(delta)>.081||h.a+delta<prev.a+.02||h.b+delta>next.b-.02)continue
+        const cost=track.bands[j][0]+Math.abs(delta)*220+7
+        if(cost<score){score=cost;move=delta}
+      }
+      prev.b=h.a+=move;next.a=h.b+=move
+    }
+    alignedCache.set(track,{src,list})
+    return list
+  }
   function smoothMouth(scene,L,t,ts) {
     const kit=PUP().KIT.MOUTH, rest=kit.X;
     if(!ts.talking)return rest;
@@ -450,7 +474,7 @@
     const at=t-(+L.lipOffset||0)/1000-(own?line.start:0);
     if(ts.manual)return kit[ts.vis]||rest;
     const detail=own&&L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
-    const hints=own&&L.hindiLip!==false?phrasing(line).hints:null;
+    const hints=own&&L.hindiLip!==false?alignedHints(line,detail):null;
     const bands=detail?.bands;
     const features=u=>bands?.[Math.round(u/detail.dt)];
     const value=u=>{
@@ -481,7 +505,7 @@
       if(band&&hints){
         const [strength,bright,noise]=band
         const roll=(h?.shape==='F'||h?.shape==='E')*(1-bright/100)
-        out[2]=clamp(out[2]+.21*roll-.11*bright/100)
+        out[2]=clamp(out[2]+.21*roll-.11*bright/100,0,1)
         out[1]=clamp(out[1]+.09*bright/100-.055*roll,.12,.95)
         out[0]*=1-.29*noise/100
         if(strength<3)return rest
@@ -574,6 +598,7 @@
       const direction=Math.sign(dx)*(L.flip?-1:1);
       if(L.filmAct&&L.eyeAct!==false){
         const shift=arc(.04,.14,.27,Math.min(d,.96))
+        J.browLift??=env*(.16*shift+.22*speechPulse(beats,p-.2,.16,.32)+(ask?.13:0))
         J.gaze??=direction*(13*env+14*shift)
         J.headPitch??=env*(ask?-3:2)+2.6*speechPulse(beats,p-.26,.17,.28)
         J.sway??=direction*env*(1.4+1.25*Math.sin(2.1*p))
@@ -602,6 +627,7 @@
       const sign=L.flip?-1:1
       J.headPitch??=env*(ask?-3.6:1.3)+nod*3.4-1.8*beat
       J.turn??=sign*env*(3.8*Math.sin(2.1*p)+2*lift)
+      if(L.eyeAct!==false)J.browLift??=env*((shock?.31:ask?.19:sorry?-.08:0)+.17*beat-.09*nod)
       if(L.eyeAct!==false)J.gaze??=sign*(8*env-13*beat+6*nod)
     }
     const amplitude=clamp(L.gestureGain??1,0,1.5);
@@ -915,6 +941,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

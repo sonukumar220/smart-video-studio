@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('fs'),cp=require('child_process'),R=require('../render.js')
 const m=Function(fs.readFileSync('movie.js','utf8').split(';(function(){')[0]+';return MovieTools')()
 async function main(){
- const text='मेरी पतंग कहाँ है?',L={kind:'char',id:'hero',castId:'hero',start:0,dur:60,action:'idle',autoGesture:true,filmAct:true,keys:[{t:0,x:.5,y:.9,s:.55}]}
+ const text='माँ, पीली पतंग पुल पर मिली। मगर उस पर बाबा का नाम किसने लिखा?',L={kind:'char',id:'hero',castId:'hero',start:0,dur:60,action:'idle',autoGesture:true,filmAct:true,keys:[{t:0,x:.5,y:.9,s:.55}]}
  const line={text,start:0,dur:2,castId:'hero',audioId:'sample',lip:[[0,'D'],[1,'A'],[2,'X']]}
  const sc={dur:60,layers:[{kind:'bg',proc:'village',start:0,dur:60,keys:[]},L],lines:[line]}
  const check=()=>m.faceCheck(sc,line,R,'16:9',{dt:.02,data:Array(100).fill(85)})
@@ -29,7 +29,14 @@ async function main(){
  const buf={sampleRate:16000,getChannelData:()=>samples}
  const ls=require('../lipsync.js')
  line.lip=ls.fromAudioBuffer(buf);line.lipDetail=ls.detail(buf,line.audioId)
+ line.dur=samples.length/16000
  assert(line.lipDetail.bands.length>10)
+ const hints=R.alignedHints(line,line.lipDetail)
+ for(let t=0;t<line.dur;t+=1/30){
+   const mouth=R.smoothMouth(sc,L,t,R.talkState(sc,L,t))
+   assert(mouth.every(Number.isFinite))
+ }
+ console.log('Finite mouth shapes passed',hints.length,m.faceCheck(sc,line,R,'16:9',line.lipDetail))
  console.log('Decoded audio passed',samples.length,line.lip.length)
  return
  }

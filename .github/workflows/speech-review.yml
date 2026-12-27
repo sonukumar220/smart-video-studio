@@ -1,7 +1,7 @@
 name: Speech review
 on:
   push:
-    branches: [speech-with-mitthu]
+    branches: [speech-closure-bfbf59]
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,9 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-core
           npm install --prefix render-kit --no-audit --no-fund
           npm install --no-save --no-package-lock playwright-core@1.52.0
+          node tests/closure.cjs
+          node acting.test.js
+          node dialogue-acting.test.js
           node tests/movie-review.cjs
           node tests/long-project.test.mjs
           node speech-detail.test.js
