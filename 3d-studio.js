@@ -21,6 +21,7 @@
   const ENV={studio:null,village:'village',royal:'fort',mythic:'heavens',horror:'haunted'};
   const SIZES={landscape:[960,540],portrait:[540,960],square:[720,720]};
   const EXPORT_SIZES={landscape:[1280,720],portrait:[720,1280],square:[1080,1080]};
+  const STILL_SIZES={landscape:[3840,2160],portrait:[2160,3840],square:[3840,3840]};
   const DRAFT_SIZES={landscape:[480,270],portrait:[270,480],square:[360,360]};
   const QUALITY={draft:DRAFT_SIZES,standard:SIZES,hd:EXPORT_SIZES};
   const MOTION=['none','idle','walk','run','sit','talk','wave','point','dance','cheer','namaste','bow','nod','think','cry','laugh','sneak','stop','explain','scared','jump'];
@@ -28,6 +29,11 @@
   const color=(v,d)=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v:d;
   const key=(v,o,d)=>Object.prototype.hasOwnProperty.call(o,v)?v:d;
   function defaultPose(){return Object.fromEntries(ANGLES.map(([id])=>[id,0]));}
+  // Only the initial selection changes. Saved variant indices remain stable.
+  function suggestedLook(index){
+    const looks=[1,4,29,10,7,6,9,4,3,21,0,1,12,18,3,23,7,4,17,6,10,4,5,2,6,8,17];
+    return looks[index]??(index*13+7)%24;
+  }
   function makePreset(C,index,variant=0) {
     const n=Math.round(clamp(index,0,C.roles.length-1,5)),v=Math.round(clamp(variant,0,39,0));
     const actor=C.human(n*40+v),rig=actor.rig;
@@ -126,14 +132,14 @@
     const scale=Math.min(H*.68,W*1.25)*state.height*state.camera.zoom;
     const yaw=state.camera.yaw+state.bodyTurn;
     const y=H*(.82-Math.sin(state.camera.pitch*Math.PI/180)**2*.12);
-    P.draw(ctx,rig,{x:W/2,y,h:scale,style:'volume',yaw,pitch:state.camera.pitch,
+    P.draw(ctx,rig,{finePreview:true,x:W/2,y,h:scale,style:'volume',yaw,pitch:state.camera.pitch,
       joints:nativeJoints(state),grips:state.grips,mouth:(!cues&&state.pose.jaw)?[Math.min(.7,state.pose.jaw*.007),.5,0]:undefined,vis:cues?P.visemeAt(cues,t):undefined,lt:t*state.speed,action:state.motion,expr:state.expression,talking:cues?P.visemeAt(cues,t)!=='X':state.motion==='talk',seed:state.role*40+state.variant+1});
   }
   function mount(doc,P,C,B,M,Lip,Ex) {
     const $=id=>doc.getElementById(id),stage=$('stage'),status=$('status');
     if (!stage||!P||!C||!M||!Lip||!Ex) {if(status)status.textContent='3D लाइब्रेरी लोड नहीं हुई। पेज दोबारा खोलें।';return;}
     const ctx=stage.getContext('2d');if(!ctx){status.textContent='इस ब्राउज़र में कैनवास उपलब्ध नहीं है।';return;}
-    let state=makePreset(C,5,0),playing=false,frame=0,last=0,raf=0,drag=null,recording=null,draft=false,voice=null,audio=null,voiceURL=null,voiceCues=null,voiceLoad=0;
+    let state=makePreset(C,5,suggestedLook(5)),playing=false,frame=0,last=0,raf=0,drag=null,recording=null,draft=false,voice=null,audio=null,voiceURL=null,voiceCues=null,voiceLoad=0;
     const makeOpt=(value,label)=>{const o=doc.createElement('option');o.value=value;o.textContent=label;return o;};
     const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error);};
     const download=(blob,name)=>{const a=doc.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);};
@@ -166,7 +172,19 @@
       for(const k of state.keyframes){const b=doc.createElement('button');b.type='button';b.textContent=k.t.toFixed(2)+' सेकंड';b.setAttribute('aria-label','कीफ़्रेम '+k.t.toFixed(2)+' सेकंड');if(Math.abs(frame-k.t)<.015)b.className='selected-key';b.addEventListener('click',()=>seek(k.t));list.append(b);}
       $('keyframe-count').textContent=state.keyframes.length+'/'+MAX_KEYFRAMES;
     }
-    function render(){draw(ctx,draft?{...state,keyframes:[]}:state,frame,P,C,B,voiceCues);}
+    // Inspect the current pose without changing the saved camera or keyframes.
+    let orbitStart=null,orbitAngle=0;
+    function stopOrbit(){
+      orbitStart=null;orbitAngle=0;
+      $('orbit').textContent='↻ 360° देखें';$('orbit').setAttribute('aria-pressed','false');
+    }
+    function previewState(){
+      const source=draft?{...state,keyframes:[]}:state;
+      if(!orbitAngle)return source;
+      const pose=sampleTimeline(source,frame);
+      return {...pose,keyframes:[],camera:{...pose.camera,yaw:pose.camera.yaw+orbitAngle}};
+    }
+    function render(){draw(ctx,previewState(),frame,P,C,B,voiceCues);}
     function schedule(){
       if(!raf)raf=requestAnimationFrame(t=>{
         raf=0;if(playing){
@@ -176,10 +194,15 @@
           if(frame>=state.duration){frame=state.duration;setPlaying(false);}
           $('playhead').value=frame;$('playhead-value').textContent=frame.toFixed(2)+' / '+state.duration+' सेकंड';
         }
-        render();if(playing)schedule();
+        if(orbitStart!==null){
+          const f=clamp((t-orbitStart)/7200,0,1,0);
+          orbitAngle=f*360;
+          if(f===1)stopOrbit();
+        }
+        render();if(playing||orbitStart!==null)schedule();
       });
     }
-    function changed(){draft=true;persist();schedule();}
+    function changed(){stopOrbit();draft=true;persist();schedule();}
     function seek(t){
       setPlaying(false);frame=clamp(t,0,state.duration,0);
       if(state.keyframes.length){const q=sampleTimeline(state,frame);state.pose={...q.pose};state.active=[...q.active];state.camera={...q.camera};state.bodyTurn=q.bodyTurn;}
@@ -196,6 +219,11 @@
       $('height-value').textContent=state.height.toFixed(2)+'×';$('speed-value').textContent=state.speed+'×';
       $('body-lean').value=state.pose.bodyLean;$('body-lean-value').textContent=state.pose.bodyLean+'°';
       $('body-turn').value=state.bodyTurn;$('body-turn-value').textContent=state.bodyTurn+'°';
+      for(const b of $('look-picks').children){
+        const chosen=Number(b.dataset.role)===state.role;
+        b.setAttribute('aria-pressed',String(chosen));
+        b.style.borderColor=chosen?'#58dfc7':'';
+      }
       $('character-label').textContent=C.roles[state.role][0]+' · '+(state.variant+1);
       for(const [id] of ANGLES.filter(([id])=>id!=='bodyLean')){$('joint-'+id).value=state.pose[id];$('joint-'+id+'-value').textContent=state.pose[id]+'°';}
       syncCamera();syncTimeline();setSize();schedule();
@@ -206,7 +234,22 @@
         ...(reset?{}:{pose:old.pose,active:old.active,keyframes:old.keyframes,motion:old.motion,expression:old.expression,bodyTurn:old.bodyTurn,height:old.height,grips:old.grips})};
       sync();changed();
     }
-    $('role').addEventListener('change',()=>{$('variant').value='0';setVariant(true);});
+    for(const role of [10,11,25,2,3,5]){
+      const b=doc.createElement('button'),cv=doc.createElement('canvas');
+      b.type='button';b.dataset.role=String(role);
+      b.style.cssText='min-width:0;padding:4px;font-size:13px;line-height:1.6;white-space:normal';
+      cv.width=148;cv.height=162;cv.setAttribute('aria-hidden','true');
+      cv.style.cssText='display:block;width:100%;height:auto;border-radius:7px;margin-bottom:4px';
+      const look=makePreset(C,role,suggestedLook(role));
+      look.camera.zoom=role===2||role===3?1.45:1.08;
+      draw(cv.getContext('2d'),look,.1,P,C,B);
+      b.append(cv,C.roles[role][0]);
+      b.addEventListener('click',()=>{
+        $('role').value=String(role);$('variant').value=String(look.variant);setVariant(true);
+      });
+      $('look-picks').append(b);
+    }
+    $('role').addEventListener('change',()=>{$('variant').value=String(suggestedLook(+$('role').value));setVariant(true);});
     $('variant').addEventListener('change',()=>setVariant(false));
     for(const id of ['skin','outfit','hair','environment','motion','expression','aspect']){
       $(id).addEventListener('input',()=>{state[id]=$(id).value;if(id==='aspect')setSize();changed();});
@@ -221,12 +264,17 @@
     $('reset-camera').addEventListener('click',()=>{state.camera={yaw:28,pitch:5,zoom:1};syncCamera();changed();});
     $('reset-pose').addEventListener('click',()=>{state.pose=defaultPose();state.active=[];state.bodyTurn=0;state.grips={L:'',R:''};sync();changed();});
     const setPlaying=value=>{
-      playing=value;last=0;
+      stopOrbit();playing=value;last=0;
       if(value){draft=false;if(frame>=state.duration)frame=0;
         if(audio&&frame<voice.duration){audio.currentTime=frame;audio.play().catch(()=>say('आवाज़ नहीं चल सकी; दृश्य पूर्वावलोकन जारी है।',true));}
       }else if(audio)audio.pause();
       $('play').textContent=playing?'⏸ रोकें':'▶ एनिमेशन चलाएँ';$('play').setAttribute('aria-pressed',String(playing));schedule();
     };
+    $('orbit').addEventListener('click',()=>{
+      if(orbitStart!==null){stopOrbit();schedule();return;}
+      setPlaying(false);orbitStart=performance.now();
+      $('orbit').textContent='↻ वापस आएँ';$('orbit').setAttribute('aria-pressed','true');schedule();
+    });
     $('play').addEventListener('click',()=>setPlaying(!playing));
     $('playhead').addEventListener('input',()=>seek(+$('playhead').value));
     $('duration').addEventListener('change',()=>{
@@ -281,11 +329,23 @@
       catch(error){say('पात्र फ़ाइल नहीं खुली: '+error.message,true);}finally{e.target.value='';}
     });
     $('save-layer').addEventListener('click',()=>{download(new Blob([JSON.stringify(layerPayload(state,C),null,2)],{type:'application/json'}),'svs-3d-layer.json');say('मुख्य एडिटर में पात्र आयात करने वाली फ़ाइल तैयार। आवाज़ अलग से जोड़ें।');});
-    $('save-png').addEventListener('click',()=>{
-      const out=doc.createElement('canvas');[out.width,out.height]=EXPORT_SIZES[state.aspect];
-      draw(out.getContext('2d'),draft?{...state,keyframes:[]}:state,frame,P,C,B,voiceCues);
-      out.toBlob(blob=>{if(blob){download(blob,'svs-3d-character.png');say('PNG चित्र सहेजा गया।');}else say('चित्र सहेजा नहीं जा सका।',true);},'image/png');
-    });
+    async function savePicture(large){
+      const out=doc.createElement('canvas'),buttons=[$('save-png'),$('still4k')];
+      buttons.forEach(b=>b.disabled=true);
+      try{
+        [out.width,out.height]=(large?STILL_SIZES:EXPORT_SIZES)[state.aspect];
+        const x=out.getContext('2d');
+        if(!x)throw Error();
+        draw(x,previewState(),frame,P,C,B,voiceCues);
+        const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+        if(!blob)throw Error();
+        download(blob,large?'svs-3d-character-4k.png':'svs-3d-character.png');
+        say('PNG चित्र तैयार · '+out.width+' × '+out.height);
+      }catch{say(large?'4K चित्र नहीं बना। छोटे PNG का विकल्प आज़माएँ।':'चित्र सहेजा नहीं जा सका।',true);}
+      finally{out.width=out.height=1;buttons.forEach(b=>b.disabled=false);}
+    }
+    $('save-png').addEventListener('click',()=>savePicture(false));
+    $('still4k').addEventListener('click',()=>savePicture(true));
     const recordButton=$('save-webm');
     $('cancel-export').addEventListener('click',()=>recording?.abort());
     recordButton.addEventListener('click',async()=>{
@@ -304,5 +364,5 @@
     });
     sync();
   }
-  return {VERSION,JOINTS,ANGLES,VIEWS,ENV,SIZES,EXPORT_SIZES,QUALITY,MOTION,defaultPose,makePreset,normalize,cleanKeys,sampleTimeline,snapshot,layerPayload,buildRig,nativeJoints,draw,mount};
+  return {VERSION,JOINTS,ANGLES,VIEWS,ENV,SIZES,EXPORT_SIZES,STILL_SIZES,QUALITY,MOTION,suggestedLook,defaultPose,makePreset,normalize,cleanKeys,sampleTimeline,snapshot,layerPayload,buildRig,nativeJoints,draw,mount};
 });

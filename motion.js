@@ -260,8 +260,8 @@
     for(let j=start;j<end;j++){
       const y=(top-j-.5)/units,skirt=y<belt;
       const p=min(1,max(0,(y-hip)/(sh-hip))),u=max(0,(belt-y)/max(1,belt-hem));
-      const mid=waist*(wide?13:9.5),edge=royal?16.4:sari?16:wide?16:robe?12:10;
-      const ripple=tailored&&sari?(g.gait||0)*u*u:0;
+      const mid=waist*(wide?13:9.5),edge=royal?16.4:g.frock?17:sari?16:wide?16:robe?12:10;
+      const ripple=(tailored||!atlas)&&(sari||g.frock)?(g.gait||0)*u*u:0;
       const r=tailored?(skirt?mid+(edge*waist-mid)*Math.pow(u,.79):
         mid+(side+1.05-mid)*p*p+(sari?1.9:1.05)*Math.sin(p*PI*2+2.85)*sin(PI*p)):skirt?mid+(edge*waist-mid)*u:mid+(side+1.7-mid)*p*p;
       const rx=r*(y>sh-2?Math.sqrt(max(.01,1-((y-sh+2)/4)**2)):1),rz=rx*(tailored?.72:.79)+ripple*2.6;
@@ -279,6 +279,24 @@
         let col=skirt&&sari?cloth:shirt;
         const stripe=(local-(.85-1.64*p));
         if(abs(y-belt)<1.15||y-hem<1.4||(sari&&!skirt&&abs(stripe)<.29))col=trim;
+        if(!atlas&&!sari&&!g.frock&&!skirt){
+          const neck=sh+1-y;
+          if((z*ct+x*sn)>0&&neck>=0){
+            const v=abs(local),button=abs(neck-8-4*Math.round((neck-8)/4));
+            if(neck<5&&abs(v-(.53-.086*neck))<.105)col=trim;
+            if(neck>5&&neck<21&&v<.095&&v*v*85+button*button<.58)col=trim;
+          }
+        }
+        if(!atlas&&robe){
+          const border=y-hem;
+          if(abs(border-2.1)<.23||abs(y-belt-1.85)<.24)col=trim;
+          if(sari&&!skirt&&abs(abs(stripe)-.195)<.047)col=shirt;
+          if(skirt&&(g.regal||sari||g.frock)){
+            const xmot=local*6,ymot=border-4.3;
+            const diamond=abs(xmot-Math.round(xmot))*2.9+abs(ymot);
+            if(diamond<.86&&diamond>.36)col=trim;
+          }
+        }
         const shade=(tailored?.66+.08*Math.cos(f*2.6)+.055*Math.cos(local*27)*u:.71)+.29*front-.19*f+(skirt?.06*u*cos(26*local):0);
         const uv=(Math.floor(tv)*400+Math.floor(200+(!royal&&ct<0?-1:1)*sw*local))*4;
         const patterned=tex&&tex[uv+3]>220&&!(atlas==='potter'&&y-hem<.62);
