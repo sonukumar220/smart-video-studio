@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),R=require('../render')
-const line={text:'आमा',lip:[[0,'D'],[.78,'X']],start:0,dur:.78,castId:'a',audioId:'a'}
+const line={text:'तामा',lip:[[0,'D'],[.78,'X']],start:0,dur:.78,castId:'a',audioId:'a'}
 const track=line.lipDetail={id:'a',data:Array(40).fill(95),bands:Array.from({length:40},()=>[94,40,0]),dt:.02}
 track.bands[22][0]=25
-const h=R.alignedHints(line,track).find(h=>h.shape==='A')
+const h=R.alignedHints(line,track).find(h=>h.shape==='A'&&h.a>0)
 assert(Math.abs((h.a+h.b)/2-.44)<.001)
 const L={kind:'char',castId:'a',start:0,dur:1,keys:[{t:0,x:.3,y:.9,s:.6}],filmAct:true,autoGesture:true}
 const sc={layers:[L],lines:[line],dur:1}
