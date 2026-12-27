@@ -4808,6 +4808,162 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-v5"
+    },
+    {
+      "id": "premium-dot-v6-turtle",
+      "name": "बुद्धिमान कछुआ",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "turtle tortoise kachhua कछुआ कछुवे जलचर",
+      "file": "premium-dot-v6-turtle.webp",
+      "rect": [
+        0,
+        0,
+        1294,
+        881
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v6-pigeon",
+      "name": "नीला धूसर कबूतर",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "pigeon kabootar कबूतर कपोत नीला पक्षी",
+      "file": "premium-dot-v6-pigeon.webp",
+      "rect": [
+        0,
+        0,
+        1075,
+        1186
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v6-blacksmith",
+      "name": "गाँव के लोहार हरिराम",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "blacksmith lohar लोहार हरिराम गांव गाँव कारीगर",
+      "file": "premium-dot-v6-blacksmith.webp",
+      "rect": [
+        0,
+        0,
+        691,
+        1536
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v6-squirrel",
+      "name": "चंचल धारीदार गिलहरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "squirrel gilheri गिलहरी धारीदार जीव",
+      "file": "premium-dot-v6-squirrel.webp",
+      "rect": [
+        0,
+        0,
+        1168,
+        1299
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v6-kingfisher",
+      "name": "नीली रामचिरैया",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "kingfisher ramchiraiya रामचिरैया किलकिला पक्षी",
+      "file": "premium-dot-v6-kingfisher.webp",
+      "rect": [
+        0,
+        0,
+        1095,
+        1264
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v6-royal-kitchen",
+      "name": "शाही महल की रसोई — सुबह",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "royal palace kitchen rajmahal रसोई राजमहल शाही सुबह ताँबा",
+      "file": "premium-dot-v6-royal-kitchen.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-dot-v6-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v6"
     }
   ]
 }
