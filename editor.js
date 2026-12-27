@@ -2526,7 +2526,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           if(l.voiceSrc==='tts'&&lineKey(l)!==l.voiceKey)issues.push({i,line:j,panel:'lines',msg:'संवाद बदलने के बाद आवाज़ फिर बनाएँ'})
           try{
             const buf=await S.audio(l.audioId,ctx)
-            const msg=MovieTools.silence(buf)
+            const msg=MovieTools.silence(buf)||MovieTools.faceCheck(s,l,R,d.ratio,LS.detail(buf,l.audioId))
             if(msg||Math.abs(buf.duration-l.dur)>.35)issues.push({i,panel:'lines',line:j,msg:'संवाद '+(j+1)+' • '+(msg||'असली ऑडियो की अवधि अलग')})
           }catch{issues.push({i,line:j,panel:'lines',msg:'ऑडियो फ़ाइल नहीं खुली'})}
         }
