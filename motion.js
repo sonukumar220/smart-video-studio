@@ -87,7 +87,7 @@
     potter:[174,[3,134,19,127,175,90],[30,132,18,145,183,88],[59,131,9,189,0,88]],
     king:[188,[3,150,22,135,169,120],[24,145,17,154,181,117],[32,148,7,169,0,118]],
     elder:[226,[6,185,26,138,176,149],[24,185,22,151,183,149],[65,189,10,191,0,149]],
-    queen:[182,[4,145,19,135,173,116],[33,144,16,164,195,114],[57,145,8,197,0,115]],
+    queen:[182,[4,144,17,135,173,116],[31,143,15,164,196,115],[57,145,8,197,0,115]],
     mother:[177,[1,117,24,121,167,84],[12,115,23,131,171,78],[40,116,10,171,0,82]],
     boy:[216,[7,163,32,125,181,121],[42,162,26,161,207,121],[88,164,10,214,0,120]],
     girl:[209,[6,152,28,125,185,112],[54,146,22,175,218,107],[83,148,11,213,0,107]]
@@ -167,30 +167,67 @@
     }
   }
   const fabrics=new WeakMap();
+  // A curved panel behind the crown and shoulders. Project each horizontal
+  // strip into the same depth buffer as the sari, sleeves and hand props.
+  function royalVeil(g,D,tex){
+    const {left,top,w,h,units,pixels,zbuf}=D;
+    const {ct,sn,sh,shift,forward,gait,phase,hip}=g;
+    const high=sh+19,low=hip-24;
+    const first=max(0,Math.floor(top-high*units)),last=min(h,Math.ceil(top-low*units));
+    for(let j=first;j<last;j++){
+      const y=(top-j-.5)/units,t=(high-y)/(high-low),rise=min(1,max(0,(y-hip)/(sh-hip)));
+      const cx=shift*rise+gait*t*t*1.6*sin(phase-.9),cz=forward*rise-gait*t*t*2.1;
+      const width=Math.min(1,Math.sqrt(t*8))*(7+11*Math.pow(t,.64)),depth=6.8+7.7*Math.pow(t,.65);
+      let prevX,prevZ;
+      for(let k=0;k<=28;k++){
+        const u=k/14-1,x=cx+width*sin(1.28*u),z=cz-depth*cos(1.46*u)+.55*cos(8*PI*u)*t;
+        const sx=(x*ct+z*sn)*units-left,sz=z*ct-x*sn+.085*y;
+        if(k&&sx!==prevX){
+          const a=max(0,Math.ceil(min(sx,prevX)-.5)),b=min(w,Math.ceil(max(sx,prevX)-.5));
+          for(let i=a;i<b;i++){
+            const f=(i+.5-prevX)/(sx-prevX),s=u+(f-1)/14,edge=abs(s);
+            const v=t/(1-.19*edge);
+            if(v>1)continue;
+            const n=j*w+i,d=prevZ+f*(sz-prevZ);
+            if(d<=zbuf[n])continue;
+            const uv=(Math.floor(67+v*607)*400+Math.floor(200-s*(38+35*v)))*4;
+            const trim=edge>.945||v>.966||abs(edge-.89)<.012;
+            const shade=.86+.105*cos(8*PI*s)+.075*cos(13*PI*s+v)-.13*s;
+            const color=trim?[255,196,86]:tex[uv+3]>220?null:[27,107,85];
+            for(let c=0;c<3;c++)pixels[4*n+c]=shade*(color?color[c]:tex[uv+c]);
+            pixels[4*n+3]=255;zbuf[n]=d;
+          }
+        }
+        prevX=sx;prevZ=sz;
+      }
+    }
+  }
   function garment(ctx,g,D,P){
     const {left,top,w,h,units,pixels,zbuf}=D;
     const {hip,hem,sh,shift,forward,waist,side,sari,atlas,img,shirt,cloth,trim,ct,sn,robe}=g;
-    const wide=atlas==='elder',belt=hip+3,tailored=atlas==='potter'||atlas==='mother';
-    let tex;
+    const royal=atlas==='queen'&&!!img;
+    const wide=atlas==='elder',belt=royal?hip+4:hip+3,tailored=royal||atlas==='potter'||atlas==='mother';
+    let tex,veil;
     if(img){
       let pair=fabrics.get(img);
       if(!pair){pair=[];fabrics.set(img,pair)}
-      const back=ct<0?1:0;
-      if(!pair[back]){
-        const cv=node?new ctx.canvas.constructor(400,800):document.createElement('canvas');
-        cv.width=400;cv.height=800;
-        const x=cv.getContext('2d');P.draw(x,img,atlas,200,800,800,180*back,false,1,false);
-        pair[back]=x.getImageData(0,0,400,800).data;
+      for(const back of (royal?[0,1]:[ct<0?1:0])){
+        if(!pair[back]){
+          const cv=node?new ctx.canvas.constructor(400,800):document.createElement('canvas');
+          cv.width=400;cv.height=800;
+          const x=cv.getContext('2d');P.draw(x,img,atlas,200,800,800,180*back,false,1,false);
+          pair[back]=x.getImageData(0,0,400,800).data;
+        }
       }
-      tex=pair[back];
+      tex=pair[royal?0:ct<0?1:0];veil=pair[1];
     }
     const from=atlas?marks[atlas][0]+5:0;
-    const to=sari?735:wide?665:atlas==='potter'?530:atlas==='king'?488:536;
+    const to=royal?788:sari?735:wide?665:atlas==='potter'?530:atlas==='king'?488:536;
     const start=max(0,Math.floor(top-(sh+2)*units)),end=min(h,Math.ceil(top-hem*units));
     for(let j=start;j<end;j++){
       const y=(top-j-.5)/units,skirt=y<belt;
       const p=min(1,max(0,(y-hip)/(sh-hip))),u=max(0,(belt-y)/max(1,belt-hem));
-      const mid=waist*(wide?13:9.5),edge=sari?16:wide?16:robe?12:10;
+      const mid=waist*(wide?13:9.5),edge=royal?16.4:sari?16:wide?16:robe?12:10;
       const ripple=tailored&&sari?(g.gait||0)*u*u:0;
       const r=tailored?(skirt?mid+(edge*waist-mid)*Math.pow(u,.79):
         mid+(side+1.05-mid)*p*p+(sari?1.9:1.05)*Math.sin(p*PI*2+2.85)*sin(PI*p)):skirt?mid+(edge*waist-mid)*u:mid+(side+1.7-mid)*p*p;
@@ -198,8 +235,8 @@
       const center=(shift*ct+forward*sn)*p+1.25*ripple*sin(g.phase),z0=(forward*ct-shift*sn)*p+.085*y;
       const span=Math.hypot(rx*ct,rz*sn),slope=ct*sn*(rz*rz-rx*rx)/(span*span);
       const a=max(0,Math.floor((center-span)*units-left)),b=min(w,Math.ceil((center+span)*units-left));
-      const tv=from+(to-from)*(sh+2-y)/(sh+2-hem);
-      const sw=tailored?(sari?62+u*43:67+14*u):skirt?(wide?84:sari?55+u*58:56):56+12*p;
+      const tv=royal?(skirt?340+(to-340)*u:from+(340-from)*(sh+2-y)/(sh+2-belt)):from+(to-from)*(sh+2-y)/(sh+2-hem);
+      const sw=royal?(skirt?41+28*Math.min(1,u*5)+32*u**5:36+8*p):tailored?(sari?62+u*43:67+14*u):skirt?(wide?84:sari?55+u*58:56):56+12*p;
       for(let i=a;i<b;i++){
         const x=(i+left+.5)/units-center,f=x/span;
         if(abs(f)>1)continue;
@@ -210,12 +247,13 @@
         const stripe=(local-(.85-1.64*p));
         if(abs(y-belt)<1.15||y-hem<1.4||(sari&&!skirt&&abs(stripe)<.29))col=trim;
         const shade=(tailored?.66+.08*Math.cos(f*2.6)+.055*Math.cos(local*27)*u:.71)+.29*front-.19*f+(skirt?.06*u*cos(26*local):0);
-        const uv=(Math.floor(tv)*400+Math.floor(200+(ct<0?-1:1)*sw*local))*4;
+        const uv=(Math.floor(tv)*400+Math.floor(200+(!royal&&ct<0?-1:1)*sw*local))*4;
         const patterned=tex&&tex[uv+3]>220&&!(atlas==='potter'&&y-hem<.62);
         for(let c=0;c<3;c++)pixels[n*4+c]=shade*(patterned?tex[uv+c]:col[c]);
         pixels[n*4+3]=255;zbuf[n]=z+z0;
       }
     }
+    if(royal&&g.coverLegs)royalVeil(g,D,veil);
   }
   const api={garment,paintHead,groups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
@@ -230,6 +268,29 @@
   M.face=function(c,k,view,mouth,blink,gaze=0){
     base(c,k,view,null,blink,gaze);
     const f=M.marks[k]?.[view+1];if(!f||!mouth||mouth[0]<.075)return;
+    // The queen's original portrait has a painted smile. Blend the corners
+    // into the cheeks before drawing a closed, rounded or open speaking pose.
+    if(k==='queen'&&view<2&&mouth){
+      const [x,y,w]=f, [op,spread,round]=mouth;
+      const worried=['sad','cry','shy','scared','confused'].includes(mouth.emotion);
+      const bright=mouth.emotion==='happy',surprise=mouth.emotion==='surprised';
+      if(op<.03&&!worried&&!surprise&&mouth.emotion!=='angry')return;
+      c.save();c.translate(x,y+1);if(view)c.rotate(.098);
+      c.scale(w,w*.56);
+      const fade=c.createRadialGradient(0,0,.36,0,0,1.39);
+      fade.addColorStop(0,'#ffb585');fade.addColorStop(.63,'#f9aa76');fade.addColorStop(1,'rgba(239,151,87,0)');
+      c.fillStyle=fade;c.fillRect(-1.44,-1.42,2.88,2.84);
+      c.scale((.56+.59*spread)*(1-.42*round),1/.56);
+      const arc=worried?-.22:bright?.18:surprise?0:.06,h=Math.min(.58,op*.92);
+      c.beginPath();c.moveTo(-1,-arc*.6);
+      c.quadraticCurveTo(0,arc-h*.96,1,-arc*.6);
+      c.bezierCurveTo(.52,arc*.6+h*1.25,-.52,arc*.6+h*1.25,-1,-arc*.6);
+      c.lineWidth=.112;c.lineJoin='round';c.strokeStyle='#b94942';c.stroke();
+      c.fillStyle='#5b1723';c.fill();c.clip();
+      if(h>.13&&round<.68){c.fillStyle='#fff3df';c.fillRect(-.79,-.51,1.58,.48)}
+      if(h>.21){c.fillStyle='#e57279';c.beginPath();c.ellipse(0,h*1.06,.7,.18,0,0,2*Math.PI);c.fill()}
+      c.restore();return;
+    }
     const [x,y,w]=f,open=max(0,min(.72,+mouth[0]||0)),spread=max(0,min(1,+mouth[1]||0)),round=max(0,min(1,+mouth[2]||0));
     const rx=w*(.38+.37*spread)*(1-.30*round),ry=max(.7,w*open*.39);
     c.save();c.translate(x,y+(k==='king'?4.2:k==='elder'?2.3:1.2));

@@ -165,7 +165,8 @@
         pixels[p+2]=color[2]*light+spec+3;pixels[p+3]=255;
       }
     }
-    const village=atlas==='potter'||atlas==='mother';
+    const royal=atlas==='queen'&&!!portrait;
+    const village=atlas==='potter'||atlas==='mother'||royal;
     function handModel(elbow,wrist,d,s){
       // Carry the palm basis with the forearm. Supination opens the hand
       // towards the other speaker, without exchanging hand models mid-pose.
@@ -193,14 +194,21 @@
       sweep(p(2,-2.12,.66),p(3.68,-2.68,.7+curl),.77,.56,skin);
     }
     function sleeve(shoulder,elbow,wrist,d,s,item){
-      const mohan=atlas==='potter',R=mohan?3.65:3.08;
+      const mohan=atlas==='potter',R=mohan?3.65:royal?2.94:3.08;
       const at=t=>mix(shoulder,elbow,t),low=t=>mix(elbow,wrist,t);
       sweep(at(0),at(.4),R,R*.89,shirt);
       sweep(at(.38),at(1),R*.9,2.39,mohan?shirt:skin);
       if(!mohan){
         sweep(at(.13),at(.46),R*.97,2.98,shirt);
         sweep(at(.435),at(.475),3.06,3.06,'#eba034');
-        sweep(at(.46),at(.51),3,2.93,'#941d1c');
+        sweep(at(.46),at(.51),3,2.93,royal?'#664415':'#941d1c');
+        if(royal){
+          for(const t of [.30,.405,.49])ring(at(t),at(t+.02),3.08,'#eeb54e');
+          for(let j=0;j<6;j++){
+            const v=2*PI*j/6;
+            dot(plus(at(.33),[2.8*cos(v),0,2.8*sin(v)]),.54,'#ffdb71',.37);
+          }
+        }
       }
       sweep(low(0),low(.29),2.35,2.52,skin);
       sweep(low(.27),low(1),2.52,1.53,skin);
@@ -213,24 +221,29 @@
       }else{
         for(let j=0;j<4;j++){
           const t=.76+j*.057;
-          ring(low(t),low(t+.012),2.23-j*.054,j%2?'#b11f22':'#f4aa36');
+          ring(low(t),low(t+.012),2.23-j*.054,j%2?(royal?'#9d5426':'#b11f22'):'#f4aa36');
         }
       }
       if(item==='flower'){
         const dir=unit(plus(wrist,elbow,-1));
         const palm=plus(wrist,dir,2.3);
         sweep(wrist,palm,1.56,2.1,skin);
-        const stem=plus(palm,[0,0,1.47]);
-        sweep(plus(stem,[0,-4,0]),plus(stem,[0,13,0]),.32,.32,'#338345');
+        // Transform fingers, stem and petals about the grip as one unit.
+        const a=(J[s+'wrist']||0)*rad,b=(J[s+'twist']||0)*rad;
+        const at=(x,y,z)=>{
+          const u=x*cos(a)+y*sin(a);
+          return plus(palm,[d*(u*cos(b)-z*sin(b)),y*cos(a)-x*sin(a),u*sin(b)+z*cos(b)]);
+        };
+        sweep(at(0,-4,1.47),at(0,13,1.47),.32,.32,'#338345');
         for(let j=0;j<4;j++){
-          const at=(x,z)=>plus(palm,[x*d,1.49-j,z]);
-          sweep(at(1.3,.26),at(1.61,1.74),.69,.59,skin);
-          sweep(at(1.61,1.74),at(-.7,2.16),.59,.5,skin);
+          const y=1.49-j;
+          sweep(at(1.3,y,.26),at(1.61,y,1.74),.69,.59,skin);
+          sweep(at(1.61,y,1.74),at(-.7,y,2.16),.59,.5,skin);
         }
-        sweep(plus(palm,[-1.35*d,.68,.32]),plus(palm,[-.56*d,1.94,1.75]),.86,.69,skin);
-        const bud=plus(stem,[0,13,0]);
-        for(let i=0;i<7;i++)sweep(bud,plus(bud,[cos(i*.898)*2.9,sin(i*.898)*2.9,-.45]),1.26,1.55,'#e63f68');
-        dot(plus(bud,[0,0,1]),1.62,'#ffbb21');
+        sweep(at(-1.35,.68,.32),at(-.56,1.94,1.75),.86,.69,skin);
+        const bud=at(0,13,1.47);
+        for(let i=0;i<7;i++)sweep(bud,at(cos(i*.898)*2.9,sin(i*.898)*2.9+13,1.02),1.26,1.55,'#e63f68');
+        dot(at(0,13,2.47),1.62,'#ffbb21');
       }else if(item)M.grip({rod,ball,dot},d,wrist,s,J,item,skin);
       else handModel(elbow,wrist,d,s);
     }
@@ -240,7 +253,7 @@
     }
     function shoe(foot,a,d){
       const p=(x,y,z)=>[foot[0]+x+d*.09*z,foot[1]+y*cos(a)+z*sin(a),foot[2]+z*cos(a)-y*sin(a)];
-      const shoeWidth=atlas==='mother'?2.65:2.97;
+      const shoeWidth=royal||atlas==='mother'?2.65:2.97;
       const across=view([1,0,0]),vertical=view([0,cos(a),-sin(a)]),along=view([d*.09,sin(a),cos(a)]);
       const part=(y,z,rx,ry,rz,c)=>shape(p(0,y,z),[[across,rx*rx],[vertical,ry*ry],[along,rz*rz]],c,.055);
       part(-2.33,2.12,shoeWidth,.72,6.14,'#391d16');
@@ -323,7 +336,7 @@
       if(village&&!elevated&&!sits)underCloth=shapes.length;
       const waist=(sp.waist||1)*w;
       const sari=atlas?['queen','mother','girl'].includes(atlas):sp.outfit.style==='saree';
-      const hem=sits?hip-6:village?(female?6.8+lift:hip-9):sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
+      const hem=sits?hip-6:royal?1.05+lift+gait*(1.45+Math.sin(phase)**2):village?(female?6.8+lift:hip-9):sari?6+lift:atlas==='elder'?18+lift:robe?hip-11:hip;
       if(!elevated){
         dress={coverLegs:!!underCloth,gait,phase,hip,hem,sh,shift,forward,waist,side,sari,atlas,img:portrait,shirt:rgb(shirt),cloth:rgb(cloth),trim:rgb(trim),ct,sn,robe};
         left=min(left,-22);right=max(right,22);
@@ -385,7 +398,7 @@
         }else{
           elbow[0]+=shift;hand[0]+=shift;
         }
-        if(village&&!pose.namaste){
+        if(village&&!pose.namaste&&!(royal&&act==='point'&&!item)){
           sleeve(shoulder,elbow,hand,d,s,item);continue;
         }
         limb(shoulder,elbow,3.56,atlas==='king'?skin:shirt);
