@@ -4964,6 +4964,240 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-v6"
+    },
+    {
+      "id": "premium-dot-v7-mongoose",
+      "name": "भारतीय धूसर नेवला",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "mongoose nevla नेवला धूसर भारतीय जीव",
+      "file": "premium-dot-v7-mongoose.webp",
+      "rect": [
+        0,
+        0,
+        1682,
+        887
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-otter",
+      "name": "हँसमुख ऊदबिलाव",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "otter udbilav ऊदबिलाव नदी जीव",
+      "file": "premium-dot-v7-otter.webp",
+      "rect": [
+        0,
+        0,
+        878,
+        1256
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-royal-attendant",
+      "name": "शाही परिचारिका — हरी साड़ी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "royal palace attendant maid paricharika परिचारिका शाही राजमहल हरी साड़ी",
+      "file": "premium-dot-v7-royal-attendant.webp",
+      "rect": [
+        0,
+        0,
+        610,
+        1529
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-royal-advisor",
+      "name": "युवा शाही सलाहकार",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "young royal advisor adviser युवा सलाहकार दरबार राजमहल",
+      "file": "premium-dot-v7-royal-advisor.webp",
+      "rect": [
+        0,
+        0,
+        507,
+        1531
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-jackfruit",
+      "name": "पका कटहल — पूरा और कटा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "jackfruit kathal कटहल पीला फल",
+      "file": "premium-dot-v7-jackfruit.webp",
+      "rect": [
+        0,
+        0,
+        1461,
+        1024
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-river-bridge",
+      "name": "गाँव की नदी पर लकड़ी का पुल",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village river bridge wooden footbridge गाँव नदी लकड़ी पुल सुबह",
+      "file": "premium-dot-v7-river-bridge.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-bat",
+      "name": "प्यारा भूरा चमगादड़",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "bat fruit bat chamgadar चमगादड़ हॉरर जंगल रात जीव",
+      "file": "premium-dot-v7-bat.webp",
+      "rect": [
+        0,
+        0,
+        1103,
+        1199
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-wooden-trunk",
+      "name": "नक्काशीदार पुराना लकड़ी का संदूक",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "wooden trunk chest sandook संदूक बक्सा पुराना विरासत सामान",
+      "file": "premium-dot-v7-wooden-trunk.webp",
+      "rect": [
+        0,
+        0,
+        1382,
+        968
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v7-night-village",
+      "name": "चाँदनी रात में गाँव की गली",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "night village lane moonlit rural street गाँव रात गली चाँदनी रहस्य",
+      "file": "premium-dot-v7-night-village.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-dot-v7-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v7"
     }
   ]
 }
