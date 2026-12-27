@@ -992,6 +992,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
+      <button class="primary" data-deepu>＋ दीपू जुगनू · 3D</button>
       <details class="sv-launch"><summary>3D कहानी से शुरुआत करें</summary>
         <p>दो नए सीन जोड़ें। संवाद बदलने और आवाज़ बनाने के लिए डायलॉग खोलें।</p>
         ${['राजा महाराजा','देवलोक','प्रेत लोक'].map(g=>`<button data-start3d="${g}">＋ ${g}</button>`).join('')}
@@ -1019,6 +1020,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     </div>`;
   }
   function bindCollection(el){
+    el.querySelector('[data-deepu]').onclick=()=>{
+      stop();
+      const sc=scene(),start=t>=sc.dur-.1?0:+t.toFixed(2);
+      before();
+      let cast=doc.cast.find(c=>c.rig?.preset==='deepu_v1'&&!c.useImage);
+      if(!cast){
+        const rig=PU.normalize({kind:'human',body:'child',preset:'deepu_v1',style:'volume'});
+        let name='दीपू जुगनू',i=2;
+        while(doc.cast.some(c=>c.name===name))name='दीपू जुगनू '+i++;
+        cast={id:S.uid(),name,rig,voice:PU.defaultVoice(rig),useImage:false};
+        doc.cast.push(cast);
+      }
+      const count=sc.layers.filter(l=>l.kind==='char').length;
+      const L=charLayer(cast.id,cast.name,[.5,.25,.75,.15,.85][count%5]);
+      Object.assign(L,{start,dur:sc.dur-start,yaw:0,useRig:true,autoGesture:true});
+      Object.assign(L.keys[0],{s:isV()?.27:.47,y:.75});
+      sc.layers.push(L);t=start;sel=L.id;changed();panel('motion',true);
+    };
     el.querySelector('[data-p2="premium"]').onclick=()=>panel('premium',true);
     el.querySelector('[data-viewstage]').onclick=()=>{panel('collection');ctx.canvas.scrollIntoView({block:'center'});};
     if(!COL)return;
