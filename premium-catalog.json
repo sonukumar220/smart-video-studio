@@ -2095,6 +2095,29 @@
       }
     },
     {
+      "id": "premium-mitthu-parrot",
+      "name": "मिट्ठू तोता — 3D चित्र",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "mitthu parrot tota bird talking green parakeet",
+      "file": "mitthu-v1-4k.webp",
+      "rect": [
+        1527,
+        290,
+        898,
+        1546
+      ],
+      "preview": {
+        "file": "premium-thumbs-mitthu-17c3d9c5c7f789cd.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      }
+    },
+    {
       "id": "premium-potter-man",
       "name": "कुम्हार मोहन",
       "category": "हिंदी कार्टून पात्र",
