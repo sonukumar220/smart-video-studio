@@ -29,6 +29,7 @@ function extraCast(id,C){
  if(r===45){hair.style="long";acc.nosering=true;rig.head+=.045;o.top=o.bottom=["#bc245b","#5441a1","#af3928","#287a77","#135196"][cloth]}
  if([21,22,52].includes(r))acc.bag=true;
  if([35,43,84].includes(r)){acc.gamchha=o.accent;acc.gamchhaStyle=face%2?'neck':'shoulder'}
+ if(slot<2)acc.royalArt=id;
  const code=String(id);
  return {name,code,label:name+' '+code,rig}
 }
@@ -291,10 +292,82 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  if(typeof document==='undefined')return;
  const el=id=>document.getElementById(id),input=el('work-text'),audio=el('story-track'),note=el('story-progress');
  const C=window.SVSCollection,P=window.SVSPuppet;
+ // Source sheet, crop, mouth centre and smile width in native pixels.
+ const artFrames=[
+ [0,0,384,212,168,31],[0,384,384,584,167,32],[0,768,384,963,167,31],[0,1152,384,1342,166,33],
+ [1,0,428,247,192,35],[1,428,404,657,198,26],[1,832,422,1092,206,37],
+ [2,0,421,251,213,26],[2,421,420,650,210,35],[2,792,462,1060,215,35],
+ ...[0,384,768,1152].map(x=>[3,x,384,x+207,161,34])];
+ const sheets=[],painted=new Map(),nativeDraw=P.draw;
+ function royalID(id){return id>2000&&id<=4000&&(id-2001)%40<2}
+ function artFor(id){
+ const n=Math.floor((id-2001)/40),girl=(id-2001)%40===1;
+ return [artFrames[girl?10+n%4:n%10],Math.floor(n/(girl?4:10))];
+ }
+ function loadSheet(k){
+ if(!sheets[k]){
+ const img=new Image();
+ sheets[k]=new Promise((resolve,reject)=>{
+ img.onload=()=>resolve(img);img.onerror=()=>{sheets[k]=null;reject(Error('चित्र लोड नहीं हुआ। फिर कोशिश करें।'))};
+ img.src='roy8-'+k+'.webp';
+ });
+ }
+ return sheets[k]
+ }
+ async function illustration(id){
+ if(painted.has(id))return painted.get(id);
+ const [[k,x,w,mx,my,mw],variant]=artFor(id),img=await loadSheet(k);
+ if(painted.has(id))return painted.get(id);
+ const cv=document.createElement('canvas');cv.width=w;cv.height=img.height;
+ const ctx=cv.getContext('2d');ctx.drawImage(img,x,0,w,img.height,0,0,w,img.height);
+ // Diagonal boundary between the green tunic and the sweeping blue cape.
+ if(k===2&&x>0){
+ ctx.beginPath();ctx.moveTo(830-x,0);ctx.lineTo(827-x,700);ctx.lineTo(800-x,900);ctx.lineTo(800-x,1254);
+ const edge=x===421?w:0;ctx.lineTo(edge,1254);ctx.lineTo(edge,0);ctx.closePath();ctx.globalCompositeOperation='destination-out';ctx.fill();ctx.globalCompositeOperation='source-over';
+ }
+ if(variant){
+ const pixels=ctx.getImageData(0,0,w,img.height),d=pixels.data;
+ const theta=variant*2.39996,co=Math.cos(theta),si=Math.sin(theta)/Math.sqrt(3);
+ for(let j=4*w*Math.round(img.height*.20);j<d.length;j+=4){
+ if(!d[j+3])continue;
+ const r=d[j],g=d[j+1],b=d[j+2],mean=(r+g+b)/3;
+ if(r>=g&&g>=b&&g-b>(r-b)*.16||Math.max(r,g,b)-Math.min(r,g,b)<15)continue;
+ d[j]=mean+(r-mean)*co+(b-g)*si;d[j+1]=mean+(g-mean)*co+(r-b)*si;d[j+2]=mean+(b-mean)*co+(g-r)*si;
+ }
+ ctx.putImageData(pixels,0,0)
+ }
+ const item={cv,mx:mx-x,my,mw};painted.set(id,item);return item
+ }
+ const pendingArt=new Set();
+ P.draw=function(ctx,spec,st){
+ const id=spec?.acc?.royalArt;
+ if(!id)return nativeDraw(ctx,spec,st);
+ const a=painted.get(id);
+ if(!a){
+ if(!pendingArt.has(id)){pendingArt.add(id);illustration(id).then(()=>pendingArt.delete(id)).catch(()=>{})}
+ return nativeDraw(ctx,spec,st)
+ }
+ const {cv,mx,my,mw}=a,h=st.h*(spec.size||1),scale=h/cv.height;
+ ctx.save();ctx.globalAlpha=st.alpha??1;ctx.translate(st.x,st.y);ctx.scale(st.flip?-scale:scale,scale);
+ if(st.rot)ctx.rotate(st.rot);
+ if(!st.noShadow){ctx.fillStyle='rgba(49,25,16,.18)';ctx.beginPath();ctx.ellipse(0,-14,cv.width*.41,15,0,0,2*Math.PI);ctx.fill()}
+ ctx.translate(-cv.width/2,-cv.height);ctx.drawImage(cv,0,0);
+ if(st.talking){
+ const [open,width,round]=st.mouth||P.KIT.MOUTH[st.vis||P.procViseme(st.lt||0,1)]||[0,.45,0];
+ if(open>.055){
+ ctx.translate(mx,my);ctx.rotate(.085);
+ const rx=mw*(.35+width*.22-round*.16),ry=mw*(.05+open*.5);
+ ctx.fillStyle='#561c20';ctx.beginPath();ctx.ellipse(0,1,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.clip();
+ ctx.fillStyle='#fff3df';ctx.fillRect(-rx,1-ry,2*rx,ry*.51);
+ ctx.fillStyle='#ea7771';ctx.beginPath();ctx.ellipse(0,ry,rx*.72,ry*.44,0,0,Math.PI*2);ctx.fill()
+ }
+ }
+ ctx.restore();
+ };
  function gallery(){
  const panel=document.createElement('details');
  panel.style.cssText='margin:14px 0;padding:12px;border:1px solid #5886a1;border-radius:14px;background:#102136;color:#fff';
- panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 4,000 पात्र · 2,000 नए</summary><label>संग्रह <select style="max-width:100%"><option>नए पात्र · 2001–4000</option><option>पहले के पात्र · 0001–2000</option></select></label><p>भूमिका चुनें। पात्र का नाम और कोड संवाद में साथ रखें।</p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
+ panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 4,000 पात्र · 2,000 नए</summary><label>संग्रह <select style="max-width:100%"><option>नए पात्र · 2001–4000</option><option>पहले के पात्र · 0001–2000</option></select></label><p><small class="artNote"></small></p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="art">शाही चित्र</option><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
  el('story-local').prepend(panel);
  const [group,role,pose]=panel.querySelectorAll('select'),grid=panel.querySelector('div'),[prev,next]=panel.querySelectorAll('button'),msg=panel.lastElementChild;
  function roles(){
@@ -310,14 +383,25 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  let page=0;
  function show(){
  const legacy=group.selectedIndex===1,pages=legacy?10:5;
+ const royal=!legacy&&Number(role.value)<2;
+ pose.options[0].disabled=!royal;
+ if(!royal&&pose.value==='art')pose.value='idle';
+ const rich=royal&&pose.value==='art';
+ panel.querySelector('.artNote').textContent=rich?'शाही चित्र • संवाद में होंठ हिलेंगे। चलने या हाथ हिलाने के लिए मुद्रा बदलकर एनिमेशन वाला पात्र चुनें।':'एनिमेशन वाला पात्र • संवाद में नाम और कोड साथ रखें।';
+ grid.style.gridTemplateColumns='repeat(auto-fit,minmax(min(158px,100%),1fr))';
  grid.replaceChildren();msg.textContent='';prev.disabled=!page;next.disabled=page===pages-1;
  panel.querySelector('span').textContent=(page+1)+' / '+pages;
  for(let j=0;j<10;j++){
  const c=StoryVideo.village((legacy?1:2001)+Number(role.value)+(legacy?20:40)*(page*10+j),C,P);
+ if(royal&&!rich){delete c.rig.acc.royalArt;c.label=c.name+' चल '+c.code}
  const card=document.createElement('div'),cv=document.createElement('canvas');
  card.style.cssText='min-width:0;background:#233951;text-align:center;border-radius:12px;padding:6px';
- cv.width=480;cv.height=720;cv.style.cssText='width:100%;display:block;border-radius:8px;background:#fff2d9';
- P.draw(cv.getContext('2d'),c.rig,{...P.frame(c.rig,'full',480,720,'desi2d'),style:'desi2d',action:pose.value,lt:.42,expr:'happy',yaw:32});
+ cv.width=rich?720:480;cv.height=rich?1200:720;cv.style.cssText='width:100%;display:block;border-radius:8px;background:radial-gradient(ellipse at center,#fffcf1,#ffe8c9)';
+ function paint(){
+ const frame=rich?{x:360,y:1160,h:1120,noShadow:true}:P.frame(c.rig,'full',480,720,'desi2d');
+ P.draw(cv.getContext('2d'),c.rig,{...frame,style:'desi2d',action:pose.value,lt:.42,expr:'happy',yaw:32});
+ }
+ if(!rich)paint();
  card.append(cv,document.createTextNode(c.label),document.createElement('br'));
  function button(title,fn){const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;b.style.cssText='margin:3px 0;max-width:100%;font-size:13px;padding:7px';card.append(b)}
  button('संवाद जोड़ें',()=>{
@@ -329,14 +413,22 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  const link=document.createElement('a');link.href=cv.toDataURL();link.download=c.label+'-'+pose.value+'-clear.png';link.click()
  });
  button('हरा PNG',()=>{
- const pic=document.createElement('canvas');pic.width=480;pic.height=720;
- const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,480,720);ctx.drawImage(cv,0,0);
+ const pic=document.createElement('canvas');pic.width=cv.width;pic.height=cv.height;
+ const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(cv,0,0);
  const link=document.createElement('a');link.href=pic.toDataURL();link.download=c.label+'-'+pose.value+'.png';link.click()
  });
- grid.append(card)
+ grid.append(card);
+ if(rich){
+ const buttons=card.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+ cv.title='चित्र खुल रहा है…';
+ illustration(c.rig.villageId).then(()=>{
+ if(!card.isConnected)return;
+ paint();cv.title=c.label;buttons.forEach(b=>b.disabled=false);
+ }).catch(err=>{if(card.isConnected){cv.remove();const retry=document.createElement('button');retry.type='button';retry.textContent='फिर खोलें';retry.onclick=show;card.prepend(retry);msg.textContent=err.message}})
  }
  }
- group.onchange=()=>{roles();page=0;show()};role.onchange=()=>{page=0;show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
+ }
+ group.onchange=()=>{roles();role.onchange()};role.onchange=()=>{page=0;pose.value=group.selectedIndex===0&&Number(role.value)<2?"art":"idle";show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
  panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)show()};
  }
  gallery();
@@ -465,10 +557,13 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  const match=n.match(/ (\d{4})$/);
  if(match&&+match[1]>=1&&+match[1]<=4000){
  const c=StoryVideo.village(+match[1],C,P);if(c.label===n)return c
+ if(royalID(+match[1])&&n===c.name+' चल '+c.code){delete c.rig.acc.royalArt;return c}
  }
+ if(n==='राजकुमार'||n==='राजकुमारी')return StoryVideo.village(n==='राजकुमार'?2001:2002,C,P);
  return C.roleByName(n)
 }});
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
+   await Promise.all(doc.cast.filter(c=>c.rig.acc?.royalArt).map(c=>illustration(c.rig.acc.royalArt)));
    for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
    if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
    const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:doc.charStyle,idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
