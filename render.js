@@ -495,6 +495,13 @@
     groups.forEach((spans,i)=>{
       if(timed&&typeof timed[i].shapes==='string'&&/^[A-H]+$/.test(timed[i].shapes||'')&&timed[i].shapes.length<=24){
         const {t,d,shapes}=timed[i],weights=[...shapes].map(v=>v==='A'?.48:1);
+        // For a word starting with म after silence, the lips have already
+        // met before voicing. Give the first vowel the remaining time.
+        if(shapes.startsWith('A')&&shapes.length>1&&/^म/u.test(timed[i].w)&&
+           (!i||t-timed[i-1].t-timed[i-1].d>=.16)&&d>.048){
+          const rest=weights.slice(1).reduce((a,b)=>a+b,0);
+          weights[0]=Math.min(weights[0],.048*rest/(d-.048));
+        }
         const scale=d/weights.reduce((a,b)=>a+b,0);
         let a=t;
         for(let k=0;k<shapes.length;k++){

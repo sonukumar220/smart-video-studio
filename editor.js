@@ -2516,6 +2516,19 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     prog.innerHTML=`✅ सटीक WebM: ${result.frames} फ़्रेम · ${fps} FPS · ${duration.toFixed(3)} सेकंड (${W}×${H}), ${(result.blob.size/1048576).toFixed(1)} MB। <a href="${url}" download="video.webm">डाउनलोड</a>`;
   }
 
+  function deviceRecorder(stream,bitrate,res,hasAudio){
+    // Ask explicitly for AVC constrained baseline L3.1 and AAC-LC at 720p.
+    // Some browsers advertise support but reject the actual audio track.
+    if(res==='720'){
+      const codecs='avc1.42E01F'+(hasAudio?',mp4a.40.2':'');
+      const mimeType='video/mp4;codecs="'+codecs+'"';
+      if(MediaRecorder.isTypeSupported(mimeType)){
+        try{return new MediaRecorder(stream,{mimeType,videoBitsPerSecond:3800000});}
+        catch(e){if(e.name!=='NotSupportedError')throw e;}
+      }
+    }
+    return new MediaRecorder(stream,{mimeType:'video/mp4',videoBitsPerSecond:bitrate});
+  }
   async function exportWebM(range, prog, btn, res, signal, report) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return alert('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Android पर Chrome इस्तेमाल करें।');
     stop();
@@ -2544,7 +2557,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const chunks=[],srcs=[];let rec=null,bytes=0,failure=null,drawn=0,wallElapsed=0,audioElapsed=0;
     const {starts,total}=R.timelineStarts(scenes),drawOpt={getImg,getName,getSpec,subtitles:doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''};
     try{
-      rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:bitrate});
+      rec=report?deviceRecorder(stream,bitrate,res,hasAudio):new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:bitrate});
       rec.ondataavailable=e=>{
         if(!e.data.size)return;bytes+=e.data.size;
         if(bytes>512*1048576){failure=Error('वेब रिकॉर्डिंग सुरक्षित मेमोरी सीमा तक पहुँच गई। छोटा अध्याय चुनें।');return;}

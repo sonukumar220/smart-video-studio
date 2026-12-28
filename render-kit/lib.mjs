@@ -102,6 +102,8 @@ export async function prepare(jobFile, work, o = {}) {
   R.validateProjectDuration(doc);
   set.fps=Number(set.fps);if(!Number.isInteger(set.fps)||set.fps<1||set.fps>60)throw Error('FPS 1–60 होना चाहिए।');
   if(!Object.hasOwn(RES,set.res))throw Error('क्वालिटी 720, 1080 या 4k चुनें।');
+  // Keep old prepared jobs on their original encoding profile when resumed.
+  set.mobileAVC=String(set.res)==='720' && set.fps<=30;
   doc.ratio=set.ratio||doc.ratio||'16:9';if(!['16:9','9:16','1:1'].includes(doc.ratio))throw Error('अमान्य अनुपात।');
   fs.mkdirSync(work,{recursive:true});fs.mkdirSync(path.join(work,'assets'),{recursive:true});fs.mkdirSync(path.join(work,'voice'),{recursive:true});
   // Invalidate a previous completed manifest before overwriting its inputs.
@@ -216,7 +218,12 @@ export function plan(prep,chunkSec){
 export function validChunk(file,chunk,settings,ratio){
   try{
     const [w,h]=size(settings.res,ratio);
-    const q=JSON.parse(run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_name,width,height,nb_frames','-of','json',file])).streams[0];
+    const q=JSON.parse(run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_name,width,height,nb_frames,profile,pix_fmt,level,has_b_frames,avg_frame_rate','-of','json',file])).streams[0];
+    if(settings.mobileAVC&&String(settings.res)==='720'&&settings.fps<=30){
+      const [num,den]=String(q?.avg_frame_rate).split('/').map(Number);
+      if(!['Baseline','Constrained Baseline'].includes(q?.profile)||q.level!==31||
+         q.pix_fmt!=='yuv420p'||q.has_b_frames!==0||!(den>0)||num!==settings.fps*den)return false;
+    }
     return q?.codec_name==='h264'&&q.width===w&&q.height===h&&Number(q.nb_frames)===chunk.f1-chunk.f0;
   }catch{return false;}
 }
@@ -255,8 +262,11 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   const cv = createCanvas(W, H), ctx = cv.getContext('2d');
   const crf = String(o.crf || set.crf || (W * H > 4e6 ? 20 : 19)), preset = o.preset || set.preset || (W * H > 4e6 ? 'veryfast' : 'faster');
   fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});const temp=out+'.partial.mp4';
+  const mobile=set.mobileAVC&&String(o.res||set.res)==='720'&&fps<=30;
+  const avc=mobile?['-profile:v','baseline','-level:v','3.1','-bf','0','-refs','1',
+    '-maxrate','3800k','-bufsize','4800k','-tag:v','avc1']:['-profile:v','high'];
   const ff=spawn('ffmpeg',['-v','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(fps),'-i','-',
-    '-c:v','libx264','-preset',preset,'-tune','animation','-crf',crf,'-pix_fmt','yuv420p','-profile:v','high','-r',String(fps),'-g',String(fps*2),'-movflags','+faststart',temp],{stdio:['pipe','inherit','inherit']});
+    '-c:v','libx264','-preset',preset,'-tune','animation','-crf',crf,'-pix_fmt','yuv420p',...avc,'-r',String(fps),'-g',String(mobile?fps:fps*2),'-movflags','+faststart',temp],{stdio:['pipe','inherit','inherit']});
   let pipeError;ff.stdin.on('error',e=>{pipeError=e;});
   const done=new Promise((resolve,reject)=>{ff.once('error',reject);ff.once('close',c=>c===0?resolve():reject(Error('ffmpeg exit '+c)));});done.catch(()=>{});
   const write=async buf=>{if(pipeError)throw pipeError;if(!ff.stdin.write(buf))await Promise.race([once(ff.stdin,'drain'),done.then(()=>{throw Error('Encoder ended before all frames');})]);};

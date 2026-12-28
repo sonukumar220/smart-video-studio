@@ -237,10 +237,11 @@
 <p>आवाज़, होंठों की गति और फ़्रेम में चेहरे की अनुमानित जगह जाँचें। पहचान और सही उच्चारण प्रीव्यू में देखें।</p><button data-film-run id="filmCheck">सभी सीन जाँचें</button>
 <div id="filmIssues"></div></details>
 <details><summary>Advanced Render Manager</summary>
-<div class="mfRow"><select aria-label="गुणवत्ता" id="filmRes"><option>720</option><option>1080</option><option value="4k">4K</option></select>
-<select aria-label="फ़्रेम प्रति सेकंड" id="filmFPS"><option>24</option><option>30</option></select>
+<div class="mfRow"><select aria-label="गुणवत्ता" id="filmRes"><option value="720">720p · मोबाइल</option><option>1080</option><option value="4k">4K</option></select>
+<select aria-label="फ़्रेम प्रति सेकंड" id="filmFPS"><option>24</option><option>25</option><option>30</option></select>
 <button data-film-run id="filmJob">PC के लिए MP4 जॉब</button>
 <button data-film-run id="filmLocal">डिवाइस MP4 • शुरू / जारी</button></div>
+<p>फ़ोन पर केवल आवाज़ सुनाई दे तो 720p चुनें। PC जॉब से H.264 Baseline MP4 बनेगी। डिवाइस MP4 में कोडेक ब्राउज़र पर निर्भर है। हर भाग का पहला फ़्रेम इसी ब्राउज़र में जाँचा जाएगा।</p>
 <p>डिवाइस पर 30 FPS लक्ष्य, MP4 समर्थित ब्राउज़र और खाली स्टोरेज चाहिए। स्क्रीन चालू रखें। छोटे हिस्से इसी ब्राउज़र में सेव होंगे। 4K या पूरी फ़िल्म जोड़ने के लिए PC रेंडर किट में video.json रखें।</p>
 <code>node render-kit/svs-render.mjs video.json --work film-work --out film.mp4 --resume --single</code>
 <p>PC पर रोकने के लिए P और फिर Enter दबाएँ। जारी करने के लिए फिर P और Enter दबाएँ। प्रक्रिया बंद होने पर वही कमांड चलाएँ।</p>
@@ -374,7 +375,7 @@
 <script src="tts.js?v=director-2"></script>
 <script src="photo.js?v=photo1"></script>
 <script src="palace.js?v=pot1"></script>
-<script src="render.js?v=words32"></script>
+<script src="render.js?v=mobile34"></script>
 <script src="store.js?v=takes9"></script>
 <script src="timeline.js?v=move2"></script>
 <script src="previews.js?v=move2"></script>
@@ -385,8 +386,8 @@
 <script src="app.js?v=film1"></script>
 <script src="collection.js?v=integrated4"></script>
 <script src="3d-export.js?v=opusqueue1"></script>
-<script src="editor.js?v=words32"></script>
-<script src="movie.js?v=local-parts-qa1"></script>
+<script src="editor.js?v=mobile34"></script>
+<script src="movie.js?v=mobile34"></script>
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
 <script src="ready-takes.js?v=words32"></script>

@@ -133,6 +133,30 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
  function link(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent='डाउनलोड • '+name;el('filmParts').append(a)
  }
+ // Test a real decoded frame before caching. Never discard the user's
+ // recording if this browser cannot preview a fragmented MP4.
+ function checkPicture(blob,signal){
+  return new Promise(resolve=>{
+   const v=document.createElement('video'),url=URL.createObjectURL(blob)
+   let settled=false
+   const cancel=()=>finish(false)
+   const timer=setTimeout(cancel,8000)
+   function finish(ok){
+    if(settled)return
+    settled=true
+    clearTimeout(timer);signal.removeEventListener('abort',cancel)
+    v.onloadeddata=v.onerror=null
+    v.removeAttribute('src');v.load();URL.revokeObjectURL(url)
+    resolve(ok)
+   }
+   v.playsInline=true;v.muted=true;v.preload='auto'
+   v.onloadeddata=()=>finish(v.videoWidth>0&&v.videoHeight>0)
+   v.onerror=cancel
+   signal.addEventListener('abort',cancel,{once:true})
+   if(signal.aborted)return cancel()
+   v.src=url
+  })
+ }
  function dubbing(stats){
    el('filmDubStatus').textContent='आवाज़ें '+stats.ready+'/'+stats.total+' · रिकॉर्डिंग '+R.timecode(stats.seconds)
  }
@@ -225,8 +249,9 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
   if(!await scan(d,tell,stale,res)||stale())return false
   const groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
-  const key='svs-movie-aa66985-r2-'+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
+  const key=(res==='720'?'svs-mobile-avc34-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d),db=await cache()
+  const unverified=[]
   let done=0
   el('filmParts').replaceChildren()
   try{
@@ -239,18 +264,30 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
       el('filmProgress').value=v.pc
       tell(v.pc+'% • सीन '+(g.first+i)+' • भाग '+(j+1)+'/'+groups.length+' • बाकी लगभग '+R.timecode(total-done-t))
     }
-    if(!blob?.size){
+    const fresh=!blob?.size
+    if(fresh){
       if(stale())return
       blob=await Editor.film.record(g,res,document.createElement('span'),el('filmLocal'),signal,update)
       if(stale())return
       if(JSON.stringify(d)!==source)throw Error('रेंडर के दौरान बदलाव हुआ। फिर शुरू करें।')
       if(!blob?.size||!blob.type.startsWith('video/mp4'))throw Error('MP4 नहीं बनी')
-      await chunk(db,k,blob)
     }
-    link(blob,'film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4')
+    tell('भाग '+(j+1)+' का पहला वीडियो फ़्रेम जाँच रहे हैं…')
+    const ok=await checkPicture(blob,signal)
+    if(stale())return
+    if(JSON.stringify(d)!==source)throw Error('जाँच के दौरान प्रोजेक्ट बदला। फिर शुरू करें।')
+    const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
+    link(blob,name)
+    if(!ok)unverified.push(j+1)
+    else if(fresh)await chunk(db,k,blob)
+    if(stale())return
     done+=g.sec;update(0,g.last-g.first)
    }
-   tell('पूरे भाग • '+groups.length+' । फ़्रेम दर डिवाइस पर निर्भर है।')
+   if(unverified.length){
+     tell('इन भागों का पहला फ़्रेम यहाँ नहीं खुला • '+unverified.join(', ')+'। डाउनलोड लिंक उपलब्ध हैं। मोबाइल के लिए 720p PC जॉब चुनें।')
+     return false
+   }
+   tell('पूरे भाग • '+groups.length+' । हर भाग का पहला फ़्रेम यहाँ खुला। फ़्रेम दर डिवाइस पर निर्भर है।')
   }finally{db.close()}
  })
 })()
