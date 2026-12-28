@@ -5432,6 +5432,84 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v9-post-office",
+      "name": "बरगद के नीचे गाँव का डाकघर",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "डाकघर डाक डाकिया चिट्ठी गाँव सुबह post office village dakghar",
+      "file": "premium-dot-v9-post-office.webp",
+      "rect": [
+        0,
+        0,
+        944,
+        531
+      ],
+      "preview": {
+        "file": "premium-dot-v9-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v9"
+    },
+    {
+      "id": "premium-dot-v9-pottery",
+      "name": "कुम्हार की कार्यशाला",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "कुम्हार मिट्टी बर्तन चाक घड़ा kumhar pottery workshop potter",
+      "file": "premium-dot-v9-pottery.webp",
+      "rect": [
+        0,
+        0,
+        944,
+        531
+      ],
+      "preview": {
+        "file": "premium-dot-v9-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v9"
+    },
+    {
+      "id": "premium-dot-v9-river-ghat",
+      "name": "दीयों से जगमग नदी घाट — चाँदनी रात",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "नदी घाट नाव रात चाँदनी दीपक diya river ghat night boat",
+      "file": "premium-dot-v9-river-ghat.webp",
+      "rect": [
+        0,
+        0,
+        944,
+        531
+      ],
+      "preview": {
+        "file": "premium-dot-v9-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v9"
     }
   ]
 }
