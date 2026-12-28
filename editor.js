@@ -2536,7 +2536,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const drawFPS=drawn/Math.max(total,.1),drift=Math.abs(audioElapsed-total),draft=drawFPS<20||Math.abs(wallElapsed-total)>.9||(hasAudio&&drift>.75);
     const ext = (rec?.mimeType||mime).includes('mp4') ? 'mp4' : 'webm';
     if(report){
-      if(draft)throw Error('इस डिवाइस पर फ़्रेम या समय में अंतर। कम गुणवत्ता या PC चुनें।')
+      if(draft)throw Error('इस डिवाइस पर फ़्रेम या समय में अंतर (कैनवास '+drawFPS.toFixed(1)+' FPS, रिकॉर्डिंग '+wallElapsed.toFixed(2)+' / लक्ष्य '+total.toFixed(2)+' सेकंड'+(hasAudio?', ऑडियो अंतर '+drift.toFixed(2)+' सेकंड':'')+')। कम गुणवत्ता या PC चुनें।')
       return new Blob(chunks,{type:rec.mimeType||mime})
     }
     const blob = new Blob(chunks, { type: rec?.mimeType || mime || 'video/webm' }), u = URL.createObjectURL(blob), l = document.createElement('a');

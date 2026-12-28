@@ -107,6 +107,12 @@ function chapters(scenes,limit=75){
  }
  return out
 }
+// Group targets split only between scenes. Alert before recording an oversized scene;
+// do not silently cut dialogue or change the project to satisfy the target.
+function localPartWarnings(scenes,res){
+ const limit=res==='4k'?30:65;
+ return scenes.flatMap((s,i)=>Number.isFinite(s.dur)&&s.dur>limit?[{i,panel:'scene',line:-1,msg:'लंबा सीन '+s.dur.toFixed(1)+' सेकंड • इस गुणवत्ता में छोटे भाग का लक्ष्य '+limit+' सेकंड है। संवाद सुरक्षित रखते हुए सीन बाँटें, या PC जॉब चुनें।'}]:[]);
+}
 function direct(s,i){
  s.cam=s.lines?.some(l=>l.castId)?{mode:'dialogue',zoom:1.45+(i%3)*.12}:{mode:i%2?'in':'drift',zoom:1.15}
  for(const x of s.layers||[])if(x.kind==='char'){
@@ -117,7 +123,7 @@ function progress(done,total,elapsed,rendered){
  const left=Math.max(0,total-done)
  return {pc:Math.min(100,Math.floor(100*done/total)),eta:rendered>0?Math.ceil(elapsed*left/rendered):null}
 }
-return {audit,faceCheck,silence,chapters,direct,progress}
+return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
 })()
 ;(function(){
  const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t
@@ -183,8 +189,9 @@ return {audit,faceCheck,silence,chapters,direct,progress}
    list.append(b)
   }
  }
- async function scan(d,tell,stale){
+ async function scan(d,tell,stale,localRes){
   const issues=await Editor.film.check(d,tell,stale)
+  if(localRes)issues.push(...MovieTools.localPartWarnings(d.scenes,localRes))
   if(stale())return false
   show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')
   if(issues.length)desk.querySelector('details').open=true
@@ -214,8 +221,9 @@ return {audit,faceCheck,silence,chapters,direct,progress}
  }
  run('filmLocal',async(d,tell,stale,signal,id)=>{
   if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream)throw Error('यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं। PC जॉब चुनें।')
-  if(!await scan(d,tell,stale)||stale())return false
-  const res=el('filmRes').value,groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
+  const res=el('filmRes').value
+  if(!await scan(d,tell,stale,res)||stale())return false
+  const groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key='svs-movie-aa66985-r2-'+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d),db=await cache()
