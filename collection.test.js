@@ -29,7 +29,8 @@ for(const item of C.sheets.places)for(let f=0;f<C.frame.length;f++)for(let a=0;a
 }
 console.log(prints.size,'unique place thumbnails');
 assert.equal(prints.size,C.sheets.places.length*C.frame.length*C.air.length);
-assert.equal(C.sheets.places.length,69);
+assert.equal(C.sheets.places.length,70);
+assert.equal(C.sheets.places.filter(x=>x.key==='b_river_bridge').length,1);
 assert.equal(C.air.length,10);
 assert.equal(Object.keys(C.examples).length,14);
 assert.ok(PR.find('ऋषि के हाथ में त्रिशूल और डमरू था').includes('trishul'));
