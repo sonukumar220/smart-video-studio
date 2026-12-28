@@ -65,7 +65,7 @@ function tts(text, v, out) {
   const direct = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(https?|all)_proxy$/i.test(k)));
   // Prefer the helper that also saves WordBoundary timings (out + '.words.json') for syllable lip-sync.
   const timed = ['-u', path.join(ROOT, 'render-kit', 'edge-words.py'), text, v.name || 'hi-IN-MadhurNeural', out, v.rate && v.rate !== '+0%' ? v.rate : '', v.pitch && v.pitch !== '+0Hz' ? v.pitch : ''];
-  for (let i = 0; i < 2; i++) { const r = spawnSync('python3', timed, { encoding: 'utf8', env: i ? process.env : direct }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; }
+  for (let i = 0; i < 4; i++) { const r = spawnSync('python3', timed, { encoding: 'utf8', env: i === 3 ? process.env : direct }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; spawnSync('sleep', [String(1 + i * 2)]); }
   fs.rmSync(out + '.words.json', { force: true });
   for (let i = 0; i < 4; i++) { const r = spawnSync('python3', args, { encoding: 'utf8', env: i % 2 ? direct : process.env }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; log('edge-tts retry', i + 1, (r.stderr || '').slice(-200)); spawnSync('sleep', [String(2 + i * 3)]); }
   throw new Error('Edge-TTS failed for: ' + text.slice(0, 40));
