@@ -73,3 +73,42 @@ require('./tts.js').stretchScene(timed,8);
 assert.equal(timed.cam.keys[1].t,8);
 assert.equal(timed.layers[0].cues[1].t,6);
 assert.equal(timed.layers[0].keys[1].t,8);
+
+// Story-generated walk-and-talk shots should travel farther only where
+// framing permits it. Do not retarget authored follow cameras on load.
+{
+  const B=require('./bg'),P=require('./puppet'),A=require('./autoscene');
+  require('./bgmore');
+  const story=require('./story-video');
+  const api={R,B,P,A,L:require('./lipsync'),uid:()=>String(++id),role:()=>null};
+  assert.equal(B.pick('गाँव की नदी पर लकड़ी का पुल'),'b_river_bridge');
+  assert.equal(B.pick('नदी का घाट'),'b_ghat');
+  const script='दृश्य 1: नदी पर पुल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: नदी पर पुल\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।';
+  const wav={demoIds:require('./chiku-take-v1.json').chiku.scenes[0].lines.map(l=>l.audioId),
+    numberOfChannels:1,sampleRate:24000,getChannelData:()=>new Float32Array(360000)};
+  for(const [ratio,W,H,style] of [['16:9',1280,720,'long'],['1:1',720,720,'normal'],['9:16',720,1280,'normal']]){
+    const [walk,talk]=story.build(script,ratio,'village',wav,api).doc.scenes;
+    const actor=walk.layers.find(l=>l.kind==='char');
+    assert.equal(actor.stepStyle,style);
+    assert.equal(walk.layers[0].proc,'b_river_bridge');
+    for(let i=0;i<157;i++){
+      const t=i/25,p=R.interpKeys(actor.keys,t),cam=R.camAt(walk,t,W,H);
+      const foot=p.y*cam.z+cam.ty/H;
+      assert(Math.abs(foot-walk.cam.footLine)<1e-6);
+      assert(foot-p.s*cam.z>.02);
+    }
+    const old=structuredClone(walk);delete old.cam.footLine;
+    const cam=R.camAt(old,1,W,H),p=R.interpKeys(actor.keys,1);
+    assert(Math.abs(p.y*cam.z+cam.ty/H-(.5+.46*p.s*cam.z))<1e-6);
+    if(ratio==='16:9'){
+      const line=talk.lines[1],gesture=R.wordActions(line)[0];
+      assert.equal(gesture.mode,'L');
+      assert.equal(R.wordTrack(line)[gesture.i].w,'दोनों');
+      for(const l of talk.layers.filter(x=>x.kind==='char')){
+        assert.equal(l.keys[0].y,.77);
+        assert.equal(l.keys.length,1);
+      }
+    }
+  }
+  console.log('River bridge, planted walk, legacy framing and free-hand word cue passed');
+}

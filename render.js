@@ -1005,7 +1005,8 @@
         const ahead=interpKeys(actor.keys,local+.42),behind=interpKeys(actor.keys,local-.42);
         z=Math.min(Z,Math.max(1,.82/Math.max(.05,pos.s)));
         fx=pos.x+clamp((ahead.x-behind.x)*.62,-.06,.06);
-        fy=pos.y-.46*pos.s;
+        // Leave room below the shoes for captions in newly staged takes.
+        fy=Number.isFinite(cm.footLine)?pos.y-(clamp(cm.footLine,.6,.94)-.5)/z:pos.y-.46*pos.s;
       }
     } else if (mode === 'track' && cm.keys?.length) {
       const key = interpKeys(cm.keys, t);

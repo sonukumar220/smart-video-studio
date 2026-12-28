@@ -82,7 +82,7 @@ function directions(text){
  }
  return {stage,text};
 }
-function stageActor(x,stage,ratio,count){
+function stageActor(x,stage,ratio,count,preset){
  const k=x.keys[0];
  for(const side of ['L','R'])if(stage[side]){
   x.grips={...x.grips,[side]:stage[side]};
@@ -102,11 +102,16 @@ function stageActor(x,stage,ratio,count){
  if(stage.follow){
   if(count!==1)throw Error('कैमरे के साथ चलने के लिए सीन में एक पात्र रखें।');
   const full=stage.follow==='full',end=full?x.dur:Math.min(stage.follow,x.dur);
-  const yaw=49,projection=Math.sin(yaw*Math.PI/180);
   const scale=aspect<1?.34:.455;
   const steps=Math.max(2,Math.round(end/.39)-1);
-  const style=aspect<1?'short':'normal',unit=style==='short'?6.8:9.2;
-  const dist=steps*scale*projection*unit/(105*aspect);
+  // Match volume.plant's stride lengths. Keep the same beat count on
+  // narrower canvases and preserve the old reach for long speeches.
+  const planted=['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(preset);
+  const choices=planted?[['long',13.5,56],['normal',9.2,49],['short',6.8,49]]:
+    [aspect<1?['short',6.8,49]:['normal',9.2,49]];
+  const distance=([,unit,angle])=>steps*scale*Math.sin(angle*Math.PI/180)*unit/(105*aspect);
+  const choice=choices.find(m=>distance(m)<=.64)||choices[choices.length-1];
+  const [style,,yaw]=choice,dist=distance(choice);
   if(dist>.64)throw Error('इस फ़्रेम में चलने की जगह कम है। कम सेकंड चुनें या नया सीन बनाएँ।');
   const start=.5-dir*dist/2,edge=Math.min(.19,end*.18);
   const point=(t,f)=>({t,x:start+dir*dist*f,y:.72,s:scale});
@@ -287,7 +292,7 @@ function build(raw,ratio,bg,buf,api){
    const rig=cast.find(c=>c.id===x.castId).rig;
    if(rig.kind!=='human'||rig.preset==='golu_v1')throw Error('इस पात्र का हाथ या चाल एडिटर में चुनें • '+x.name);
    x.useRig=true;
-   stageActor(x,stage,ratio,people.length);
+   stageActor(x,stage,ratio,people.length,rig.preset);
   }
   if(timed&&lines.length===2&&lines[1].castId!==lines[0].castId&&lines[1].castId){
    lines[0].reaction={actor:lines[1].castId,at:.55,duration:1.4,mood:'thinking'};
@@ -302,6 +307,11 @@ function build(raw,ratio,bg,buf,api){
    if(people.length===2&&lines.length===2){
     const cut=lines[1].start;
     sc.cam={mode:'track',keys:[shot(0,.5,.5,1.08,'hold'),shot(1.36,.276,.632,1.86),shot(cut-.24,.276,.632,1.94,'hold'),shot(cut,.724,.632,1.86),shot(sc.dur,.724,.632,1.94)]};
+    // Keep captions off the feet when both speakers stay in place.
+    if(people.every(l=>l.keys.length===1&&l.keys[0].s===.62&&l.keys[0].y===.88)){
+     people.forEach((l,i)=>Object.assign(l.keys[0],{x:i?.707:.293,y:.77}));
+     sc.cam.keys=[shot(0,.5,.5,1.08,'hold'),shot(1.36,.297,.602,1.68),shot(cut-.24,.297,.602,1.74,'hold'),shot(cut,.703,.602,1.68),shot(sc.dur,.703,.602,1.74)];
+    }
     const actor=people[1],line=lines[1];
     const motion=typeof module!=='undefined'&&module.exports?require('./motion.js'):root.SVSMotion;
     for(const side of ['R','L'])if(actor.grips?.[side]==='flower'){
@@ -310,11 +320,15 @@ function build(raw,ratio,bg,buf,api){
      const accent=word?(word.t+word.d*.38+(actor.lipOffset||0)/1000)/duration:.43;
      const pose=motion?.presentItem?.(actor,side,cut-actor.start,duration,accent);
      if(pose?.joints)actor.joints=pose.joints;
+     const free=side==='R'?'L':'R';
+     const together=R.wordTrack(line)?.findIndex(r=>/^दोनों/u.test(r.w));
+     if(!actor.grips[free]&&together>=0&&['tara_v1','sheru_v1','moti_v1','kesar_v1'].includes(cast.find(c=>c.id===actor.castId)?.rig?.preset))
+      R.markWord?.(line,together,free);
     }
    }
   }
   const walker=people.find(l=>l.walkDialogue);
-  if(walker)sc.cam={mode:'follow',target:walker.id,zoom:ratio==='9:16'?1.92:1.55};
+  if(walker)sc.cam={mode:'follow',target:walker.id,zoom:ratio==='9:16'?1.92:1.55,footLine:ratio==='9:16'?.697:.768};
   for(const actor of people)if(cast.find(c=>c.id===actor.castId)?.rig.villageId)actor.useRig=false;
   scenes.push(sc);
  }
