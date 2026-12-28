@@ -26,7 +26,7 @@ const log = (...a) => console.log('[svs]', ...a);
 const digest=(v)=>createHash('sha256').update(v).digest('hex');
 export function renderIdentity(jobFile,settings={},chunkSec){
   const hash=createHash('sha256').update(fs.readFileSync(jobFile)).update(JSON.stringify({settings,chunkSec:chunkSec||null}));
-  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','palace.js','render-kit/lib.mjs']){
+  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','hindi-viseme.js','palace.js','render-kit/lib.mjs']){
     const f=path.join(ROOT,name);if(fs.existsSync(f))hash.update(name).update(fs.readFileSync(f));
   }
   return hash.digest('hex');

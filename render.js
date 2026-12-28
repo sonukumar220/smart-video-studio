@@ -6,6 +6,7 @@
   const BG = () => NODE ? require('./bg.js') : root.SVSBg, PUP = () => NODE ? require('./puppet.js') : root.SVSPuppet;
   const PHOTO = () => NODE ? require('./photo.js') : root.SVSPhoto; // 📸 फ़ोटो किरदार layers (kind 'photo')
   const PROPS = () => NODE ? require('./props.js') : root.SVSProps; // 🧺 सामान layers (kind 'prop', key in L.prop)
+  const HV = () => NODE ? require('./hindi-viseme.js') : root.SVSHindiViseme; // Devanagari akshara → viseme rules
   const propBox = L => (PROPS() && PROPS().LIB[L.prop] ? PROPS().box(L.prop) : { w: 0.8, h: 1 });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
@@ -512,8 +513,11 @@
       }
       const units=[...phrases[i].matchAll(/[अ-हळ-ॹ]़?[ािीुूेैोौ्]?/gu)];
       if(units.length<(timed?1:2))return;
-      const sounds=[];
-      for(const match of units){
+      let sounds=[];
+      // Word-by-word Hindi rules (schwa deletion, clusters, फ़/व lip-teeth, anusvara before labials).
+      const rules=HV();
+      if(rules&&l.hindiRules!==false)for(const word of phrases[i].split(/\s+/u))for(const v of rules.visemes(word))sounds.push([v.shape,v.shape==='A'?Math.min(.42,v.w):v.w]);
+      else for(const match of units){
         const u=match[0];
         const bilabial=/^[मबपभफ]/.test(u)&&!u.startsWith('फ़');
         if(bilabial)sounds.push(['A',.42]);
