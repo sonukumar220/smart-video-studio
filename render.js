@@ -133,13 +133,15 @@
       total+=span;
       if(at>from)distance+=at>=to?span:length(interpKeys(keys,at));
       const last=spans[spans.length-1];
-      if(last&&last.to===from)last.to=to;
-      else spans.push({from,to});
+      const dir=Math.sign(b.x-a.x);
+      // Reverse at a planted stop instead of carrying a forward swing through it.
+      if(last&&last.to===from&&(!L.stepStyle||last.dir===dir)){last.to=to;last.length+=span}
+      else spans.push({from,to,origin:total-span,length:span,dir});
     }
     if(total<=1)return null;
     const moving=spans.find(v=>at>=v.from&&at<=v.to);
     const stride=moving?ease(Math.min(at-moving.from,moving.to-at)/.19):0;
-    return {distance,stride};
+    return {distance,stride,moving};
   }
   function walkTravel(L,start,at,until,W,H){
     return walkPath(L,start,at,until,W,H)?.distance??null;
@@ -159,7 +161,19 @@
         previous=next;
       }
       const path=walkPath(L,start,at,end,W,H);
-      if(path)return {stride:path.stride,travel:path.distance};
+      if(path){
+        const out={stride:path.stride,travel:path.distance};
+        const m=path.moving;
+        if(m&&action==='walk'&&['short','normal','long'].includes(L.stepStyle)){
+          // Hold the step count stable through a head-on turn.
+          const yaw=sampleView(L,m.from,Number.isFinite(+L.yaw)?+L.yaw:19).yaw;
+          const facing=Math.sin(yaw*Math.PI/180);
+          const backward=m.dir*facing*(L.flip?-1:1)<0;
+          out.placement={style:L.stepStyle,total:m.length,at:clamp(path.distance-m.origin,0,m.length),
+            projection:Math.max(.55,Math.abs(facing)),backward};
+        }
+        return out;
+      }
     }
     return {stride:ease(Math.min(at-start,end-at)/.19),travel:null};
   }
@@ -880,8 +894,8 @@
           continue;
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
-        const {stride,travel}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
+        PUP().draw(ctx, spec, { travel,placement,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);

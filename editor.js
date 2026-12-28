@@ -651,6 +651,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
       <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
       ${(getSpec(L)?.body==='child'||(L.useRig&&getSpec(L)?.kind==='human'))?`<label class="chk"><input type="checkbox" data-step-sync ${(L.stepSync??(getSpec(L)?.body==='child'))?'checked':''}> दूरी से कदम मिलाएँ</label>
+      ${['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(getSpec(L)?.preset)?`<label>चलते समय कदम<select data-step-style style="min-height:44px">${options({classic:'पुरानी चाल',short:'छोटे',normal:'सामान्य',long:'लंबे'},L.stepStyle||'classic')}</select></label>
+      <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
       ${['boy','girl'].includes(getSpec(L)?.atlas)?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
@@ -834,7 +836,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       });
     });
     const steps=get('[data-step-sync]'),eyes=get('[data-eye-act]');
-    if(steps)steps.onchange=e=>dirty(()=>L.stepSync=e.target.checked,e.target.checked);
+    if(steps)steps.onchange=e=>dirty(()=>{L.stepSync=e.target.checked;if(!L.stepSync)delete L.stepStyle},e.target.checked);
+    const pace=get('[data-step-style]');
+    if(pace)pace.onchange=e=>dirty(()=>{
+      if(e.target.value==='classic')delete L.stepStyle;
+      else {L.stepStyle=e.target.value;L.stepSync=true}
+    });
     if(eyes)eyes.onchange=e=>dirty(()=>{L.eyeAct=e.target.checked;if(L.eyeAct)L.autoGesture=true},e.target.checked);
     get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
     get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
