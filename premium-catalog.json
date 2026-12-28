@@ -13232,6 +13232,6766 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-twohundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-01",
+      "name": "गुलाबी सलवार वाली माँ",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गुलाबी सलवार वाली माँ warm young Indian mother in dusty pink salwar holding folded cloth",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        12,
+        9,
+        152,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-02",
+      "name": "धारीदार कुर्ते वाले पिताजी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "धारीदार कुर्ते वाले पिताजी smiling father in striped beige kurta and dhoti",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        190,
+        6,
+        150,
+        311
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-03",
+      "name": "स्कूल की यूनिफॉर्म में जुड़वाँ भाई पहला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल की यूनिफॉर्म में जुड़वाँ भाई पहला one cheerful twin schoolboy in navy uniform with red satchel",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        386,
+        17,
+        113,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-04",
+      "name": "स्कूल की यूनिफॉर्म में जुड़वाँ भाई दूसरा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल की यूनिफॉर्म में जुड़वाँ भाई दूसरा one shy twin schoolboy with round glasses and blue satchel",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        562,
+        15,
+        114,
+        292
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-05",
+      "name": "सफेद साड़ी वाली परदादी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "सफेद साड़ी वाली परदादी very elderly grandmother in white sari gold rim glasses",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        23,
+        340,
+        131,
+        288
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-06",
+      "name": "बेंत की छड़ी वाले परदादा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बेंत की छड़ी वाले परदादा gentle elderly grandfather in cream dhoti leaning on cane",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        196,
+        334,
+        139,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-07",
+      "name": "नीली फ्रॉक वाली बालिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "नीली फ्रॉक वाली बालिका young girl in blue floral frock",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        373,
+        341,
+        139,
+        286
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-08",
+      "name": "लाल स्वेटर वाला किशोर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "लाल स्वेटर वाला किशोर teenage boy with red sweater brown trousers",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        559,
+        331,
+        121,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-09",
+      "name": "किताबों वाला कॉलेज छात्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "किताबों वाला कॉलेज छात्र Indian college man wearing denim jacket carrying books",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        18,
+        653,
+        141,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-10",
+      "name": "गुलाबी दुपट्टे वाली कॉलेज छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गुलाबी दुपट्टे वाली कॉलेज छात्रा Indian college woman in pink dupatta and cream trousers",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        200,
+        656,
+        131,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-11",
+      "name": "बैंगनी साड़ी वाली नवविवाहिता",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बैंगनी साड़ी वाली नवविवाहिता young bride at home in purple sari and bangles",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        385,
+        656,
+        115,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-12",
+      "name": "सफेद कुर्ते वाला नवविवाहित",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "सफेद कुर्ते वाला नवविवाहित young husband in ivory kurta",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        565,
+        652,
+        109,
+        311
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-13",
+      "name": "पीली पोशाक वाली नन्ही बहन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पीली पोशाक वाली नन्ही बहन little girl in yellow dress holding hair ribbon",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        14,
+        985,
+        149,
+        290
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-14",
+      "name": "ओवरऑल वाला छोटा भाई",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ओवरऑल वाला छोटा भाई little boy in denim overalls",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        206,
+        983,
+        118,
+        295
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-15",
+      "name": "संगीत प्रेमी दादी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "संगीत प्रेमी दादी silver-haired grandmother in peach sari holding small tanpura",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        369,
+        982,
+        146,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-a-16",
+      "name": "कंबल लिए बुजुर्ग काका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कंबल लिए बुजुर्ग काका older village uncle with rolled wool blanket",
+      "file": "premium-dot-fivehundred-family-a.webp",
+      "rect": [
+        537,
+        976,
+        165,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-01",
+      "name": "शादी में मेहंदी लगाने वाली लड़की",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "शादी में मेहंदी लगाने वाली लड़की young Indian woman in turquoise-free pink lehenga holding henna cone",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        6,
+        10,
+        207,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-02",
+      "name": "शादी का शरारती छोटा मेहमान",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "शादी का शरारती छोटा मेहमान little boy in crimson Nehru jacket",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        273,
+        13,
+        110,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-03",
+      "name": "दुल्हन की बड़ी बहन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "दुल्हन की बड़ी बहन elegant Indian woman in coral festive sari",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        466,
+        7,
+        162,
+        316
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-04",
+      "name": "दूल्हे का दोस्त",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "दूल्हे का दोस्त young man in navy sherwani",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        701,
+        6,
+        131,
+        318
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-05",
+      "name": "त्योहार मनाती किशोरी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "त्योहार मनाती किशोरी teen girl in cream and orange festive outfit holding diya",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        20,
+        343,
+        179,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-06",
+      "name": "होली के रंग वाला बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "होली के रंग वाला बालक young boy in white kurta with colored powder on cheek",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        264,
+        344,
+        128,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-07",
+      "name": "दीपक सजाने वाली चाची",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "दीपक सजाने वाली चाची middle-aged woman in red sari holding one diya",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        463,
+        343,
+        168,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-08",
+      "name": "रक्षाबंधन वाली बहन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "रक्षाबंधन वाली बहन young woman holding decorative rakhi",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        667,
+        348,
+        198,
+        294
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-09",
+      "name": "कुर्ते वाला रक्षाबंधन भाई",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कुर्ते वाला रक्षाबंधन भाई young man in mustard kurta",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        51,
+        670,
+        117,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-10",
+      "name": "दीपावली का नन्हा बच्चा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "दीपावली का नन्हा बच्चा little girl in gold festive dress holding flower",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        243,
+        674,
+        171,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-11",
+      "name": "ईद की टोपी वाला बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ईद की टोपी वाला बालक Indian boy wearing white embroidered prayer cap and navy kurta",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        495,
+        672,
+        104,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-12",
+      "name": "ईद का शीरखुरमा लाती महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ईद का शीरखुरमा लाती महिला Indian woman in lavender attire holding dessert bowl",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        688,
+        671,
+        156,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-13",
+      "name": "क्रिसमस का उपहार लिए छात्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "क्रिसमस का उपहार लिए छात्र school child with festive red hat holding gift",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        41,
+        1000,
+        136,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-14",
+      "name": "पोंगल की पोटली वाली महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पोंगल की पोटली वाली महिला Tamil woman with festive yellow sari and small bundle",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        267,
+        1001,
+        123,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-15",
+      "name": "बैसाखी का ढोल वाला युवक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बैसाखी का ढोल वाला युवक Punjabi young adult in cobalt kurta and red turban with dhol",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        460,
+        1000,
+        174,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-family-b-16",
+      "name": "ओणम की साड़ी पहनी युवती",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ओणम की साड़ी पहनी युवती Kerala young woman in off-white gold bordered sari",
+      "file": "premium-dot-fivehundred-family-b.webp",
+      "rect": [
+        714,
+        1002,
+        105,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-family-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-01",
+      "name": "महिला पशु चिकित्सक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला पशु चिकित्सक Indian woman veterinarian with stethoscope and pet carrier",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        21,
+        9,
+        163,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-02",
+      "name": "पुरुष नर्स",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष नर्स kind male hospital nurse in sky blue scrubs",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        256,
+        9,
+        102,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-03",
+      "name": "महिला एम्बुलेंस चालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला एम्बुलेंस चालक Indian woman ambulance driver in navy uniform",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        460,
+        10,
+        105,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-04",
+      "name": "एक्सरे तकनीशियन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "एक्सरे तकनीशियन Indian male radiology technician in pale gray scrubs",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        664,
+        7,
+        106,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-05",
+      "name": "महिला नेत्र चिकित्सक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला नेत्र चिकित्सक Indian female optometrist in white coat holding eye chart",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        28,
+        325,
+        148,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-06",
+      "name": "ऑपरेशन थिएटर सहायक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ऑपरेशन थिएटर सहायक Indian person in pale blue surgical scrubs and mask",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        254,
+        325,
+        106,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-07",
+      "name": "फिजियोथेरेपिस्ट युवक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "फिजियोथेरेपिस्ट युवक male physiotherapist in burgundy polo with exercise ball",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        416,
+        324,
+        193,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-08",
+      "name": "महिला स्वास्थ्य स्वयंसेविका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला स्वास्थ्य स्वयंसेविका rural female health volunteer in magenta sari carrying medical satchel",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        649,
+        325,
+        136,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-09",
+      "name": "महिला डिलीवरी कर्मी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला डिलीवरी कर्मी Indian woman parcel courier in orange jacket",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        24,
+        641,
+        157,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-10",
+      "name": "पुरुष सुरक्षा गार्ड",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष सुरक्षा गार्ड middle-aged male security guard in beige uniform",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        250,
+        641,
+        115,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-11",
+      "name": "महिला वास्तुकार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला वास्तुकार woman architect in dark purple trousers holding rolled plans",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        442,
+        641,
+        140,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-12",
+      "name": "पुरुष सिविल इंजीनियर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष सिविल इंजीनियर male civil engineer with yellow hardhat and clipboard",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        648,
+        640,
+        138,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-13",
+      "name": "महिला समाचार संवाददाता",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला समाचार संवाददाता woman reporter in maroon blazer holding microphone",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        30,
+        958,
+        144,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-14",
+      "name": "पुरुष कैमरा ऑपरेटर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष कैमरा ऑपरेटर male camera operator in gray clothes carrying compact camera",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        237,
+        959,
+        140,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-15",
+      "name": "महिला सॉफ्टवेयर डेवलपर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला सॉफ्टवेयर डेवलपर young woman software engineer holding closed laptop",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        454,
+        959,
+        117,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-a-16",
+      "name": "पुरुष डेटा विश्लेषक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष डेटा विश्लेषक young man in smart casual outfit with tablet",
+      "file": "premium-dot-fivehundred-jobs-a.webp",
+      "rect": [
+        656,
+        959,
+        123,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-01",
+      "name": "कपड़ा रंगने वाला कारीगर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कपड़ा रंगने वाला कारीगर male craftsman with indigo dyed cloth and apron",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        24,
+        9,
+        157,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-02",
+      "name": "हथकरघा बुनकर महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "हथकरघा बुनकर महिला Indian handloom woman in rust sari holding woven textile",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        226,
+        13,
+        165,
+        292
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-03",
+      "name": "जूता मरम्मत कारीगर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "जूता मरम्मत कारीगर elderly male cobbler with modest tool bag",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        446,
+        9,
+        137,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-04",
+      "name": "काँच का चूड़ी निर्माता",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "काँच का चूड़ी निर्माता male artisan holding bright glass bangles",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        648,
+        8,
+        146,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-05",
+      "name": "बाँस शिल्पकार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बाँस शिल्पकार male bamboo basket maker holding bamboo weave",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        13,
+        324,
+        180,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-06",
+      "name": "महिला मिट्टी खिलौना कारीगर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला मिट्टी खिलौना कारीगर woman clay toy maker holding tiny terracotta horse",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        242,
+        324,
+        134,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-07",
+      "name": "कठपुतली संचालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कठपुतली संचालक Rajasthani puppeteer in red turban with string puppet",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        428,
+        324,
+        173,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-08",
+      "name": "पत्थर तराशने वाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पत्थर तराशने वाला stone sculptor with apron and chisel",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        647,
+        324,
+        147,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-09",
+      "name": "बढ़ई महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बढ़ई महिला female carpenter wearing brown work apron and measuring tape",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        36,
+        643,
+        134,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-10",
+      "name": "घड़ीसाज बुजुर्ग",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "घड़ीसाज बुजुर्ग older watchmaker holding magnifying loupe and pocket watch",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        238,
+        642,
+        141,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-11",
+      "name": "ताला मरम्मत करने वाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "ताला मरम्मत करने वाला male locksmith holding old brass key",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        430,
+        642,
+        169,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-12",
+      "name": "महिला किताब बाँधने वाली",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला किताब बाँधने वाली female bookbinder holding stitched notebook",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        644,
+        642,
+        153,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-13",
+      "name": "कागज बनाने वाला शिल्पी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कागज बनाने वाला शिल्पी male artisan holding handmade paper",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        22,
+        960,
+        162,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-14",
+      "name": "महिला लकड़ी नक्काशी कारीगर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला लकड़ी नक्काशी कारीगर female woodcarver holding decorative wooden panel",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        221,
+        960,
+        175,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-15",
+      "name": "रजाई सिलने वाला वृद्ध",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "रजाई सिलने वाला वृद्ध elderly male quilt maker with folded patchwork quilt",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        418,
+        960,
+        194,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-b-16",
+      "name": "संगमरमर सजावट कारीगर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "संगमरमर सजावट कारीगर Indian artisan with polished patterned tile",
+      "file": "premium-dot-fivehundred-jobs-b.webp",
+      "rect": [
+        638,
+        961,
+        165,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-01",
+      "name": "महिला फलों की दुकान मालकिन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला फलों की दुकान मालकिन Indian lady with basket of guavas in violet sari",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        51,
+        11,
+        151,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-02",
+      "name": "पुरुष किराना दुकानदार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पुरुष किराना दुकानदार cheerful grocery owner in pale orange shirt and apron",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        297,
+        8,
+        165,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-03",
+      "name": "पान की दुकान वाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पान की दुकान वाला Indian betel leaf shopkeeper with small metal tray",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        560,
+        9,
+        145,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-04",
+      "name": "चश्मे की दुकान संचालिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "चश्मे की दुकान संचालिका young Indian eyewear shopkeeper holding round glasses",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        814,
+        8,
+        143,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-05",
+      "name": "मोची की दुकान संचालिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "मोची की दुकान संचालिका Indian female cobbler holding leather shoe",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        56,
+        331,
+        141,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-06",
+      "name": "रेहड़ी में खिलौने बेचने वाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "रेहड़ी में खिलौने बेचने वाला male toy hawker with colorful toy in hand",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        275,
+        330,
+        209,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-07",
+      "name": "महिला फूल दुकान संचालिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "महिला फूल दुकान संचालिका Indian woman florist carrying bouquet",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        556,
+        331,
+        153,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-08",
+      "name": "चाय बागान प्रबंधक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "चाय बागान प्रबंधक tea plantation supervisor in khaki trousers and hat",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        812,
+        329,
+        146,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-09",
+      "name": "सड़क सफाईकर्मी महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "सड़क सफाईकर्मी महिला municipal worker woman in blue uniform carrying long broom",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        60,
+        652,
+        132,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-10",
+      "name": "कूड़ा संग्रह करने वाला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कूड़ा संग्रह करने वाला municipal man in orange reflective vest holding waste picker tool",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        273,
+        654,
+        212,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-11",
+      "name": "समुद्री मछुआरिन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "समुद्री मछुआरिन coastal Indian woman fisher in red sari with fishing basket",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        532,
+        653,
+        201,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-12",
+      "name": "नदी किनारे नाविक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "नदी किनारे नाविक Indian ferryman wearing white vest and blue lungi holding paddle",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        817,
+        651,
+        137,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-13",
+      "name": "मेट्रो टिकट निरीक्षक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "मेट्रो टिकट निरीक्षक Indian railway metro ticket inspector in navy uniform",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        59,
+        970,
+        134,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-14",
+      "name": "टैक्सी चालक महिला",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "टैक्सी चालक महिला Indian female taxi driver in white shirt",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        318,
+        969,
+        122,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-15",
+      "name": "हवाई अड्डा सहायक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "हवाई अड्डा सहायक Indian airport ground staff male with baggage tag",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        552,
+        969,
+        160,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-jobs-c-16",
+      "name": "साइकिल रिक्शा चालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "साइकिल रिक्शा चालक Indian bicycle rickshaw driver in beige shirt holding handlebars accessory",
+      "file": "premium-dot-fivehundred-jobs-c.webp",
+      "rect": [
+        765,
+        969,
+        241,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-jobs-c-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-01",
+      "name": "स्कूल की प्रधानाचार्या",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल की प्रधानाचार्या older woman principal wearing elegant cream sari and glasses",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        32,
+        12,
+        129,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-02",
+      "name": "गणित के अध्यापक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गणित के अध्यापक male maths teacher with geometric compass",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        209,
+        8,
+        160,
+        312
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-03",
+      "name": "हिंदी की अध्यापिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "हिंदी की अध्यापिका woman Hindi teacher holding notebook",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        414,
+        11,
+        137,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-04",
+      "name": "चित्रकला शिक्षक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "चित्रकला शिक्षक Indian male art teacher carrying paint palette",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        585,
+        6,
+        180,
+        316
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-05",
+      "name": "खेल शिक्षिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "खेल शिक्षिका woman PE teacher in track suit holding whistle",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        20,
+        339,
+        153,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-06",
+      "name": "स्कूल का बाल संसद अध्यक्ष",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल का बाल संसद अध्यक्ष schoolboy with neat sash and notebook",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        235,
+        337,
+        108,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-07",
+      "name": "कक्षा की मॉनिटर छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कक्षा की मॉनिटर छात्रा schoolgirl with navy uniform and badge",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        428,
+        339,
+        108,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-08",
+      "name": "रोबोटिक्स क्लब का छात्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "रोबोटिक्स क्लब का छात्र boy holding miniature robot",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        606,
+        338,
+        138,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-09",
+      "name": "वाद विवाद प्रतियोगिता छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "वाद विवाद प्रतियोगिता छात्रा schoolgirl holding paper and microphone",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        25,
+        668,
+        142,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-10",
+      "name": "पौधारोपण करती स्कूली बालिका",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "पौधारोपण करती स्कूली बालिका schoolgirl carrying small terracotta pot",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        228,
+        667,
+        123,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-11",
+      "name": "स्कूल संगीत मंडली बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल संगीत मंडली बालक schoolboy with harmonium accessory",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        403,
+        665,
+        158,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-12",
+      "name": "नाटक में भाग लेने वाली छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "नाटक में भाग लेने वाली छात्रा schoolgirl in stage costume with paper crown",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        585,
+        666,
+        181,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-13",
+      "name": "स्कूल बैग वाला नया छात्र",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल बैग वाला नया छात्र young student with oversized red backpack",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        9,
+        994,
+        175,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-14",
+      "name": "साइकिल चलाने वाली छात्रा",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "साइकिल चलाने वाली छात्रा schoolgirl wearing cycle helmet standing with handlebar prop",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        207,
+        993,
+        165,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-15",
+      "name": "स्कूल की पुस्तकालय अध्यक्ष",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "स्कूल की पुस्तकालय अध्यक्ष older librarian with books and mustard sari",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        411,
+        994,
+        142,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-school-a-16",
+      "name": "कंप्यूटर प्रयोगशाला सहायक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "कंप्यूटर प्रयोगशाला सहायक young male teaching assistant holding keyboard",
+      "file": "premium-dot-fivehundred-school-a.webp",
+      "rect": [
+        608,
+        993,
+        135,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-school-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-01",
+      "name": "बुद्धिमान गाँव की सरपंच",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "बुद्धिमान गाँव की सरपंच wise middle-aged Indian female village head in saffron-free burgundy sari",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        34,
+        12,
+        164,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-02",
+      "name": "मूर्ख लेकिन प्यारा साहूकार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "मूर्ख लेकिन प्यारा साहूकार comical chubby moneylender in gold brocade waistcoat",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        240,
+        10,
+        216,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-03",
+      "name": "यात्रा करता कथावाचक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "यात्रा करता कथावाचक wandering storyteller in brown shawl with book",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        486,
+        10,
+        187,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-04",
+      "name": "दयालु जंगल का साधु",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "दयालु जंगल का साधु gentle old hermit in ochre robes with wooden staff",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        731,
+        10,
+        161,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-05",
+      "name": "चतुर छोटी चरवाहिन",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "चतुर छोटी चरवाहिन clever young shepherd girl in pink traditional outfit",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        26,
+        335,
+        179,
+        292
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-06",
+      "name": "घुमंतू लोकगीत गायक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "घुमंतू लोकगीत गायक male folk singer in red turban with ektara",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        269,
+        330,
+        157,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-07",
+      "name": "जंगल का वैद्य",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "जंगल का वैद्य old forest herbal healer holding small pouch",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        470,
+        336,
+        220,
+        290
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-08",
+      "name": "समझदार गांव की दादी कहानीकार",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "समझदार गांव की दादी कहानीकार kind elderly storyteller in teal-free lilac sari",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        714,
+        334,
+        195,
+        295
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-09",
+      "name": "मेला का कठपुतली बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "मेला का कठपुतली बालक young puppet theatre helper holding small puppet",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        41,
+        659,
+        150,
+        286
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-10",
+      "name": "जादुई बांसुरी का बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "जादुई बांसुरी का बालक folk tale boy in blue dhoti with flute",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        281,
+        653,
+        134,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-11",
+      "name": "मिट्टी का दीपक बनाने वाली राजकुमारी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "मिट्टी का दीपक बनाने वाली राजकुमारी folktale princess in simple mustard attire holding clay lamp",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        505,
+        656,
+        149,
+        292
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-12",
+      "name": "गाँव का निडर किशोर",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गाँव का निडर किशोर brave teenage boy in rustic trousers and tunic",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        735,
+        651,
+        154,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-13",
+      "name": "चतुर व्यापारी की बेटी",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "चतुर व्यापारी की बेटी young merchant's daughter in red and ivory dress",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        40,
+        973,
+        152,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-14",
+      "name": "नन्हा खोजी बालक",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "नन्हा खोजी बालक curious boy wearing tan explorer vest and canvas bag",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        272,
+        971,
+        152,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-15",
+      "name": "भटकता लेकिन नेक यात्री",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "भटकता लेकिन नेक यात्री good-natured traveler with rolled cloth and walking stick",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        489,
+        970,
+        181,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-folk-a-16",
+      "name": "गाँव का न्यायप्रिय वृद्ध",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "गाँव का न्यायप्रिय वृद्ध dignified older wise man in maroon turban",
+      "file": "premium-dot-fivehundred-folk-a.webp",
+      "rect": [
+        737,
+        969,
+        149,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-folk-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-01",
+      "name": "नीलम मुकुट वाला राजा",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "नीलम मुकुट वाला राजा regal Indian king in cobalt robes with sapphire crown",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        6,
+        8,
+        204,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-02",
+      "name": "चाँदी का मुकुट वाली महारानी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "चाँदी का मुकुट वाली महारानी Indian queen in silvery lavender robes with ornate crown",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        230,
+        8,
+        187,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-03",
+      "name": "युवा राजकुमारी योद्धा",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "युवा राजकुमारी योद्धा brave princess in decorated ceremonial armor hands resting naturally",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        460,
+        10,
+        160,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-04",
+      "name": "शाही बाल राजकुमार",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही बाल राजकुमार young prince in ivory embroidered tunic",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        700,
+        10,
+        112,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-05",
+      "name": "राजमहल का खजांची",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "राजमहल का खजांची royal treasurer with ledger and coins pouch",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        12,
+        329,
+        192,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-06",
+      "name": "शाही ज्योतिषी",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही ज्योतिषी royal astrologer with astronomical chart scroll",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        232,
+        330,
+        183,
+        294
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-07",
+      "name": "राजमहल की चित्रकार",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "राजमहल की चित्रकार palace artist woman holding paintbrush and palette",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        456,
+        329,
+        168,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-08",
+      "name": "शाही फूल बाग की सेविका",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही फूल बाग की सेविका palace flower gardener in rose sari with blossoms",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        661,
+        329,
+        190,
+        295
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-09",
+      "name": "राजा का विश्वसनीय सलाहकार",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "राजा का विश्वसनीय सलाहकार minister in beige regal robe and red turban",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        33,
+        642,
+        149,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-10",
+      "name": "महल का शाही संदेशवाहक",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "महल का शाही संदेशवाहक royal courier holding sealed scroll",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        249,
+        644,
+        149,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-11",
+      "name": "शाही दरबार की नृत्यांगना",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही दरबार की नृत्यांगना classical Indian dancer in red and gold performance attire standing",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        475,
+        647,
+        130,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-12",
+      "name": "शाही संगीतज्ञ",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही संगीतज्ञ royal musician holding sarangi",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        674,
+        643,
+        163,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-13",
+      "name": "राज्य की प्रहरी महिला",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "राज्य की प्रहरी महिला female palace guard wearing bronze ceremonial armor",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        49,
+        962,
+        117,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-14",
+      "name": "राजमहल का पुस्तक संरक्षक",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "राजमहल का पुस्तक संरक्षक elderly royal archivist in cream robe holding scroll",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        241,
+        966,
+        166,
+        294
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-15",
+      "name": "दूर देश का राजदूत",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "दूर देश का राजदूत foreign visiting ambassador in rich burgundy robe",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        460,
+        961,
+        160,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-royal-a-16",
+      "name": "शाही हाथी का महावत",
+      "category": "राजा महाराजा",
+      "kind": "character",
+      "search": "शाही हाथी का महावत royal elephant caretaker in traditional red clothes",
+      "file": "premium-dot-fivehundred-royal-a.webp",
+      "rect": [
+        681,
+        962,
+        149,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-royal-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-01",
+      "name": "माता सीता वनवास रूप",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "माता सीता वनवास रूप respectful Sita in forest attire saffron sari modest and graceful with folded hands",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        51,
+        10,
+        114,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-02",
+      "name": "भरत जी राजसी भक्त रूप",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "भरत जी राजसी भक्त रूप respectful Bharata in traditional royal costume holding pair of wooden sandals on tray",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        241,
+        7,
+        166,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-03",
+      "name": "शत्रुघ्न जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "शत्रुघ्न जी respectful Shatrughna young prince in traditional Indian epic royal attire",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        482,
+        7,
+        116,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-04",
+      "name": "उर्मिला देवी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "उर्मिला देवी respectful Urmila in gold pink traditional royal sari",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        684,
+        11,
+        143,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-05",
+      "name": "मंदोदरी रानी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "मंदोदरी रानी respectful regal Mandodari with burgundy crown and traditional jewelry",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        36,
+        328,
+        143,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-06",
+      "name": "विभीषण जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "विभीषण जी dignified Vibhishana in gold royal clothing with folded palms",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        250,
+        327,
+        148,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-07",
+      "name": "जाम्बवान जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "जाम्बवान जी wise mythological anthropomorphic bear elder in gold sacred adornments",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        442,
+        330,
+        195,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-08",
+      "name": "सुग्रीव जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "सुग्रीव जी noble anthropomorphic monkey king in royal outfit",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        667,
+        327,
+        177,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-09",
+      "name": "अंगद जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "अंगद जी young mythological monkey prince in red blue attire",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        25,
+        649,
+        165,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-10",
+      "name": "केवट जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "केवट जी humble epic boatman in white dhoti with paddle",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        250,
+        649,
+        148,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-11",
+      "name": "निषादराज गुह",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "निषादराज गुह noble forest chieftain in traditional ancient clothes and headband",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        453,
+        648,
+        174,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-12",
+      "name": "महर्षि वाल्मीकि",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "महर्षि वाल्मीकि ancient Indian sage in saffron robes with manuscript",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        670,
+        649,
+        172,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-13",
+      "name": "महर्षि वशिष्ठ",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "महर्षि वशिष्ठ elder sage with white beard and water pot",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        27,
+        969,
+        162,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-14",
+      "name": "अहिल्या माता",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "अहिल्या माता respectful graceful legendary woman wearing cream sari and devotional pose",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        266,
+        972,
+        116,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-15",
+      "name": "राजा दशरथ",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "राजा दशरथ elder king in rich traditional royal robes and gold crown",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        438,
+        969,
+        204,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-a-16",
+      "name": "रानी कौशल्या",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "रानी कौशल्या dignified elder queen in red gold sari",
+      "file": "premium-dot-fivehundred-myth-a.webp",
+      "rect": [
+        667,
+        970,
+        178,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-01",
+      "name": "अर्जुन धनुर्धर",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "अर्जुन धनुर्धर respectful epic warrior prince Arjuna with ceremonial bow held lowered",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        35,
+        15,
+        217,
+        288
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-02",
+      "name": "भीम बलशाली",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "भीम बलशाली respectful powerful epic prince Bhima with mace resting harmlessly at side",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        339,
+        13,
+        186,
+        291
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-03",
+      "name": "युधिष्ठिर धर्मराज",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "युधिष्ठिर धर्मराज dignified elder Pandava in royal robes and crown",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        644,
+        13,
+        151,
+        291
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-04",
+      "name": "नकुल जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "नकुल जी handsome Pandava prince in blue silver ceremonial garments",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        934,
+        16,
+        147,
+        285
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-05",
+      "name": "सहदेव जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "सहदेव जी young thoughtful Pandava prince in purple and gold ceremonial garments",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        78,
+        325,
+        132,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-06",
+      "name": "द्रौपदी जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "द्रौपदी जी dignified regal Draupadi in maroon sari",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        347,
+        325,
+        170,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-07",
+      "name": "कुंती माता",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "कुंती माता dignified older queen Kunti in warm gold sari",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        641,
+        328,
+        158,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-08",
+      "name": "विदुर जी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "विदुर जी wise royal advisor in pale robes with scroll",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        919,
+        328,
+        178,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-09",
+      "name": "देवव्रत भीष्म",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "देवव्रत भीष्म dignified elder epic warrior in silver ceremonial armor and white beard",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        53,
+        642,
+        182,
+        306
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-10",
+      "name": "द्रोणाचार्य",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "द्रोणाचार्य ancient teacher in simple cream robes and white beard",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        355,
+        643,
+        153,
+        304
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-11",
+      "name": "कृपाचार्य",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "कृपाचार्य wise teacher in dark ochre robes",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        659,
+        643,
+        122,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-12",
+      "name": "गांधारी माता",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "गांधारी माता respectful Gandhari wearing ceremonial sari and symbolic blindfold",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        929,
+        642,
+        157,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-13",
+      "name": "धृतराष्ट्र राजा",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "धृतराष्ट्र राजा elder blind king in gold robes holding cane",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        57,
+        961,
+        174,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-14",
+      "name": "अभिमन्यु राजकुमार",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "अभिमन्यु राजकुमार young prince Abhimanyu in regal bronze clothing",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        350,
+        962,
+        164,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-15",
+      "name": "उत्तरा राजकुमारी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "उत्तरा राजकुमारी graceful royal maiden in pink gold attire",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        636,
+        965,
+        168,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-myth-b-16",
+      "name": "घटोत्कच वीर",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "घटोत्कच वीर friendly large epic giant hero with dramatic traditional outfit",
+      "file": "premium-dot-fivehundred-myth-b.webp",
+      "rect": [
+        870,
+        961,
+        276,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-myth-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-01",
+      "name": "पुरानी हवेली का जीवित चित्र",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "पुरानी हवेली का जीवित चित्र a spooky animated Victorian-style Indian painted portrait man emerging from ornate frame, full figure",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        38,
+        14,
+        200,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-02",
+      "name": "फटे लबादे वाला भटकता भूत",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "फटे लबादे वाला भटकता भूत spectral person with ragged gray cloak, benign creepy",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        309,
+        18,
+        212,
+        294
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-03",
+      "name": "खाली आँखों वाली रहस्यमयी गुड़िया",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "खाली आँखों वाली रहस्यमयी गुड़िया creepy antique porcelain doll in dusty rose dress",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        609,
+        15,
+        167,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-04",
+      "name": "धुंध में लालटेन वाली आत्मा",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "धुंध में लालटेन वाली आत्मा translucent pale woman with lantern",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        849,
+        16,
+        241,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-05",
+      "name": "जंगल के पत्थर का प्रहरी",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "जंगल के पत्थर का प्रहरी ancient moss-free gray stone golem with glowing amber eyes",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        22,
+        347,
+        233,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-06",
+      "name": "रात का जादुई कौआ मानव",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "रात का जादुई कौआ मानव anthropomorphic dark crow sorcerer in faded brown robes",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        298,
+        348,
+        235,
+        297
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-07",
+      "name": "भूलभुलैया का नकाबपोश",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "भूलभुलैया का नकाबपोश mysterious masked figure in dusty black coat",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        604,
+        347,
+        177,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-08",
+      "name": "जादुई छाया वाली छोटी बच्ची",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "जादुई छाया वाली छोटी बच्ची ghostly child in old blue frock with faint spectral aura",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        886,
+        350,
+        167,
+        293
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-09",
+      "name": "रात का सफेद बिल्ली भूत",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "रात का सफेद बिल्ली भूत ghostlike white cat with ethereal blue glow",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        21,
+        701,
+        234,
+        253
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-10",
+      "name": "बूढ़ा घड़ीघर का रक्षक",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "बूढ़ा घड़ीघर का रक्षक eerie elderly clocktower caretaker in worn coat",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        316,
+        685,
+        199,
+        285
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-11",
+      "name": "भूतिया स्टेशन का टिकट मास्टर",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "भूतिया स्टेशन का टिकट मास्टर ghostly station conductor in faded uniform",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        607,
+        681,
+        171,
+        293
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-12",
+      "name": "हवेली की मोमबत्ती वाली दासी",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "हवेली की मोमबत्ती वाली दासी spectral maid in gray sari carrying candle",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        884,
+        683,
+        171,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-13",
+      "name": "पत्थर बन चुकी राजकुमारी",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "पत्थर बन चुकी राजकुमारी enchanted stone princess with cracked marble texture",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        27,
+        1001,
+        222,
+        315
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-14",
+      "name": "प्राचीन दर्पण का रक्षक",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "प्राचीन दर्पण का रक्षक mystical mirror-faced guardian with antique frame head",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        331,
+        999,
+        169,
+        319
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-15",
+      "name": "बंद पुस्तक का जादुई जीव",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "बंद पुस्तक का जादुई जीव small whimsical purple spellbook creature with tiny feet",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        560,
+        1024,
+        265,
+        268
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-a-16",
+      "name": "रहस्यमय नीली रोशनी वाला यात्री",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "रहस्यमय नीली रोशनी वाला यात्री spectral traveler with blue luminous scarf",
+      "file": "premium-dot-fivehundred-horror-a.webp",
+      "rect": [
+        859,
+        1001,
+        221,
+        315
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-01",
+      "name": "तैरता पुराना कवच",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "तैरता पुराना कवच haunted floating antique armor figure full body",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        13,
+        11,
+        257,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-02",
+      "name": "गहरे कुएँ की आत्मा",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "गहरे कुएँ की आत्मा ethereal old spirit with ragged pale layered clothes",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        299,
+        11,
+        253,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-03",
+      "name": "टूटी घड़ी वाला प्रेत",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "टूटी घड़ी वाला प्रेत ghostly clockmaker holding broken pocket watch",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        596,
+        12,
+        228,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-04",
+      "name": "कोहरे का नाविक भूत",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "कोहरे का नाविक भूत spectral ferryman in dark navy long coat",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        869,
+        9,
+        250,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-05",
+      "name": "पुराने थिएटर की भूत गायिका",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "पुराने थिएटर की भूत गायिका eerie old theatre singer in burgundy dress holding vintage mic",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        38,
+        332,
+        208,
+        302
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-06",
+      "name": "रात का झाड़ वृक्ष मानव",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "रात का झाड़ वृक्ष मानव spooky anthropomorphic gnarled tree bark creature",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        292,
+        331,
+        268,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-07",
+      "name": "जंगल की अग्नि आत्मा",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "जंगल की अग्नि आत्मा stylized orange fire elemental with humanlike silhouette",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        601,
+        329,
+        218,
+        307
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-08",
+      "name": "अलौकिक बर्फ का जीव",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "अलौकिक बर्फ का जीव pale blue crystalline snow creature",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        869,
+        333,
+        249,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-09",
+      "name": "रात की मिट्टी की मूर्ति",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "रात की मिट्टी की मूर्ति animated cracked clay statue with gentle eerie gaze",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        36,
+        655,
+        211,
+        300
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-10",
+      "name": "जादुई काला छाता मानव",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "जादुई काला छाता मानव enchanted black umbrella with humanoid legs",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        290,
+        656,
+        272,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-11",
+      "name": "काले पंख वाला वन रक्षक",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "काले पंख वाला वन रक्षक fantasy shadow guardian with black feather cloak",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        579,
+        657,
+        262,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-12",
+      "name": "चमगादड़ मुख वाला जादूगर",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "चमगादड़ मुख वाला जादूगर fantasy bat-faced wizard in purple robe",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        870,
+        656,
+        248,
+        298
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-13",
+      "name": "हवेली का रखवाला दैत्य",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "हवेली का रखवाला दैत्य nonviolent fantasy horned guardian with dark stone skin",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        18,
+        973,
+        248,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-14",
+      "name": "पुरानी रेल की छाया",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "पुरानी रेल की छाया ghostly railway worker with cap and lamp",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        319,
+        972,
+        214,
+        309
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-15",
+      "name": "भूतिया डॉक्टर पात्र",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "भूतिया डॉक्टर पात्र spectral doctor in antique white coat with doctor's bag",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        583,
+        973,
+        254,
+        308
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-horror-b-16",
+      "name": "हँसता लकड़ी का डरावना खिलौना",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "हँसता लकड़ी का डरावना खिलौना quirky creepy carved wooden puppet in striped vest",
+      "file": "premium-dot-fivehundred-horror-b.webp",
+      "rect": [
+        880,
+        972,
+        228,
+        310
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-horror-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-01",
+      "name": "कश्मीरी पहाड़ी भेड़",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "कश्मीरी पहाड़ी भेड़ Himalayan mountain sheep with thick wool",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        34,
+        14,
+        271,
+        296
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-02",
+      "name": "हिम तेंदुआ",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "हिम तेंदुआ snow leopard with realistic spotted coat",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        362,
+        24,
+        296,
+        275
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-03",
+      "name": "तिब्बती याक",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "तिब्बती याक shaggy black and white yak",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        694,
+        16,
+        311,
+        291
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-04",
+      "name": "मारखोर बकरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "मारखोर बकरी wild markhor goat with spiral horns",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        1066,
+        6,
+        247,
+        312
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-05",
+      "name": "कस्तूरी मृग",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "कस्तूरी मृग Himalayan musk deer",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        46,
+        339,
+        247,
+        294
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-06",
+      "name": "भारतीय उड़न गिलहरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "भारतीय उड़न गिलहरी Indian giant flying squirrel resting on feet",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        371,
+        365,
+        278,
+        241
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-07",
+      "name": "भारतीय विशाल गिलहरी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "भारतीय विशाल गिलहरी Indian giant squirrel with maroon fur",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        709,
+        348,
+        281,
+        276
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-08",
+      "name": "भारतीय जंगली कुत्ता",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "भारतीय जंगली कुत्ता dhole reddish wild dog",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        1047,
+        344,
+        286,
+        283
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-09",
+      "name": "जंगली बिल्ली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "जंगली बिल्ली Indian jungle cat",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        30,
+        664,
+        280,
+        291
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-10",
+      "name": "रेगिस्तानी लोमड़ी",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "रेगिस्तानी लोमड़ी Indian desert fox",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        377,
+        667,
+        265,
+        286
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-11",
+      "name": "चीतल हिरण",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "चीतल हिरण spotted chital deer with antlers",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        726,
+        658,
+        248,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-12",
+      "name": "सांभर हिरण",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "सांभर हिरण sambar deer with large antlers",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        1051,
+        658,
+        278,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-13",
+      "name": "चौसिंगा मृग",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "चौसिंगा मृग four-horned antelope",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        38,
+        981,
+        264,
+        305
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-14",
+      "name": "भारतीय नेवला",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "भारतीय नेवला Indian gray mongoose",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        346,
+        1017,
+        328,
+        233
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-15",
+      "name": "भालू का शावक",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "भालू का शावक cute sloth bear cub",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        714,
+        993,
+        272,
+        281
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-a-16",
+      "name": "ऊदबिलाव",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "ऊदबिलाव smooth coated otter",
+      "file": "premium-dot-fivehundred-animals-a.webp",
+      "rect": [
+        1033,
+        1015,
+        313,
+        237
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-01",
+      "name": "सुनहरी मछली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "सुनहरी मछली bright orange goldfish isolated whole fins",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        15,
+        23,
+        294,
+        266
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-02",
+      "name": "समुद्री घोड़ा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "समुद्री घोड़ा yellow seahorse curled tail",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        413,
+        9,
+        149,
+        295
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-03",
+      "name": "नीली सर्जन मछली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "नीली सर्जन मछली blue tang reef fish complete body",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        669,
+        54,
+        287,
+        204
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-04",
+      "name": "जोकर मछली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "जोकर मछली orange clownfish",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        994,
+        54,
+        286,
+        204
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-05",
+      "name": "छोटा समुद्री कछुआ",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "छोटा समुद्री कछुआ juvenile sea turtle",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        24,
+        355,
+        277,
+        229
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-06",
+      "name": "नीला केकड़ा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "नीला केकड़ा blue crab with all legs visible",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        332,
+        374,
+        310,
+        191
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-07",
+      "name": "समुद्री झींगा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "समुद्री झींगा orange shrimp complete antennae",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        679,
+        345,
+        266,
+        249
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-08",
+      "name": "रंगीन समुद्री शंख जीव",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "रंगीन समुद्री शंख जीव spiral shell marine snail",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        994,
+        365,
+        287,
+        209
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-09",
+      "name": "डॉल्फिन बच्चा",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "डॉल्फिन बच्चा cute gray dolphin calf full body",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        19,
+        651,
+        287,
+        263
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-10",
+      "name": "कूबड़ वाली व्हेल बच्ची",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "कूबड़ वाली व्हेल बच्ची humpback whale calf full body",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        340,
+        673,
+        295,
+        219
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-11",
+      "name": "ऑक्टोपस",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "ऑक्टोपस friendly orange octopus eight tentacles",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        656,
+        652,
+        313,
+        261
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-12",
+      "name": "जेलीफिश",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "जेलीफिश translucent lavender jellyfish",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        1010,
+        638,
+        255,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-13",
+      "name": "पफर मछली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "पफर मछली round spotted pufferfish",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        15,
+        975,
+        294,
+        241
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-14",
+      "name": "मंटा रे",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "मंटा रे manta ray full silhouette",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        336,
+        971,
+        302,
+        248
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-15",
+      "name": "तितली मछली",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "तितली मछली yellow striped butterflyfish",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        671,
+        978,
+        282,
+        235
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-animals-b-16",
+      "name": "समुद्री ड्रैगन",
+      "category": "पशु-पक्षी",
+      "kind": "animal",
+      "search": "समुद्री ड्रैगन leafy seadragon in muted yellow",
+      "file": "premium-dot-fivehundred-animals-b.webp",
+      "rect": [
+        990,
+        945,
+        295,
+        301
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-animals-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-01",
+      "name": "पीतल की सुराही",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "पीतल की सुराही elegant polished brass long neck pitcher",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        67,
+        11,
+        192,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-02",
+      "name": "चाँदी की पायल जोड़ी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "चाँदी की पायल जोड़ी pair silver anklets",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        343,
+        59,
+        294,
+        193
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-03",
+      "name": "तांबे की छोटी कटोरी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "तांबे की छोटी कटोरी small hammered copper bowl",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        694,
+        68,
+        246,
+        174
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-04",
+      "name": "मिट्टी की ढक्कन वाली हांडी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "मिट्टी की ढक्कन वाली हांडी terracotta cooking pot with fitted lid",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        1008,
+        29,
+        272,
+        252
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-05",
+      "name": "लोहे का तवा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "लोहे का तवा cast iron flat griddle with handle",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        20,
+        350,
+        286,
+        233
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-06",
+      "name": "लकड़ी की रोटी चकला बेलन",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "लकड़ी की रोटी चकला बेलन wooden rolling board and pin set",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        345,
+        374,
+        290,
+        184
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-07",
+      "name": "सिल बट्टा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "सिल बट्टा traditional stone grinding slab and roller",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        675,
+        351,
+        285,
+        231
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-08",
+      "name": "काँच का मसाला जार",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "काँच का मसाला जार clear glass spice jar with red spice",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        1053,
+        331,
+        182,
+        270
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-09",
+      "name": "पीतल का पूजा घंटा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "पीतल का पूजा घंटा ornate brass worship bell",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        68,
+        628,
+        191,
+        299
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-10",
+      "name": "चाँदी का जल कलश",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "चाँदी का जल कलश polished silver ritual pot",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        367,
+        648,
+        247,
+        258
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-11",
+      "name": "मिट्टी का धूप दीप",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "मिट्टी का धूप दीप terracotta incense lamp unlit",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        685,
+        651,
+        264,
+        252
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-12",
+      "name": "लकड़ी की मसाला चम्मच",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "लकड़ी की मसाला चम्मच wooden spice scoop",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        1007,
+        648,
+        274,
+        259
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-13",
+      "name": "पीतल की छलनी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "पीतल की छलनी brass sieve",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        20,
+        979,
+        286,
+        218
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-14",
+      "name": "मिट्टी की छोटी कुल्हड़ जोड़ी",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "मिट्टी की छोटी कुल्हड़ जोड़ी two terracotta tea cups",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        358,
+        980,
+        265,
+        217
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-15",
+      "name": "ताम्र चम्मच करछुल",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "ताम्र चम्मच करछुल copper ladle",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        683,
+        958,
+        269,
+        261
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-a-16",
+      "name": "पारंपरिक पीतल परात",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "पारंपरिक पीतल परात wide brass kneading tray",
+      "file": "premium-dot-fivehundred-props-a.webp",
+      "rect": [
+        987,
+        986,
+        315,
+        205
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-a-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-01",
+      "name": "कच्चा कटहल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "कच्चा कटहल whole green jackfruit with bumpy yellow-green skin",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        23,
+        6,
+        262,
+        303
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-02",
+      "name": "जामुन फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "जामुन फल cluster of deep purple jamun fruit",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        327,
+        16,
+        273,
+        283
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-03",
+      "name": "फालसा फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "फालसा फल small cluster of purple phalsa berries",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        645,
+        24,
+        255,
+        266
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-04",
+      "name": "बेल फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "बेल फल bael fruit sliced and whole",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        935,
+        18,
+        293,
+        278
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          480,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-05",
+      "name": "आंवला",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "आंवला cluster of pale yellow green Indian gooseberry",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        8,
+        335,
+        292,
+        275
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-06",
+      "name": "करौंदा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "करौंदा cluster of reddish karonda berries",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        322,
+        328,
+        282,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-07",
+      "name": "रामफल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "रामफल red custard apple whole and slice",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        627,
+        328,
+        290,
+        288
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-08",
+      "name": "लोकाट फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "लोकाट फल golden loquat fruit",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        939,
+        334,
+        285,
+        276
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          480,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-09",
+      "name": "शहतूत फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "शहतूत फल black mulberry cluster",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        13,
+        645,
+        283,
+        284
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-10",
+      "name": "काले अंगूर",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "काले अंगूर bunch of black grapes",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        327,
+        644,
+        273,
+        287
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-11",
+      "name": "लाल अमरूद",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "लाल अमरूद pink-fleshed guava sliced and whole",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        632,
+        644,
+        281,
+        286
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-12",
+      "name": "कागजी नींबू",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "कागजी नींबू yellow Indian lime fruits",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        942,
+        643,
+        279,
+        289
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          480,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-13",
+      "name": "संतरे का टुकड़ा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "संतरे का टुकड़ा whole mandarin and peeled segments",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        6,
+        960,
+        297,
+        285
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          0,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-14",
+      "name": "मौसंबी फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "मौसंबी फल sweet lime green-yellow and half",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        317,
+        962,
+        292,
+        280
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          160,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-15",
+      "name": "लीची का गुच्छा",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "लीची का गुच्छा cluster of red lychee fruit",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        628,
+        956,
+        289,
+        293
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          320,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-props-b-16",
+      "name": "रसभरी फल",
+      "category": "फल-सब्ज़ियाँ",
+      "kind": "prop",
+      "search": "रसभरी फल orange cape gooseberries in husk",
+      "file": "premium-dot-fivehundred-props-b.webp",
+      "rect": [
+        936,
+        969,
+        291,
+        267
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-props-b-thumbs.webp",
+        "rect": [
+          480,
+          336,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-bg-a-01",
+      "name": "गाँव की सरसों की घाटी",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "गाँव की सरसों की घाटी beautiful mustard fields with dirt path and distant village at golden hour",
+      "file": "premium-dot-fivehundred-bg-a.webp",
+      "rect": [
+        0,
+        0,
+        828,
+        462
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-bg-a-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-bg-a-02",
+      "name": "मिट्टी के घरों वाला चौक",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "मिट्टी के घरों वाला चौक rural Indian village square surrounded by ochre mud houses and simple wooden doors",
+      "file": "premium-dot-fivehundred-bg-a.webp",
+      "rect": [
+        828,
+        0,
+        828,
+        462
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-bg-a-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-bg-a-03",
+      "name": "पुराना पंचायत कार्यालय",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "पुराना पंचायत कार्यालय modest panchayat room with benches and desk, no lettering",
+      "file": "premium-dot-fivehundred-bg-a.webp",
+      "rect": [
+        0,
+        463,
+        828,
+        463
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-bg-a-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
+    },
+    {
+      "id": "premium-dot-fivehundred-bg-a-04",
+      "name": "बारिश में गाँव की पगडंडी",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "बारिश में गाँव की पगडंडी rainy muddy path through Indian village, puddles and tiled roof huts",
+      "file": "premium-dot-fivehundred-bg-a.webp",
+      "rect": [
+        828,
+        463,
+        828,
+        463
+      ],
+      "preview": {
+        "file": "premium-dot-fivehundred-bg-a-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-fivehundred-20261228"
     }
   ]
 }
