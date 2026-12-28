@@ -110,6 +110,7 @@ const artReady=Promise.all(['lead','cast','more','walk','family','royal','town',
  }
  c.putImageData(pixels,0,0);sheets[n]=cv;
 }));
+window.SVSStoryArt={people,portrait,ready:artReady};
 const originalDraw=P.draw;
 function oval(c,x,y,w,h,fill){c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill()}
 function speech(c,x,y,m,fem){

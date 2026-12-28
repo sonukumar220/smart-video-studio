@@ -301,6 +301,7 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  const sheets=[],painted=new Map(),nativeDraw=P.draw;
  function royalID(id){return id>2000&&id<=4000&&(id-2001)%40<2}
  function artFor(id){
+ if(id>=5001)return [roles9[id-5001].slice(2),0];
  const n=Math.floor((id-2001)/40),girl=(id-2001)%40===1;
  return [artFrames[girl?10+n%4:n%10],Math.floor(n/(girl?4:10))];
  }
@@ -320,6 +321,8 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  if(painted.has(id))return painted.get(id);
  const cv=document.createElement('canvas');cv.width=w;cv.height=img.height;
  const ctx=cv.getContext('2d');ctx.drawImage(img,x,0,w,img.height,0,0,w,img.height);
+ if(k===5&&x===345)ctx.clearRect(375,337,w,1024);
+ if(k===5&&x===730)ctx.clearRect(0,0,64,343);
  // Diagonal boundary between the green tunic and the sweeping blue cape.
  if(k===2&&x>0){
  ctx.beginPath();ctx.moveTo(830-x,0);ctx.lineTo(827-x,700);ctx.lineTo(800-x,900);ctx.lineTo(800-x,1254);
@@ -340,6 +343,8 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  }
  const pendingArt=new Set();
  P.draw=function(ctx,spec,st){
+ const ink=spec?.acc?.storyInk;
+ if(Number.isInteger(ink)&&villageArt.loaded)return villageArt.portrait(ctx,ink,st);
  const id=spec?.acc?.royalArt;
  if(!id)return nativeDraw(ctx,spec,st);
  const a=painted.get(id);
@@ -350,7 +355,7 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  const {cv,mx,my,mw}=a,h=st.h*(spec.size||1),scale=h/cv.height;
  ctx.save();ctx.globalAlpha=st.alpha??1;ctx.translate(st.x,st.y);ctx.scale(st.flip?-scale:scale,scale);
  if(st.rot)ctx.rotate(st.rot);
- if(!st.noShadow){ctx.fillStyle='rgba(49,25,16,.18)';ctx.beginPath();ctx.ellipse(0,-14,cv.width*.41,15,0,0,2*Math.PI);ctx.fill()}
+ const foot=id>=5001?[30,30,44,33,27,32,21,29,51,55,47,48][id-5001]:14;ctx.translate(0,foot-14);if(!st.noShadow){ctx.fillStyle='rgba(49,25,16,.18)';ctx.beginPath();ctx.ellipse(0,-foot+8,cv.width*.41,15,0,0,2*Math.PI);ctx.fill()}
  ctx.translate(-cv.width/2,-cv.height);ctx.drawImage(cv,0,0);
  if(st.talking){
  const [open,width,round]=st.mouth||P.KIT.MOUTH[st.vis||P.procViseme(st.lt||0,1)]||[0,.45,0];
@@ -364,74 +369,91 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  }
  ctx.restore();
  };
+ const villageArt=window.SVSStoryArt;
+ villageArt.ready.then(()=>villageArt.loaded=true).catch(()=>{});
+ const roles9=[
+ ['सेनापति',27,4,0,398,243,178,29],['राजमाता',28,4,398,386,616,184,30],['जासूस',17,4,784,354,974,179,30],['वनरक्षक',62,4,1138,398,1368,161,27],
+ ['छात्र',21,5,0,345,193,196,43],['गायिका',45,5,345,448,546,158,40],['दूधवाला',5,5,730,450,976,150,37],['चित्रकार',49,5,1180,356,1367,175,40],
+ ['तांत्रिक',16,6,0,395,208,179,22],['वनदेवी',77,6,395,365,625,198,26],['सूर्यदेव',75,6,760,405,1009,173,27],['साध्वी',31,6,1165,371,1379,210,27]];
+ const names9=[...villageArt.people.map(a=>a.name),...roles9.map(a=>a[0])];
+ const groups9={
+ 'राजदरबार':[26,27,14,15,54,55,16,28,42,43],
+ 'गाँव और परिवार':[6,2,10,11,0,1,3,4,5,8,12,13,19,21,22,23,24,32,38,39,40,60],
+ 'रहस्य और भक्ति':[20,29,17,31,44,45,46,47,48,49,62,63,64,65],
+ 'शहर और कामकाज':[7,9,18,25,30,33,34,35,36,37,41,50,51,52,53,56,57,58,59,61]
+ };
+ const list9=Object.values(groups9).flat();
+ function actor9(i,moving=false){
+ const name=names9[i];
+ let rig;
+ if(i===26||i===27)rig=StoryVideo.village(2001+i-26,C,P).rig;
+ else if(i>=54){rig=C.human(roles9[i-54][1]*40).rig;rig.acc.royalArt=5001+i-54}
+ else {rig=structuredClone(villageArt.people[i].rig);delete rig.gaonInk;rig.acc.storyInk=i}
+ rig.style='desi2d';rig.villageId=6001+i;
+ if(moving){delete rig.acc.storyInk;delete rig.acc.royalArt}
+ return {rig,name,label:name+(moving?' चल':'')}
+ }
+ function ready9(rig){
+ return rig.acc?.royalArt?illustration(rig.acc.royalArt):Number.isInteger(rig.acc?.storyInk)?villageArt.ready:Promise.resolve()
+ }
  function gallery(){
  const panel=document.createElement('details');
- panel.style.cssText='margin:14px 0;padding:12px;border:1px solid #5886a1;border-radius:14px;background:#102136;color:#fff';
- panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 4,000 पात्र · 2,000 नए</summary><label>संग्रह <select style="max-width:100%"><option>नए पात्र · 2001–4000</option><option>पहले के पात्र · 0001–2000</option></select></label><p><small class="artNote"></small></p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="art">शाही चित्र</option><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
+ panel.style.cssText='margin:14px 0;padding:12px;border:1px solid #5886a1;border-radius:14px;background:#102136;color:white';
+ panel.innerHTML=`<summary style="font-weight:700;cursor:pointer">देसी 2D • ${list9.length} अलग-अलग किरदार</summary>
+ <div style="display:grid;gap:8px;margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))">
+ <label>श्रेणी<select style="width:100%"><option>सभी</option></select></label>
+ <label>नाम से खोजें<input type="search" placeholder="जैसे किसान" style="width:100%"></label>
+ <label>रूप<select style="width:100%"><option value="art">मूल चित्र</option><option value="walk">चाल • पपेट</option><option value="wave">हाथ हिलाना • पपेट</option><option value="explain">समझाना • पपेट</option></select></label></div>
+ <small>मूल चित्र संवाद में बोलते हैं। शरीर की गति के लिए पपेट चुनें।</small>
+ <p role="status"></p>
+ <div class="unique9" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:10px"></div>
+ <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px"><button type="button">‹ पिछला</button><span></span><button type="button">अगला ›</button></div>`;
  el('story-local').prepend(panel);
- const [group,role,pose]=panel.querySelectorAll('select'),grid=panel.querySelector('div'),[prev,next]=panel.querySelectorAll('button'),msg=panel.lastElementChild;
- function roles(){
- role.replaceChildren();
- if(group.selectedIndex){StoryVideo.villageRoles.forEach((r,i)=>role.add(new Option(C.roles[r][0],i)));return}
- ['राजदरबार','भक्ति और पुराण','रहस्य और जंगल','बच्चे','कामकाज'].forEach((title,k)=>{
- const section=document.createElement('optgroup');section.label=title;
- StoryVideo.extraRoles.slice(k*8,k*8+8).forEach((r,i)=>section.append(new Option(C.roles[r][0],8*k+i)));
- role.append(section)
- });
- }
- roles();
+ const [group,pose]=panel.querySelectorAll('select'),search=panel.querySelector('input'),grid=panel.querySelector('.unique9'),[prev,next]=panel.querySelectorAll('button'),status=panel.querySelector('p');
+ Object.keys(groups9).forEach(k=>group.add(new Option(k,k)));
  let page=0;
  function show(){
- const legacy=group.selectedIndex===1,pages=legacy?10:5;
- const royal=!legacy&&Number(role.value)<2;
- pose.options[0].disabled=!royal;
- if(!royal&&pose.value==='art')pose.value='idle';
- const rich=royal&&pose.value==='art';
- panel.querySelector('.artNote').textContent=rich?'शाही चित्र • संवाद में होंठ हिलेंगे। चलने या हाथ हिलाने के लिए मुद्रा बदलकर एनिमेशन वाला पात्र चुनें।':'एनिमेशन वाला पात्र • संवाद में नाम और कोड साथ रखें।';
- grid.style.gridTemplateColumns='repeat(auto-fit,minmax(min(158px,100%),1fr))';
- grid.replaceChildren();msg.textContent='';prev.disabled=!page;next.disabled=page===pages-1;
- panel.querySelector('span').textContent=(page+1)+' / '+pages;
- for(let j=0;j<10;j++){
- const c=StoryVideo.village((legacy?1:2001)+Number(role.value)+(legacy?20:40)*(page*10+j),C,P);
- if(royal&&!rich){delete c.rig.acc.royalArt;c.label=c.name+' चल '+c.code}
- const card=document.createElement('div'),cv=document.createElement('canvas');
+ const moving=pose.value!=='art';
+ const pool=groups9[group.value]||list9,q=search.value.trim().normalize(),exact=pool.find(i=>names9[i].normalize()===q);
+ const ids=exact!==undefined?[exact]:(groups9[group.value]||list9).filter(i=>names9[i].normalize().includes(search.value.trim().normalize()));
+ const pages=Math.ceil(ids.length/10);
+ grid.replaceChildren();prev.disabled=!page;next.disabled=page+1>=pages;
+ status.textContent=ids.length?((page*10+1)+'–'+Math.min(page*10+10,ids.length)+' / '+ids.length+' किरदार'):'कोई किरदार नहीं मिला। श्रेणी या नाम बदलें।';
+ panel.querySelector('span').textContent=pages?(page+1)+' / '+pages:'';
+ for(const i of ids.slice(page*10,page*10+10)){
+ const a=actor9(i,moving),card=document.createElement('div'),cv=document.createElement('canvas');
  card.style.cssText='min-width:0;background:#233951;text-align:center;border-radius:12px;padding:6px';
- cv.width=rich?720:480;cv.height=rich?1200:720;cv.style.cssText='width:100%;display:block;border-radius:8px;background:radial-gradient(ellipse at center,#fffcf1,#ffe8c9)';
- function paint(){
- const frame=rich?{x:360,y:1160,h:1120,noShadow:true}:P.frame(c.rig,'full',480,720,'desi2d');
- P.draw(cv.getContext('2d'),c.rig,{...frame,style:'desi2d',action:pose.value,lt:.42,expr:'happy',yaw:32});
+ cv.width=720;cv.height=1200;cv.style.cssText='width:100%;display:block;border-radius:8px;background:radial-gradient(ellipse at center,#fffcf1,#ffe8c9);margin-bottom:6px';
+ cv.title=a.name;const title=document.createElement('strong');title.textContent=a.name;
+ card.append(cv,title,document.createElement('br'));grid.append(card);
+ function button(label,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.style.cssText='margin:3px 1px;max-width:100%;font-size:13px;padding:7px';card.append(b)
  }
- if(!rich)paint();
- card.append(cv,document.createTextNode(c.label),document.createElement('br'));
- function button(title,fn){const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;b.style.cssText='margin:3px 0;max-width:100%;font-size:13px;padding:7px';card.append(b)}
+ function download(green){
+ const pic=green?document.createElement('canvas'):cv;
+ if(green){pic.width=cv.width;pic.height=cv.height;const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,pic.width,pic.height);ctx.drawImage(cv,0,0)}
+ const link=document.createElement('a');link.href=pic.toDataURL();link.download=a.label+(green?'-green':'')+'.png';link.click()
+ }
+ ready9(a.rig).then(()=>{
+ if(!card.isConnected)return;
+ const frame=moving?P.frame(a.rig,'full',720,1200,'desi2d'):{x:360,y:1152,h:1090,noShadow:true};
+ P.draw(cv.getContext('2d'),a.rig,{...frame,style:'desi2d',action:moving?pose.value:'idle',lt:.42,expr:'happy',yaw:32});
  button('संवाद जोड़ें',()=>{
- const text=input.value.trimEnd()+(input.value.trim()?'\n':'')+c.label+': ';
- if(text.length>12000){msg.textContent='कहानी की सीमा पूरी हुई।';return}
+ const text=input.value.trimEnd()+(input.value.trim()?'\n':'')+a.label+': ';
+ if(text.length>12000){status.textContent='कहानी की सीमा पूरी हुई।';return}
  input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();input.setSelectionRange(text.length,text.length);input.scrollTop=input.scrollHeight;
  });
- button('पारदर्शी PNG',()=>{
- const link=document.createElement('a');link.href=cv.toDataURL();link.download=c.label+'-'+pose.value+'-clear.png';link.click()
- });
- button('हरा PNG',()=>{
- const pic=document.createElement('canvas');pic.width=cv.width;pic.height=cv.height;
- const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(cv,0,0);
- const link=document.createElement('a');link.href=pic.toDataURL();link.download=c.label+'-'+pose.value+'.png';link.click()
- });
- grid.append(card);
- if(rich){
- const buttons=card.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
- cv.title='चित्र खुल रहा है…';
- illustration(c.rig.villageId).then(()=>{
- if(!card.isConnected)return;
- paint();cv.title=c.label;buttons.forEach(b=>b.disabled=false);
- }).catch(err=>{if(card.isConnected){cv.remove();const retry=document.createElement('button');retry.type='button';retry.textContent='फिर खोलें';retry.onclick=show;card.prepend(retry);msg.textContent=err.message}})
+ button('पारदर्शी PNG',()=>download(false));button('हरा PNG',()=>download(true));
+ }).catch(()=>{if(card.isConnected){cv.remove();button('फिर खोलें',show)}})
  }
  }
- }
- group.onchange=()=>{roles();role.onchange()};role.onchange=()=>{page=0;pose.value=group.selectedIndex===0&&Number(role.value)<2?"art":"idle";show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
+ search.oninput=group.onchange=()=>{page=0;show()};pose.onchange=show;
+ prev.onclick=()=>{page--;show();group.scrollIntoView({block:'center'})};next.onclick=()=>{page++;show();group.scrollIntoView({block:'center'})};
  panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)show()};
+ if(new URLSearchParams(location.search).get('cast')==='unique'){panel.open=true;requestAnimationFrame(()=>panel.scrollIntoView({block:'center'}))}
  }
  gallery();
+
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
  const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
@@ -559,11 +581,11 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
  const c=StoryVideo.village(+match[1],C,P);if(c.label===n)return c
  if(royalID(+match[1])&&n===c.name+' चल '+c.code){delete c.rig.acc.royalArt;return c}
  }
- if(n==='राजकुमार'||n==='राजकुमारी')return StoryVideo.village(n==='राजकुमार'?2001:2002,C,P);
+ const idx=names9.indexOf(n.replace(/ चल$/,''));if(idx>=0)return actor9(idx,n.endsWith(' चल'));
  return C.roleByName(n)
 }});
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
-   await Promise.all(doc.cast.filter(c=>c.rig.acc?.royalArt).map(c=>illustration(c.rig.acc.royalArt)));
+   await Promise.all(doc.cast.map(c=>ready9(c.rig)));
    for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
    if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
    const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:doc.charStyle,idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
