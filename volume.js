@@ -320,6 +320,9 @@
       // Bind pivots and oriented ellipsoids from the same Blender source as deepu-v1.glb.
       const [bones,parts]=skinned?[K.get(sp.preset).bones,[]]:sp.preset==='golu_v1'?goluRest:sp.preset==='chiku_v1'?chikuRest:deepuRest,poseMap={},cycle=t*PI;
       const angry=face==='angry',sad=['sad','cry','shy'].includes(face);
+      const {joy,sorrow,anger,surprise,thought}=st.faceWeights||{
+        joy:+smile,sorrow:+sad,anger:+angry,surprise:+scared,thought:+(face==='thinking')};
+      const corners=.34+1.38*joy-1.54*sorrow-.99*anger-.34*surprise-.31*thought;
       function joint(name,rx=0,ry=0,rz=0,dy=0,sx=1,sy=1,dx=0){
         const [parent,[x,y,z]]=bones[name],up=poseMap[parent]||((a,b,c)=>[a,b,c]);
         const a=cos(rx),b=sin(rx),c=cos(ry),d=sin(ry),e=cos(rz),f=sin(rz);
@@ -343,8 +346,8 @@
         joint('Body',-(J.lean??(pose.lean*22+2.4*(planted?.envelope||0)))*rad,twist,
           (J.sway??(1.8*sin(cycle)+2.2*weight))*rad,.28*sin(cycle),1,1,-.48*weight);
         if(skinned)joint('Neck',.018*sin(cycle),-.72*twist,-.026*weight);
-        joint('Head',-(J.headPitch??(sad?-11:2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0)))*rad,
-          (J.turn??5*sin(cycle*.75))*rad,(J.tilt??(sad?7:2*sin(cycle)))*rad);
+        joint('Head',-(J.headPitch??(skinned?-11*sorrow+(1-sorrow)*(2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0)):(sad?-11:2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0))))*rad,
+          (J.turn??5*sin(cycle*.75))*rad,(J.tilt??(skinned?7*sorrow+2*(1-sorrow)*sin(cycle):sad?7:2*sin(cycle)))*rad);
         const [op,width,round=0]=mouth;
         joint('Jaw',0,0,0,-.9-op,.52+width-.19*round,.14+1.29*op);
         if(skinned)joint('Tail',.065*sin(cycle),.14*sin(cycle*.8)+gait*.09*sin(phase-.65),(J.tail??(6*sin(cycle-1)+gait*4*cos(phase)))*rad);
@@ -353,11 +356,12 @@
         for(const d of [-1,1]){
           const s=d===1?'L':'R',a=(key,v=0)=>(J[s+key]??v)*rad,held=st.grips?.[s];
           const wave=d===1&&act==='wave',salute=pose.namaste,point=d===1&&act==='point';
-          joint('Ear'+s,a('flop',gait*14*sin(phase-.3)+hop*22),0,-d*a('ear',sad?35:4*sin(cycle+d)+5*gait*cos(phase)));
+          joint('Ear'+s,a('flop',gait*14*sin(phase-.3)+hop*22),0,-d*a('ear',skinned?35*sorrow+(1-sorrow)*(4*sin(cycle+d)+5*gait*cos(phase)):sad?35:4*sin(cycle+d)+5*gait*cos(phase)));
           joint('Eye'+s);
-          const accent=skinned&&st.talking?min(1,op*1.8):0;
-          const cant=skinned?(smile?-.09:scared?-.13:0)+.04*accent:0;
-          joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:cant),(scared?1.8:0)+(J.browLift||0)+accent*(.65+.24*d));
+          // Brows follow the emotion, not every opening of the jaw.
+          const cant=skinned?-.09*joy-.13*surprise-.24*sorrow+.46*anger+.11*thought:(sad?-.24:angry?.46:0);
+          const lift=skinned?1.8*surprise+thought*(.3+.8*d)+.34*joy:1.8*scared;
+          joint('Brow'+s,0,0,d*cant,lift+(J.browLift||0));
           joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)*(planted?.sign||1)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
           joint((skinned?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
           if(skinned){
@@ -426,14 +430,14 @@
       }else{
         joint('Root',0,0,0,lift+(move?gait*1.4*sin(phase)**2:2.1*(1-cos(cycle))));
         joint('Spine',-(J.lean||0)*rad,0,(J.sway||0)*rad);
-        joint('Head',(J.headPitch??(sad?8:2*sin(cycle)))*rad,(J.turn??(7*sin(cycle)))*rad,(J.tilt??(3*sin(2*cycle)))*rad);
-        const [op,width,round]=mouth;
+        joint('Head',(J.headPitch??(8*sorrow+2*(1-sorrow)*sin(cycle)))*rad,(J.turn??(7*sin(cycle)))*rad,(J.tilt??(3*sin(2*cycle)))*rad);
+        const [op,width,round=0]=mouth;
         joint('Mouth',0,0,0,0,(.77+.4*width)*(1-.38*round),.22+op*2.3);
         joint('Lantern',.08*sin(cycle*2));
         for(const d of [-1,1]){
           const s=d===1?'L':'R',angle=(key,v=0)=>(J[s+key]??v)*rad;
           joint('Eye'+s);
-          joint('Brow'+s,0,0,d*(sad?.32:angry?-.49:0),scared?1.4:0);
+          joint('Brow'+s,0,0,d*(.32*sorrow-.49*anger+.09*joy),1.4*surprise+.4*joy+thought*(.3+.7*d)+(J.browLift||0));
           joint('Feeler'+s,.09*sin(3*cycle),0,d*.1*sin(2*cycle));
           joint('Wing'+s,0,d*.49*sin(8*cycle),d*.1*cos(8*cycle));
           const wave=d===1&&act==='wave',swing=d*gait*cos(phase);
@@ -459,8 +463,8 @@
       if(skinned){
         const closed=mouth[0]<.085;
         const [gap,span,pucker=0]=mouth;
-        const curve=(smile?1.72:sad?-1.2:angry?-.65:scared?0:.34)*(1-pucker);
-        const lids=J.blink!=null?openness:openness*(smile?.91:sad?.85:angry?.82:1);
+        const curve=corners*(1-pucker);
+        const lids=J.blink!=null?openness:openness*(1-.09*joy-.15*sorrow-.18*anger-.07*thought);
         mesh=K.project(poseMap,view,lids,J.gaze||0,closed,sp.preset,curve);
         // Upper incisors follow the jaw projection and recede on rounded vowels.
         const show=min(1,max(0,(gap-.115)*7))*max(0,1-1.65*pucker);
@@ -470,7 +474,7 @@
         }
         left=min(left,mesh.left);right=max(right,mesh.right);bottom=min(bottom,mesh.bottom);top=max(top,mesh.top);
         if(closed){
-          const arc=u=>poseMap.Head(4.7*u,51.9+(smile?1.7:sad?-.95:.66)*u*u,20.24-.14*u*u);
+          const arc=u=>poseMap.Head(4.7*u,51.9+corners*u*u,20.24-.14*u*u);
           for(let i=-5;i<5;i++)rod(arc(i/5),arc((i+1)/5),.42,'#4e1222');
         }
         if(lids<=.17)for(const d of [-1,1]){
@@ -501,7 +505,15 @@
           for(let i=-5;i<5;i++)rod(lash(i/5),lash((i+1)/5),w*(.099-.031*abs(i+.5)/5),'#382338',.01);
         }
       }
+      // Deepu's two mouth meshes used to leave a red tongue visible even
+      // for silent frames and Hindi म / प / ब. Seal both with a curved seam.
+      const sealed=sp.preset==='deepu_v1'&&mouth[0]<.075;
+      if(sealed){
+        const seam=u=>poseMap.Head((3.5+mouth[1])*u,55.44+corners*u*u,23.5-.46*u*u);
+        for(let i=-5;i<5;i++)rod(seam(i/5),seam((i+1)/5),.38,'#702336');
+      }
       for(const [name,col,p,...vectors] of parts){
+        if(sealed&&name==='Mouth')continue;
         if(bunny&&name==='Jaw'&&mouth[0]<.085)continue;
         const lid=lids[name];
         if(lid&&openness<=.17)continue;

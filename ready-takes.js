@@ -83,6 +83,9 @@
           if(walk){
             scene.name='फूल लेकर आया शेरू';
             actor.stepStyle='normal';
+            // Let Tara consider the apology before smiling on the second phrase.
+            friend.cues[1].expr='thinking';
+            friend.cues.splice(1,0,{t:8.95,action:'idle',expr:'thinking'});
             actor.stepSync=true;
             actor.keys=[0,.125,.875,1].map((f,i)=>({t:[0,.406,1.624,2.03][i],x:.295+.108*f,y:.812,s:.675}));
             actor.angles[0].yaw=actor.angles[1].yaw=76;

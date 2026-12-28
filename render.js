@@ -416,26 +416,45 @@
   function phrasing(l){
     const cues=l.lip, cached=speechCache.get(cues);
     if(cached&&cached.text===l.text&&cached.duration===l.dur)return cached;
-    const parts=[[]],pauses=[],hints=[];
+    // Keep one continuous interval per voiced run. A change in raw
+    // viseme is not a new syllable or a reason to split a lip closure.
+    const runs=[],pauses=[],hints=[];
     cues.forEach(([a,v],i)=>{
       const b=Math.min(l.dur,cues[i+1]?.[0]??l.dur);
-      if(b<=a)return;
-      if(v!=='X')parts.at(-1).push({a,b});
-      else if(b-a>.48&&parts.at(-1).length&&i+1<cues.length){
-        pauses.push([a,b]);parts.push([]);
-      }
+      if(b<=a||v==='X')return;
+      if(runs.at(-1)?.b===a)runs.at(-1).b=b;
+      else runs.push({a,b});
     });
-    const phrases=String(l.text||'').split(/[।!?]+/).map(x=>x.trim()).filter(Boolean);
-    const groups=phrases.length===parts.length?parts:[parts.flat()];
+    for(let i=1;i<runs.length;i++)if(runs[i].a-runs[i-1].b>.48)pauses.push([runs[i-1].b,runs[i].a]);
+    const text=spoken(l.text||'').normalize('NFC');
+    // Only use commas if the recording has matching audible breaks.
+    // Otherwise fall back to sentence boundaries or one continuous line.
+    let phrases=[text],groups=[runs];
+    for(const [sep,threshold] of [[/[।!?,،]+/,.26],[/[।!?]+/,.48]]){
+      const units=text.split(sep).map(x=>x.trim()).filter(Boolean);
+      if(units.length<2)continue;
+      const cuts=new Set(runs.filter((run,i)=>i&&run.a-runs[i-1].b>threshold));
+      if(cuts.size!==units.length-1)continue;
+      phrases=units;groups=[[]];
+      for(const run of runs){
+        if(cuts.has(run))groups.push([]);
+        groups.at(-1).push(run);
+      }
+      break;
+    }
     groups.forEach((spans,i)=>{
-      const words=groups===parts?phrases[i]:l.text;
-      const units=String(words).match(/[अ-हळ-ॹ]़?[ािीुूेैोौ्]?/gu)||[];
+      const units=[...phrases[i].matchAll(/[अ-हळ-ॹ]़?[ािीुूेैोौ्]?/gu)];
       if(units.length<2)return;
       const sounds=[];
-      for(const u of units){
-        if(/^[मबपभफ]/.test(u)&&!u.startsWith('फ़'))sounds.push(['A',.42]);
-        if(u.endsWith('्'))continue;
-        const v=/[ऊउुू]/.test(u)?'F':/[ओऔोौ]/.test(u)?'E':/[आा]/.test(u)?'D':/[इईिीएेऐै]/.test(u)?'C':'H';
+      for(const match of units){
+        const u=match[0];
+        const bilabial=/^[मबपभफ]/.test(u)&&!u.startsWith('फ़');
+        if(bilabial)sounds.push(['A',.42]);
+        // Word-final ब and म in अब and हम seal without a following vowel.
+        if(u.endsWith('्')||(bilabial&&u.length===1&&match.index>0&&
+           /[अ-हािीुूेैोौ]/.test(phrases[i][match.index-1])&&
+           !/[\u0900-\u0963]/.test(phrases[i][match.index+1]||'')))continue;
+        const v=/[ऊउुू]/.test(u)?'F':/[ओऔोौ]/.test(u)?'E':/[आा]/.test(u)?'D':/[इईिीएेऐै]/.test(u)?'C':u==='फ़'?'G':'H';
         sounds.push([v,/[आईऊएऐओऔाीूेैोौ]/.test(u)?1.35:.86]);
       }
       const seconds=spans.reduce((sum,r)=>sum+r.b-r.a,0);
@@ -613,6 +632,21 @@
     if(line?.endMood&&t-line.start-(+L.lipOffset||0)/1000>=(line.moodAt??line.dur*.6))return line.endMood;
     if(!line&&reaction?.target===L)return reaction.mood;
     return cue?.expr||lineExpr(line)||L.expr||'neutral';
+  }
+  // A short trailing window keeps keyed moods causal and seek-independent.
+  // A cue can change while the previous expression is still settling.
+  function faceWeights(scene,L,t){
+    const weights={joy:0,sorrow:0,anger:0,surprise:0,thought:0};
+    for(let i=0;i<11;i++){
+      const u=Math.max(L.start,t-.02*i),ts=talkState(scene,L,u);
+      const mood=actingFace(scene,L,u,ts,cueAt(L,u-L.start),reactionAt(scene,u));
+      const k=['happy','love','laugh'].includes(mood)?'joy':
+        ['sad','cry','shy'].includes(mood)?'sorrow':
+        ['scared','surprised'].includes(mood)?'surprise':
+        mood==='angry'?'anger':mood==='thinking'?'thought':null;
+      if(k)weights[k]+=(6-Math.abs(i-5))/36;
+    }
+    return weights;
   }
   function reactPose(joints,r){
     const p=r.progress;
@@ -895,7 +929,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,placement,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { travel,placement,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -998,6 +1032,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
