@@ -102,8 +102,8 @@
             }
             actor.joints.turn=[{t:0,v:2},{t:1.72,v:-2},{t:2.03,v:0},{t:2.53,v:4},{t:4.2,v:-3},{t:5.81,v:4},{t:6.42,v:1},{t:11,v:-3},{t:14.6,v:2}];
             const [a,b]=scene.cam.keys;
-            Object.assign(a,{x:.376,y:.532,s:1.43});
-            Object.assign(b,{x:.445,y:.532,s:1.43});
+            Object.assign(a,{x:.376,y:.605,s:1.43});
+            Object.assign(b,{x:.445,y:.605,s:1.43});
             // A look toward the speaker precedes the reply.
             friend.joints.gaze=[[0,-30],[6,-35],[6.36,4],[7.1,-6],[9.1,8],[9.36,-12],[10.42,4],[10.72,-26],[12.46,-8],[13.1,-26],[14.75,-12]].map(([t,v])=>({t,v}));
           }
