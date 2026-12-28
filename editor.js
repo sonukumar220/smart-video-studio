@@ -699,12 +699,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <button data-lines>डबिंग और डायलॉग</button></div>
       <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-fine-lip ${L.fineLip!==false?'checked':''}> आवाज़ की तीव्रता से होंठ मिलाएँ</label>
+      <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> शब्द के बीच होंठ बंद करने का समय आवाज़ से मिलाएँ</label>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
       </select></label>
       <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
       <p class="hint" data-wave-tip></p>
+      <div data-closure-box hidden>
+        <p class="hint" data-closure-note></p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" data-closure="-1" style="min-height:44px;flex:1">‹ पिछला निशान</button>
+          <button type="button" data-closure="1" style="min-height:44px;flex:1">अगला निशान ›</button>
+        </div>
+      </div>
       <div data-word-box hidden>
         <label>शब्द का समय<select data-word-pick style="width:100%;min-height:44px"></select></label>
         <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">
@@ -767,6 +775,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           p.fillStyle=x<=w*ratio?'#58e6cb':'#809abb';p.fillRect(x,h/2-peak*.45,2,Math.max(2,peak*.9));
         }
       }
+      const marks=R.closureTimes(line,L);
+      get('[data-closure-box]').hidden=!marks.length;
+      if(marks.length){
+        get('[data-closure-note]').textContent='गुलाबी निशान ('+marks.length+') · प, ब, म जैसे उच्चारण पर होंठ बंद होने का अनुमान। आपके बदलाव को प्राथमिकता मिलेगी।';
+      }
       if(line?.audioId){
         p.fillStyle='#cfa7ff';
         for(const b of R.speechBeats(line))p.fillRect(b.time*w/line.dur-3,h-13,6,13);
@@ -776,6 +789,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           p.fillStyle=i===+wordPick.value?'#fef08a':'#38bdf8';
           p.fillRect(wordRows[i].t*w/line.dur,0,3,i===+wordPick.value?h:17);
         }
+        p.fillStyle='#ff85ba';
+        for(const at of marks)p.fillRect(at*w/line.dur-4,h/2-12,8,24);
         p.fillStyle='white';p.fillRect(ratio*w-1,0,3,h);
       }
     }
@@ -843,6 +858,18 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const pos=line.start+offset()+Math.min(Math.max(0,line.dur-.002),ratio*line.dur);
       jump(R.clamp(pos-L.start,0,Math.max(0,L.dur-.002)));
     };
+    get('[data-align-closures]').onchange=e=>dirty(()=>{
+      L.alignClosures=e.target.checked;
+      if(L.alignClosures)L.smoothLip=L.fineLip=L.hindiLip=true;
+    },false);
+    all('[data-closure]').forEach(b=>b.onclick=()=>{
+      const line=R.talkState(sc,L,t).line,marks=R.closureTimes(line,L);
+      if(!marks.length)return;
+      const at=t-line.start-offset(),dir=+b.dataset.closure;
+      if(dir<0)marks.reverse();
+      const target=marks.find(u=>(u-at)*dir>.005)??marks[0];
+      voiceSeek(line,target/line.dur);
+    });
     choice.onchange=()=>{
       if(choice.value==='')return;
       const line=sc.lines[+choice.value];

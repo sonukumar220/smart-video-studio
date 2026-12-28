@@ -14,16 +14,16 @@ canvas{display:block;max-width:100%;max-height:100%;object-fit:contain;width:100
 <header><h1>मूल 4K चित्र</h1><strong id="count"></strong></header>
 <p>वेक्टर और 3D स्रोत से सीधे PNG बनाएँ। बैकग्राउंड 3840 × 2160 हैं। बाकी चित्र पारदर्शी हैं और उनका आकार चित्र के नीचे है। प्रीव्यू छोटे हैं।</p>
 <div class="filters"><input id="query" type="search" aria-label="चित्र खोजें" placeholder="नाम खोजें, जैसे शेरू, गाँव या आम"><select id="category" aria-label="श्रेणी"></select></div>
-<p><button id="royal">4K राजमहल और पौराणिक कथाएँ</button> <button id="farm">4K खेती और बागवानी</button> <button id="study">4K स्कूल और पढ़ाई</button> <button id="produce">4K फल और सब्ज़ियाँ</button> <button id="newArt">नए 4K बर्तन देखें</button></p>
+<p><button id="royal">4K राजमहल और पौराणिक कथाएँ</button> <button id="farm">4K गाँव, खेती और बागवानी</button> <button id="study">4K स्कूल और पढ़ाई</button> <button id="produce">4K फल और सब्ज़ियाँ</button> <button id="newArt">नए 4K बर्तन देखें</button></p>
 <p id="results" role="status"></p>
 <main></main><button id="more">और चित्र देखें</button>
 <footer hidden><span role="status" id="state"></span><a id="save" hidden>PNG डाउनलोड करें</a><button id="close" aria-label="बंद करें">✕</button></footer>
 <script src="bg.js?v=integrated4"></script><script src="bgdesi.js"></script><script src="props.js?v=pot1"></script><script src="bgmore.js?v=integrated4"></script>
-<script src="kesar-rig.js?v=steps30"></script><script src="motion.js?v=steps30"></script><script src="palace.js?v=pot1"></script><script src="volume.js?v=words32"></script><script src="puppet.js?v=move2"></script><script src="animals.js?v=atelier1"></script><script src="premium-vessels.js?v=38"></script><script src="premium-harvest.js?v=43"></script><script src="premium-royal.js?v=42"></script><script src="premium-farm.js?v=41"></script><script src="premium-school.js?v=40"></script><script src="native-art.js?v=42"></script>
+<script src="kesar-rig.js?v=steps30"></script><script src="motion.js?v=steps30"></script><script src="palace.js?v=pot1"></script><script src="volume.js?v=words32"></script><script src="puppet.js?v=move2"></script><script src="animals.js?v=atelier1"></script><script src="premium-vessels.js?v=38"></script><script src="premium-harvest.js?v=43"></script><script src="premium-royal.js?v=42"></script><script src="premium-farm.js?v=44"></script><script src="premium-school.js?v=40"></script><script src="native-art.js?v=42"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),{items,draw,bounds}=NativeArt;
-const groups={all:'सभी चित्र',royal:'राजमहल और पौराणिक कथाएँ',farm:'खेती और बागवानी',school:'स्कूल और पढ़ाई',harvest:'फल और सब्ज़ियाँ',vessel:'नए बर्तन और सजावट',bg:'बैकग्राउंड',rig:'3D से बने चित्र',person:'पात्र',animal:'पशु-पक्षी',prop:'वस्तुएँ'};
+const groups={all:'सभी चित्र',royal:'राजमहल और पौराणिक कथाएँ',farm:'गाँव, खेती और बागवानी',school:'स्कूल और पढ़ाई',harvest:'फल और सब्ज़ियाँ',vessel:'नए बर्तन और सजावट',bg:'बैकग्राउंड',rig:'3D से बने चित्र',person:'पात्र',animal:'पशु-पक्षी',prop:'वस्तुएँ'};
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const pause=()=>new Promise(done=>setTimeout(done,15));
 const load=a=>a.group==='rig'&&['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(a.id)?SVSKesar.load(a.id):Promise.resolve();

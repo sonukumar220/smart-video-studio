@@ -555,19 +555,47 @@
     const list=src.map(h=>({...h}))
     for(let i=0;i<list.length;i++){
       const h=list[i],prev=list[i-1],next=list[i+1]
-      if(timed||h.shape!=='A'||!prev||!next||prev.shape==='A'||next.shape==='A'||Math.abs(prev.b-h.a)>.001||Math.abs(next.a-h.b)>.001)continue
+      if(h.shape!=='A'||!prev||!next||prev.shape==='A'||next.shape==='A'||Math.abs(prev.b-h.a)>.001||Math.abs(next.a-h.b)>.001)continue
       const mid=(h.a+h.b)/2,dt=track.dt,k=Math.round(mid/dt)
-      let score=track.bands[k]?.[0]??100,move=0
+      // Preserve word boundaries and user edits. Require two voiced shoulders
+      // inside the same word before shifting a medial closure.
+      const word=timed&&timed.find(r=>h.a>r.t+1e-5&&h.b<r.t+r.d-1e-5)
+      const level=j=>track.bands[j]?.[0]
+      if(timed&&(!word||!Number.isFinite(level(k))||level(k)<20))continue
+      const shoulder=(j,dir)=>{
+        for(let n=1;n<=4&&n*dt<=.081;n++){
+          const u=j+n*dir
+          if(u*dt<word.t||u*dt>word.t+word.d)break
+          if(level(u)>=level(j)+12)return true
+        }
+        return false
+      }
+      let score=level(k)??100,move=0
       for(let j=Math.max(1,k-4);j<=k+4&&j<track.bands.length-1;j++){
         const delta=j*dt-mid
         if(Math.abs(delta)>.081||h.a+delta<prev.a+.02||h.b+delta>next.b-.02)continue
-        const cost=track.bands[j][0]+Math.abs(delta)*220+7
+        if(timed&&(h.a+delta<prev.a+.045||h.b+delta>next.b-.045||
+          !(level(j)>=5&&level(j)<=level(j-1)&&level(j)<=level(j+1))||
+          !shoulder(j,-1)||!shoulder(j,1)))continue
+        const cost=level(j)+Math.abs(delta)*(timed?120:220)+(timed?5:7)
         if(cost<score){score=cost;move=delta}
       }
       prev.b=h.a+=move;next.a=h.b+=move
     }
     alignedCache.set(track,{src,list})
     return list
+  }
+  function lipHints(line,L,detail){
+    if(L.hindiLip===false)return null;
+    if(L.alignClosures===false&&wordTrack(line))detail=null;
+    return alignedHints(line,detail);
+  }
+  function closureTimes(line,L){
+    if(!line?.audioId||!line.lip?.length||!line.dur||L.smoothLip===false||
+       (L.lipMode||'auto')!=='auto')return [];
+    const detail=L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
+    return (lipHints(line,L,detail)||[]).filter(h=>h.shape==='A'&&h.b-h.a>=.015)
+      .map(h=>(h.a+h.b)/2).filter(t=>t>=0&&t<line.dur);
   }
   // Held props over time. L.gripTrack=[{t, R:'doodh_can'}, {t:8, R:''}] (layer-local seconds) changes what
   // each hand holds: '' puts it down / hands it over. Around each change the arm reaches out (pick up,
@@ -600,7 +628,7 @@
     const at=t-(+L.lipOffset||0)/1000-(own?line.start:0);
     if(ts.manual)return kit[ts.vis]||rest;
     const detail=own&&L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
-    const hints=own&&L.hindiLip!==false?alignedHints(line,detail):null;
+    const hints=own?lipHints(line,L,detail):null;
     const timed=hints&&wordTrack(line);
     const bands=detail?.bands;
     const features=u=>bands?.[Math.round(u/detail.dt)];
@@ -1160,6 +1188,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
