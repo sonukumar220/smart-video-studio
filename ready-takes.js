@@ -82,6 +82,20 @@
           }
           if(walk){
             scene.name='फूल लेकर आया शेरू';
+            // Clip-local estimates from this take, in hundredths of a second.
+            const timing=[
+              [[22,61,'ACC'],[63,101,'EE'],[101,137,'AC'],[145,182,'FAD'],[183,213,'CC'],[218,241,'C'],[359,393,'FC'],[395,428,'AF'],[433,468,'CC'],[471,513,'CD']],
+              [[19,50,'AFC'],[50,81,'ADG'],[88,104,'H'],[104,128,'E'],[141,173,'DD'],[278,315,'ACC'],[315,347,'AC'],[347,381,'AHH'],[382,408,'CD'],[413,431,'D']],
+              [[35,73,'HE'],[109,124,'HA'],[124,142,'C'],[147,182,'AF'],[189,202,'C'],[202,267,'CAD'],[267,292,'HA'],[292,326,'EE'],[329,375,'HCC']]
+            ];
+            const scripts=['मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?','मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।','चलो, अब इस फूल की देखभाल हम दोनों करेंगे।'];
+            scene.lines.forEach((line,i)=>{
+              if(!line.audioId||line.text!==scripts[i]||!timing[i])return;
+              const words=line.text.split(/\s+/u);
+              const rows=timing[i].map(([a,b,shapes],j)=>({t:a/100,d:(b-a)/100,w:words[j],shapes}));
+              line.words=rows.map(({w,t,d})=>({w,t,d}));
+              line.wordSync={id:line.audioId,text:line.text,rows};
+            });
             actor.stepStyle='normal';
             // Let Tara consider the apology before smiling on the second phrase.
             friend.cues[1].expr='thinking';

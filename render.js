@@ -413,9 +413,55 @@
   // Use the same neighbouring audio cues in scrubbing, playback and offline export.
   // Fit vowel hints to voiced time only. Never fill silence between phrases.
   const speechCache=new WeakMap();
+  // Times belong to the audio clip, never the scene or the global playhead.
+  function wordTrack(l){
+    const m=l?.wordSync;
+    if(!m||!l.audioId||m.id!==l.audioId||m.text!==l.text||!Array.isArray(m.rows)||!m.rows.length)return null;
+    let end=0;
+    for(const r of m.rows){
+      if(!r||typeof r.w!=='string'||!Number.isFinite(r.t)||!Number.isFinite(r.d)||
+         r.t<end-.00001||r.t<0||r.d<.025||r.t+r.d>l.dur+.00001)return null;
+      end=r.t+r.d;
+    }
+    return m.rows;
+  }
+  function estimateWords(l){
+    if(!l?.audioId||!l.lip?.length)return [];
+    const words=spoken(l.text).trim().split(/\s+/u).filter(Boolean);
+    const runs=[];
+    l.lip.forEach(([a,v],i)=>{
+      const b=Math.min(l.dur,l.lip[i+1]?.[0]??l.dur);
+      if(v!=='X'&&b>a)runs.push([a,b]);
+    });
+    const sum=runs.reduce((n,[a,b])=>n+b-a,0);
+    if(!words.length||sum<words.length*.06)return [];
+    const sizes=words.map(w=>Math.max(1,(w.match(/[अ-हळ-ॹ]/gu)||[]).length));
+    const total=sizes.reduce((x,y)=>x+y,0);
+    function time(u,start){
+      for(const [a,b] of runs){
+        if(u<b-a-1e-7||(!start&&u<=b-a+1e-7))return a+Math.max(0,u);
+        u-=b-a;
+      }
+      return runs.at(-1)[1];
+    }
+    let n=0;
+    return words.map((w,i)=>{
+      const t=time(n*sum/total,true);n+=sizes[i];
+      return {w,t,d:time(n*sum/total,false)-t};
+    });
+  }
+  function moveWord(l,i,t){
+    const rows=wordTrack(l)||estimateWords(l);
+    if(!Number.isFinite(t)||!rows[i]||t<0||t>=l.dur)return null;
+    const copy=rows.map(r=>({...r})),r=copy[i],prev=copy[i-1],end=r.t+r.d;
+    if(prev&&prev.t+prev.d>t)prev.d=t-prev.t;
+    r.d=end-t;r.t=t;
+    const wordSync={id:l.audioId,text:l.text,rows:copy};
+    return wordTrack({...l,wordSync})?wordSync:null;
+  }
   function phrasing(l){
-    const cues=l.lip, cached=speechCache.get(cues);
-    if(cached&&cached.text===l.text&&cached.duration===l.dur)return cached;
+    const cues=l.lip, cached=speechCache.get(cues),timed=wordTrack(l);
+    if(cached&&cached.timed===timed&&cached.text===l.text&&cached.duration===l.dur)return cached;
     // Keep one continuous interval per voiced run. A change in raw
     // viseme is not a new syllable or a reason to split a lip closure.
     const runs=[],pauses=[],hints=[];
@@ -442,9 +488,23 @@
       }
       break;
     }
+    if(timed){
+      phrases=timed.map(r=>r.w.normalize('NFC'));
+      groups=timed.map(r=>[{a:r.t,b:r.t+r.d}]);
+    }
     groups.forEach((spans,i)=>{
+      if(timed&&typeof timed[i].shapes==='string'&&/^[A-H]+$/.test(timed[i].shapes||'')&&timed[i].shapes.length<=24){
+        const {t,d,shapes}=timed[i],weights=[...shapes].map(v=>v==='A'?.48:1);
+        const scale=d/weights.reduce((a,b)=>a+b,0);
+        let a=t;
+        for(let k=0;k<shapes.length;k++){
+          const b=a+weights[k]*scale;
+          hints.push({a,b,shape:shapes[k]});a=b;
+        }
+        return;
+      }
       const units=[...phrases[i].matchAll(/[अ-हळ-ॹ]़?[ािीुूेैोौ्]?/gu)];
-      if(units.length<2)return;
+      if(units.length<(timed?1:2))return;
       const sounds=[];
       for(const match of units){
         const u=match[0];
@@ -471,12 +531,12 @@
         }
       }
     });
-    const result={text:l.text,duration:l.dur,hints,pauses};
+    const result={text:l.text,duration:l.dur,hints,pauses,timed};
     speechCache.set(cues,result);return result;
   }
   const alignedCache=new WeakMap()
   function alignedHints(line,track){
-    const src=phrasing(line).hints
+    const {hints:src,timed}=phrasing(line)
     if(!track?.bands?.length||!(track.dt>0))return src
     const cache=alignedCache.get(track)
     if(cache?.src===src)return cache.list
@@ -484,7 +544,7 @@
     const list=src.map(h=>({...h}))
     for(let i=0;i<list.length;i++){
       const h=list[i],prev=list[i-1],next=list[i+1]
-      if(h.shape!=='A'||!prev||!next||prev.shape==='A'||next.shape==='A'||Math.abs(prev.b-h.a)>.001||Math.abs(next.a-h.b)>.001)continue
+      if(timed||h.shape!=='A'||!prev||!next||prev.shape==='A'||next.shape==='A'||Math.abs(prev.b-h.a)>.001||Math.abs(next.a-h.b)>.001)continue
       const mid=(h.a+h.b)/2,dt=track.dt,k=Math.round(mid/dt)
       let score=track.bands[k]?.[0]??100,move=0
       for(let j=Math.max(1,k-4);j<=k+4&&j<track.bands.length-1;j++){
@@ -508,6 +568,7 @@
     if(ts.manual)return kit[ts.vis]||rest;
     const detail=own&&L.fineLip!==false&&line.lipDetail?.id===line.audioId?line.lipDetail:null;
     const hints=own&&L.hindiLip!==false?alignedHints(line,detail):null;
+    const timed=hints&&wordTrack(line);
     const bands=detail?.bands;
     const features=u=>bands?.[Math.round(u/detail.dt)];
     // A voiced म may have strong energy while both lips are touching.
@@ -548,7 +609,7 @@
       }
       if(!base[0])return base;
       const band=features(u);
-      const weight=h?.shape==='H'?.22:h?.shape==='A'&&band?0:.68;
+      const weight=h?.shape==='H'?.22:h?.shape==='A'&&band?0:timed ? .86 : .68;
       const out=h?base.map((v,i)=>lerp(v,kit[h.shape][i],weight)):base.slice();
       if(energy!=null){
         const opening=.07+.5*energy;
@@ -1032,6 +1093,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { wordTrack,estimateWords,moveWord,faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

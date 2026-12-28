@@ -696,6 +696,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       </select></label>
       <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
       <p class="hint" data-wave-tip></p>
+      <div data-word-box hidden>
+        <label>शब्द का समय<select data-word-pick style="width:100%;min-height:44px"></select></label>
+        <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">
+          <button data-word-shift="-20" style="min-height:44px">20 ms पहले</button>
+          <button data-word-shift="20" style="min-height:44px">20 ms बाद</button>
+          <button data-word-place style="min-height:44px">यहाँ शुरू करें</button>
+          <button data-word-reset style="min-height:44px">मूल समय लौटाएँ</button>
+        </div>
+        <p class="hint" data-word-note role="status"></p>
+      </div>
       <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
       <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
       <div class="mv-head">${Object.entries({A:'बंद · म',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button data-viseme="${v}">${name}</button>`).join('')}</div>
@@ -717,7 +727,22 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const dirty=(f,rig=true)=>{if(playing)stop();before();if(rig){L.useRig=true;if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;}f();changed();refresh()};
     const wave=get('[data-speech-wave]'),choice=get('[data-wave-select]');
     const offset=()=> (+L.lipOffset||0)/1000;
+    const wordBox=get('[data-word-box]'),wordPick=get('[data-word-pick]'),wordNote=get('[data-word-note]');
+    let wordLine,wordRows=[],wordStamp;
+    function showWords(line){
+      if(wordLine===line&&wordStamp===line?.wordSync)return;
+      wordLine=line;wordStamp=line?.wordSync;
+      wordRows=R.wordTrack(line)||R.estimateWords(line);
+      wordBox.hidden=!wordRows.length;
+      if(wordBox.hidden)return;
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+' s',String(i))));
+      const now=t-line.start-offset();
+      wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
+      wordNote.textContent='समय अनुमानित है। शब्द चुनें, फिर तरंग पर उसकी शुरुआत चुनें। मूल समय लौटाने से पूरी लाइन के बदलाव हटेंगे।';
+      for(const b of wordBox.querySelectorAll('button'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
+    }
     function waveDraw(line){
+      showWords(line);
       const p=wave.getContext('2d'),w=wave.width,h=wave.height;
       p.fillStyle='#101d33';p.fillRect(0,0,w,h);
       choice.value=line?.audioId?String(sc.lines.indexOf(line)):'';
@@ -738,6 +763,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         for(const b of R.speechBeats(line))p.fillRect(b.time*w/line.dur-3,h-13,6,13);
         p.fillStyle='#ffbf36';
         for(const key of line.lipKeys||[])if(key.id===line.audioId)p.fillRect(key.t*w/line.dur-3,0,6,15);
+        for(let i=0;i<wordRows.length;i++){
+          p.fillStyle=i===+wordPick.value?'#fef08a':'#38bdf8';
+          p.fillRect(wordRows[i].t*w/line.dur,0,3,i===+wordPick.value?h:17);
+        }
         p.fillStyle='white';p.fillRect(ratio*w-1,0,3,h);
       }
     }
@@ -810,6 +839,35 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const line=sc.lines[+choice.value];
       if((L.lipMode||'auto')!=='auto')return alert('आवाज़ का स्रोत “अपने डायलॉग” चुनें।');
       voiceSeek(line,.02);
+    };
+    wordPick.onchange=()=>{
+      const row=wordRows[+wordPick.value];
+      if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
+    };
+    function setWord(delta){
+      const line=wordLine,i=+wordPick.value;
+      if(!line||!wordRows[i]||L.locked||R.talkState(sc,L,t).line!==line)return;
+      const at=Math.round(1000*(delta==null?t-line.start-offset():wordRows[i].t+delta/1000))/1000;
+      const sync=R.moveWord(line,i,at);
+      if(!sync){wordNote.textContent='यह समय पड़ोसी शब्द से टकराता है। दूसरा समय चुनें।';return}
+      dirty(()=>{
+        if(line.wordBackup?.id!==line.audioId||line.wordBackup?.text!==line.text)
+          line.wordBackup={id:line.audioId,text:line.text,sync:R.wordTrack(line)?line.wordSync:null,words:line.words};
+        line.wordSync=sync;
+        line.words=sync.rows.map(({w,t,d})=>({w,t,d}));
+        L.hindiLip=true;L.smoothLip=true;
+        t=R.clamp(line.start+offset()+at,L.start,L.start+L.dur-.001);
+      },false);
+    }
+    all('[data-word-shift]').forEach(b=>b.onclick=()=>setWord(+b.dataset.wordShift));
+    get('[data-word-place]').onclick=()=>setWord(null);
+    get('[data-word-reset]').onclick=()=>{
+      const line=wordLine,backup=line?.wordBackup;
+      if(!backup||L.locked||backup.id!==line.audioId||backup.text!==line.text)return;
+      dirty(()=>{
+        if(backup.sync)line.wordSync=backup.sync;else delete line.wordSync;
+        line.words=backup.words;delete line.wordBackup;
+      },false);
     };
     wave.onclick=e=>{
       const rect=wave.getBoundingClientRect();
@@ -1964,6 +2022,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   async function attachLineAudio(l, blob, src, words) {
     const id = await S.addAsset(blob, { name: (l.speaker || 'आवाज़') + ': ' + (l.text || '').slice(0, 24), kind: 'audio' });
     const buf = await S.audio(id, ac());
+    delete l.wordSync;delete l.wordBackup;
     l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = words || []; l.voiceSrc = src; l.voiceKey = src === 'tts' ? lineKey(l) : null;
     try { l.lip = LS.fromAudioBuffer(buf); l.lipDetail=LS.detail(buf,id); } catch (e) { l.lip = null; delete l.lipDetail; }
   }

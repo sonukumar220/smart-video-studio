@@ -437,7 +437,7 @@
         for(const d of [-1,1]){
           const s=d===1?'L':'R',angle=(key,v=0)=>(J[s+key]??v)*rad;
           joint('Eye'+s);
-          joint('Brow'+s,0,0,d*(.32*sorrow-.49*anger+.09*joy),1.4*surprise+.4*joy+thought*(.3+.7*d)+(J.browLift||0));
+          joint('Brow'+s,0,0,d*(-.22*sorrow+.56*anger+.14*joy),1.4*surprise+.58*sorrow+.4*joy+thought*(.3+.7*d)+(J.browLift||0));
           joint('Feeler'+s,.09*sin(3*cycle),0,d*.1*sin(2*cycle));
           joint('Wing'+s,0,d*.49*sin(8*cycle),d*.1*cos(8*cycle));
           const wave=d===1&&act==='wave',swing=d*gait*cos(phase);
@@ -508,9 +508,30 @@
       // Deepu's two mouth meshes used to leave a red tongue visible even
       // for silent frames and Hindi म / प / ब. Seal both with a curved seam.
       const sealed=sp.preset==='deepu_v1'&&mouth[0]<.075;
-      if(sealed){
-        const seam=u=>poseMap.Head((3.5+mouth[1])*u,55.44+corners*u*u,23.5-.46*u*u);
-        for(let i=-5;i<5;i++)rod(seam(i/5),seam((i+1)/5),.38,'#702336');
+      if(sp.preset==='deepu_v1'){
+        const [gap,width,round=0]=mouth;
+        // Anchor the lip corners to the curved cheek even in profile.
+        const lip=(x,y)=>poseMap.Head(x,y,14.328+9.72*sqrt(max(0,1-(x/23.4)**2-((y-64.26)/17.856)**2))+.08);
+        if(sealed){
+          const seam=u=>lip((3.5+width)*u,55.44+corners*u*u);
+          for(let i=-5;i<5;i++)rod(seam(i/5),seam((i+1)/5),.38,'#702336');
+        }else{
+          const reach=4.176*(.77+.4*width)*(1-.38*round);
+          const bend=corners*(1-round)*(1-.48*gap);
+          if(abs(bend)>.08)for(const d of [-1,1]){
+            const corner=u=>lip(d*reach*(.68+.48*u),55.44+bend*(.18+.82*u*u));
+            for(let i=0;i<4;i++)rod(corner(i/4),corner((i+1)/4),(.42-.04*i)*min(1,abs(bend)*2),'#852531');
+          }
+          // Sample the upper arc on the same ellipsoid as the mouth cavity.
+          const show=min(1,max(0,(gap-.18)*4.8))*max(0,1-1.8*round);
+          if(show>.08){
+            const tooth=u=>{
+              const x=.65*u,y=.56-.15*u*u;
+              return poseMap.Mouth(4.176*x,55.44+2.052*y,22.788+.9*sqrt(1-x*x-y*y));
+            };
+            for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),.39*show,'#fff2df',.04);
+          }
+        }
       }
       for(const [name,col,p,...vectors] of parts){
         if(sealed&&name==='Mouth')continue;
