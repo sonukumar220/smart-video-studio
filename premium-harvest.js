@@ -68,7 +68,104 @@ function illustration(c,id){
  function beans(k,n){for(let j=0;j<n;j++)at(j*10,10*j,.04*j,1,()=>{line([-61,48,-16,12,7,-42,38,-60],colors(k)[2],10);line([-61,47,-16,11,7,-43,38,-61],colors(k)[1],6);line([36,-61,40,-64,42,-65,41,-70],'#526b12',3)})}
  function mushroom(){c.beginPath();c.moveTo(-10,-7);c.bezierCurveTo(-9,24,-25,43,-8,46);c.bezierCurveTo(24,52,17,29,10,-6);c.fillStyle=shade('ivory',1,12,23,37);c.fill();e(0,-5,42,10,'#8e6747');c.beginPath();c.moveTo(-42,-5);c.bezierCurveTo(-45,-58,45,-58,42,-5);c.bezierCurveTo(20,5,-21,7,-42,-5);c.fillStyle=shade('white',0,-18,42,30);c.fill()}
  function group(fn){at(-34,5,-.31,.76,fn);at(33,6,.27,.82,fn);at(2,30,-.12,.64,fn)}
+ function banana(raw){
+  const k=raw?'jade':'lemon';
+  c.beginPath();c.moveTo(-67,-48);c.bezierCurveTo(-51,15,10,35,69,-4);
+  c.bezierCurveTo(50,43,-63,66,-74,-44);c.closePath();c.fillStyle=shade(k,-15,0,80,38);c.fill();
+  line([-68,-36,-39,42,27,32,62,4],'#fffbb965',2);
+  line([-70,-45,-73,-49,-73,-54,-73,-59],'#656523',8);
+  e(68,-3,3.5,3,'#52381d')
+ }
+ function foliage(k,n){
+  for(let i=0;i<n;i++){
+   const a=(i-(n-1)/2)*.38;
+   at(0,54,a,.9+.13*rand(),()=>{
+    line([0,22,1,-24,-5,-59,0,-97],k==='wine'?'#af344b':'#64973b',4);
+    at(0,-23,-1.42,1.7,()=>{c.scale(1,1.62);leaf(0,0,0,.89,k)})
+   })
+  }
+ }
+ function head(k){
+  e(0,0,62,58,shade(k,0,0,62,58));
+  for(let j=0;j<13;j++)at(0,0,j*2.37,1-j*.061,()=>{
+   c.beginPath();c.moveTo(-55,24);c.bezierCurveTo(-72,-36,-32,-71,9,-58);
+   c.bezierCurveTo(53,-67,72,-16,57,23);c.bezierCurveTo(31,4,-34,-1,-55,24);
+   c.fillStyle=shade(k,1,-23,51,36);c.fill();c.strokeStyle='#efffab80';c.lineWidth=1;c.stroke();
+   line([-2,2,-9,-20,7,-38,0,-55],'#ffefbd88',2);
+   for(let d of [-1,1])for(let i=0;i<3;i++)line([-2,-10-i*10,18*d,-10-i*9,32*d,-29-i*7,(49-10*i)*d,-29-i*10],'#ffeccc67',1)
+  })
+ }
+ function ribbed(len,w,n,k){
+  for(let i=-n;i<=n;i++)at(i*w*.84,0,0,1,()=>{
+   const tip=-i*w*.84;
+   c.beginPath();c.moveTo(-w,-len*.72);c.bezierCurveTo(-w,-len*1.06,w,-len*1.04,w,-len*.72);c.quadraticCurveTo(w+tip*.33,len*.65,tip,len);c.quadraticCurveTo(-w+tip*.33,len*.65,-w,-len*.72);
+   c.fillStyle=shade(k,0,-len*.35,w*2,len*.92);c.fill();
+   line([0,-len*.84,2,-len*.26,-1,len*.55,tip*.8,len*.88],'#ecff8d75',1.4)
+  });line([0,-len*.88,0,-len,2,-len*1.06,5,-len*1.13],'#496d1b',6)
+ }
+ function scales(w,h,n,k){
+  e(0,0,w,h,shade(k,0,0,w,h));c.save();c.clip();
+  for(let i=-n;i<=n;i++){let y=i*h/n;
+   for(let j=-6;j<=6;j++){const x=(j+(i%2)*.5)*w/4,r=w*.13;
+    e(x,y,r*1.05,h/n*.81,shade(k,x,y,r,h/n));e(x-r*.27,y-r*.36,r*.34,r*.16,'#fffdac70',-.55)
+   }
+  }
+  c.restore()
+ }
+ function tuber(w,h,k,n){
+  fruit(0,0,w,h,k,400);
+  for(let i=0;i<n;i++){const y=h*((i+.5)*2/n-1),v=.9*w*sqrt(1-(y/h)**2);line([-v,y,-v*.4,y+4,v*.5,y+4,v,y-1],'#61291570',1.4)}
+ }
  switch(id){
+ case 6:for(let i=0;i<4;i++)at(i*9,-i*12,-i*.135,1-i*.05,()=>banana(false));break;
+ case 158:at(-2,14,-.41,1,()=>banana(true));at(6,-10,-.25,.95,()=>banana(true));break;
+ case 7:head('green');break;
+ case 163:at(-25,0,0,1,()=>head('purple'));at(42,13,.18,.85,()=>{
+   e(0,0,54,54,'#642856');for(let j=1;j<9;j++){c.beginPath();for(let i=0;i<=200;i++){
+    const a=TAU*i/200,r=5.9*j+2.4*sin(6*a+j*.35)+1.6*sin(14*a);c.lineTo(r*cos(a),r*sin(a))
+   }c.strokeStyle='#ffe1ee';c.lineWidth=2;c.stroke()}e(0,0,7,6,'#fff0d9')
+  });break;
+ case 24:
+  for(let j=0;j<9;j++)leaf(0,17,j*.48-3.47,1.33,'jade');
+  for(let n=0;n<46;n++){const a=n*2.4,r=46*sqrt(1-n/46),x=r*cos(a),y=r*.83*sin(a)-5;
+   e(x,y,16,15,shade('ivory',x,y,15,15));dust(x,y,12,11,27)}
+  for(let j=0;j<4;j++)leaf(0,58,-.35-j*.72,1.04,'jade');break;
+ case 25:at(0,0,.77,1,()=>{scales(26,87,15,'jade');line([0,-82,1,-90,-6,-97,6,-105],'#38572c',5)});break;
+ case 26:for(let i=-1;i<=1;i++)at(i*33,0,.52+i*.07,1,()=>{ribbed(72,4,2,'jade');e(0,-64,12,10,'#89af40')});break;
+ case 52:foliage('jade',6);for(let i=0;i<3;i++)line([-10,50+i*4,0,52+i*4,6,52+i*4,11,50+i*4],'#e38139',4);break;
+ case 58:for(let i=-1;i<=1;i++)at(i*29,0,i*.43,.8,()=>foliage('green',1));break;
+ case 166:for(let d of [-1,1])at(17*d,3,.37*d,1,()=>foliage('wine',4));break;
+ case 53:at(-28,0,0,.98,()=>illustration(c,27));at(48,20,-.3,1,()=>{
+   for(let [r,col] of [[54,'#cb5419'],[49,'#ffc837'],[31,'#ad4210']]){c.beginPath();c.arc(0,0,r,-.2,PI+.2);c.fillStyle=col;c.fill()}
+   for(let i=0;i<10;i++)e(21*cos(i*.335),20*sin(i*.335),5,2.1,'#ffefac',i*.335)
+  });break;
+ case 68:case 136:
+  at(id===68?-34:0,1,id===68?.33:-.22,1,()=>{stem(0,-64);scales(50,74,16,id===68?'green':'jade')});
+  if(id===68)at(38,18,.4,.93,()=>{e(0,0,44,62,'#506620');e(0,0,41,59,'#fff5b3');for(let i=0;i<15;i++){let a=i*TAU/15;e(24*cos(a),38*sin(a),14,8,shade('lemon',24*cos(a),38*sin(a),12,8),a)}e(0,0,10,28,'#fff2b7')});break;
+ case 80:for(let d of [-1,1])at(d*30,0,.45+d*.18,.92,()=>{scales(30,76,12,'lemon');for(let i=-1;i<=1;i+=2)leaf(0,85,-1.42+i*.47,1.62,'jade')});break;
+ case 83:for(let i=0;i<6;i++)at((i%3-1)*50,-26+47*Math.floor(i/3),.16*sin(i),.58,()=>illustration(c,5));
+  e(0,46,82,39,shade('brown',0,46,82,39));c.save();c.clip();for(let i=-12;i<=12;i++)for(let d of [-1,1])line([i*10,1,i*10+d*24,26,i*10+d*40,60,i*10+d*59,90],d<0?'#885024':'#fed480',3);c.restore();line([-85,14,-27,22,23,22,86,14],'#98501e',10);break;
+ case 104:for(let i=0;i<3;i++)at(i*39-39,4*i,.78+i*.12,.95,()=>tuber(24,63,'wine',3));break;
+ case 106:case 107:{
+  const turmeric=id===106;
+  for(let i=0;i<5;i++)at((i-2)*24,12*sin(i),turmeric?.7:i*.81,1,()=>{tuber(17,29+i*4,turmeric?'orange':'brown',6);
+   if(!turmeric)at(12,-17,.82,.82,()=>tuber(14,24,'ivory',3))});
+  if(turmeric){e(4,43,25,14,'#bd5e14');e(4,39,25,13,'#ffd346');e(4,39,18,9,'#ff9614')}break}
+ case 109:for(let i=-1;i<=1;i++)at(i*16,0,.7+i*.1,1,()=>{
+   for(let k=-1;k<=1;k++)line([0,49,3*k,25,9*k,-64,16*k,-110],k?'#2b8039':'#66ad3b',7);
+   line([0,65,-1,45,0,18,0,2],'#d5ec9d',9);fruit(0,65,13,20,'white');for(let k=-2;k<=2;k++)line([0,80,k*2,86,k*2,92,k*5,96],'#cd9968',1)
+  });break;
+ case 113:for(let i=-3;i<=3;i++)leaf(0,-28,-1.45+i*.31,1.55-i*i*.057,i%2?'green':'jade');at(0,31,0,1,()=>scales(46,70,7,'orange'));break;
+ case 118:stem(0,-40);scales(57,55,5,'green');break;
+ case 139:fruit(0,0,57,56,'e7ea92 c2ba47 8f8327 574122',1700);stem(0,-51);leaf(0,-61,-2.75,.7);break;
+ case 142:stem(0,-42);for(let i=-2;i<=2;i++)at(i*19,0,-i*.12,1,()=>{fruit(0,0,23,56-i*i*4,'b4cb78 989a4d 7c632e 573422',120);});break;
+ case 150:for(let i=0;i<7;i++){let x=48*cos(i*2.4),y=-18+i*13;line([0,-83,0,-42,x,y-50,x,y],'#71381c',3);at(x,y,i*.43,1,()=>scales(26,27,7,'pink'))}leaf(0,-72,.43,1.2,'jade');break;
+ case 151:for(let i=0;i<3;i++)at(i*44-44,i===1?17:0,(i-1)*.62,.87,()=>{fruit(0,9,31,32,'orange',81);for(let k=-2;k<=2;k++)leaf(k*3,-12,-1.4+k*.51,1,'ivory')});break;
+ case 152:for(let d of [-1,1])at(d*34,0,.49*d,1,()=>tuber(28,47,'brown',11));at(0,27,1.32,.9,()=>tuber(31,42,'brown',12));break;
+ case 153:for(let j=0;j<9;j++)at(51*cos(j*TAU/9),27*sin(j*TAU/9),j*.7,1,()=>tuber(23,24,'brown',4));tuber(63,38,'brown',6);e(0,-13,23,8,'#5d371d');break;
+ case 154:for(let i=0;i<4;i++)at(25*i-31,0,.99+i*.025,1,()=>ribbed(102,2.3,1,'green'));break;
+ case 155:at(0,0,.45,1,()=>ribbed(93,4.2,5,'jade'));break;
+
  case 0:tomato();break;case 45:group(tomato);break;
  case 1:at(0,0,.5,1,eggplant);break;case 46:at(-18,1,.21,1,eggplant);at(27,16,.64,.82,eggplant);break;
  case 59:at(-28,0,-.66,1,eggplant);at(38,21,.12,.78,tomato);break;
@@ -119,9 +216,10 @@ function illustration(c,id){
  })}
 }
 const node=typeof module!=='undefined'&&module.exports;
-const entries=Object.entries(catalog).map(([k,[source,name]])=>{
- const code=Number(k),portrait=[1,3,4,5,23,29,42,48,49,82,105,108,112,145,159,161,162].includes(code);
- return {id:'uhd-'+source,source,code,kind:'prop',name,category:'मूल 4K • फल और सब्ज़ियाँ',search:source,rect:[0,0,portrait?2160:3840,portrait?3840:2160]};
+const extra={"6":["premium-banana","केले","banana kela"],"7":["premium-cabbage","पत्तागोभी","cabbage"],"24":["premium-cauliflower","फूलगोभी","cauliflower phool gobhi"],"25":["premium-bitter-gourd","करेला","bitter gourd karela"],"26":["premium-okra","भिंडी","okra bhindi ladyfinger"],"52":["premium-spinach","पालक की गड्डी","spinach palak पालक साग सब्जी"],"53":["premium-cut-pumpkin","कद्दू और कटा टुकड़ा","pumpkin kaddu कद्दू सब्जी"],"58":["premium-v3-leafy-palak","ताज़े हरे पालक के पत्ते","spinach greens palak leaves पालक साग सब्जी"],"68":["premium-dot-v7-jackfruit","पका कटहल — पूरा और कटा","jackfruit kathal कटहल पीला फल"],"80":["premium-dot-hundred-props-09","मक्के के भुट्टे","heap of golden corn cobs with brown husks मक्के के भुट्टे"],"83":["premium-dot-hundred-props-12","लाल सेब की टोकरी","basket of red apples लाल सेब की टोकरी"],"104":["premium-dot-twohundred-props-b-01","शकरकंद","fresh bunch of orange sweet potatoes शकरकंद"],"106":["premium-dot-twohundred-props-b-03","कच्ची हल्दी","fresh golden turmeric roots and cut pieces कच्ची हल्दी"],"107":["premium-dot-twohundred-props-b-04","अदरक","ginger roots with cut section अदरक"],"109":["premium-dot-twohundred-props-b-06","हरा प्याज","bunch of long spring onions with white roots and pale leaves हरा प्याज"],"113":["premium-dot-twohundred-props-b-10","अनानास","ripe pineapple whole and round slices अनानास"],"118":["premium-dot-twohundred-props-b-15","सीताफल","ripe golden custard apple cut open with seeds सीताफल"],"136":["premium-dot-fivehundred-props-b-01","कच्चा कटहल","कच्चा कटहल whole green jackfruit with bumpy yellow-green skin"],"139":["premium-dot-fivehundred-props-b-04","बेल फल","बेल फल bael fruit sliced and whole"],"142":["premium-dot-fivehundred-props-b-07","रामफल","रामफल red custard apple whole and slice"],"150":["premium-dot-fivehundred-props-b-15","लीची का गुच्छा","लीची का गुच्छा cluster of red lychee fruit"],"151":["premium-dot-fivehundred-props-b-16","रसभरी फल","रसभरी फल orange cape gooseberries in husk"],"152":["premium-dot-fivehundred-props-c-01","अरबी की गांठ","अरबी की गांठ taro root and sliced piece"],"153":["premium-dot-fivehundred-props-c-02","सुरन जिमीकंद","सुरन जिमीकंद elephant foot yam whole and cut"],"154":["premium-dot-fivehundred-props-c-03","सहजन फलियाँ","सहजन फलियाँ drumstick moringa pods"],"155":["premium-dot-fivehundred-props-c-04","तुरई सब्जी","तुरई सब्जी ridge gourd sliced and whole"],"158":["premium-dot-fivehundred-props-c-07","कच्चा केला","कच्चा केला raw plantain bunch yellow-green"],"163":["premium-dot-fivehundred-props-c-12","लाल पत्ता गोभी","लाल पत्ता गोभी red cabbage half and whole"],"166":["premium-dot-fivehundred-props-c-15","चौलाई पत्ते","चौलाई पत्ते amaranth leaves bundle"]};
+const entries=[...Object.entries(catalog),...Object.entries(extra)].map(([k,[source,name,alias]])=>{
+ const code=Number(k),portrait=[52,109,113,118,136,142,150,155,1,3,4,5,23,29,42,48,49,82,105,108,112,145,159,161,162].includes(code);
+ return {id:'uhd-'+source,source,code,kind:'prop',name,category:'मूल 4K • फल और सब्ज़ियाँ',search:source+' '+(alias||''),rect:[0,0,portrait?2160:3840,portrait?3840:2160]};
 });
 const cache=new Map();
 function bounds(code){

@@ -339,7 +339,11 @@
         const weight=planted?planted.side*planted.arc*planted.amount:0;
         const liftFoot=planted?planted.amount*planted.arc*4.1:0;
         const drop=z=>19-Math.sqrt(max(0,361-z*z));
-        const crouch=planted?max(drop(planted.stance),drop(planted.reach)-liftFoot,
+        // The layer travels horizontally in screen space. Resolve the depth
+        // component of the step onto that same plane before solving the knee.
+        const slope=planted&&!elevated?ct*down/up:0;
+        const crouch=planted?max(drop(planted.stance)-slope*planted.stance,
+          drop(planted.reach)-liftFoot-slope*planted.reach,
           planted.envelope*(1.42+.64*cos(2*phase))):pose.sit?9:gait*strideDrop;
         joint('Root',0,0,0,lift-crouch);
         const twist=planted ? .105*planted.sign*planted.envelope*cos(phase) : 0;
@@ -385,7 +389,7 @@
           const swing=planted&&d===planted.side;
           const reach=planted?(swing?planted.reach:planted.stance):pose.sit?10:gait*length*(contact?1-2*f:-cos(PI*f));
           const rise=planted?(swing?liftFoot:0):contact?0:gait*(skinned?(act==='run'?7.8:5.6):(act==='run'?7:4))*sin(PI*f)**2;
-          const h=(skinned?19:20)-crouch-rise;
+          const h=(skinned?19:20)-crouch-rise-slope*reach;
           const flex=skinned?Math.acos(max(-1,min(1,(h*h+reach*reach-181)/180))):2*Math.acos(min(1,Math.hypot(h,reach)/20));
           const offset=skinned?Math.atan2(9*sin(flex),10+9*cos(flex)):flex/2;
           const thigh=a('hip',(Math.atan2(reach,h)+offset)/rad+hop*26),knee=a('knee',flex/rad+hop*40);

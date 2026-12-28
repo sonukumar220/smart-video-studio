@@ -1027,10 +1027,21 @@
           const performance={};
           expressiveJoints(scene,L,ts,t,view.yaw,performance);
           const local=t-L.start,stop=(L.cues||[]).find(k=>k.t>local&&k.action==='idle')?.t??L.dur;
-          const env=ease(local/.32)*ease((stop-local)/.35);
+          const p=t-ts.line.start-(+L.lipOffset||0)/1000;
+          const env=ease(local/.32)*ease((stop-local)/.35)*ease(p/.34)*ease((ts.line.dur-p)/.36);
+          // Release eye contact before the head turns and find the listener
+          // again just ahead of the next phrase. Preserve all authored channels.
+          let look=0,turnAway=0;
+          if(L.eyeAct!==false&&ts.line.lip?.length){
+            for(const [a,b] of phrasing(ts.line).pauses){
+              look=Math.max(look,ease((p-a+.06)/.14)*ease((b-p-.12)/.16));
+              turnAway=Math.max(turnAway,ease((p-a-.035)/.23)*ease((b-p+.05)/.25));
+            }
+          }
           for(const key of ['browLift','gaze','headPitch','tilt','turn']){
             if(performance[key]==null||joints[key]!=null)continue;
-            const glance=key==='turn'?clamp(-view.yaw*.28,-15,15):0;
+            const glance=key==='turn'?clamp(-view.yaw*.28,-15,15)*(1-.75*turnAway):
+              key==='gaze'?Math.sign(view.yaw)*25*look:key==='headPitch'?-4.2*turnAway:0;
             joints[key]=env*(performance[key]*.78+glance);
           }
         }
