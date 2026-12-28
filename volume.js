@@ -48,12 +48,12 @@
     const ct=cos(turn),sn=sin(turn),tilt=Number.isFinite(st.pitch)?max(-65,min(65,st.pitch))*rad:.085,up=cos(tilt),down=sin(tilt);
     const elevated=abs(tilt-.085)>.035;
     const move=act==='walk'||act==='run';
-    const panda=person&&sp.preset==='kesar_v1';
-    const K=panda?(node?require('./kesar-rig.js'):root.SVSKesar):null;
+    const skinned=person&&(sp.preset==='moti_v1'||sp.preset==='kesar_v1');
+    const K=skinned?(node?require('./kesar-rig.js'):root.SVSKesar):null;
     let mesh;
-    const length=panda||sp.preset==='chiku_v1'?(act==='run'?8:6):(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);
+    const length=skinned?(act==='run'?9.2:8):sp.preset==='chiku_v1'?(act==='run'?8:6):(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);
     const phase=move&&Number.isFinite(st.travel)?
-      st.travel*.54*PI/(length*max(.55,abs(sn))*(panda||sp.preset==='chiku_v1'?box.h:1))+.54*PI:t*(act==='run'?10:6);
+      st.travel*.54*PI/(length*max(.55,abs(sn))*(skinned||sp.preset==='chiku_v1'?box.h:1))+.54*PI:t*(act==='run'?10:6);
     const step=move?sin(phase):0;
     const scale=st.h*(person?box.h/1.05:box.h)/100;
     const tr=ctx.getTransform(),baseDensity=Math.hypot(tr.a,tr.b)||1;
@@ -292,9 +292,9 @@
         sweep(at(j),at(j+1),.52,.52,'#723315');
       }
     }
-    if(person&&(panda||sp.preset==='chiku_v1'||sp.preset==='deepu_v1'||sp.preset==='golu_v1')){
+    if(person&&(skinned||sp.preset==='chiku_v1'||sp.preset==='deepu_v1'||sp.preset==='golu_v1')){
       // Bind pivots and oriented ellipsoids from the same Blender source as deepu-v1.glb.
-      const [bones,parts]=panda?[K.get().bones,[]]:sp.preset==='golu_v1'?goluRest:sp.preset==='chiku_v1'?chikuRest:deepuRest,poseMap={},cycle=t*PI;
+      const [bones,parts]=skinned?[K.get(sp.preset).bones,[]]:sp.preset==='golu_v1'?goluRest:sp.preset==='chiku_v1'?chikuRest:deepuRest,poseMap={},cycle=t*PI;
       const angry=face==='angry',sad=['sad','cry','shy'].includes(face);
       function joint(name,rx=0,ry=0,rz=0,dy=0,sx=1,sy=1,dx=0){
         const [parent,[x,y,z]]=bones[name],up=poseMap[parent]||((a,b,c)=>[a,b,c]);
@@ -305,19 +305,21 @@
           return up(x+dx+m*e-h*f,y+dy+m*f+h*e,z+l*c-i*d);
         };
       }
-      if(panda||sp.preset==='chiku_v1'){
+      if(skinned||sp.preset==='chiku_v1'){
         const hop=act==='jump'?Math.max(0,sin(2*cycle)):0;
-        const crouch=pose.sit?9:gait*(1.65+.75*cos(2*phase));
+        // Lower the pelvis at double support so the extended leg reaches the ground.
+        const strideDrop=skinned?(act==='run'?2.1:1.65)+(act==='run'?1.18:1)*cos(2*phase-.25):1.65+.75*cos(2*phase);
+        const crouch=pose.sit?9:gait*strideDrop;
         joint('Root',0,0,0,lift-crouch);
         joint('Body',-(J.lean??(pose.lean*22))*rad,0,(J.sway??1.8*sin(cycle))*rad,.28*sin(cycle));
-        if(panda)joint('Neck',.018*sin(cycle));
+        if(skinned)joint('Neck',.018*sin(cycle));
         joint('Head',-(J.headPitch??(sad?-11:2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0)))*rad,
           (J.turn??5*sin(cycle*.75))*rad,(J.tilt??(sad?7:2*sin(cycle)))*rad);
         const [op,width,round=0]=mouth;
         joint('Jaw',0,0,0,-.9-op,.52+width-.19*round,.14+1.29*op);
-        if(panda)joint('Tail',.065*sin(cycle),.14*sin(cycle*.8)+gait*.09*sin(phase-.65),(J.tail??(6*sin(cycle-1)+gait*4*cos(phase)))*rad);
+        if(skinned)joint('Tail',.065*sin(cycle),.14*sin(cycle*.8)+gait*.09*sin(phase-.65),(J.tail??(6*sin(cycle-1)+gait*4*cos(phase)))*rad);
         else joint('Tail',(J.tail??16*sin(2*cycle))*rad);
-        if(!panda)joint('Scarf',(J.scarf??(12*sin(cycle)+gait*23))*rad);
+        if(!skinned)joint('Scarf',(J.scarf??(12*sin(cycle)+gait*23))*rad);
         for(const d of [-1,1]){
           const s=d===1?'L':'R',a=(key,v=0)=>(J[s+key]??v)*rad,held=st.grips?.[s];
           const wave=d===1&&act==='wave',salute=pose.namaste,point=d===1&&act==='point';
@@ -325,8 +327,8 @@
           joint('Eye'+s);
           joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:0),(scared?1.8:0)+(J.browLift||0));
           joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
-          joint((panda?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
-          if(panda){
+          joint((skinned?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
+          if(skinned){
             joint('Hand'+s,0,d*a('twist'),-d*a('wrist'));
             joint('Thumb'+s,-a('curl',held?52:0)*.42,0,d*.08);
             joint('Fingers'+s,-a('curl',held?64:0));
@@ -344,15 +346,16 @@
           // Solve the knee from the ankle target. The support paw stays level.
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1,contact=u<.54;
           const f=contact?u/.54:(u-.54)/.46;
-          const reach=pose.sit?10:gait*(act==='run'?8:6)*(contact?1-2*f:-cos(PI*f));
-          const rise=contact?0:gait*(act==='run'?7:4)*sin(PI*f)**2;
-          const h=(panda?19:20)-crouch-rise;
-          const flex=panda?Math.acos(max(-1,min(1,(h*h+reach*reach-181)/180))):2*Math.acos(min(1,Math.hypot(h,reach)/20));
-          const offset=panda?Math.atan2(9*sin(flex),10+9*cos(flex)):flex/2;
+          const reach=pose.sit?10:gait*length*(contact?1-2*f:-cos(PI*f));
+          const rise=contact?0:gait*(skinned?(act==='run'?7.8:5.6):(act==='run'?7:4))*sin(PI*f)**2;
+          const h=(skinned?19:20)-crouch-rise;
+          const flex=skinned?Math.acos(max(-1,min(1,(h*h+reach*reach-181)/180))):2*Math.acos(min(1,Math.hypot(h,reach)/20));
+          const offset=skinned?Math.atan2(9*sin(flex),10+9*cos(flex)):flex/2;
           const thigh=a('hip',(Math.atan2(reach,h)+offset)/rad+hop*26),knee=a('knee',flex/rad+hop*40);
-          joint((panda?'Hip':'Thigh')+s,-thigh,0,d*a('hipOut'));
-          joint((panda?'Knee':'Shin')+s,knee);
-          joint('Foot'+s,a('ankle',(thigh-knee)/rad));
+          joint((skinned?'Hip':'Thigh')+s,-thigh,0,d*a('hipOut'));
+          joint((skinned?'Knee':'Shin')+s,knee);
+          const toe=skinned&&!contact?gait*sin(PI*f)**2*(6-20*cos(PI*f)):0;
+          joint('Foot'+s,a('ankle',(thigh-knee)/rad+toe));
         }
       }else if(sp.preset==='golu_v1'){
         const stride=move?gait:0;
@@ -420,9 +423,9 @@
       // eye assembly together, including highlights, even with tilt and yaw.
       const openness=Number.isFinite(opt.blink)?max(0,min(1,opt.blink)):1;
       const lids={};
-      if(panda){
+      if(skinned){
         const closed=mouth[0]<.085;
-        mesh=K.project(poseMap,view,openness,J.gaze||0,closed);
+        mesh=K.project(poseMap,view,openness,J.gaze||0,closed,sp.preset);
         left=min(left,mesh.left);right=max(right,mesh.right);bottom=min(bottom,mesh.bottom);top=max(top,mesh.top);
         if(closed){
           const arc=u=>poseMap.Head(4.7*u,51.9+(smile?1.7:sad?-.95:.66)*u*u,20.24-.14*u*u);

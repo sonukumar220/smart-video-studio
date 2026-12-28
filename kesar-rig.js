@@ -1,10 +1,14 @@
-// Timeline skin for the studio's own fixed, single-weight Kesar GLB.
+// Timeline skin for the studio's own fixed, single-weight Kesar and Moti GLBs.
 // Positions and normals are in model space, with 40 studio units per metre.
 (function(root){
   'use strict';
   const node=typeof module!=='undefined'&&module.exports;
-  let model,pending;
-  function read(buffer){
+  const catalog=new Map([['kesar_v1',{file:'kesar-v1.glb',count:27448}],['moti_v1',{file:'moti-v1.glb',count:17748}]]);
+  function entry(key){
+    if(!catalog.has(key))throw Error('Unknown timeline rig');
+    return catalog.get(key);
+  }
+  function read(buffer,expected){
     const bytes=new DataView(buffer),u=i=>bytes.getUint32(i,true);
     if(u(0)!==0x46546c67||u(4)!==2||u(8)!==buffer.byteLength||u(12)>200000)throw Error('Invalid Kesar model');
     const g=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,u(12)))),start=28+u(12);
@@ -44,27 +48,29 @@
       }
       for(const v of bins.values())groups.push({name:v.name,points:new Float32Array(v.points),tri:new Uint32Array(v.tri),out:new Float32Array(v.points.length),rgb,mat:material.name});
     }
-    if(count!==27448)throw Error('Wrong Kesar geometry');
+    if(count!==expected)throw Error('Wrong Kesar geometry');
     return {bones,groups,count};
   }
-  function load(){
-    if(model)return Promise.resolve(model);
-    if(!pending)pending=fetch('kesar-v1.glb').then(r=>{if(!r.ok)throw Error('Kesar download');return r.arrayBuffer()})
-      .then(b=>model=read(b)).finally(()=>{pending=null});
-    return pending;
+  function load(key='kesar_v1'){
+    const slot=entry(key);
+    if(slot.model)return Promise.resolve(slot.model);
+    if(!slot.pending)slot.pending=fetch(slot.file).then(r=>{if(!r.ok)throw Error('3D download');return r.arrayBuffer()})
+      .then(b=>slot.model=read(b,slot.count)).finally(()=>{slot.pending=null});
+    return slot.pending;
   }
-  function get(){
-    if(!model&&node){
-      const f=require('fs').readFileSync(require('path').join(__dirname,'kesar-v1.glb'));
-      model=read(f.buffer.slice(f.byteOffset,f.byteOffset+f.length));
+  function get(key='kesar_v1'){
+    const slot=entry(key);
+    if(!slot.model&&node){
+      const f=require('fs').readFileSync(require('path').join(__dirname,slot.file));
+      slot.model=read(f.buffer.slice(f.byteOffset,f.byteOffset+f.length),slot.count);
     }
-    if(!model)throw Error('केसर का 3D मॉडल पहले लोड करें।');
-    return model;
+    if(!slot.model)throw Error('पहले 3D मॉडल लोड करें।');
+    return slot.model;
   }
-  function project(pose,view,open,gaze,closed){
+  function project(pose,view,open,gaze,closed,key='kesar_v1'){
     let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
     const list=[],basis={};
-    for(const g of get().groups){
+    for(const g of get(key).groups){
       const {name,points:P,out:O,mat,rgb}=g,eye=name.startsWith('Eye');
       if((eye&&open<=.17)||(name==='Jaw'&&closed))continue;
       if(!basis[name]){
