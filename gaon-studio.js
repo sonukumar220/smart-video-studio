@@ -30,12 +30,12 @@ const people=[
  ['मास्टर जी','man','side','#99c2df','#41425a',{glasses:true,mustache:'thin'}],
  ['सेठ जी','man','bald','#9c2020','#fff7e5',{mustache:'thick'}],
  ['डॉक्टर','woman','bun','#fffdf9','#ed5883',{glasses:true}]
-,...['छोटू','मीरा','दादाजी','माँ','राजा','रानी','मंत्री','साधु','दरोगा','कुम्हार','चुड़ैल','अमन','लकड़हारा','पनिहारिन','हलवाई','शिक्षिका','राजकुमार','राजकुमारी','पहरेदार','जादूगर','चोर','परी','लोहार','इंस्पेक्टर'].map((name,j)=>[name,[1,3,5,10,13,15,17,21,23].includes(j)?'woman':[2,7,19].includes(j)?'elder':'man','short','#c34424','#fff7dd',{}])
+,...['छोटू','मीरा','दादाजी','माँ','राजा','रानी','मंत्री','साधु','दरोगा','कुम्हार','चुड़ैल','अमन','लकड़हारा','पनिहारिन','हलवाई','शिक्षिका','राजकुमार','राजकुमारी','पहरेदार','जादूगर','चोर','परी','लोहार','इंस्पेक्टर',"डाकिया","नर्स","कंडक्टर","पत्रकार","मछुआरा","मालिन","बढ़ई","दर्जिन","धनुर्धर","वीरांगना","असुरराज","अप्सरा","ज्योतिषी","वैद्य दादी","पुजारी","तीर्थयात्री","वकील","न्यायाधीश","इंजीनियर","वैज्ञानिक"].map((name,j)=>[name,(j>=24?j%2===1:[1,3,5,10,13,15,17,21,23].includes(j))?'woman':[2,7,19,36].includes(j)?'elder':'man','short','#c34424','#fff7dd',{}])
 ].map(([name,body,style,top,bottom,acc],i)=>{
- const fem=[2,4,5,9,11,13,15,20,23,25,27,31,33].includes(i);
+ const fem=i>=34?i%2===1:[2,4,5,9,11,13,15,20,23,25,27,31,33].includes(i);
  const rig=P.normalize({kind:'human',style:'desi2d',skin:['#efae73','#efa96b','#f4b67d','#cd8756'][i%4],body,fem,wide:i<2?1.22:1.04,waist:i<2?1.08:1,head:1.08,
  hair:{style,color:body==='elder'?'#fff9e7':'#25160f'},outfit:{style:fem?'saree':i===7?'shirt_pant':'kurta_dhoti',top,bottom,accent:fem?'#ffca54':top},acc});
- rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3','+13','+16','-9','+2','-7','+4','-4','-9','-5','+3','-8','+7','-3','+5','-5','+1','+2','+6','-6','-10','+3','+8','-8','-2'][i]+'Hz'}};
+ rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3','+13','+16','-9','+2','-7','+4','-4','-9','-5','+3','-8','+7','-3','+5','-5','+1','+2','+6','-6','-10','+3','+8','-8','-2','-2','+3','-5','+4','-4','+5','-1','+2','+2','+1','-10','+6','-7','-5','+2','+4','-3','-2','+3','+1'][i]+'Hz'}};
 });
 // Art comes from original character sheets. Coordinates refer to their native pixels.
 // sheet, bounds, foot pivot, mouth, eyes, facing
@@ -75,11 +75,31 @@ const model=[
  [9,17,2,430,885,198,249,171,219,127,263,120,1],
  [9,386,12,876,873,621,682,164,654,130,697,123,1],
  [9,877,2,1352,887,1096,1141,158,1108,112,1153,105,1],
- [9,1353,2,1743,885,1588,1540,175,1522,133,1567,137,-1]
+ [9,1353,2,1743,885,1588,1540,175,1522,133,1567,137,-1],
+[10,12,4,439,881,232,275,185,243,137,286,129,1],
+[10,451,11,878,879,655,689,190,659,149,708,142,1],
+[10,895,25,1350,878,1108,1083,188,1068,132,1122,142,-1],
+[10,1372,18,1760,881,1554,1517,182,1498,131,1551,143,-1],
+[11,12,4,439,880,233,289,169,256,123,307,117,1],
+[11,451,21,878,876,656,680,170,648,132,698,121,1],
+[11,895,7,1350,878,1090,1068,174,1054,121,1104,130,-1],
+[11,1372,21,1760,876,1543,1520,175,1496,126,1548,135,-1],
+[12,12,3,439,873,210,240,161,219,124,259,122,1],
+[12,451,28,878,869,632,659,181,636,147,676,143,1],
+[12,895,4,1350,872,1126,1114,166,1096,123,1138,126,-1],
+[12,1372,11,1760,870,1560,1547,183,1526,148,1567,148,-1],
+[13,12,0,439,887,231,265,205,222,153,282,143,1],
+[13,451,52,878,887,665,686,222,655,174,715,166,1],
+[13,895,20,1350,887,1112,1086,182,1057,130,1118,136,-1],
+[13,1372,33,1760,887,1539,1499,205,1474,154,1530,163,-1],
+[14,12,10,439,881,212,254,167,225,118,273,114,1],
+[14,451,25,878,880,650,679,176,654,135,703,130,1],
+[14,895,4,1350,881,1103,1090,174,1066,130,1116,134,-1],
+[14,1372,20,1760,880,1548,1526,175,1502,130,1555,134,-1]
 ];
-const poses=[0,3,4,8,6,9,5,7,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35];
+const poses=[0,3,4,8,6,9,5,7,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55];
 const sheets=[];
-const artReady=Promise.all(['lead','cast','more','walk','family','royal','town','village','castle','magic'].map(async(name,n)=>{
+const artReady=Promise.all(['lead','cast','more','walk','family','royal','town','village','castle','magic','f70','f71','f72','f73','f74'].map(async(name,n)=>{
  const im=new Image();im.src='kp-'+name+'.webp';await im.decode();
  const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
  const c=cv.getContext('2d');c.drawImage(im,0,0);
@@ -174,15 +194,15 @@ el.innerHTML=`<style>
 #gaon .gs-row canvas{aspect-ratio:1.78}
 @media(max-width:580px){#gaon .kp-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
-<div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-grid"><button class="old-set" type="button">पहली 24 जगहें</button><button class="new-set" type="button">जगहें 25–48</button></div><button class="latest" type="button">✨ 25 नई जगहें · 14,025 दृश्य</button><div class="gs-row"></div></div>
-<div><h2>गाँव की कहानी · 2D</h2><p>73 जगहें · 34 किरदार · 40,953 चित्र संयोजन</p>
-<button class="new-actors" type="button">✨ नए किरदारों की गैलरी</button><label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
+<div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-grid"><button class="old-set" type="button">पहली 24 जगहें</button><button class="new-set" type="button">जगहें 25–48</button></div><button class="latest" type="button">✨ जगहें 49–73 · 35,775 दृश्य</button><div class="gs-row"></div></div>
+<div><h2>गाँव की कहानी · 2D</h2><p>73 जगहें · 54 किरदार · 1,04,463 चित्र संयोजन</p>
+<button class="new-actors" type="button">✨ 20 नए किरदार · 63,510 दृश्य</button><label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
 <div class="gs-grid"><button type="button" class="gs-stop">▶ एनीमेशन</button><button type="button" class="gs-open">सीन बनाएँ →</button></div>
 <div class="gs-grid"><button type="button" class="kp-audio">🔊 हिंदी संवाद</button><button type="button" class="kp-save">चित्र सेव करें ↓</button></div><p role="status"></p><a class="kp-cover" href="kp-cover.webp" target="_blank" rel="noopener">किशनलाल और सरपंच का मूल चित्र ↗</a></div>
-<details><summary>चित्र गैलरी खोलें · हर जगह पर 561 जोड़ियाँ</summary><div class="gs-grid"><label>पात्र खोजें<select class="filter"><option value="">सभी</option><option value="new">नए किरदारों वाले दृश्य</option></select></label><label>पन्ना<select class="jump"></select></label></div><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
+<details><summary>चित्र गैलरी खोलें · हर जगह पर 1,431 जोड़ियाँ</summary><div class="gs-grid"><label>पात्र खोजें<select class="filter"><option value="">सभी</option><option value="new">20 नए किरदार</option><option value="previous">पिछले 12 किरदार</option></select></label><label>पन्ना<select class="jump"></select></label></div><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
 target.before(el);
 const [place,left,right]=el.querySelectorAll('select'),canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d'),row=el.querySelector('.gs-row'),open=el.querySelector('.gs-open'),play=el.querySelector('.gs-stop'),status=el.querySelector('[role=status]');
-for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option((i>=22?"✨ ":"")+a.name,i)));
+for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option((i>=34?"✨ ":"")+a.name,i)));
 right.value='1';
 places.forEach((a,i)=>{
  place.add(new Option(i>=48?"✨ "+a:a,i));const btn=document.createElement('button'),pic=document.createElement('canvas');
@@ -191,7 +211,7 @@ places.forEach((a,i)=>{
 });
 el.querySelector(".old-set").onclick=()=>row.children[0].click();
 el.querySelector(".new-set").onclick=()=>row.children[24].click();
-el.querySelector(".latest").onclick=()=>{filter.value="";page=0;library.open=true;row.children[48].click()};
+el.querySelector(".latest").onclick=()=>{page=0;library.open=true;row.children[48].click()};
 const actors=()=>[people[left.value],people[right.value]];
 
 const layout=[.256,.786],ground=.932,height=.741;
@@ -266,13 +286,15 @@ sound.onclick=async()=>{
 window.addEventListener('hashchange',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 const filter=library.querySelector('.filter'),jump=library.querySelector('.jump');
-people.forEach((a,i)=>filter.add(new Option((i>=22?"✨ ":"")+a.name,i)));
+people.forEach((a,i)=>filter.add(new Option((i>=34?"✨ ":"")+a.name,i)));
 filter.onchange=()=>{page=0;gallery()};
 jump.onchange=()=>{page=+jump.value;gallery()};
+const latestPairs=pairs.filter(([a,b])=>b>=34).sort((a,b)=>Number(b[0]>=34)-Number(a[0]>=34));
+const previousPairs=pairs.filter(([a,b])=>b>=22&&b<34);
 function gallery(){
  if(!ready||!library.open)return;
  const i=+place.value;grid.replaceChildren();
- const list=filter.value===''?pairs:filter.value==='new'?pairs.filter(pair=>pair[1]>=22).sort((a,b)=>Number(b[0]>=22)-Number(a[0]>=22)):pairs.filter(pair=>pair.includes(+filter.value));
+ const list=filter.value===''?pairs:filter.value==='new'?latestPairs:filter.value==='previous'?previousPairs:pairs.filter(pair=>pair.includes(+filter.value));
  jump.replaceChildren();
  for(let n=0;n<Math.ceil(list.length/9);n++)jump.add(new Option(n+1,n));
  jump.value=page;
