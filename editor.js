@@ -646,7 +646,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
       Motion.set(L,key,time,value);
   }
-  function jointGroups(L){const k=getSpec(L)?.preset;return (k==='tara_v1'||k==='sheru_v1'||k==='moti_v1'||k==='kesar_v1')?Motion.pandaGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  function jointGroups(L){const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -684,6 +684,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <div class="mv-parts">${groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
         ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
         ${elephant?'':'<div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button><button type="button" data-present style="min-height:44px">सामान दिखाएँ और वापस लाएँ</button></div><div class="mv-actions"><label>समय<select data-present-time style="min-height:44px"><option value="1.4">1.4 सेकंड</option><option value="2.4" selected>2.4 सेकंड</option><option value="3.6">3.6 सेकंड</option></select></label></div>'}`:''}
+        ${side&&(groups===Motion.pawGroups||groups===Motion.hoofGroups)?`<div class="mv-actions">
+          <button type="button" style="min-height:44px" data-fingers="open">हथेली खोलें</button>
+          <button type="button" style="min-height:44px" data-fingers="point">इशारा करें</button>
+          <button type="button" style="min-height:44px" data-fingers="close">मुट्ठी बाँधें</button>
+          <button type="button" style="min-height:44px" data-fingers="auto">उँगलियाँ ऑटो</button>
+        </div><p class="hint">पहले तीन बटन इस समय की मुद्रा जोड़ते हैं। ऑटो इस हाथ की उँगलियों के सभी कीफ़्रेम हटाता है।</p>`:''}
         ${group.slice(1).map(([k,label,a,b])=>`<label class="mv-adjust">${label}<output data-val="${k}"></output>
           <input type="range" aria-label="${label}" data-joint="${k}" min="${a}" max="${b}" step="1"></label>`).join('')}
         <div class="mv-actions"><button data-reset>इस अंग को रीसेट करें</button><button data-clearframe>यह कीफ़्रेम हटाएँ</button></div>
@@ -956,6 +962,23 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(result.error)return alert(result.error);
       dirty(()=>{L.joints=result.joints});
     };
+    all('[data-fingers]').forEach(b=>b.onclick=()=>{
+      if(L.locked)return alert('पहले परत का लॉक खोलें।');
+      const mode=b.dataset.fingers;
+      const digits=group.slice(1).map(([k])=>k).filter(k=>['curl','Thumb','Index','Middle','Outer'].includes(k.slice(1)));
+      if(mode==='auto'){
+        if(digits.some(k=>L.joints?.[k]?.length)&&confirm('इस हाथ की उँगलियों के सभी कीफ़्रेम हटाएँ?'))
+          dirty(()=>{for(const k of digits)delete L.joints[k]},false);
+        return;
+      }
+      if(R.gripState(L,local()).grips?.[side])return alert('इस हाथ में सामान है। खाली हाथ चुनें।');
+      dirty(()=>{
+        for(const k of digits){
+          const key=k.slice(1);
+          pose(k,key==='curl'?(mode==='open'?0:72):mode==='open'?100:mode==='point'?(key==='Index'?100:key==='Thumb'?28:0):0);
+        }
+      });
+    });
     all('[data-hold]').forEach(b=>b.onclick=()=>dirty(()=>{
       const v={rest:[14,5,12,15],show:[28,30,62,0],up:[58,65,85,0]}[b.dataset.hold];
       ['arm','reach','bend','wrist'].forEach((k,i)=>pose(side+k,v[i]));

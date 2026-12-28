@@ -780,7 +780,7 @@
     joints.lean??=(startled?-9:lowered?9:3+3*Math.sin(p*2*Math.PI))*w;
     if(!startled&&p>.22&&p<.54)joints.blink??=98*ease((p-.22)/.13)*ease((.54-p)/.16);
   }
-  function expressiveJoints(scene,L,ts,t,yaw,J) {
+  function expressiveJoints(scene,L,ts,t,yaw,J,articulated=false) {
     const ln=ts.line||activeLine(scene,t);
     if(!ln)return;
     const style=ts.line?.gestureStyle||'auto';
@@ -822,7 +822,10 @@
     const wrist=beats.length?speechPulse(beats,p-.045,.24,.38)*env:0;
     const nod=beats.length?speechPulse(beats,p-.09,.15,.30)*env:0;
     const lift=beats.length?speechPulse(beats,p,.34,.48)*env:0;
-    const side=yaw+(J.turn||0)<0?'R':'L',alt=side==='L'?'R':'L';
+    const {grips={},gripReach={}}=gripState(L,t-L.start);
+    const busy=s=>grips?.[s]||gripReach[s]>0;
+    const near=yaw+(J.turn||0)<0?'R':'L';
+    const side=articulated&&busy(near)?(near==='R'?'L':'R'):near,alt=side==='L'?'R':'L';
     if(L.filmAct){
       const sign=L.flip?-1:1
       J.headPitch??=env*(ask?-3.6:1.3)+nod*3.4-1.8*beat
@@ -836,14 +839,25 @@
     if(style==='nod')return;
     J.sway??=amplitude*(side==='R'?-1:1)*(2.6*hold-1.5*answer);
     function gesture(s,extension,fold,angle){
-      if(L.grips?.[s]||['arm','reach','bend'].some(k=>J[s+k]!=null))return;
-      const w=clamp(extension*amplitude,0,1.3);
+      if(busy(s)||['arm','reach','bend'].some(k=>J[s+k]!=null))return;
+      // Rest the free forearm between phrases rather than pumping on each syllable.
+      const carried=articulated&&busy(s==='L'?'R':'L')&&style==='auto';
+      const support=carried&&beats.length?speechPulse(beats,p+.06,.52,.69)*env:0;
+      const w=clamp((carried&&beats.length?.57*extension+.43*support:extension)*amplitude,0,articulated?1:1.3);
       J[s+'arm']=8+w*angle;
       J[s+'bend']=10+w*fold;
       J[s+'reach']=w*(22+beat*10);
-      J[s+'wrist']??=w*(53+wrist*14);
+      if(articulated){
+        // Rotate the free hand palm-up. Preserve keyed wrist rotation.
+        J[s+'wrist']??=-w*(43+wrist*12);
+        J[s+'twist']??=w*(40+16*wrist);
+      }else J[s+'wrist']??=w*(53+wrist*14);
+      const keyed=J[s+'curl']!=null;
       J[s+'curl']??=14*(1-Math.min(w,1));
-      J[s+'palm']??=Math.min(w*(1+wrist*.2),1);
+      if(!articulated||!keyed){
+        J[s+'palm']??=Math.min(w*(1+wrist*.2),1);
+        J[s+'roll']??=clamp((beat-wrist)*2,-1,1);
+      }
     }
     const present=beats.length?.27*env+.75*lift:hold+.78*answer;
     if(style==='left'||style==='right'){
@@ -1040,7 +1054,8 @@
         if(!ts.talking&&reaction?.target===L&&L.listen!==false&&action==='idle')reactPose(joints,reaction);
         if(action==="idle"||action==="talk"){
           const automatic={...joints};
-          expressiveJoints(scene,L,ts,t,view.yaw,automatic);
+          expressiveJoints(scene,L,ts,t,view.yaw,automatic,
+            ['tara_v1','kesar_v1','sheru_v1','moti_v1'].includes(spec.preset));
           // A walk may end halfway through a spoken line. Ease into its
           // gesture from the resting rig, preserving hand-keyed tracks.
           const blend=cue?ease((t-L.start-cue.t)/.38):1;

@@ -8,6 +8,40 @@
     if(!catalog.has(key))throw Error('Unknown timeline rig');
     return catalog.get(key);
   }
+  // These GLBs bind all the separate digit shells to one Fingers bone.
+  // Partition by triangle connectivity once. No coordinate threshold or mesh edits.
+  function splitDigits(bin,bones){
+    if(!/^Fingers[LR]$/.test(bin.name))return [bin];
+    const {points,tri}=bin,side=bin.name.at(-1),sign=side==='L'?1:-1;
+    const parent=Array.from({length:points.length/6},(_,i)=>i);
+    function find(i){
+      while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}
+      return i;
+    }
+    for(let i=0;i<tri.length;i+=3){
+      const a=find(tri[i]);
+      for(let j=1;j<=2;j++)parent[find(tri[i+j])]=a;
+    }
+    const shells=new Map();
+    for(const id of tri){
+      const k=find(id);
+      if(!shells.has(k))shells.set(k,{points:[],tri:[],ids:new Map(),lo:Infinity,hi:-Infinity});
+      const q=shells.get(k);
+      if(!q.ids.has(id)){
+        q.ids.set(id,q.points.length/6);
+        q.points.push(...points.slice(6*id,6*id+6));
+        q.lo=Math.min(q.lo,points[6*id]);q.hi=Math.max(q.hi,points[6*id]);
+      }
+      q.tri.push(q.ids.get(id));
+    }
+    if(![2,3].includes(shells.size))return [bin];
+    const ordered=[...shells.values()].sort((a,b)=>sign*(a.lo+a.hi-b.lo-b.hi));
+    return ordered.map((q,i)=>{
+      q.name=['Index','Middle','Outer'][i===ordered.length-1?2:i]+side;
+      bones[q.name]=[bin.name,[(q.lo+q.hi)/2,22,6]];
+      return q;
+    });
+  }
   function read(buffer,expected){
     const bytes=new DataView(buffer),u=i=>bytes.getUint32(i,true);
     if(u(0)!==0x46546c67||u(4)!==2||u(8)!==buffer.byteLength||u(12)>200000)throw Error('Invalid Kesar model');
@@ -46,7 +80,7 @@
         }
         count++;
       }
-      for(const v of bins.values())groups.push({name:v.name,points:new Float32Array(v.points),tri:new Uint32Array(v.tri),out:new Float32Array(v.points.length),rgb,mat:material.name});
+      for(const bin of bins.values())for(const v of splitDigits(bin,bones))groups.push({name:v.name,points:new Float32Array(v.points),tri:new Uint32Array(v.tri),out:new Float32Array(v.points.length),rgb,mat:material.name});
     }
     if(count!==expected)throw Error('Wrong Kesar geometry');
     return {bones,groups,count};
@@ -74,7 +108,7 @@
       const {name,points:P,out:O,mat,rgb}=g,eye=name.startsWith('Eye');
       if((eye&&open<=.17)||(name==='Jaw'&&closed))continue;
       if(!basis[name]){
-        const fn=pose[name],origin=view(fn(0,0,0));
+        const fn=pose[name]||pose[get(key).bones[name][0]],origin=view(fn(0,0,0));
         const axis=(...p)=>view(fn(...p)).map((x,i)=>x-origin[i]);
         basis[name]=[origin,axis(1,0,0),axis(0,1,0),axis(0,0,1)];
       }

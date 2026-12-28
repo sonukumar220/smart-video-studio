@@ -22,7 +22,16 @@
   const rabbitGroups=[...groups,['कान और पूँछ',['Rear','दायाँ कान',-24,70],['Lear','बायाँ कान',-24,70],
     ['Rflop','दायाँ कान आगे',-65,65],['Lflop','बायाँ कान आगे',-65,65],['tail','पूँछ',-55,55],['scarf','स्कार्फ़',-60,60]]];
   const pandaGroups=[...groups,['कान, भौंहें और पूँछ',...rabbitGroups.at(-1).slice(1,-1),['browLift','भौंहें उठाएँ',-2,3]]];
-  const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups,...pandaGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
+  function digitGroups(two){
+    return pandaGroups.map((group,i)=>{
+      if(i!==2&&i!==3)return group;
+      const s=i===2?'R':'L';
+      return [...group,[s+'Thumb','अंगूठा खोलें',0,100],[s+'Index',two?'भीतरी उँगली खोलें':'तर्जनी खोलें',0,100],
+        ...(two?[]:[[s+'Middle','बीच की उँगली खोलें',0,100]]),[s+'Outer','बाहरी उँगली खोलें',0,100]];
+    });
+  }
+  const pawGroups=digitGroups(false),hoofGroups=digitGroups(true);
+  const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups,...pandaGroups,...pawGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
   function sample(layer,t){
     const out={},tracks=layer.joints||{};
     for(const [k,[lo,hi]] of Object.entries(bounds)){
@@ -340,7 +349,7 @@
     }
     return {joints};
   }
-  const api={presentItem,garment,paintHead,groups,elephantGroups,rabbitGroups,pandaGroups,bounds,sample,set,items,arm,grip,marks,face};
+  const api={pawGroups,hoofGroups,presentItem,garment,paintHead,groups,elephantGroups,rabbitGroups,pandaGroups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
 

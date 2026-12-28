@@ -370,8 +370,21 @@
           joint((skinned?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
           if(skinned){
             joint('Hand'+s,0,d*a('twist'),-d*a('wrist'));
-            joint('Thumb'+s,-a('curl',held?52:0)*.42,0,d*.08);
-            joint('Fingers'+s,-a('curl',held?64:0));
+            // Keep the existing grip anchor. Only unoccupied, unkeyed digits
+            // follow the dialogue. A keyed opening overrides the shared curl.
+            const palm=held?0:(J[s+'palm']||0);
+            const opening=(k,lag)=>max(0,min(1,(J[s+k]??(100*palm*lag))/100));
+            const thumb=opening('Thumb',.84);
+            joint('Thumb'+s,-a('curl',held?52:0)*.42*(1-thumb),-d*.25*thumb,d*(.08+.41*thumb),0,1+.13*thumb,1,-d*.52*thumb);
+            const curl=a('curl',held?64:0);
+            joint('Fingers'+s,-curl);
+            const roll=J[s+'roll']||0;
+            for(const [k,fan,len] of [['Index',-.19,.87],['Middle',0,1.04],['Outer',.23,.72]]){
+              if(!bones[k+s])continue;
+              const f=opening(k,1-fan*roll);
+              // Rotate about each knuckle, keeping the base inside the palm.
+              joint(k+s,(curl+.14)*f,0,d*fan*f,0,1-.12*f,1+len*f);
+            }
             if(held){
               // Stabilize upright props against elbow flexion, while retaining
               // the hand's moving grip point and independent wrist controls.
