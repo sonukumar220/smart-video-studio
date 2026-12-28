@@ -882,14 +882,25 @@
   }
 
   // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
-  const CAMS = { track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
+  const CAMS = { follow:'🚶 पात्र के साथ चलें', track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
   // ---- transitions between scenes (drawn in canvas → same in editor and server MP4)
   const TRANS = { none: '— सीधा कट', fade: '⚫ काले से फ़ेड', dissolve: '🌫️ डिज़ॉल्व', wipe: '➡️ वाइप', slide: '⏩ स्लाइड', zoom: '🔍 ज़ूम', whip: '💨 व्हिप पैन', circle: '⭕ गोल (आइरिस)' };
   const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
   function camAt(scene, t, W, H, getSpec) {
     const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
     let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
-    if (mode === 'track' && cm.keys?.length) {
+    if(mode==='follow'){
+      const actors=scene.layers.filter(l=>l.kind==='char'&&isActive(l,t)&&l.keys?.length);
+      const actor=actors.find(l=>l.id===cm.target)||actors.find(l=>l.action==='walk'||l.action==='run')||actors[0];
+      if(actor){
+        const local=t-actor.start,pos=interpKeys(actor.keys,local);
+        // Symmetric look-ahead keeps seeking, offline rendering and playback identical.
+        const ahead=interpKeys(actor.keys,local+.42),behind=interpKeys(actor.keys,local-.42);
+        z=Math.min(Z,Math.max(1,.82/Math.max(.05,pos.s)));
+        fx=pos.x+clamp((ahead.x-behind.x)*.62,-.06,.06);
+        fy=pos.y-.46*pos.s;
+      }
+    } else if (mode === 'track' && cm.keys?.length) {
       const key = interpKeys(cm.keys, t);
       z = clamp(key.s, 1, 2.5); fx = key.x; fy = key.y;
     } else if (mode === 'in') z = 1 + (Z - 1) * ease(p);
@@ -1009,6 +1020,18 @@
             if(joints[joint]!=null)continue;
             const rest=joint.endsWith('arm')?8:joint.endsWith('bend')?10:0;
             joints[joint]=lerp(rest,value,blend);
+          }
+        }
+        if(action==='walk'&&L.walkDialogue&&L.autoGesture&&ts.line&&ts.line.gestureStyle!=='manual'){
+          // Only the head follows speech here. Keep the walking arm swing and keyed poses.
+          const performance={};
+          expressiveJoints(scene,L,ts,t,view.yaw,performance);
+          const local=t-L.start,stop=(L.cues||[]).find(k=>k.t>local&&k.action==='idle')?.t??L.dur;
+          const env=ease(local/.32)*ease((stop-local)/.35);
+          for(const key of ['browLift','gaze','headPitch','tilt','turn']){
+            if(performance[key]==null||joints[key]!=null)continue;
+            const glance=key==='turn'?clamp(-view.yaw*.28,-15,15):0;
+            joints[key]=env*(performance[key]*.78+glance);
           }
         }
         const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);

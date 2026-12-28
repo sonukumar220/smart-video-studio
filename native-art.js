@@ -3,6 +3,7 @@
  const B=node?require('./bg'):root.SVSBg,P=node?require('./puppet'):root.SVSPuppet,O=node?require('./props'):root.SVSProps;
  if(node)require('./bgmore');
  const vessels=node?require('./premium-vessels'):root.SVSVessels;
+ const royal=node?require('./premium-royal'):root.SVSRoyal;
  const farm=node?require('./premium-farm'):root.SVSFarm;
  const school=node?require('./premium-school'):root.SVSSchool;
  const harvest=node?require('./premium-harvest'):root.SVSHarvest;
@@ -16,6 +17,7 @@
  for(const entry of harvest?.entries||[])items.push({...entry,group:'harvest',search:(entry.name+' '+entry.search+' फल सब्जी 4k').toLowerCase()});
  for(const entry of school?.entries||[])items.push({...entry,group:'school',search:(entry.name+' '+entry.search+' स्कूल पढ़ाई school 4k').toLowerCase()});
  for(const entry of farm?.entries||[])items.push({...entry,group:'farm',search:(entry.name+' '+entry.search+' खेती बागवानी farm 4k').toLowerCase()});
+ for(const entry of royal?.entries||[])items.push({...entry,group:'royal',search:(entry.name+' '+entry.search+' राजमहल पौराणिक royal 4k').toLowerCase()});
  function paint(c,a,x,y,h){
   if(a.group==='prop')return O.draw(c,a.id,x,y,h,{shadow:false,anim:'none',lw:1.4});
   const rig=a.group==='rig',spec=rig?P.normalize({body:'child',kind:'human',preset:a.id,style:'volume'}):P.fromPreset(a.id);
@@ -25,7 +27,7 @@
  const fits=new Map();
  function bounds(a,make){
   if(a.group==="vessel")return vessels.shape(a.code);
-  if(a.group==='farm'||a.group==='school'||a.group==='harvest')return {w:a.rect[2],h:a.rect[3]};
+  if(a.group==='royal'||a.group==='farm'||a.group==='school'||a.group==='harvest')return {w:a.rect[2],h:a.rect[3]};
   if(fits.has(a))return fits.get(a);
   const probe=make(512,512),c=probe.getContext('2d');
   let size=112;
@@ -47,6 +49,7 @@
  function draw(a,canvas,make){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
   if(a.group==='vessel')return vessels.draw(canvas,a.code);
+  if(a.group==='royal')return royal.draw(canvas,a.code);
   if(a.group==='farm')return farm.draw(canvas,a.code);
   if(a.group==='school')return school.draw(canvas,a.code);
   if(a.group==='harvest')return harvest.draw(canvas,a.code);

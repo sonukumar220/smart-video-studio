@@ -1454,7 +1454,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     return p;
   }
   const nativeDrawers=new Map();
-  for(const lib of [globalThis.SVSVessels,globalThis.SVSHarvest,globalThis.SVSSchool,globalThis.SVSFarm]){
+  for(const lib of [globalThis.SVSVessels,globalThis.SVSHarvest,globalThis.SVSSchool,globalThis.SVSFarm,globalThis.SVSRoyal]){
     for(const item of lib?.entries||[])nativeDrawers.set(item,lib);
   }
   async function premiumCrop(item,preview) {
@@ -1656,6 +1656,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       scene: () => `<h4>⚙️ सीन सेटिंग</h4><label>नाम<input data-s="name" value="${esc(sc.name)}"></label>
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${sc.layers.filter(l=>l.kind==='char').map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
         <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams value="${+sc.cam?.shake || 0}"></label>
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -2437,7 +2438,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-illusoff]', 'onclick', () => { const list = el.querySelector('[data-iw]').value === 'all' ? doc.scenes : [sc]; before();
       list.forEach(s2 => { const bg = s2.layers.find(l => l.kind === 'bg'); if (bg && bg.illus) { bg.assetId = null; bg.illus = false; } s2.layers.forEach(l => { if (l.kind === 'char') l.hidden = false; }); }); changed(); el.querySelector('[data-ist]').textContent = '✓ वेक्टर पर वापस'; });
     // scene settings
-    on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); });
+    on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); panel('scene',true); });
+    on('[data-follow-target]','onchange',n=>{before();sc.cam.target=n.value;changed()});
     on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
     on('[data-cams]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'none', zoom: 1.3 }), shake: +n.value }; changed(); panel('scene', true); });
     on('[data-tr]', 'onchange', n => { before(); sc.trans = { ...(sc.trans || { dur: 0.6 }), type: n.value }; changed(); });

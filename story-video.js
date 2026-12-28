@@ -62,10 +62,17 @@ const demoWords=[["a_my4c7sx2o8kpw","मैंने दोनों बीज �
 function directions(text){
  const stage={};
  while(true){
-  const m=text.match(/^\s*\[(दाएँ|दाएं|बाएँ|बाएं)\s+(चलें|हाथ में ([^\]]+))\]\s*/u);
+  const m=text.match(/^\s*\[(दाएँ|दाएं|बाएँ|बाएं)\s+((?:(?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+)?चलें|हाथ में ([^\]]+))\]\s*/u);
   if(!m)break;
   const side=m[1].startsWith('द')?'R':'L';
-  if(!m[3])stage.walk=side;
+  if(!m[3]){
+   stage.walk=side;
+   if(m[2]!=='चलें'){
+    const n=m[2].split(/\s+/)[0].replace(/[०-९]/g,v=>String(v.charCodeAt(0)-2406));
+    stage.follow=n==='लगातार'?'full':Number(n);
+    if(stage.follow!=='full'&&!(stage.follow>=1))throw Error('कम से कम एक सेकंड की चाल चुनें।');
+   }
+  }
   else{
    const item=props.get(m[3].trim());
    if(!item)throw Error('हाथ की वस्तु उपलब्ध नहीं है • '+m[3]);
@@ -92,6 +99,27 @@ function stageActor(x,stage,ratio,count){
  if(x.dur<.9)throw Error('चलने के लिए थोड़ा लंबा संवाद चुनें।');
  const aspect=ratio==='9:16'?9/16:ratio==='1:1'?1:16/9;
  const dir=stage.walk==='R'?1:-1;
+ if(stage.follow){
+  if(count!==1)throw Error('कैमरे के साथ चलने के लिए सीन में एक पात्र रखें।');
+  const full=stage.follow==='full',end=full?x.dur:Math.min(stage.follow,x.dur);
+  const yaw=49,projection=Math.sin(yaw*Math.PI/180);
+  const scale=aspect<1?.34:.455;
+  const steps=Math.max(2,Math.round(end/.39)-1);
+  const style=aspect<1?'short':'normal',unit=style==='short'?6.8:9.2;
+  const dist=steps*scale*projection*unit/(105*aspect);
+  if(dist>.64)throw Error('इस फ़्रेम में चलने की जगह कम है। कम सेकंड चुनें या नया सीन बनाएँ।');
+  const start=.5-dir*dist/2,edge=Math.min(.19,end*.18);
+  const point=(t,f)=>({t,x:start+dir*dist*f,y:.72,s:scale});
+  const ramp=edge/(2*(end-edge));
+  x.keys=[point(0,0),point(edge,ramp),point(end-edge,1-ramp),point(end,1)];
+  x.stepSync=true;x.stepStyle=style;x.action='walk';x.flip=false;x.walkDialogue=true;
+  x.angles=[{t:0,yaw:dir*yaw}];
+  if(end<x.dur){
+   x.cues=[{t:end,action:'idle'}];
+   x.angles.push({t:end,yaw:dir*yaw},{t:Math.min(x.dur,end+.38),yaw:dir*9});
+  }
+  return;
+ }
  const yaw=52,unit=k.s*Math.sin(yaw*Math.PI/180)*9.2/(105*aspect);
  const room=Math.min(.44/(count+1),dir>0?k.x-.14:.86-k.x);
  const steps=Math.min(5,Math.floor(room/unit),Math.floor((x.dur-.22)/.34)-1);
@@ -262,7 +290,7 @@ function build(raw,ratio,bg,buf,api){
   sc.cam=lines.some(l=>l.castId)&&people.length>1?{mode:'dialogue',zoom:1.24}:{mode:'in',zoom:1.09};
   if(timed&&ratio==='16:9'){
    const shot=(t,x,y,s,curve='smooth')=>({t,x,y,s,curve});
-   if(people.length===1&&lines.length===1){
+   if(people.length===1&&lines.length===1&&!people[0].walkDialogue){
     for(const key of people[0].keys)key.y=.796;
     sc.cam={mode:'track',keys:[shot(0,.5,.5,1,'hold'),shot(2.3,.5,.548,1.67),shot(sc.dur,.5,.548,1.84)]};
    }
@@ -280,6 +308,8 @@ function build(raw,ratio,bg,buf,api){
     }
    }
   }
+  const walker=people.find(l=>l.walkDialogue);
+  if(walker)sc.cam={mode:'follow',target:walker.id,zoom:ratio==='9:16'?1.92:1.55};
   for(const actor of people)if(cast.find(c=>c.id===actor.castId)?.rig.villageId)actor.useRig=false;
   scenes.push(sc);
  }
@@ -459,7 +489,7 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
 
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
- const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
+ const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
  const useDemo=()=>!audio.files.length&&input.value.trim()===demo;
  el('story-voice-demo').onclick=()=>{
   if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
