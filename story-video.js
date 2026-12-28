@@ -1,6 +1,29 @@
 // Local screenplay and audio builder. No network speech requests.
 (function(root){
 'use strict';
+const villageRoles=[5,0,4,1,24,8,9,7,20,40,6,36,37,39,23,19,10,11,2,3];
+const fabrics=['#e4a01c','#bd1e35','#1689b4','#852f91','#29468e','#ec761c','#236d57','#785040','#586270','#d4417e'];
+function village(id,C,P){
+ if(!Number.isInteger(id)||id<1||id>2000)throw Error('पात्र कोड 0001–2000 रखें।');
+ const n=id-1,r=villageRoles[n%20],v=Math.floor(n/20),a=v%10,b=Math.floor(v/10);
+ const {rig,name}=C.human(r*40+(b%5)*8+a%8);
+ const woman=rig.fem,old=rig.body==='elder',child=rig.body==='child';
+ rig.style='desi2d';rig.villageId=id;
+ rig.skin=['#f7c598','#e8ab75','#ce8e61','#b7774d','#975434'][b%5];rig.skin='#'+(parseInt(rig.skin.slice(1),16)+(id-1)%20*0x000101).toString(16);rig.wide=.8+.072*(b%5)+.009*((id-1)%20);rig.head=.88+.042*((b+2)%5)+.006*((id-1)%20);rig.waist=.89+.055*((b+1)%5);
+ rig.hair.style=old?(woman?'bun':b%2?'short':'bald'):woman?['braid','bun','long','braid','side'][b%5]:['side','short','spiky','side','short'][b%5];
+ rig.hair.color=old?'#d1ccc7':b%2?'#371e19':'#201818';
+ rig.acc.glasses=b>=5||[4,20,40].includes(r);if(b>=5)rig.wide+=.065;
+ if(!woman&&!child)rig.acc.mustache=old?'white':['thick','thin','','thick','thin'][b%5];
+ if(woman&&!child){rig.acc.earrings=true;rig.acc.bangles=true;rig.acc.bindi=true}
+ const o=rig.outfit;
+ o.top=fabrics[(a+r*3)%10];o.accent=['#ffc440','#f6de91','#ffbf43','#ffdc71','#ecad36'][b%5];
+ o.bottom=o.style==='saree'?o.top:o.style==='shirt_pant'?['#263653','#393045','#60422f'][b%3]:'#fff4dc';
+ if(r===5||r===8)rig.acc.turban=fabrics[(a+1+b)%10];
+ if(r===5)o.style=b%2?'kurta_dhoti':'kurta_pajama';
+ if(r===40){o.bottom=fabrics[a];o.top='#fffdfa'}
+ const code=String(id).padStart(4,'0');
+ return {name,code,label:name+' '+code,rig}
+}
 const models=new Map(Object.entries({'शेरू शेर':'sheru_v1','दीपू जुगनू':'deepu_v1','तारा चुहिया':'tara_v1','मोती खरगोश':'moti_v1','केसर':'kesar_v1','गोलू हाथी':'golu_v1','चीकू':'chiku_v1'}));
 const props=new Map(Object.entries({'फूल':'flower','कप':'cup','चम्मच':'spoon','माइक':'mic','गेंद':'ball','लाठी':'staff','मशाल':'torch','छड़ी':'wand','चाकू':'knife'}));
 const demoWords=[["a_my4c7sx2o8kpw","मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?",0.91,[{"t":0.22,"d":0.39,"w":"मैंने","shapes":"ACC"},{"t":0.63,"d":0.38,"w":"दोनों","shapes":"EE"},{"t":1.01,"d":0.36,"w":"बीज","shapes":"AC"},{"t":1.45,"d":0.37,"w":"उबाल","shapes":"FAD"},{"t":1.83,"d":0.3,"w":"दिए","shapes":"CC"},{"t":2.18,"d":0.23,"w":"थे।","shapes":"C"},{"t":3.59,"d":0.34,"w":"उनसे","shapes":"FC"},{"t":3.95,"d":0.33,"w":"फूल","shapes":"AF"},{"t":4.33,"d":0.35,"w":"कैसे","shapes":"CC"},{"t":4.71,"d":0.42,"w":"खिलता?","shapes":"CD"}]],["a_my4c83mmxjhw1","मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।",6.28,[{"t":0.19,"d":0.31,"w":"मुझे","shapes":"AFC"},{"t":0.5,"d":0.31,"w":"माफ़","shapes":"ADG"},{"t":0.88,"d":0.16,"w":"कर","shapes":"H"},{"t":1.04,"d":0.24,"w":"दो,","shapes":"E"},{"t":1.41,"d":0.32,"w":"तारा।","shapes":"DD"},{"t":2.78,"d":0.37,"w":"मैंने","shapes":"ACC"},{"t":3.15,"d":0.32,"w":"बीज","shapes":"AC"},{"t":3.47,"d":0.34,"w":"बदल","shapes":"AHH"},{"t":3.82,"d":0.26,"w":"दिया","shapes":"CD"},{"t":4.13,"d":0.18,"w":"था।","shapes":"D"}]],["a_my4c85dlgc9n5","चलो, अब इस फूल की देखभाल हम दोनों करेंगे।",10.84,[{"t":0.35,"d":0.38,"w":"चलो,","shapes":"HE"},{"t":1.09,"d":0.15,"w":"अब","shapes":"HA"},{"t":1.24,"d":0.18,"w":"इस","shapes":"C"},{"t":1.47,"d":0.35,"w":"फूल","shapes":"AF"},{"t":1.89,"d":0.13,"w":"की","shapes":"C"},{"t":2.02,"d":0.65,"w":"देखभाल","shapes":"CAD"},{"t":2.67,"d":0.25,"w":"हम","shapes":"HA"},{"t":2.92,"d":0.34,"w":"दोनों","shapes":"EE"},{"t":3.29,"d":0.46,"w":"करेंगे।","shapes":"HCC"}]]];
@@ -223,16 +246,57 @@ function build(raw,ratio,bg,buf,api){
     }
    }
   }
+  for(const actor of people)if(cast.find(c=>c.id===actor.castId)?.rig.villageId)actor.useRig=false;
   scenes.push(sc);
+ }
+ if(cast.some(c=>c.rig.villageId)){
+ d.charStyle='desi2d';for(const sc of scenes)sc.charStyle='desi2d'
  }
  R.validateProjectDuration(d);return {doc:d,assets};
 }
-if(typeof module!=='undefined'){module.exports={build,plan,cuts};return}
-root.StoryVideo={build,plan,cuts};
+if(typeof module!=='undefined'){module.exports={build,plan,cuts,village};return}
+root.StoryVideo={build,plan,cuts,village};
 })(globalThis);
 ;(function(){
  if(typeof document==='undefined')return;
  const el=id=>document.getElementById(id),input=el('work-text'),audio=el('story-track'),note=el('story-progress');
+ const C=window.SVSCollection,P=window.SVSPuppet;
+ function gallery(){
+ const panel=document.createElement('details');
+ panel.style.cssText='margin:14px 0;padding:12px;border:1px solid #5886a1;border-radius:14px;background:#102136;color:#fff';
+ panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 2,000 पात्र</summary><p>20 भूमिकाएँ · हर भूमिका के 100 रूप। पात्र का नाम और कोड संवाद में साथ रखें।</p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
+ el('story-local').prepend(panel);
+ const [role,pose]=panel.querySelectorAll('select'),grid=panel.querySelector('div'),[prev,next]=panel.querySelectorAll('button'),msg=panel.lastElementChild;
+ villageRoles.forEach((r,i)=>role.add(new Option(C.roles[r][0],i)));
+ let page=0;
+ function show(){
+ grid.replaceChildren();prev.disabled=!page;next.disabled=page===9;
+ panel.querySelector('span').textContent=(page+1)+' / 10';
+ for(let j=0;j<10;j++){
+ const c=StoryVideo.village(1+Number(role.value)+20*(page*10+j),C,P);
+ const card=document.createElement('div'),cv=document.createElement('canvas');
+ card.style.cssText='min-width:0;background:#233951;text-align:center;border-radius:12px;padding:6px';
+ cv.width=480;cv.height=720;cv.style.cssText='width:100%;display:block;border-radius:8px;background:#fff2d9';
+ P.draw(cv.getContext('2d'),c.rig,{...P.frame(c.rig,'full',480,720,'desi2d'),style:'desi2d',action:pose.value,lt:.42,expr:'happy',yaw:32});
+ card.append(cv,document.createTextNode(c.label),document.createElement('br'));
+ function button(title,fn){const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;b.style.cssText='margin:3px 0;max-width:100%;font-size:13px;padding:7px';card.append(b)}
+ button('संवाद जोड़ें',()=>{
+ const text=input.value.trimEnd()+(input.value.trim()?'\n':'')+c.label+': ';
+ if(text.length>12000){msg.textContent='कहानी की सीमा पूरी हुई।';return}
+ input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();input.setSelectionRange(text.length,text.length);input.scrollTop=input.scrollHeight;
+ });
+ button('हरा PNG',()=>{
+ const pic=document.createElement('canvas');pic.width=480;pic.height=720;
+ const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,480,720);ctx.drawImage(cv,0,0);
+ const link=document.createElement('a');link.href=pic.toDataURL();link.download=c.label+'-'+pose.value+'.png';link.click()
+ });
+ grid.append(card)
+ }
+ }
+ role.onchange=()=>{page=0;show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
+ panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)show()};
+ }
+ gallery();
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
  const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
@@ -354,11 +418,17 @@ root.StoryVideo={build,plan,cuts};
     catch{throw Error('आवाज़ नहीं खुली। MP3 या WAV आज़माएँ।')}
    }
    const S=SVSStore,id=S.uid();
-   const {doc,assets}=StoryVideo.build(raw,ratio,bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>SVSCollection.roleByName(n)});
+   const {doc,assets}=StoryVideo.build(raw,ratio,bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>{
+ const match=n.match(/ (\d{4})$/);
+ if(match&&+match[1]>=1&&+match[1]<=2000){
+ const c=StoryVideo.village(+match[1],C,P);if(c.label===n)return c
+ }
+ return C.roleByName(n)
+}});
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
    for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
    if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
-   const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:'volume',idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
+   const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:doc.charStyle,idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
    await S.installSample(id,doc,assets);
    putP(p);
    return id;
