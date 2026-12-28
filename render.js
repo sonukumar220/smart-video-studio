@@ -534,7 +534,18 @@
     const a=value(at-.028),b=value(at),c=value(at+.032);
     // Protect a bilabial closure and the quiet centre of a pause.
     if(b===kit.A||b===rest)return b;
-    return b.map((v,i)=>lerp(a[i]*.19+v*.57+c[i]*.24,kit.A[i],seal));
+    const pose=b.map((v,i)=>lerp(a[i]*.19+v*.57+c[i]*.24,kit.A[i],seal));
+    if(hints && bands && detail.dt>0 && !seal){
+      const next=value(at+.064), prev=value(at-.056);
+      if(c[0] && next[0]){
+        const lead=Math.max(0,next[2]-pose[2])*.24;
+        pose[2]+=lead;
+        pose[1]=Math.max(.12,pose[1]-.22*lead);
+      }
+      if(a[0] && prev[0])pose[0]=.88*pose[0]+.12*prev[0];
+      if(!c[0])pose[0]*=.8;
+    }
+    return pose;
   }
   // Detect a few separated speech accents, preserving long pauses.
   const accentCache=new WeakMap();
