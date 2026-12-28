@@ -1448,14 +1448,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     while(cache.size>limit)cache.delete(cache.keys().next().value);
     return p;
   }
-  const nativeVessels=new Set(globalThis.SVSVessels?.entries||[]);
-  const harvestArt=new Set(globalThis.SVSHarvest?.entries||[]);
+  const nativeDrawers=new Map();
+  for(const lib of [globalThis.SVSVessels,globalThis.SVSHarvest,globalThis.SVSSchool]){
+    for(const item of lib?.entries||[])nativeDrawers.set(item,lib);
+  }
   async function premiumCrop(item,preview) {
-    if(nativeVessels.has(item)||harvestArt.has(item)){
+    if(nativeDrawers.has(item)){
       const c=document.createElement('canvas');
       c.width=preview?150:item.rect[2];c.height=preview?104:item.rect[3];
       if(!preview)await new Promise(resolve=>setTimeout(resolve,20));
-      (harvestArt.has(item)?globalThis.SVSHarvest:globalThis.SVSVessels).draw(c,item.code);
+      nativeDrawers.get(item).draw(c,item.code);
       return c;
     }
     const source=preview?item.preview:item;
@@ -1485,7 +1487,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const pending=(async()=>{
       let m=project.media.find(a=>a.libraryKey===item.id);
       if(m&&await S.getAsset(m.assetId))return m;
-      const c=await premiumCrop(item,false),blob=await new Promise(resolve=>c.toBlob(resolve,(nativeVessels.has(item)||harvestArt.has(item))?'image/png':'image/webp',.94));
+      const c=await premiumCrop(item,false),blob=await new Promise(resolve=>c.toBlob(resolve,(nativeDrawers.has(item))?'image/png':'image/webp',.94));
       if(!blob)throw Error('चित्र नहीं बना');
       const assetId=await S.addAsset(blob,{name:item.name,kind:'image'});
       if(!await S.imgAsync(assetId))throw Error('चित्र नहीं खुला');
@@ -1503,7 +1505,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!holder.isConnected||curPanel!==(bgOnly?'bgpick':'premium'))return;
     entries=entries.filter(x=>x&&/^[a-z0-9-]+$/.test(x.id)&&typeof x.name==='string'&&typeof x.category==='string'&&['character','animal','prop','background'].includes(x.kind)&&/^[a-z0-9-]+\.webp$/.test(x.file));
     if(bgOnly)entries=entries.filter(x=>x.kind==='background');
-    else entries=entries.concat([...nativeVessels,...harvestArt]);
+    else entries=entries.concat([...nativeDrawers.keys()]);
     for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name+' ('+entries.filter(x=>x.category===name).length+')',name));
     const pageSize=12,prev=el.querySelector('[data-premium-prev]'),next=el.querySelector('[data-premium-next]'),pageLabel=el.querySelector('[data-premium-page]');let page=0;
     async function insert(item,button){
