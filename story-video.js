@@ -173,16 +173,83 @@ root.StoryVideo={build,plan,cuts};
   input.value='दृश्य 1: जंगल\nएक किसान जंगल में चल रहा था।\nकिसान: अरे, यह घड़ा किसका है?\n\nदृश्य 2: गाँव\nदादी: बेटा, इसमें चिड़ियों के लिए पानी भर दो।\nकिसान: वाह! आज से मैं रोज़ पानी रखूँगा।';
   audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
  };
- async function create(exportNow){
+ const box=document.createElement('section');
+ box.style.cssText='margin-top:16px;border-top:1px solid #54718c;padding-top:14px;overflow-wrap:anywhere';
+ box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। हर वीडियो का MP4 उसके एडिटर से निकालें।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
+ el('story-local').append(box);
+ const [add,run,stop]=box.querySelectorAll('button'),files=box.querySelector('input'),list=box.querySelector('ol'),status=box.lastElementChild;
+ const jobs=[];
+ let running=false,halt=false;
+ function draw(){
+  list.replaceChildren();
+  for(const job of jobs){
+   const row=document.createElement('li');
+   row.style.margin='12px 0';
+   row.textContent=job.title+' · '+job.count+' सीन · '+job.ratio+' · '+(job.track||job.file?.name||(job.demo?'नमूना':'कैप्शन'))+' · '+(job.error||job.state||'बाकी')+' ';
+   if(job.id){
+    const link=document.createElement('a');link.href='#p/'+job.id+'/editor';link.textContent='एडिटर खोलें';link.style.color='#82e7ff';row.append(link);
+   }
+   if(!busy){
+    const remove=document.createElement('button');remove.type='button';remove.textContent='सूची से हटाएँ';
+    remove.onclick=()=>{if(!job.id&&!confirm('यह कहानी अभी सेव नहीं हुई। सूची से हटाएँ?'))return;jobs.splice(jobs.indexOf(job),1);draw()};row.append(remove);
+   }
+   list.append(row);
+  }
+  run.disabled=busy||!jobs.some(j=>!j.id);files.disabled=add.disabled=busy;
+  stop.hidden=!running;stop.disabled=halt;
+ }
+ function enqueue(raw,title,file,demo){
+  raw=raw.trim();
+  if(!raw||raw.length>12000)throw Error('1 से 12,000 अक्षर लिखें।');
+  if(file&&file.size>48*1024*1024)throw Error('रिकॉर्डिंग 48 MB तक रखें।');
+  const count=StoryVideo.plan(raw).length;
+  if(!count)throw Error('संवाद जोड़ें।');
+  jobs.push({raw,title:title.trim()||raw.slice(0,36),file,demo,count,ratio:el('work-size').value,bg:el('work-bg').value});
+ }
+ add.onclick=()=>{
   if(busy)return;
-  const raw=input.value.trim(),file=audio.files[0],ratio=el('work-size').value,bg=el('work-bg').value,route=location.hash;
-  const title=el('work-name').value.trim()||'मेरी कहानी '+(load().length+1);
-  if(!raw){input.focus();return summary()}
-  if(raw.length>12000){note.textContent='12,000 अक्षरों तक का हिस्सा चुनें।';return}
-  busy=true;buttons.forEach(b=>b.disabled=true);
   try{
+   enqueue(input.value,el('work-name').value,audio.files[0],useDemo());
+   input.value=audio.value=el('work-name').value='';
+   input.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='सूची में जोड़ा।';draw();
+  }catch(e){status.textContent=e.message}
+ };
+ files.onchange=async()=>{
+  if(busy)return;
+  busy=true;draw();const errors=[];
+  try{
+   for(const f of Array.from(files.files)){
+    try{
+     if(f.size>48000)throw Error('फ़ाइल बड़ी है।');
+     enqueue(await f.text(),f.name.replace(/\.txt$/i,''),null,false);
+    }catch(e){errors.push(f.name+' • '+e.message)}
+   }
+  }finally{files.value='';busy=false;status.textContent=errors.join(' | ')||'कहानियाँ जोड़ी गईं।';draw()}
+ };
+ stop.onclick=()=>{halt=true;stop.disabled=true};
+ run.onclick=async()=>{
+  if(busy)return;
+  busy=running=true;halt=false;buttons.forEach(b=>b.disabled=true);
+  try{
+   for(const j of jobs){
+    if(halt)break;
+    if(j.id)continue;
+    j.error='';j.state='बन रहा है';draw();
+    try{
+     j.id=await saveStory(j,status);
+     j.state='सेव हुआ';j.raw='';j.track=j.file?.name;j.file=null;
+    }catch(e){j.error=e.message||'फिर प्रयास करें';j.state=''}
+   }
+  }finally{
+   running=busy=false;buttons.forEach(b=>b.disabled=false);draw();
+   const left=jobs.filter(j=>!j.id).length;
+   status.textContent=(jobs.length-left)+' प्रोजेक्ट सेव हुए। '+(left?left+' बाकी। दोबारा सेव करने पर केवल बाकी कहानियाँ बनेंगी।':'');
+  }
+ };
+ draw();
+ async function saveStory({raw,title,file,ratio,bg,demo},note,changed=()=>false){
    let buf;
-   if(useDemo()){note.textContent='नमूने की आवाज़ तैयार हो रही है…';buf=await demoTrack()}
+   if(demo){note.textContent='नमूने की आवाज़ तैयार हो रही है…';buf=await demoTrack()}
    if(file){
     if(file.size>48*1024*1024)throw Error('रिकॉर्डिंग को 48 MB तक के हिस्से में दें।');
     note.textContent='आवाज़ में ठहराव खोज रहे हैं…';
@@ -195,15 +262,26 @@ root.StoryVideo={build,plan,cuts};
    const {doc,assets}=StoryVideo.build(raw,ratio,bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>SVSCollection.roleByName(n)});
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
    for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
-   if(route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file)throw Error('कहानी बदली है। फिर बनाएँ।');
+   if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
    const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:'volume',idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
    await S.installSample(id,doc,assets);
    putP(p);
+   return id;
+ }
+ async function create(exportNow){
+  if(busy)return;
+  const raw=input.value.trim(),file=audio.files[0],ratio=el('work-size').value,bg=el('work-bg').value,route=location.hash;
+  const title=el('work-name').value.trim()||'मेरी कहानी '+(load().length+1);
+  if(!raw){input.focus();return summary()}
+  if(raw.length>12000){note.textContent='12,000 अक्षरों तक का हिस्सा चुनें।';return}
+  busy=true;draw();buttons.forEach(b=>b.disabled=true);
+  try{
+   const id=await saveStory({raw,title,file,ratio,bg,demo:useDemo()},note,()=>route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file);
    note.textContent='अलग प्रोजेक्ट सेव हुआ।';
    if(route!==location.hash)return;
    pending={id,exportNow};go('p/'+id+'/editor');
   }catch(e){note.textContent='वीडियो नहीं बना। '+e.message}
-  finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+  finally{busy=false;draw();buttons.forEach(b=>b.disabled=false)}
  }
  buttons[0].onclick=()=>create(false);
  buttons[1].onclick=()=>create(true);
