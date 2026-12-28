@@ -26,8 +26,8 @@
     return a;
   }
   async function build(pack,key,S,fetchAsset,report=()=>{},acting=null,analyze=analyzeClip){
-    if(pack.version!==1||!['compact','full','pond','chiku','phool','kesar','moti'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
-    const goat=key==='moti',staged=key==='phool'||key==='kesar'||goat;
+    if(pack.version!==1||!['compact','full','pond','chiku','phool','kesar','moti','duo'].includes(key))throw Error('कहानी का सही संस्करण नहीं मिला।');
+    const duo=key==='duo',goat=duo||key==='moti',staged=key==='phool'||key==='kesar'||goat;
     const doc=JSON.parse(JSON.stringify(pack[staged?'chiku':key])),scene=doc.scenes[0];
     if(goat&&acting)acting=stageMoti(acting);
     if(staged){
@@ -51,6 +51,36 @@
         actor.name=cast.name=goat?'मोती बकरा':'केसर लाल पांडा';
         for(const line of scene.lines)if(line.castId===cast.id)line.speaker=cast.name;
         actor.grips={R:'flower'};
+        if(duo){
+          const tara=doc.cast.find(c=>c.name==='तारा');
+          const friend=scene.layers.find(l=>l.kind==='char'&&l.castId===tara?.id);
+          if(!friend||!tara)throw Error('तारा नहीं मिली।');
+          scene.name='शेरू और तारा';
+          cast.rig.preset='sheru_v1';
+          actor.name=cast.name='शेरू शेर';
+          delete tara.assetId;
+          tara.rig={...cast.rig,preset:'tara_v1'};
+          friend.name=tara.name='तारा चुहिया';
+          friend.keys=[{t:0,x:.858,y:.789,s:.561}];
+          friend.angles=[[0,-49],[6,-47],[8.9,-58],[9.4,-39],[10.73,-48],[11.21,-19],[12.37,-33],[13.38,-11],[14.7,-38]].map(([t,yaw])=>({t,yaw}));
+          friend.joints={};
+          for(const [joint,track] of Object.entries({
+            Rarm:[[0,5],[10.7,4],[11.34,58],[11.86,34],[12.55,51],[13.57,33],[14.81,7]],
+            Rbend:[[0,4],[10.67,7],[11.38,51],[11.96,38],[12.59,52],[14.7,9]],
+            Rtwist:[[0,0],[10.6,0],[11.3,-47],[12.7,-21],[14.7,0]],
+            headPitch:[[0,0],[8.93,1],[9.35,10],[9.7,1],[11.36,-6],[11.68,7],[12,0],[13.2,-6],[14.55,5],[15,0]],
+            tilt:[[0,1],[6.5,4],[8,-8],[10,4],[11,0],[11.6,6],[13.4,-7],[14.7,0]],
+            browLift:[[0,0],[8.8,0],[9.1,2],[10.4,0],[11.3,2],[12,0],[13.4,1],[14.6,0]],
+            Lear:[[0,0],[8.5,2],[9.25,-12],[10.77,-3],[11.32,9],[11.94,0],[14.8,3]],
+            Rear:[[0,0],[8.5,0],[9.43,-9],[10.89,-2],[11.46,8],[12.1,0],[14.8,-3]]
+          }))friend.joints[joint]=track.map(([t,v])=>({t,v}));
+          friend.cues=[{t:6.4,action:'idle',expr:'surprised'},{t:10.73,action:'talk',expr:'happy'},{t:14.72,action:'idle',expr:'happy'}];
+          for(const l of scene.lines)if(l.castId===cast.id||l.castId===tara.id)l.speaker=l.castId===cast.id?cast.name:tara.name;
+          for(const k of scene.cam.keys){
+            if(k.t>=2.12&&k.t<=6.08){k.s=1.94;k.x=.321;k.y=.451}
+            if(k.t>=10.7&&k.t<=13.54){k.x=.794;k.s=2.37;k.y=.51}
+          }
+        }
 
       }
     }
@@ -104,14 +134,15 @@
   }
   for(const button of buttons)button.onclick=async()=>{
     const S=root.SVSStore,key=button.dataset.take;
-    const title=key==='moti'?'मोती का सवाल · 15 सेकंड':key==='kesar'?'केसर और जादुई बीज · 15 सेकंड':key==='phool'?'फूल का सच · 15 सेकंड':key==='chiku'?'चीकू और बीज का राज़ · 15 सेकंड':key==='pond'?'तालाब पर सच की जीत · 15 सेकंड':key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
+    const title=key==='duo'?'शेरू और तारा · 15 सेकंड':key==='moti'?'मोती का सवाल · 15 सेकंड':key==='kesar'?'केसर और जादुई बीज · 15 सेकंड':key==='phool'?'फूल का सच · 15 सेकंड':key==='chiku'?'चीकू और बीज का राज़ · 15 सेकंड':key==='pond'?'तालाब पर सच की जीत · 15 सेकंड':key==='compact'?'सच की जीत · 15 सेकंड':'खाली गमले का इनाम · पूरा अभिनय';
     buttons.forEach(b=>b.disabled=true);
     status.textContent='तैयार कहानी खुल रही है…';
     const start=location.hash;
     try{
-      if(key==='kesar'||key==='moti')await root.SVSKesar.load(key+'_v1');
-      const pack=await (await get((key==='chiku'||key==='phool'||key==='kesar'||key==='moti')?'chiku-take-v1.json':key==='pond'?'pond-take-v1.json':'story-takes-v1.json')).json();
-      const acting=(key==='moti'||key==='kesar')?await (await get('kesar-acting-v1.json')).json():key==='phool'?await (await get('v25-acting.json')).json():null;
+      if(key==='duo')await Promise.all(['tara_v1','sheru_v1'].map(k=>root.SVSKesar.load(k)));
+      else if(key==='kesar'||key==='moti')await root.SVSKesar.load(key+'_v1');
+      const pack=await (await get((key==='chiku'||key==='phool'||key==='kesar'||key==='moti'||key==='duo')?'chiku-take-v1.json':key==='pond'?'pond-take-v1.json':'story-takes-v1.json')).json();
+      const acting=(key==='duo'||key==='moti'||key==='kesar')?await (await get('kesar-acting-v1.json')).json():key==='phool'?await (await get('v25-acting.json')).json():null;
       const {doc,assets}=await build(pack,key,S,async name=>(await get(name)).blob(),
         (done,total)=>status.textContent='चित्र और आवाज़ · '+done+' / '+total,acting);
       if(location.hash!==start){status.textContent='कहानी खोलने के लिए फिर चुनें।';return}

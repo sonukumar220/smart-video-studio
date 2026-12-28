@@ -48,7 +48,7 @@
     const ct=cos(turn),sn=sin(turn),tilt=Number.isFinite(st.pitch)?max(-65,min(65,st.pitch))*rad:.085,up=cos(tilt),down=sin(tilt);
     const elevated=abs(tilt-.085)>.035;
     const move=act==='walk'||act==='run';
-    const skinned=person&&(sp.preset==='moti_v1'||sp.preset==='kesar_v1');
+    const skinned=person&&(sp.preset==='tara_v1'||sp.preset==='sheru_v1'||sp.preset==='moti_v1'||sp.preset==='kesar_v1');
     const K=skinned?(node?require('./kesar-rig.js'):root.SVSKesar):null;
     let mesh;
     const length=skinned?(act==='run'?9.2:8):sp.preset==='chiku_v1'?(act==='run'?8:6):(act==='run'?13:9.4)*(sp.body==='child'?.91:1)*(atlas==='potter'||atlas==='mother'?.82:1);

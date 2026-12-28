@@ -291,7 +291,7 @@ const Editor = (() => {
       await S.saveDoc(pid, doc); await S.snapshot(pid, doc, 'शुरुआत'); }
     // Resolve the first scene's portrait sheets before its first paint.
     const opened=doc;
-    const models=new Set((doc.cast||[]).map(c=>c.rig?.preset).filter(k=>['moti_v1','kesar_v1'].includes(k)));
+    const models=new Set((doc.cast||[]).map(c=>c.rig?.preset).filter(k=>['moti_v1','kesar_v1','tara_v1','sheru_v1'].includes(k)));
     if(models.size){
       try{await Promise.all([...models].map(k=>globalThis.SVSKesar.load(k)))}
       catch{
@@ -637,7 +637,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
       Motion.set(L,key,time,value);
   }
-  function jointGroups(L){const k=getSpec(L)?.preset;return (k==='moti_v1'||k==='kesar_v1')?Motion.pandaGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  function jointGroups(L){const k=getSpec(L)?.preset;return (k==='tara_v1'||k==='sheru_v1'||k==='moti_v1'||k==='kesar_v1')?Motion.pandaGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -1026,6 +1026,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     return `<div class="sv-library">
       <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
       <button class="primary" data-golu>＋ गोलू हाथी · 3D</button>
+      <button type="button" style="min-height:46px;white-space:normal" data-tara>＋ तारा चुहिया · 3D</button>
+      <button type="button" style="min-height:46px;white-space:normal" data-sheru>＋ शेरू शेर · 3D</button>
       <button type="button" style="min-height:46px;white-space:normal" data-moti>＋ मोती बकरा · 3D</button>
       <button type="button" class="primary" style="min-height:46px;white-space:normal" data-kesar>＋ केसर लाल पांडा · 3D</button>
       <button class="primary" data-chiku>＋ चीकू खरगोश · 3D</button>
@@ -1074,11 +1076,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const L=charLayer(cast.id,cast.name,[.5,.25,.75,.15,.85][count%5]);
       Object.assign(L,{start,dur:sc.dur-start,yaw:0,useRig:true,autoGesture:true});
       Object.assign(L.keys[0],{s:isV()?.27:.47,y:.75});
-      if(preset==='chiku_v1'||preset==='kesar_v1'||preset==='moti_v1')Object.assign(L.keys[0],{s:isV()?.34:.69,y:.87});
+      if(preset==='chiku_v1'||preset==='kesar_v1'||preset==='tara_v1'||preset==='sheru_v1'||preset==='moti_v1')Object.assign(L.keys[0],{s:isV()?.34:.69,y:.87});
       if(preset==='golu_v1')Object.assign(L.keys[0],{s:isV()?.32:.6,y:.9});
       sc.layers.push(L);t=start;sel=L.id;part=2;changed(false,true);panel('motion',true);
     }
-    for(const [key,name] of [['kesar','केसर लाल पांडा'],['moti','मोती बकरा']])
+    for(const [key,name] of [['kesar','केसर लाल पांडा'],['moti','मोती बकरा'],['tara','तारा चुहिया'],['sheru','शेरू शेर']])
     el.querySelector('[data-'+key+']').onclick=async e=>{
       const btn=e.currentTarget,opened=doc,sc=scene(),label=btn.textContent;
       btn.disabled=true;btn.textContent=name+' लोड हो रहा है…';

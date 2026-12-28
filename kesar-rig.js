@@ -3,7 +3,7 @@
 (function(root){
   'use strict';
   const node=typeof module!=='undefined'&&module.exports;
-  const catalog=new Map([['kesar_v1',{file:'kesar-v1.glb',count:27448}],['moti_v1',{file:'moti-v1.glb',count:17748}]]);
+  const catalog=new Map([['tara_v1',{file:'tara-v1.glb',count:17610}],['sheru_v1',{file:'sheru-v1.glb',count:23144}],['kesar_v1',{file:'kesar-v1.glb',count:27448}],['moti_v1',{file:'moti-v1.glb',count:17748}]]);
   function entry(key){
     if(!catalog.has(key))throw Error('Unknown timeline rig');
     return catalog.get(key);
