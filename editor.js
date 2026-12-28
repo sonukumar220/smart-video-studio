@@ -384,7 +384,9 @@ const Editor = (() => {
         <label><input type="checkbox" data-f="spin" ${L.spin?'checked':''}> 360° घूमे</label>`:''}
         <select data-f="action">${Object.entries(PU.ACTIONS).map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="expr">${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${(L.expr || 'neutral') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>`}` : ''}
+        <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>
+        ${getSpec(L).kind==='human'&&PU.HOLD&&PR?`<label>✋ हाथ में<select data-holdside><option value="R">दायाँ (सामने)</option><option value="L">बायाँ (पीछे)</option></select><select data-holditem>${Object.keys(PU.HOLD).filter(k=>PR.LIB[k]).map(k=>`<option value="${k}" ${(L.grips?.R||'')===k?'selected':''}>${esc(PR.LIB[k].hi.split(' (')[0])}</option>`).join('')}</select></label>
+        <button data-x="holdall">पूरे सीन पकड़े रहें</button><button data-x="holdat">◆ यहाँ उठाएँ</button><button data-x="dropat">◆ यहाँ रखें / दें</button><button data-x="holdclear">✖ खाली हाथ</button>`:''}`}` : ''}
       ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button>` : ''}
       ${L.kind === 'photo' && globalThis.SVSPhoto ? `<button data-x="pface">🙂 चेहरा सेट करें</button><select data-pm="cam">${Object.entries(SVSPhoto.CAMS).map(([k, v]) => `<option value="${k}" ${(L.motion?.cam || 'orbit') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -428,6 +430,13 @@ const Editor = (() => {
     if (x === 'rotl' || x === 'rotr') { before(); L.rot = ((L.rot || 0) + (x === 'rotl' ? -10 : 10)) % 360; return changed(); }
     if (x === 'build') { builderId = L.castId; return panel('builder', true); }
     if (x === 'vecbg') { before(); L.assetId = null; return changed(); }
+    if (x === 'holdall' || x === 'holdat' || x === 'dropat' || x === 'holdclear') { // held props: fingers close around it, it follows the arm
+      before(); const side = q('[data-holdside]')?.value || 'R', item = q('[data-holditem]')?.value || '', at = +R.clamp(t - L.start, 0, L.dur).toFixed(2);
+      if (x === 'holdclear') { delete L.grips; delete L.gripTrack; return changed(); }
+      if (x === 'holdall') { L.grips = { ...(L.grips || {}), [side]: item }; L.gripTrack = (L.gripTrack || []).filter(k => !(side in k)); if (!L.gripTrack.length) delete L.gripTrack; return changed(); }
+      L.gripTrack = [...(L.gripTrack || []).filter(k => !(side in k && Math.abs(k.t - at) < .05)), { t: at, [side]: x === 'holdat' ? item : '' }].sort((a, b) => a.t - b.t);
+      return changed();
+    }
     before();
     if (x === 'flip') L.flip = !L.flip;
     if (x === 'up' && i < sc.layers.length - 1) [sc.layers[i], sc.layers[i + 1]] = [sc.layers[i + 1], sc.layers[i]];

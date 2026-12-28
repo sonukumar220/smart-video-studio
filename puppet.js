@@ -294,6 +294,91 @@
     c.restore();
   }
 
+  // ---------- held props (flat 2D / 2.5D humans) ----------
+  // grips: {R:'doodh_can', L:'lotus_flower'} — R is the near (front) arm, L the far arm; 'f'/'b' also accepted.
+  // Each entry: g = grip point as a fraction of the prop's height from its bottom, m = how it is held
+  // (hang: hangs from the fist by its handle · up: axis through the fist, perpendicular to the forearm,
+  // moves rigidly with the wrist · carry: held at its middle), h = height in rig units (adult ≈ 100 tall).
+  const HOLD = {
+    doodh_can: { g: .95, m: 'hang', h: 24 }, balti: { g: .99, m: 'hang', h: 19 }, lalten: { g: .99, m: 'hang', h: 17 }, jhola: { g: .96, m: 'hang', h: 17 },
+    lota: { g: .84, m: 'hang', h: 13 }, tiffin: { g: .97, m: 'hang', h: 14 }, ketli: { g: .9, m: 'hang', h: 12 }, basta: { g: .95, m: 'hang', h: 16 }, ghanta: { g: .97, m: 'hang', h: 9 },
+    lathi: { g: .5, m: 'up', h: 56 }, chhata: { g: .08, m: 'up', h: 38 }, torch_flame: { g: .2, m: 'up', h: 22 }, kulhadi: { g: .15, m: 'up', h: 26 },
+    lotus_flower: { g: .06, m: 'up', h: 13 }, genda: { g: .1, m: 'up', h: 13 }, gada: { g: .12, m: 'up', h: 30 }, trishul: { g: .3, m: 'up', h: 44 }, bansuri: { g: .5, m: 'up', h: 18 },
+    chammach: { g: .15, m: 'up', h: 8 }, karchhi: { g: .15, m: 'up', h: 12 }, pencil: { g: .25, m: 'up', h: 7 }, chitthi: { g: .35, m: 'up', h: 9 }, mobile: { g: .4, m: 'up', h: 7 },
+    chai_cup: { g: .5, m: 'carry', h: 7 }, kulhad: { g: .5, m: 'carry', h: 6 }, gilas: { g: .45, m: 'carry', h: 8 }, botal: { g: .45, m: 'carry', h: 13 }, mug: { g: .5, m: 'carry', h: 8 },
+    aam: { g: .45, m: 'carry', h: 6 }, seb: { g: .45, m: 'carry', h: 6 }, kela: { g: .45, m: 'carry', h: 8 }, gend: { g: .5, m: 'carry', h: 6 }, tohfa: { g: .5, m: 'carry', h: 12 },
+    kitab: { g: .5, m: 'carry', h: 10 }, paise: { g: .5, m: 'carry', h: 6 }, kalash: { g: .45, m: 'carry', h: 12 }, matka: { g: .55, m: 'carry', h: 16 }, diya: { g: .4, m: 'carry', h: 5 }
+  };
+  // Names used by the 3D/volume grips (Motion.items) → the flat 2D prop library.
+  const HOLD_ALIAS = { flower: 'lotus_flower', cup: 'chai_cup', torch: 'torch_flame', staff: 'lathi', spoon: 'chammach', ball: 'gend', mic: 'mobile' };
+  const PROPLIB = () => (typeof module !== 'undefined' && module.exports ? require('./props.js') : root.SVSProps);
+  function holdInfo(item) {
+    if (!item) return null;
+    const key = HOLD_ALIAS[item] || item, L = PROPLIB();
+    if (!L || !L.LIB || !L.LIB[key]) return null;
+    return Object.assign({ key, g: .5, m: 'carry', h: 10 }, HOLD[key]);
+  }
+  // Re-pose an arm that holds something. reach (0–1) stretches the arm forward to pick up,
+  // put down or hand over. Returns {f, b} hold infos.
+  function holdPose(P, grips, reach, action, lt) {
+    const out = {};
+    const walk = action === 'walk' || action === 'run';
+    for (const [side, k] of [['R', 'f'], ['L', 'b'], ['f', 'f'], ['b', 'b']]) {
+      const info = holdInfo(grips && grips[side]);
+      if (!info || out[k]) continue;
+      out[k] = info;
+      const d = k === 'f' ? 1 : -1, cur = P.arm[k];
+      let arm;
+      if (info.m === 'hang') arm = walk ? [cur[0] * .45 + d * .04, .22] : [d * .1 + .05 * sin(lt * 1.7), .22 + .03 * sin(lt * 2.1)];
+      else if (info.m === 'up') arm = [d * .22 + (walk ? .05 * cur[0] : 0), 1.2 + .06 * sin(lt * 1.9)];
+      else arm = [d * .3 + (walk ? .04 * cur[0] : 0), 1.38 + .05 * sin(lt * 2.3)];
+      if (k === 'b') arm = [Math.abs(arm[0]) * .9, arm[1]]; // far arm reaches forward too, partly hidden by the body
+      const r = clampN((reach && (reach[side] ?? reach[k])) || 0, 0, 1);
+      if (r > 0) arm = [arm[0] + (1.18 - arm[0]) * r, arm[1] + (.28 - arm[1]) * r];
+      P.arm[k] = arm;
+    }
+    // A free arm can still reach (to receive an object).
+    for (const [side, k] of [['R', 'f'], ['L', 'b']]) {
+      const r = clampN((reach && reach[side]) || 0, 0, 1);
+      if (out[k] || !(r > 0)) continue;
+      const cur = P.arm[k]; P.arm[k] = [cur[0] + (1.18 - cur[0]) * r, cur[1] + (.28 - cur[1]) * r]; if (r > .5) P.handsOpen = true;
+    }
+    return out;
+  }
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Draw the prop at the fist, then the fist over it so the fingers wrap the handle.
+  function drawHeld(c, W, E, sp, g, info, OL, olc, lt) {
+    const k = g.hand * (g.child ? 1.05 : 1), dx = W[0] - E[0], dy = W[1] - E[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const F = [W[0] + ux * (0.3 + 2.05 * k), W[1] + uy * (0.3 + 2.05 * k)];
+    let rot;
+    if (info.m === 'up') { let px = uy, py = -ux; if (py > 0) { px = -px; py = -py; } rot = Math.atan2(px, -py); }
+    else if (info.m === 'hang') rot = clampN(-ux * .25, -.3, .3) + .04 * sin(lt * 2.4);
+    else rot = clampN((Math.atan2(dy, dx) - PI / 2) * .15, -.25, .25);
+    const lib = PROPLIB(), h = info.h * (g.child ? .8 : 1);
+    c.save(); c.translate(F[0], F[1]); c.rotate(rot);
+    lib.draw(c, info.key, 0, info.g * h, h, { lw: clampN(OL * 1.7 / (h / 100), .4, 9), shadow: false, t: lt, anim: 'none', H: 1080 });
+    c.restore();
+    drawFist(c, W, E, sp, g, OL, olc, info.m);
+  }
+  function drawFist(c, W, E, sp, g, OL, olc, mode) {
+    const skin = sp.skin, k = g.hand * (g.child ? 1.05 : 1), dx = W[0] - E[0], dy = W[1] - E[1], L = Math.hypot(dx, dy) || 1;
+    c.save(); c.translate(W[0] + dx / L * 0.3, W[1] + dy / L * 0.3); c.rotate(Math.atan2(dy, dx) - PI / 2); c.scale(k, k);
+    // local: +y along the forearm. Four curled finger rolls stacked across the handle, thumb wrapped over them.
+    const rolls = [-1.05, -0.36, 0.33, 1.0].map((x, i) => [[x, 1.55], [x * 0.96, 2.55 - (i === 3 ? 0.2 : 0)], 0.5, 0.5]);
+    const thumb = [[1.45, 0.75], [0.55, 2.25], 0.52, 0.44];
+    c.fillStyle = olc;
+    c.beginPath(); c.ellipse(0, 1.2, 1.55 + OL / k, 1.45 + OL / k, 0, 0, 2 * PI); c.fill();
+    [...rolls, thumb].forEach(([A, B, ra, rb]) => { c.beginPath(); capPath(c, A, B, ra + OL / k, rb + OL / k); c.fill(); });
+    c.fillStyle = skin; c.beginPath(); c.ellipse(0, 1.2, 1.55, 1.45, 0, 0, 2 * PI); c.fill();
+    rolls.forEach(([A, B, ra, rb]) => { c.beginPath(); capPath(c, A, B, ra, rb); c.fill(); });
+    c.strokeStyle = rgba(lineOf(skin), 0.6); c.lineWidth = 0.17; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const x = (-1.05 + 0.69 * i + 0.345); c.beginPath(); c.moveTo(x, 1.75); c.lineTo(x, 2.85); c.stroke(); }
+    c.fillStyle = olc; c.beginPath(); capPath(c, ...thumb.slice(0, 2), thumb[2] + OL / k, thumb[3] + OL / k); c.fill();
+    c.fillStyle = FLAT ? skin : shade(skin, 0.06); c.beginPath(); capPath(c, ...thumb); c.fill();
+    if (sp.fem && sp.acc && (sp.acc.bangles !== false) && !g.child) { c.strokeStyle = sp.outfit.accent || '#e53935'; c.lineWidth = 0.42; for (let i = 0; i < 2; i++) { c.beginPath(); c.ellipse(0, -0.4 - i * 0.5, 1.55, 0.42, 0, 0, 2 * PI); c.stroke(); } }
+    c.restore();
+  }
+
   // ---------- face (3/4 view, facing +x) ----------
   const FACES = { oval: [1, 1, 0.62], round: [1.06, 0.96, 0.8], square: [1.02, 1, 0.92], long: [0.95, 1.08, 0.6], heart: [1.02, 1, 0.45] };
   function headPath(c, hw, hh, sp, jaw) { // jaw: extra chin drop for lip-sync (px in head units); 0 = old shape
@@ -603,7 +688,7 @@
       shape(c, cc => cc.rect(-sw, sy, sw * 2, 3), vgrad(c, sy, sy + 3, shade(wood, 0.15), shade(wood, -0.2)), OL, lineOf(wood));
     }
     const lean = (fn) => { c.save(); c.translate(0, g.hipY); c.rotate(P.lean); c.translate(0, -g.hipY); fn(); c.restore(); };
-    if (sp.acc.stick && (P.gesture || P.arm.f[0] > 1)) { const t2 = P.arm.f; P.arm.f = [0.12, 0.2]; P.arm.b = [-t2[0], t2[1]]; } // keep the walking stick on the ground, gesture with the other hand
+    if (sp.acc.stick && !(P.hold && P.hold.f) && (P.gesture || P.arm.f[0] > 1)) { const t2 = P.arm.f; P.arm.f = [0.12, 0.2]; P.arm.b = [-t2[0], t2[1]]; } // keep the walking stick on the ground, gesture with the other hand
     const A = {}; ['f', 'b'].forEach(k => { A[k] = chain(shs[k], P.arm[k], g.ua, g.fa); });
     if (P.namaste) { const T = [g.shX * 0.35, g.shY + (g.hipY - g.shY) * 0.36]; A.f = chain(shs.f, ik(shs.f, [T[0] + 0.4, T[1]], g.ua, g.fa, 1), g.ua, g.fa); A.b = chain(shs.b, ik(shs.b, [T[0] - 0.4, T[1]], g.ua, g.fa, -1), g.ua, g.fa); }
     const [ra0, ra1, ra2] = g.rA, [rl0, rl1, rl2] = g.rL;
@@ -618,6 +703,7 @@
       else if (sleeve === 'elbow') { const M = [S[0] + (E[0] - S[0]) * 1.05, S[1] + (E[1] - S[1]) * 1.05]; limbs(c, [[S, M, ra0 * 1.25, ra1 * 1.3]], scol, OL, sl); }
       else if (sleeve === 'half') { const M = [S[0] + (E[0] - S[0]) * 0.48, S[1] + (E[1] - S[1]) * 0.48]; limbs(c, [[S, M, ra0 * 1.22, ra0 * 1.12]], scol, OL, sl); if (st === 'saree') dotsAlong(c, [M[0] - 1.3, M[1]], [M[0] + 1.3, M[1]], 3, 0.25, gold); }
       else if (sleeve === 'puff') { const M = [S[0] + (E[0] - S[0]) * 0.35, S[1] + (E[1] - S[1]) * 0.35]; shape(c, cc => cc.ellipse((S[0] + M[0]) / 2, (S[1] + M[1]) / 2, ra0 * 1.6, ra0 * 1.35, 0, 0, 2 * PI), hgrad(c, S[0] - 3, S[0] + 3, scol), OL, sl); }
+      if (P.hold && P.hold[k] && !P.namaste) { drawHeld(c, Hd, E, sp, g, P.hold[k], OL, sOL, o.t); return; }
       drawHand(c, Hd, E, sp, g, P.handsOpen || P.namaste, OL, sOL);
       if (k === 'f' && sp.acc.stick && !P.namaste) { limbs(c, [[[Hd[0] + 1, Hd[1] - 7], [Hd[0] + 4.5, -ground + lift + 0.3], 0.75, 0.65]], '#7a5230', OL, '#3e2a18'); drawHand(c, Hd, E, sp, g, false, OL, sOL); }
       if (k === 'b' && sp.acc.book && !P.namaste && !P.front && P.arm.b[0] < 1) { c.save(); c.translate(Hd[0], Hd[1]); c.rotate(-0.25); shape(c, cc => cc.rect(-3.2, -5.5, 6.4, 8.5), vgrad(c, -5.5, 3, '#d32f2f', '#8e1b1b'), OL, '#4a0e0e'); c.fillStyle = '#fff8e1'; c.fillRect(-2.6, -5.2, 0.9, 7.8); c.restore(); drawHand(c, Hd, E, sp, g, false, OL, sOL); }
@@ -928,7 +1014,11 @@
     G25 = sp.kind !== 'human' && !FLAT; if (G25) { o.OL = 0.75; o.olc = sp.kind === 'ghost' ? '#5c6b80' : shade(sp.skin, -0.6); }
     if (FLAT && sp.kind !== 'human') { o.OL = 1.05; o.olc = sp.kind === 'ghost' ? '#3d4a63' : INK; }
     if (sp.kind === 'ghost') drawGhost(ctx, sp, o, lt);
-    else if (sp.kind === 'human') drawHuman(ctx, sp, g, pose(sp, st.action || 'idle', lt, g), o);
+    else if (sp.kind === 'human') {
+      const P = pose(sp, st.action || 'idle', lt, g);
+      if (st.grips || st.gripReach) { P.hold = holdPose(P, st.grips, st.gripReach, st.action || 'idle', lt); if (P.hold.f || P.hold.b) P.namaste = false; }
+      drawHuman(ctx, sp, g, P, o);
+    }
     else if (XA) XA.draw(ctx, sp, o, st.action || 'idle', lt);
     else drawAnimal(ctx, sp, { breathe: sin(lt * 2) }, o, st.action || 'idle', lt);
     ctx.restore();
@@ -956,6 +1046,6 @@
   const KIT = { blob, limb, fillPath, shape, shade, mix, rgba, MOUTH, INK, hash, clamp, get FLAT() { return FLAT; }, get G25() { return G25; } };
   function registerAnimal(kind, def) { EXTRA[kind] = def; KINDS[kind] = def.label; if (def.preset) PRESETS[kind] = Object.assign({ label: def.label, kind }, def.preset); (def.words || []).forEach(re => EXTRA_WORDS.push([re, def.presetKey || kind])); }
   function animalsIn(text) { const s = String(text || ''), out = []; EXTRA_WORDS.forEach(([re, k]) => { const m = re.exec(s); if (m && !out.some(x => x.k === k)) out.push({ k, i: m.index }); }); return out.sort((a, b) => a.i - b.i).map(x => x.k); }
-  const P = { MOODS, microAt, tagExpr, TAGS, KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, frame, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
+  const P = { HOLD, HOLD_ALIAS, holdInfo, holdPose, MOODS, microAt, tagExpr, TAGS, KIT, EXTRA, EXTRA_WORDS, registerAnimal, animalsIn, STYLES, draw, box, frame, normalize, fromPreset, autoSpec, defaultVoice, visemeAt, procViseme, blinkAt, ik, pose, PRESETS, SKIN, HAIR, EXPR, ACTIONS, VISEMES, HAIRSTYLES, OUTFITS, KINDS, BODIES, shade, strHash };
   if (typeof module !== 'undefined' && module.exports) { module.exports = P; require('./animals.js'); } else root.SVSPuppet = P;
 })(this);

@@ -569,6 +569,28 @@
     alignedCache.set(track,{src,list})
     return list
   }
+  // Held props over time. L.gripTrack=[{t, R:'doodh_can'}, {t:8, R:''}] (layer-local seconds) changes what
+  // each hand holds: '' puts it down / hands it over. Around each change the arm reaches out (pick up,
+  // put down, hand over) for ~1 s, peaking at the change. Static L.grips still works.
+  function gripState(L,lt){
+    const track=Array.isArray(L.gripTrack)?L.gripTrack.filter(k=>k&&Number.isFinite(k.t)).sort((a,b)=>a.t-b.t):null;
+    if(!track?.length)return {grips:L.grips};
+    const grips={...(L.grips||{})},reach={};
+    for(const side of ['R','L']){
+      let prev=grips[side]||'';
+      for(const k of track){
+        if(!(side in k))continue;
+        const next=k[side]||'';
+        if(next!==prev){
+          const u=(lt-k.t)/(lt<k.t?.6:.5);
+          if(Math.abs(u)<1)reach[side]=Math.max(reach[side]||0,.5+.5*Math.cos(Math.PI*u));
+        }
+        if(k.t<=lt)grips[side]=next;
+        prev=next;
+      }
+    }
+    return {grips,gripReach:Object.keys(reach).length?reach:undefined};
+  }
   function smoothMouth(scene,L,t,ts) {
     const kit=PUP().KIT.MOUTH, rest=kit.X;
     if(!ts.talking)return rest;
@@ -1001,7 +1023,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,placement,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,grips:L.grips,portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { travel,placement,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -1104,6 +1126,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { wordTrack,estimateWords,moveWord,faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
