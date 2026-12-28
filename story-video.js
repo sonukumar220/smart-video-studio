@@ -1,0 +1,220 @@
+// Local screenplay and audio builder. No network speech requests.
+(function(root){
+'use strict';
+const models=new Map(Object.entries({'शेरू शेर':'sheru_v1','दीपू जुगनू':'deepu_v1','तारा चुहिया':'tara_v1','मोती खरगोश':'moti_v1','केसर':'kesar_v1','गोलू हाथी':'golu_v1','चीकू':'chiku_v1'}));
+function plan(raw){
+ const scenes=[];let rows=[],place='';
+ function flush(){if(rows.length)scenes.push({place,rows});rows=[]}
+ function add(name,txt){
+  name=/^(कथावाचक|सूत्रधार|narrator)$/i.test(name)?'':name;
+  const chunks=txt.match(/[^।?!…]+[।?!…]*|[।?!…]+/gu)||[];
+  let buf='';
+  function push(){
+   if(!buf)return;
+   if(rows.length>=4||rows.reduce((n,r)=>n+r.text.length,0)+buf.length>220)flush();
+   rows.push({name,text:buf});buf='';
+  }
+  for(const part of chunks){
+   if(!name&&buf)push();
+   for(const word of part.trim().split(/\s+/u)){
+    if(!word)continue;
+    if(buf.length+word.length>86)push();
+    buf+=(buf?' ':'')+word;
+   }
+  }
+  push();
+ }
+ for(const row of raw.replace(/\r\n?/g,'\n').split('\n')){
+  const line=row.trim();if(!line){flush();place='';continue}
+  const title=line.match(/^(?:दृश्य|सीन|scene)\s*[०-९0-9]*\s*[:：–—-]\s*(.+)$/i);
+  if(title){flush();place=title[1];continue}
+  const label=line.match(/^([\p{L}\p{M}][\p{L}\p{M} .०-९0-9_-]{0,39})[:：]\s*(.*)$/u);
+  if(label&&!/(?:कहा|पूछा|बोला|बोली|बोले|दिया)$/.test(label[1])){if(!label[2])throw Error('संवाद खाली है • '+label[1]);add(label[1].trim(),label[2]);continue}
+  let pos=0;
+  const quotes=/(?:^|(?<=[।!?”"])\s*)([\p{L}\p{M}]+(?: [\p{L}\p{M}]+)?)\s+(?:ने कहा|ने पूछा|बोला|बोली|बोले|ने जवाब दिया)\s*[,।:–—-]?\s*["“]([^"”]+)["”]/gu;
+  for(const m of line.matchAll(quotes)){
+   add('',line.slice(pos,m.index));add(m[1],m[2]);pos=m.index+m[0].length;
+  }
+  add('',line.slice(pos).replace(/^।/,''));
+ }
+ flush();
+ if(!scenes.length)throw Error('पहले कहानी या संवाद लिखें।');
+ return scenes;
+}
+// Partition one recording without dropping or duplicating samples. Prefer quiet gaps.
+function cuts(rows,s,sr){
+ const weights=rows.map(r=>Math.max(4,r.text.replace(/[\s।!?,]/g,'').length)+3);
+ const sum=weights.reduce((a,b)=>a+b,0),min=Math.ceil(sr*.55);
+ if(s.length<min*rows.length)throw Error('रिकॉर्डिंग बहुत छोटी है। कहानी से मेल खाती आवाज़ चुनें।');
+ const step=Math.round(sr*.02),levels=[];
+ for(let i=0;i<s.length;i+=step){
+  let e=0;for(let j=i;j<Math.min(s.length,i+step);j++)e+=s[j]*s[j];
+  levels.push(Math.sqrt(e/step));
+ }
+ const peak=levels.reduce((a,b)=>Math.max(a,b),0);
+ if(peak<.0001)throw Error('रिकॉर्डिंग में आवाज़ नहीं मिली।');
+ const edges=[0];let elapsed=0;
+ for(let i=1;i<rows.length;i++){
+  elapsed+=weights[i-1];
+  const goal=s.length*elapsed/sum,lo=edges.at(-1)+min,hi=s.length-(rows.length-i)*min;
+  const center=Math.max(lo,Math.min(hi,goal)),rad=Math.min(2*sr,s.length/rows.length*.65);
+  let best=Math.round(center),score=Infinity;
+  for(let j=Math.ceil(Math.max(lo,center-rad)/step);j*step<=Math.min(hi,center+rad);j++){
+   let cost=Math.abs(j*step-center)/rad;
+   for(let k=-6;k<6;k++)cost+=Math.min(1,(levels[j+k]||0)/peak*22)*(Math.abs(k+.5)<2?2:.22);
+   if(cost<score){score=cost;best=j*step}
+  }
+  edges.push(best);
+ }
+ return edges.concat(s.length);
+}
+function wav(samples,sr){
+ const bytes=new ArrayBuffer(44+samples.length*2),v=new DataView(bytes);
+ const str=(i,s)=>[...s].forEach((c,k)=>v.setUint8(i+k,c.charCodeAt(0)));
+ const u=(i,n)=>v.setUint32(i,n,true),h=(i,n)=>v.setUint16(i,n,true);
+ str(0,'RIFF');u(4,bytes.byteLength-8);str(8,'WAVEfmt ');u(16,16);h(20,1);h(22,1);u(24,sr);u(28,sr*2);h(32,2);h(34,16);str(36,'data');u(40,bytes.byteLength-44);
+ samples.forEach((x,i)=>v.setInt16(44+2*i,Math.max(-32768,Math.min(32767,Math.round(x*32768))),true));
+ return new Blob([bytes],{type:'audio/wav'});
+}
+function build(raw,ratio,bg,buf,api){
+ const {uid,P,R,A,B,L,role}=api;
+ const blocks=plan(raw),all=blocks.flatMap(x=>x.rows),s=buf&&L.mono(buf),sr=buf?.sampleRate;
+ const edges=buf&&cuts(all,s,sr),assets=new Map(),cast=[],scenes=[];
+ const d={v:1,ratio,cast,scenes,media:[],charStyle:'volume',styleDefault:'village',subtitles:true};
+ function actor(name){
+  let c=cast.find(c=>c.name===name);
+  if(!c){
+   const preset=models.get(name);
+   const rig=preset?P.normalize({kind:'human',body:'child',preset,style:'volume'}):role(name)?.rig||P.autoSpec(name,'');
+   c={id:uid(),name,rig,voice:rig.voice,look:'',assetId:null};cast.push(c)
+  }
+  return c.id
+ }
+ let n=0;
+ for(const block of blocks){
+  const text=block.rows.map(r=>r.text).join(' '),loc=block.place||text;
+  const picked=B.pick(loc);
+  const proc=picked==='village'&&!block.place&&!/गाँव|गांव|village/i.test(loc)?bg||picked:picked;
+  const lines=[],layers=[],sc={id:uid(),name:block.place||'सीन '+(scenes.length+1),location:block.place,text,lines,layers,style:'village',fx:{},voice:null,music:null};
+  const ids=new Set();let time=buf?0:.32;
+  for(const row of block.rows){
+   const castId=row.name?actor(row.name):null;if(castId)ids.add(castId);
+   const tag=P.tagExpr(row.text),t=tag.text||row.text;
+   const expr=tag.expr||(/माफ़|माफ|उदास|दुख|रोने/.test(t)?'sad':/डर|बचाओ/.test(t)?'scared':/खुश|धन्यवाद|वाह|मुस्कुरा/.test(t)?'happy':/[?]/.test(t)?'thinking':/!/.test(t)?'surprised':'neutral');
+   const l={id:uid(),text:t,expr,castId,speaker:row.name||'कथावाचक',sub:true,start:time,dur:Math.max(1.5,t.length/13+.4)};
+   if(buf){
+    const a=s.subarray(edges[n],edges[n+1]),id=uid(),clip={numberOfChannels:1,sampleRate:sr,getChannelData:()=>a};
+    l.audioId=id;l.audioDur=l.dur=a.length/sr;l.voiceSrc='record';l.lip=L.fromAudioBuffer(clip);l.lipDetail=L.detail(clip,id);
+    assets.set(id,{name:'voice-'+(n+1)+'.wav',blob:wav(a,sr),type:'audio/wav',kind:'audio',at:Date.now()});
+   }
+   lines.push(l);time+=l.dur+(buf?0:.25);n++;
+  }
+  sc.dur=time+(buf?0:.15);
+  layers.push({id:uid(),kind:'bg',name:'बैकग्राउंड',proc,start:0,dur:sc.dur,locked:true,keys:[]});
+  const layer=(id,name,x)=>({id:uid(),kind:'char',castId:id,name,start:0,dur:sc.dur,action:'idle',autoGesture:true,filmAct:true,listen:true,eyeAct:true,lipOffset:buf?-30:0,keys:[{t:0,x,y:.88,s:.58}]});
+  if(!ids.size)for(const name of ['राजा','रानी','किसान','दादी','माँ','बच्चा','बच्ची','लड़का','लड़की','मंत्री','जादूगर','शिक्षक']){
+   if(ids.size<3&&new RegExp('(^|\\s)'+name+'(?=\\s|[।,!?]|$)','u').test(text))ids.add(actor(name));
+  }
+  for(const id of ids)layers.push(layer(id,cast.find(c=>c.id===id).name,.5));
+  A.decorate(sc,{narration:text.replace(/(बदल|बता|कर|दे|ले|दिखा|समझा|बना) दिया/gu,'$1')},{uid,ratio,castId:actor,cast,charLayer:layer,maxAnimals:Math.max(0,3-ids.size),maxProps:3});
+  const people=layers.filter(x=>x.kind==='char');
+  people.forEach((x,i)=>{
+   const k=x.keys[0];k.x=(i+1)/(people.length+1);k.s=Math.min(ratio==='9:16'?.42:.62,(ratio==='9:16'?.78:ratio==='1:1'?1.45:2.3)/people.length);
+   x.flip=k.x>.5;
+   if(models.has(x.name)){x.useRig=true;x.yaw=people.length===1?5:22}
+   if(!ids.has(x.castId)||!lines.some(l=>l.castId===x.castId)){
+    x.expr=lines[0].expr;
+    if(/चल|दौड़|पहुंच|पहुँच/.test(text)){x.action='walk';x.keys.push({...k,t:sc.dur});k.x+=x.flip?.13:-.13}
+   }
+  });
+  sc.cam=lines.some(l=>l.castId)&&people.length>1?{mode:'dialogue',zoom:1.24}:{mode:'in',zoom:1.09};
+  scenes.push(sc);
+ }
+ R.validateProjectDuration(d);return {doc:d,assets};
+}
+if(typeof module!=='undefined'){module.exports={build,plan,cuts};return}
+root.StoryVideo={build,plan,cuts};
+})(globalThis);
+;(function(){
+ if(typeof document==='undefined')return;
+ const el=id=>document.getElementById(id),input=el('work-text'),audio=el('story-track'),note=el('story-progress');
+ const buttons=[el('story-edit'),el('story-mp4')];
+ let pending=null,busy=false;
+ const demo="दृश्य 1: जंगल\nशेरू शेर: मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
+ const useDemo=()=>!audio.files.length&&input.value.trim()===demo;
+ el('story-voice-demo').onclick=()=>{
+  if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
+  input.value=demo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ async function demoTrack(){
+  const response=await fetch('chiku-take-v1.json');
+  if(!response.ok)throw Error('नमूने की आवाज़ लोड नहीं हुई।');
+  const pack=await response.json(),Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ctx=new Offline(1,1,24000),samples=new Float32Array(15*24000);
+  for(const l of pack.chiku.scenes[0].lines){
+   const bytes=Uint8Array.from(atob(pack.assets[l.audioId].data),x=>x.charCodeAt(0));
+   const clip=await ctx.decodeAudioData(bytes.buffer);
+   samples.set(SVSLip.mono(clip).subarray(0,Math.round(l.dur*24000)),Math.round(l.start*24000));
+  }
+  return {sampleRate:24000,numberOfChannels:1,getChannelData:()=>samples};
+ }
+ function summary(){
+  if(busy)return;
+  try{
+   const blocks=StoryVideo.plan(input.value),lines=blocks.flatMap(s=>s.rows);
+   note.textContent=blocks.length+' सीन · '+lines.length+' पंक्तियाँ · '+new Set(lines.map(l=>l.name).filter(Boolean)).size+' वक्ता · '+(audio.files.length?'अपनी रिकॉर्डिंग':useDemo()?'नमूने की हिंदी आवाज़':'केवल कैप्शन');
+  }catch{note.textContent='ऊपर अपनी पूरी कहानी लिखें।'}
+ }
+ input.addEventListener('input',summary);
+ audio.addEventListener('change',summary);
+ el('work-examples').addEventListener('click',summary);
+ el('story-demo').onclick=()=>{
+  if((input.value.trim()||audio.files.length)&&!confirm('पाठ और रिकॉर्डिंग की जगह नमूना रखें?'))return;
+  input.value='दृश्य 1: जंगल\nएक किसान जंगल में चल रहा था।\nकिसान: अरे, यह घड़ा किसका है?\n\nदृश्य 2: गाँव\nदादी: बेटा, इसमें चिड़ियों के लिए पानी भर दो।\nकिसान: वाह! आज से मैं रोज़ पानी रखूँगा।';
+  audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ async function create(exportNow){
+  if(busy)return;
+  const raw=input.value.trim(),file=audio.files[0],ratio=el('work-size').value,bg=el('work-bg').value,route=location.hash;
+  const title=el('work-name').value.trim()||'मेरी कहानी '+(load().length+1);
+  if(!raw){input.focus();return summary()}
+  if(raw.length>12000){note.textContent='12,000 अक्षरों तक का हिस्सा चुनें।';return}
+  busy=true;buttons.forEach(b=>b.disabled=true);
+  try{
+   let buf;
+   if(useDemo()){note.textContent='नमूने की आवाज़ तैयार हो रही है…';buf=await demoTrack()}
+   if(file){
+    if(file.size>48*1024*1024)throw Error('रिकॉर्डिंग को 48 MB तक के हिस्से में दें।');
+    note.textContent='आवाज़ में ठहराव खोज रहे हैं…';
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!Offline)throw Error('यह ब्राउज़र रिकॉर्डिंग नहीं खोल पा रहा।');
+    try{buf=await new Offline(1,1,24000).decodeAudioData(await file.arrayBuffer())}
+    catch{throw Error('आवाज़ नहीं खुली। MP3 या WAV आज़माएँ।')}
+   }
+   const S=SVSStore,id=S.uid();
+   const {doc,assets}=StoryVideo.build(raw,ratio,bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>SVSCollection.roleByName(n)});
+   note.textContent='सीन और पात्र तैयार हो रहे हैं…';
+   for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
+   if(route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file)throw Error('कहानी बदली है। फिर बनाएँ।');
+   const p={id,title,type:'cartoon',ratio,minutes:SVSRender.projectLength(doc)/60,charStyle:'volume',idea:raw,created:new Date().toISOString(),status:'ड्राफ़्ट',step:'editor',script:null,seed:{kind:'story',bg}};
+   await S.installSample(id,doc,assets);
+   putP(p);
+   note.textContent='अलग प्रोजेक्ट सेव हुआ।';
+   if(route!==location.hash)return;
+   pending={id,exportNow};go('p/'+id+'/editor');
+  }catch(e){note.textContent='वीडियो नहीं बना। '+e.message}
+  finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+ }
+ buttons[0].onclick=()=>create(false);
+ buttons[1].onclick=()=>create(true);
+ document.addEventListener('movie-open',e=>{
+  if(!pending||e.detail!==pending.id||Editor.projectId!==pending.id)return;
+  const {exportNow}=pending;pending=null;
+  if(!exportNow)return;
+  const btn=el('filmLocal');
+  btn.closest('details').open=true;el('filmRes').value='720';el('filmFPS').value='25';
+  el('filmDesk').scrollIntoView({block:'start'});
+  if(window.MediaRecorder?.isTypeSupported('video/mp4')&&HTMLCanvasElement.prototype.captureStream)btn.click();
+  else el('filmNote').textContent='कहानी सेव है। यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं है। PC जॉब या डाउनलोड पैनल से WebM चुनें।';
+ });
+})();

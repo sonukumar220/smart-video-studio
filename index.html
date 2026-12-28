@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="site.css">
 <meta name="description" content="मुफ़्त हिंदी AI कार्टून स्टूडियो: एक लाइन के आइडिया से कार्टून वीडियो, अपने कैरेक्टर, हिंदी आवाज़, लिप-सिंक, 1080p/4K MP4 — बिना क्रेडिट, बिना वॉटरमार्क।">
 <link rel="stylesheet" href="studio.css?v=desk1">
-<style>#work-script[hidden] ~ .pot-story {display:none}.pot-story small{display:block;margin:5px auto}</style>
+<style>#work-script[hidden] ~ #story-local,#work-script[hidden] ~ .pot-story {display:none}.pot-story small{display:block;margin:5px auto}</style>
 <link rel="stylesheet" href="movie.css?v=1">
 <style>
 #ready-takes [data-take]{min-height:46px;white-space:normal;line-height:1.5;max-width:100%}
@@ -35,7 +35,7 @@
     <a href="#projects" data-nav="projects">📁 प्रोजेक्ट</a>
     <a href="#workbench/actor" data-nav="workbench/actor">◉ पात्र स्टूडियो</a>
     <a href="#workbench/stage" data-nav="workbench/stage">▣ एनिमेशन स्टूडियो</a>
-    <a href="#workbench/story" data-nav="workbench/story">≡ संवाद से सीन</a>
+    <a href="#workbench/story" data-nav="workbench/story">≡ कहानी से वीडियो</a>
     <a href="#quick" data-nav="quick">⚡ क्विक पपेट स्टूडियो</a>
     <a href="3d-studio.html">🧍 3D पात्र स्टूडियो</a>
     <a href="#templates" data-nav="templates">🎨 टेम्पलेट</a>
@@ -75,10 +75,11 @@
     <div class="launch-grid">
       <a href="#workbench/actor"><img src="assets/prev/chars.jpg" alt=""><b>पात्र बनाएँ</b><small>रूप, पोशाक और हावभाव</small></a>
       <a href="#workbench/stage"><img src="assets/prev/bg.jpg" alt=""><b>स्टेज खोलें</b><small>पात्र, लेयर और कैमरा</small></a>
-      <a href="#workbench/story"><img src="assets/prev/voice.jpg" alt=""><b>संवाद से सीन</b><small>लिखी कहानी को सीधे चलाएँ</small></a>
+      <a href="#workbench/story"><img src="assets/prev/voice.jpg" alt=""><b>कहानी से वीडियो</b><small>लिखी कहानी को सीधे चलाएँ</small></a>
     </div>
     <details class="movieDesk" id="filmMaker" open>
 <summary>Automatic Movie Maker</summary>
+<p><a href="#workbench/story">लिखी हुई कहानी या अपनी रिकॉर्डिंग से सीधे वीडियो बनाएँ →</a></p>
 <form id="filmForm">
 <label>हिंदी कहानी या शीर्षक<textarea id="filmIdea" required maxlength="12000" rows="3" placeholder="जैसे, आधी रात में बोलने वाला कुआँ"></textarea></label>
 <div class="mfRow"><label>लक्ष्य मिनट <input id="filmMin" type="number" min="15" max="50" step="1" value="15" required></label>
@@ -113,8 +114,21 @@
     <form id="work-form">
       <div class="work-input">
         <label>प्रोजेक्ट का नाम<input id="work-name" maxlength="110" placeholder="मेरी कहानी"></label>
-        <label id="work-script">हर संवाद अलग लाइन में लिखें<textarea rows="7" id="work-text" placeholder="राजा: क्या खबर है?&#10;मंत्री: महाराज, नदी सूख गई है।"></textarea>
+        <label id="work-script">पूरी कहानी या संवाद लिखें<textarea rows="7" id="work-text" placeholder="राजा: क्या खबर है?&#10;मंत्री: महाराज, नदी सूख गई है।"></textarea>
         <small>नया सीन बनाने के लिए बीच में एक लाइन खाली छोड़ें।</small></label>
+        <section id="story-local" style="padding:14px;background:#112a42;color:white;border-radius:14px;min-width:0">
+          <b>कहानी से वीडियो</b>
+          <p>पैराग्राफ़ लिखें या हर वक्ता को अलग लाइन दें। जगह बदलने के लिए “दृश्य 2: जंगल” लिखें।</p>
+          <button type="button" id="story-voice-demo">▶ हिंदी आवाज़ वाला नमूना</button> <button type="button" id="story-demo">किसान की कहानी</button>
+          <label>पूरी कहानी की आवाज़ जोड़ें (वैकल्पिक)<input type="file" accept="audio/*" id="story-track" style="max-width:100%"></label>
+          <small>संवाद के क्रम में रिकॉर्ड करें और बीच में थोड़ा रुकें। समय अनुमानित है। आवाज़ वाले नमूने का पाठ बदलने पर अपनी रिकॉर्डिंग चुनें। बिना रिकॉर्डिंग वीडियो में कैप्शन होंगे और आवाज़ नहीं होगी। फ़ाइल आपके ब्राउज़र में रहेगी।</small>
+          <p id="story-progress" role="status"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+           <button type="button" id="story-edit">पहले सीन देखें</button>
+           <button type="button" class="primary" id="story-mp4">720p MP4 बनाएँ</button>
+          </div>
+          <small>नीचे आकार और बैकग्राउंड चुनें। MP4 के लिए टैब खुला रखें।</small>
+        </section>
         <div id="work-examples"></div>
                 <div class="pot-story"><button id="pot-demo" type="button" class="primary">▶ फूटा घड़ा और फूलों की पगडंडी · 60 सेकंड</button><small id="pot-status" role="status"></small></div>
         <div id="work-person"><label>पात्र का नाम<input id="work-who" maxlength="40" placeholder="भूमिका का नाम रखें"></label>
@@ -392,5 +406,6 @@
 <script src="courtyard.js?v=speech4"></script>
 <script src="ready-takes.js?v=words32"></script>
 <script src="gaon-studio.js?v=1"></script>
+<script src="story-video.js?v=35"></script>
 </body>
 </html>
