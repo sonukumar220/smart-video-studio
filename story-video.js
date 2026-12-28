@@ -3,8 +3,38 @@
 'use strict';
 const villageRoles=[5,0,4,1,24,8,9,7,20,40,6,36,37,39,23,19,10,11,2,3];
 const fabrics=['#e4a01c','#bd1e35','#1689b4','#852f91','#29468e','#ec761c','#236d57','#785040','#586270','#d4417e'];
+// Five groups, eight roles each. Keep the original village ID mapping stable.
+const extraRoles=[12,13,25,26,27,28,29,84,14,30,31,32,33,34,75,76,15,16,17,18,60,61,62,64,21,22,50,51,52,53,54,65,35,38,41,42,43,44,45,49];
+function extraCast(id,C){
+ const i=id-2001,slot=i%40,r=extraRoles[slot],look=Math.floor(i/40),face=look%10,cloth=Math.floor(look/10);
+ const {rig,name}=C.human(40*r+8*(face%5)+cloth);
+ const {acc,hair,outfit:o}=rig,elder=rig.body==='elder',kid=rig.body==='child';
+ rig.style='desi2d';rig.villageId=id;
+ const palette=['#334194','#e55246','#df871e','#733691','#098283','#607441','#a02149','#26689d','#992e29','#138358'];
+ const base=[0,1,6,9,8,3,5,7,2,9,2,8,2,1,2,7,3,8,5,6,8,3,5,0,7,4,0,1,4,2,3,9,5,6,4,5,8,7,6,3][slot];
+ o.top=palette[(base+cloth*3)%10];o.accent=['#ffcb51','#ffe5b2','#84e4d2','#ffd297','#ffd952'][(slot+face+cloth)%5];
+ o.bottom=['saree','frock'].includes(o.style)?o.top:['shirt_pant','school'].includes(o.style)?['#25365b','#484138','#253745','#333051','#673927'][cloth]:['#fff2cd','#fff4e1','#f1dfbd','#fae3cb','#ffdfa0'][cloth];
+ rig.skin=rig.horror?['#c3cadb','#b6c8ad','#d5bbdc','#badbd9','#c7ac96'][face%5]:['#efb986','#db925f','#b2734a','#955531','#ffcd99'][face%5];
+ rig.head=.91+.038*((face+slot)%5)+.012*(face>=5);
+ rig.wide=.84+.063*((face*3+slot)%5)+.065*(face>=5);
+ rig.waist=.88+.054*((slot+face*2)%5);
+ hair.style=elder?(rig.fem?['bun','braid','long']:['bald','short','side'])[face%3]:rig.horror&&rig.fem?'long':(rig.fem?['braid','bun','long',kid?'twotails':'side','side']:['short','side','spiky','short','side'])[face%5];
+ hair.color=elder?['#eee4d8','#aaa6a4','#d2c9bd'][face%3]:['#271b20','#482924','#171722','#392426','#291722'][face%5];
+ acc.glasses=face>=5;
+ if(acc.turban)acc.turban=palette[(base+cloth*3+face+2)%10];
+ if(acc.crown)acc.crown=face%2?'silver':'gold';
+ if(rig.fem){acc.earrings=true;acc.bangles=!kid;acc.gajra=face%2===0;acc.bindi=!kid&&face%3!==1;acc.nosering=!kid&&face%3===2}
+ else if(!kid){acc.mustache=elder?'white':['thick','thin','','thin','thick'][face%5];if(!elder&&face%5===4)acc.beard=true}
+ if(r===61){acc.crown="silver";hair.style="bun";rig.wide+=.085;o.top=o.bottom=["#4c216b","#6e246c","#273567","#183e48","#732136"][cloth]}
+ if(r===45){hair.style="long";acc.nosering=true;rig.head+=.045;o.top=o.bottom=["#bc245b","#5441a1","#af3928","#287a77","#135196"][cloth]}
+ if([21,22,52].includes(r))acc.bag=true;
+ if([35,43,84].includes(r)){acc.gamchha=o.accent;acc.gamchhaStyle=face%2?'neck':'shoulder'}
+ const code=String(id);
+ return {name,code,label:name+' '+code,rig}
+}
 function village(id,C,P){
- if(!Number.isInteger(id)||id<1||id>2000)throw Error('पात्र कोड 0001–2000 रखें।');
+ if(!Number.isInteger(id)||id<1||id>4000)throw Error('पात्र कोड 0001–4000 रखें।');
+ if(id>2000)return extraCast(id,C);
  const n=id-1,r=villageRoles[n%20],v=Math.floor(n/20),a=v%10,b=Math.floor(v/10);
  const {rig,name}=C.human(r*40+(b%5)*8+a%8);
  const woman=rig.fem,old=rig.body==='elder',child=rig.body==='child';
@@ -255,7 +285,7 @@ function build(raw,ratio,bg,buf,api){
  R.validateProjectDuration(d);return {doc:d,assets};
 }
 if(typeof module!=='undefined'){module.exports={build,plan,cuts,village};return}
-root.StoryVideo={build,plan,cuts,village};
+root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
 })(globalThis);
 ;(function(){
  if(typeof document==='undefined')return;
@@ -264,16 +294,26 @@ root.StoryVideo={build,plan,cuts,village};
  function gallery(){
  const panel=document.createElement('details');
  panel.style.cssText='margin:14px 0;padding:12px;border:1px solid #5886a1;border-radius:14px;background:#102136;color:#fff';
- panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 2,000 पात्र</summary><p>20 भूमिकाएँ · हर भूमिका के 100 रूप। पात्र का नाम और कोड संवाद में साथ रखें।</p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
+ panel.innerHTML='<summary style="font-weight:700;cursor:pointer">देसी 2D • 4,000 पात्र · 2,000 नए</summary><label>संग्रह <select style="max-width:100%"><option>नए पात्र · 2001–4000</option><option>पहले के पात्र · 0001–2000</option></select></label><p>भूमिका चुनें। पात्र का नाम और कोड संवाद में साथ रखें।</p><label>भूमिका <select></select></label> <label>मुद्रा <select><option value="idle">खड़े</option><option value="explain">समझाते हुए</option><option value="wave">हाथ हिलाते हुए</option><option value="walk">चाल</option></select></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:9px;margin:12px 0"></div><button type="button">‹ पिछला</button> <span></span> <button type="button">अगला ›</button><p role="status"></p>';
  el('story-local').prepend(panel);
- const [role,pose]=panel.querySelectorAll('select'),grid=panel.querySelector('div'),[prev,next]=panel.querySelectorAll('button'),msg=panel.lastElementChild;
- villageRoles.forEach((r,i)=>role.add(new Option(C.roles[r][0],i)));
+ const [group,role,pose]=panel.querySelectorAll('select'),grid=panel.querySelector('div'),[prev,next]=panel.querySelectorAll('button'),msg=panel.lastElementChild;
+ function roles(){
+ role.replaceChildren();
+ if(group.selectedIndex){StoryVideo.villageRoles.forEach((r,i)=>role.add(new Option(C.roles[r][0],i)));return}
+ ['राजदरबार','भक्ति और पुराण','रहस्य और जंगल','बच्चे','कामकाज'].forEach((title,k)=>{
+ const section=document.createElement('optgroup');section.label=title;
+ StoryVideo.extraRoles.slice(k*8,k*8+8).forEach((r,i)=>section.append(new Option(C.roles[r][0],8*k+i)));
+ role.append(section)
+ });
+ }
+ roles();
  let page=0;
  function show(){
- grid.replaceChildren();prev.disabled=!page;next.disabled=page===9;
- panel.querySelector('span').textContent=(page+1)+' / 10';
+ const legacy=group.selectedIndex===1,pages=legacy?10:5;
+ grid.replaceChildren();msg.textContent='';prev.disabled=!page;next.disabled=page===pages-1;
+ panel.querySelector('span').textContent=(page+1)+' / '+pages;
  for(let j=0;j<10;j++){
- const c=StoryVideo.village(1+Number(role.value)+20*(page*10+j),C,P);
+ const c=StoryVideo.village((legacy?1:2001)+Number(role.value)+(legacy?20:40)*(page*10+j),C,P);
  const card=document.createElement('div'),cv=document.createElement('canvas');
  card.style.cssText='min-width:0;background:#233951;text-align:center;border-radius:12px;padding:6px';
  cv.width=480;cv.height=720;cv.style.cssText='width:100%;display:block;border-radius:8px;background:#fff2d9';
@@ -285,6 +325,9 @@ root.StoryVideo={build,plan,cuts,village};
  if(text.length>12000){msg.textContent='कहानी की सीमा पूरी हुई।';return}
  input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();input.setSelectionRange(text.length,text.length);input.scrollTop=input.scrollHeight;
  });
+ button('पारदर्शी PNG',()=>{
+ const link=document.createElement('a');link.href=cv.toDataURL();link.download=c.label+'-'+pose.value+'-clear.png';link.click()
+ });
  button('हरा PNG',()=>{
  const pic=document.createElement('canvas');pic.width=480;pic.height=720;
  const ctx=pic.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,480,720);ctx.drawImage(cv,0,0);
@@ -293,7 +336,7 @@ root.StoryVideo={build,plan,cuts,village};
  grid.append(card)
  }
  }
- role.onchange=()=>{page=0;show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
+ group.onchange=()=>{roles();page=0;show()};role.onchange=()=>{page=0;show()};pose.onchange=show;prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};
  panel.ontoggle=()=>{if(panel.open&&!grid.childElementCount)show()};
  }
  gallery();
@@ -420,7 +463,7 @@ root.StoryVideo={build,plan,cuts,village};
    const S=SVSStore,id=S.uid();
    const {doc,assets}=StoryVideo.build(raw,ratio,bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>{
  const match=n.match(/ (\d{4})$/);
- if(match&&+match[1]>=1&&+match[1]<=2000){
+ if(match&&+match[1]>=1&&+match[1]<=4000){
  const c=StoryVideo.village(+match[1],C,P);if(c.label===n)return c
  }
  return C.roleByName(n)
