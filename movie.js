@@ -249,7 +249,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
   if(!await scan(d,tell,stale,res)||stale())return false
   const groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
-  const key=(res==='720'?'svs-mobile-avc34-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
+  const key=(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d),db=await cache()
   const unverified=[]
   let done=0
@@ -259,7 +259,8 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
     const k=key+'-'+j;let blob=await chunk(db,k)
-    const update=(t,i)=>{
+    const update=(t,i,frame,count)=>{
+      if(count){tell("भाग "+(j+1)+" • फ़्रेम तैयार हो रहे हैं "+frame+" / "+count);return}
       const v=MovieTools.progress(done+t,total,t,t)
       el('filmProgress').value=v.pc
       tell(v.pc+'% • सीन '+(g.first+i)+' • भाग '+(j+1)+'/'+groups.length+' • बाकी लगभग '+R.timecode(total-done-t))

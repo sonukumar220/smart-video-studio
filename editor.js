@@ -2549,13 +2549,38 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     await Promise.all([...ids].map(async id=>{if(!await S.imgAsync(id))throw Error('चित्र लोड नहीं हुआ: '+id);}));
     for(const id of audioIds){if(!await S.audio(id,a))throw Error('आवाज़ लोड नहीं हुई: '+id);}
     if(doc!==sourceDoc||pid!==sourceId)throw Error('प्रोजेक्ट बदल गया।');
+    const {starts,total}=R.timelineStarts(scenes),drawOpt={getImg,getName,getSpec,subtitles:doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''};
+    // Prepare expensive short clips before starting the real-time recorder.
+    const fps=report&&res==='720'?Number(document.getElementById('filmFPS')?.value)||25:30;
+    const stills=[],ready=new Map();
+    const valid=()=>!signal?.aborted&&btn.isConnected&&doc===sourceDoc&&pid===sourceId;
+    const warm=i=>{
+      if(stills[i]&&!ready.has(i))ready.set(i,createImageBitmap(stills[i]).catch(()=>null));
+    };
+    if(report&&res==='720'&&total<=65&&typeof createImageBitmap==='function'&&c.toBlob){
+      const count=Math.ceil(total*fps-1e-7);
+      let size=0;
+      for(let j=0;j<count;j++){
+        if(!valid())throw new DOMException('Export cancelled','AbortError');
+        if(document.hidden)throw Error('फ़्रेम तैयार करने के लिए यह टैब खुला रखें।');
+        if(j%5===0)report(0,0,j,count);
+        R.drawFrame(x,scenes,starts,j/fps,drawOpt,mkCanvas);
+        const b=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.94));
+        if(!b||(size+=b.size)>112*1048576){stills.length=0;break;}
+        stills.push(b);
+      }
+      if(stills.length){
+        for(let j=0;j<6;j++)warm(j);
+        await Promise.all(ready.values());
+      }
+    }
     await a.resume();
     const dest=a.createMediaStreamDestination(),hasAudio=audioIds.size>0;
-    const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...(hasAudio?dest.stream.getAudioTracks():[])]);
+    const stream=new MediaStream([...c.captureStream(fps).getVideoTracks(),...(hasAudio?dest.stream.getAudioTracks():[])]);
     const types=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4'];
     const mime=report?'video/mp4':types.find(tp=>MediaRecorder.isTypeSupported(tp))||'';
     const chunks=[],srcs=[];let rec=null,bytes=0,failure=null,drawn=0,wallElapsed=0,audioElapsed=0;
-    const {starts,total}=R.timelineStarts(scenes),drawOpt={getImg,getName,getSpec,subtitles:doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''};
+
     try{
       rec=report?deviceRecorder(stream,bitrate,res,hasAudio):new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:bitrate});
       rec.ondataavailable=e=>{
@@ -2576,18 +2601,26 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const wallStart=wallRecord+preRoll;
       rec.start(1000);
       await new Promise((resolve,reject)=>{
-        function tick(){
+        async function tick(){
           if(failure)return reject(failure);
           if(signal?.aborted||!btn.isConnected)return reject(new DOMException('Export cancelled','AbortError'));
           if(doc!==sourceDoc||pid!==sourceId)return reject(Error('प्रोजेक्ट बदल गया।'));
           if(document.hidden)return reject(Error('वीडियो रिकॉर्डिंग रुकी: टैब या स्क्रीन बंद हुई।'));
-          const now=performance.now(),plan=R.realtimeFrame(wallStart,now,total,30);
+          const now=performance.now(),plan=R.realtimeFrame(wallStart,now,total,fps);
           if(plan.done){wallElapsed=(now-wallRecord)/1000;audioElapsed=a.currentTime-t0;return resolve();}
           if(now<wallStart){setTimeout(tick,Math.max(0,wallStart-now));return;}
           try{
             // Do not let a slow 3D draw extend the intended timeline: skip elapsed frames.
             const i=R.sceneIndexAt(starts,plan.time);
-            R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);drawn++;report?.(plan.time,i);
+            if(stills.length){
+              const j=Math.min(plan.frame,stills.length-1);
+              for(const [k,promise] of ready)if(k<j){promise.then(b=>b?.close());ready.delete(k);}
+              for(let k=j;k<j+6;k++)warm(k);
+              const frame=await ready.get(j);
+              if(!frame)throw Error('फ़्रेम नहीं खुला। PC जॉब चुनें।');
+              x.drawImage(frame,0,0);
+            }else R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);
+            drawn++;report?.(plan.time,i);
             prog.textContent=`🎬 रिकॉर्डिंग ${R.timecode(plan.time)} / ${R.timecode(total)} (सीन ${range.first+i}/${range.last}) — स्क्रीन चालू रखें`;
             setTimeout(tick,Math.max(0,plan.nextMs-performance.now()));
           }catch(err){reject(err);}
@@ -2598,6 +2631,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       await Promise.race([stopped,new Promise((_,reject)=>setTimeout(()=>reject(Error('रिकॉर्डिंग बंद करते समय समय सीमा पार हुई।')),10000))]);
       if(failure)throw failure;
     }finally{
+      for(const promise of ready.values())promise.then(b=>b?.close());
+      stills.length=0;ready.clear();
       if(rec&&rec.state!=='inactive'){try{rec.stop();}catch{}}
       srcs.forEach(s=>{try{s.stop();}catch{}});
       stream.getTracks().forEach(track=>track.stop());
