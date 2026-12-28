@@ -269,11 +269,14 @@ function build(raw,ratio,bg,buf,api){
    if(people.length===2&&lines.length===2){
     const cut=lines[1].start;
     sc.cam={mode:'track',keys:[shot(0,.5,.5,1.08,'hold'),shot(1.36,.276,.632,1.86),shot(cut-.24,.276,.632,1.94,'hold'),shot(cut,.724,.632,1.86),shot(sc.dur,.724,.632,1.94)]};
-    const hand=people[1].joints;
-    if(hand&&people[1].grips?.R==='flower'){
-     for(const [joint,rest,peak] of [['Rarm',19,39],['Rreach',21,35],['Rbend',34,49],['Rwrist',12,23]]){
-      hand[joint]=[{t:0,v:rest},{t:cut+.25,v:rest},{t:cut+1.25,v:peak},{t:cut+2.1,v:peak},{t:cut+3.2,v:rest}];
-     }
+    const actor=people[1],line=lines[1];
+    const motion=typeof module!=='undefined'&&module.exports?require('./motion.js'):root.SVSMotion;
+    for(const side of ['R','L'])if(actor.grips?.[side]==='flower'){
+     const word=R.wordTrack(line)?.find(x=>x.w.includes('फूल'));
+     const duration=Math.min(line.dur,sc.dur-cut);
+     const accent=word?(word.t+word.d*.38+(actor.lipOffset||0)/1000)/duration:.43;
+     const pose=motion?.presentItem?.(actor,side,cut-actor.start,duration,accent);
+     if(pose?.joints)actor.joints=pose.joints;
     }
    }
   }

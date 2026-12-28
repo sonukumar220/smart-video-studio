@@ -683,7 +683,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         </details>
         <div class="mv-parts">${groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
         ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
-        ${elephant?'':'<div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button></div>'}`:''}
+        ${elephant?'':'<div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button><button type="button" data-present style="min-height:44px">सामान दिखाएँ और वापस लाएँ</button></div><div class="mv-actions"><label>समय<select data-present-time style="min-height:44px"><option value="1.4">1.4 सेकंड</option><option value="2.4" selected>2.4 सेकंड</option><option value="3.6">3.6 सेकंड</option></select></label></div>'}`:''}
         ${group.slice(1).map(([k,label,a,b])=>`<label class="mv-adjust">${label}<output data-val="${k}"></output>
           <input type="range" aria-label="${label}" data-joint="${k}" min="${a}" max="${b}" step="1"></label>`).join('')}
         <div class="mv-actions"><button data-reset>इस अंग को रीसेट करें</button><button data-clearframe>यह कीफ़्रेम हटाएँ</button></div>
@@ -924,6 +924,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       dirty(()=>{L[key]=f.type==='number'?R.clamp(+f.value,+f.min,+f.max):f.value},['action','expr'].includes(key));
     });
     if(get('[data-grip]'))get('[data-grip]').onchange=e=>dirty(()=>{L.grips={...L.grips,[side]:e.target.value}});
+    if(get('[data-present]'))get('[data-present]').onclick=()=>{
+      const result=Motion.presentItem(L,side,local(),+get('[data-present-time]').value);
+      if(result.error)return alert(result.error);
+      dirty(()=>{L.joints=result.joints});
+    };
     all('[data-hold]').forEach(b=>b.onclick=()=>dirty(()=>{
       const v={rest:[14,5,12,15],show:[28,30,62,0],up:[58,65,85,0]}[b.dataset.hold];
       ['arm','reach','bend','wrist'].forEach((k,i)=>pose(side+k,v[i]));
@@ -1449,7 +1454,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     return p;
   }
   const nativeDrawers=new Map();
-  for(const lib of [globalThis.SVSVessels,globalThis.SVSHarvest,globalThis.SVSSchool]){
+  for(const lib of [globalThis.SVSVessels,globalThis.SVSHarvest,globalThis.SVSSchool,globalThis.SVSFarm]){
     for(const item of lib?.entries||[])nativeDrawers.set(item,lib);
   }
   async function premiumCrop(item,preview) {

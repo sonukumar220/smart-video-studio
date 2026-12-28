@@ -309,7 +309,38 @@
     }
     if(royal&&g.coverLegs)royalVeil(g,D,veil);
   }
-  const api={garment,paintHead,groups,elephantGroups,rabbitGroups,pandaGroups,bounds,sample,set,items,arm,grip,marks,face};
+  // Plan an editable gesture on an unoccupied interval. Existing keys are never moved.
+  function presentItem(layer,side,start,duration,accent=.43){
+    const error=message=>({error:message});
+    if(layer.locked)return error('पहले परत का लॉक खोलें।');
+    if(!['R','L'].includes(side)||!layer.grips?.[side])return error('पहले इस हाथ में सामान चुनें।');
+    if(layer.gripTrack?.some(k=>k&&typeof k==='object'&&side in k))return error('इस हाथ में सामान बदलने की टाइमिंग पहले से है।');
+    const dt=min(duration,layer.dur-start);
+    if(!Number.isFinite(dt)||!Number.isFinite(start)||start<0||dt<1.2)return error('इस हरकत के लिए कम से कम 1.2 सेकंड चाहिए।');
+    const end=start+dt,at=sample(layer,start),joints={...layer.joints};
+    const item=layer.grips[side],level=['cup','spoon','staff','torch','knife'].includes(item);
+    const peak=max(.28,min(.60,Number.isFinite(accent)?accent:.43));
+    // Anticipate, lead with shoulder, follow with wrist, settle and return.
+    for(const [joint,rest,high,delay] of [
+      ['arm',20,level?32:51,-.07],['reach',24,level?36:41,-.035],
+      ['bend',45,level?53:55,0],['wrist',0,level?0:32,.05],['twist',25,level?25:8,.075]
+    ]){
+      const k=side+joint,track=joints[k]||[];
+      if(!Array.isArray(track)||track.some(p=>!p||!Number.isFinite(p.t)||p.t>start&&p.t<end)||
+         track.some(p=>p.t<start)&&track.some(p=>p.t>start)&&!track.some(p=>p.t===start)||
+         track.some(p=>p.t<end)&&track.some(p=>p.t>end)&&!track.some(p=>p.t===end))
+        return error('यहाँ हाथ की गति पहले से तय है। खाली समय चुनें।');
+      const base=at[k]??rest,goal=level&&['wrist','twist'].includes(joint)?base:high;
+      const [lo,hi]=bounds[k],crest=peak+delay;
+      const keys=[[0,0],[crest*.30,-.09],[crest,1],[crest+(1-crest)*.32,.62],
+                  [crest+(1-crest)*.57,.81],[1,0]];
+      const extra=keys.map(([p,f])=>({t:p===0?start:p===1?end:start+p*dt,v:max(lo,min(hi,base+(goal-base)*f))}))
+        .filter(q=>!track.some(p=>abs(p.t-q.t)<.0001));
+      joints[k]=track.concat(extra).sort((a,b)=>a.t-b.t);
+    }
+    return {joints};
+  }
+  const api={presentItem,garment,paintHead,groups,elephantGroups,rabbitGroups,pandaGroups,bounds,sample,set,items,arm,grip,marks,face};
   if(node)module.exports=api;else root.SVSMotion=api;
 })(this);
 
