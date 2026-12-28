@@ -21,9 +21,9 @@ console.log('Director tests passed');
 const vm = require('node:vm'), fs = require('node:fs');
 let id=0;
 const context = {Blob,SVSRender:R, SVSPuppet:require('./puppet.js'), SVSTimeline:TL, SVSBg:require('./bg.js'),
-  SVSStore:{History:class {},uid:()=>String(++id)},SVSLip:{},SVSTTS:{}};
+  SVSStore:{History:class {},uid:()=>String(++id)},SVSLip:require('./lipsync.js'),SVSTTS:{}};
 const src = fs.readFileSync(__dirname+'/editor.js','utf8');
-vm.runInNewContext(src.replace('  return { open, stop, setMode,','  globalThis.test = {storyScenes,directorView,takeWav}; return { open, stop, setMode,')+
+vm.runInNewContext(src.replace('  return { film, open, stop, setMode,','  globalThis.test = {storyScenes,directorView,takeWav}; return { film, open, stop, setMode,')+
   '\nglobalThis.initial = Editor.buildFromScript({type:"cartoon",ratio:"9:16"});',context);
 const out = context.test.storyScenes('माँ: नमस्ते\nबेटी: नमस्ते\n\nशाम हो गई।\nमाँ: खाना खा लो।','village');
 assert.equal(out.scenes.length,2);

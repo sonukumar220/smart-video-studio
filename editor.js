@@ -343,7 +343,7 @@ const Editor = (() => {
   // one editor, four views: 🧑 कैरेक्टर (cast), 🎬 एडिटर (editor), 🎙️ आवाज़ (voice), ⬇️ रेंडर (render)
   function startWorkspace(kind){
     if(kind==='actor'&&doc.cast.length){builderId=doc.cast[0].id;panel('builder',true)}
-    if(kind==='stage'){shelf.type='actors';shelf.page=0;shelf.group=shelf.query='';panel('collection',true)}
+    if(kind==='stage'){premiumStart='3D पात्र';panel('premium',true)}
     if(kind==='story')panel('lines',true);
   }
   function setMode(m) {
@@ -1126,11 +1126,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   function collectionView(){
     if(!COL) return '<p>लाइब्रेरी लोड नहीं हुई। पेज फिर खोलें।</p>';
     const {type,group}=shelf;
-    const sets={royal:'♛ शाही पात्र',actors:'पात्र',animals:'पशु-पक्षी',props:'सामान',places:'बैकग्राउंड'};
+    const sets={royal:'♛ शाही पात्र',animals:'पशु-पक्षी',props:'सामान',places:'बैकग्राउंड'}; // पुराने 2D 'actors' पात्र छिपे; इंजन पुराने प्रोजेक्ट के लिए बना है
     const names=[...new Set((type==='royal'?(Palace?.list||[]):COL.sheets[type]).map(m=>m.group).filter(Boolean))];
     const choices=values=>Object.fromEntries(values.map((v,i)=>[i,v]));
     return `<div class="sv-library">
-      <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-p2="premium" class="primary">🎨 प्रीमियम चित्र लाइब्रेरी</button>
+      <h4>स्टूडियो लाइब्रेरी <button data-viewstage>सीन देखें ↑</button></h4><button data-premium3d class="primary">🧊 नई 3D लाइब्रेरी · पात्र, जानवर, बैकग्राउंड</button> <button data-p2="premium">🎨 प्रीमियम चित्र लाइब्रेरी</button>
       <button class="primary" data-golu>＋ गोलू हाथी · 3D</button>
       <button type="button" style="min-height:46px;white-space:normal" data-tara>＋ तारा चुहिया · 3D</button>
       <button type="button" style="min-height:46px;white-space:normal" data-sheru>＋ शेरू शेर · 3D</button>
@@ -1196,6 +1196,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }catch{alert(name+' का मॉडल नहीं खुला। इंटरनेट जाँचकर फिर कोशिश करें।')}
       finally{btn.disabled=false;btn.textContent=label}
     };
+    {const b3=el.querySelector('[data-premium3d]');if(b3)b3.onclick=()=>{premiumStart='3D पात्र';panel('premium',true);};}
     el.querySelector('[data-chiku]').onclick=()=>addRig('chiku_v1','चीकू खरगोश');
     el.querySelector('[data-deepu]').onclick=()=>addRig('deepu_v1','दीपू जुगनू');
     el.querySelector('[data-golu]').onclick=()=>addRig('golu_v1','गोलू हाथी');
@@ -1467,6 +1468,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   // Original bitmap assets: source sheets are made from distinct illustrations;
   // each selection is individually cropped into an ordinary stored project asset.
   const premiumImages = new Map(), premiumThumbs = new Map();
+  let premiumStart = '';
   let premiumCatalogPromise = null;
   const premiumCatalog = () => premiumCatalogPromise || (premiumCatalogPromise = fetch('premium-catalog.json',{cache:'no-cache'}).then(r => {
     if(!r.ok)throw Error('चित्र सूची नहीं मिली');return r.json();
@@ -1539,6 +1541,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(bgOnly)entries=entries.filter(x=>x.kind==='background');
     else entries=entries.concat([...nativeDrawers.keys()]);
     for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name+' ('+entries.filter(x=>x.category===name).length+')',name));
+    if(premiumStart&&!bgOnly&&entries.some(x=>x.category===premiumStart))cat.value=premiumStart;premiumStart='';
     const pageSize=12,prev=el.querySelector('[data-premium-prev]'),next=el.querySelector('[data-premium-next]'),pageLabel=el.querySelector('[data-premium-page]');let page=0;
     async function insert(item,button){
       const project=doc,target=scene(),clickedTime=t;button.disabled=true;status.textContent='चित्र तैयार…';

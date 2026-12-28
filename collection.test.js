@@ -36,7 +36,7 @@ assert.ok(PR.find('ऋषि के हाथ में त्रिशूल �
 assert.equal(B.pick('स्वर्ग में'), 'heavens');
 const vm=require('node:vm'),fs=require('node:fs');
 const scope={SVSRender:require('./render'),SVSTimeline:require('./timeline'),SVSStore:require('./store'),SVSPuppet:P,SVSLip:require('./lipsync'),SVSBg:B,SVSTTS:require('./tts'),SVSProps:PR,SVSAuto:require('./autoscene'),SVSCollection:C};
-vm.runInNewContext(fs.readFileSync(__dirname+'/editor.js','utf8').replace('  return { open, stop, setMode,','  globalThis.test={storyScenes,collectionView}; return { open, stop, setMode,')+';globalThis.doc=Editor.buildFromScript({ratio:"16:9",emptyStage:true});',scope);
+vm.runInNewContext(fs.readFileSync(__dirname+'/editor.js','utf8').replace('  return { film, open, stop, setMode,','  globalThis.test={storyScenes,collectionView}; return { film, open, stop, setMode,')+';globalThis.doc=Editor.buildFromScript({ratio:"16:9",emptyStage:true});',scope);
 assert.equal(scope.doc.scenes[0].lines.length,0);
 assert.match(scope.test.collectionView(),/पशु-पक्षी/);
 for(const [place,text] of Object.values(C.examples)){
