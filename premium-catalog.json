@@ -5517,17 +5517,17 @@
       "category": "हिंदी कार्टून पात्र",
       "kind": "character",
       "search": "young woman tailor in pink salwar suit holding folded fabric युवा महिला दर्जी",
-      "file": "premium-dot-hundred-people1.webp",
+      "file": "premium-dot-hero-tailor-v1.webp",
       "rect": [
-        864,
-        11,
-        273,
-        298
+        0,
+        0,
+        693,
+        1536
       ],
       "preview": {
-        "file": "premium-dot-hundred-people1-thumbs.webp",
+        "file": "premium-dot-hero-v1-thumbs.webp",
         "rect": [
-          480,
+          0,
           0,
           160,
           112
@@ -7545,15 +7545,15 @@
       "category": "बैकग्राउंड",
       "kind": "background",
       "search": "rural pottery workshop complete with potter's wheel and shelves कुम्हार की कार्यशाला",
-      "file": "premium-dot-hundred-bg1.webp",
+      "file": "premium-dot-hero-pottery-v1.webp",
       "rect": [
-        828,
         0,
-        828,
-        462
+        0,
+        1672,
+        941
       ],
       "preview": {
-        "file": "premium-dot-hundred-bg1-thumbs.webp",
+        "file": "premium-dot-hero-v1-thumbs.webp",
         "rect": [
           160,
           0,
