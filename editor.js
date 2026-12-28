@@ -2594,21 +2594,29 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(document.hidden)throw Error('वीडियो रिकॉर्डिंग के लिए यह टैब खुला रखें।');
       // Draw the first frame before starting, then align audio to a short pre-roll.
       R.drawFrame(x,scenes,starts,0,drawOpt,mkCanvas);
-      const t0=a.currentTime+.25;
+      const followAudio=hasAudio&&stills.length>0;
+      const t0=a.currentTime+(followAudio ? .065 : .25);
       for(let i=0;i<scenes.length;i++)srcs.push(...await startSceneAudio(scenes[i],0,dest,1,t0+starts[i]));
       if(a.currentTime>t0+.05)throw Error('डायलॉग तैयार करने में देर हुई। छोटा अध्याय चुनें।');
       const preRoll=Math.max(0,(t0-a.currentTime)*1000),wallRecord=performance.now();
       const wallStart=wallRecord+preRoll;
       rec.start(1000);
       await new Promise((resolve,reject)=>{
+        let lastFrame=-1;
         async function tick(){
           if(failure)return reject(failure);
           if(signal?.aborted||!btn.isConnected)return reject(new DOMException('Export cancelled','AbortError'));
           if(doc!==sourceDoc||pid!==sourceId)return reject(Error('प्रोजेक्ट बदल गया।'));
           if(document.hidden)return reject(Error('वीडियो रिकॉर्डिंग रुकी: टैब या स्क्रीन बंद हुई।'));
-          const now=performance.now(),plan=R.realtimeFrame(wallStart,now,total,fps);
+          const now=performance.now();
+          // Keep prepared frames on the same clock as the scheduled dialogue.
+          const clock=followAudio ? wallStart+(a.currentTime-t0)*1000 : now;
+          if(now-wallStart>(total+2)*1000)return reject(Error('आवाज़ की घड़ी धीमी है। सटीक WebM या PC जॉब चुनें।'));
+          const plan=R.realtimeFrame(wallStart,clock,total,fps);
           if(plan.done){wallElapsed=(now-wallRecord)/1000;audioElapsed=a.currentTime-t0;return resolve();}
-          if(now<wallStart){setTimeout(tick,Math.max(0,wallStart-now));return;}
+          if(clock<wallStart){setTimeout(tick,Math.max(1,wallStart-clock));return;}
+          if(stills.length&&plan.frame===lastFrame){setTimeout(tick,5);return;}
+          lastFrame=plan.frame;
           try{
             // Do not let a slow 3D draw extend the intended timeline: skip elapsed frames.
             const i=R.sceneIndexAt(starts,plan.time);
@@ -2622,7 +2630,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             }else R.drawFrame(x,scenes,starts,plan.time,drawOpt,mkCanvas);
             drawn++;report?.(plan.time,i);
             prog.textContent=`🎬 रिकॉर्डिंग ${R.timecode(plan.time)} / ${R.timecode(total)} (सीन ${range.first+i}/${range.last}) — स्क्रीन चालू रखें`;
-            setTimeout(tick,Math.max(0,plan.nextMs-performance.now()));
+            setTimeout(tick,Math.max(1,plan.nextMs-clock-(performance.now()-now)));
           }catch(err){reject(err);}
         }
         tick();
