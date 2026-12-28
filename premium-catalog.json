@@ -5198,6 +5198,240 @@
       "original": true,
       "illustration": "static",
       "collection": "premium-v7"
+    },
+    {
+      "id": "premium-dot-v8-rama",
+      "name": "श्री राम — शांत धनुषधारी स्वरूप",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "lord rama ram श्रीराम श्री राम रामायण धनुषधारी पौराणिक",
+      "file": "premium-dot-v8-rama.webp",
+      "rect": [
+        0,
+        0,
+        706,
+        1533
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          0,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-sita",
+      "name": "माता सीता — लाल सुनहरी साड़ी",
+      "category": "पौराणिक कथा",
+      "kind": "character",
+      "search": "sita mata सीता माता रामायण पौराणिक जनकनंदिनी",
+      "file": "premium-dot-v8-sita.webp",
+      "rect": [
+        0,
+        0,
+        585,
+        1536
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          160,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-mist-guardian",
+      "name": "चाँदनी का धुंध रक्षक",
+      "category": "हॉरर कहानी",
+      "kind": "character",
+      "search": "mist guardian spirit ghost धुंध आत्मा रक्षक चाँदनी रहस्य प्रेत",
+      "file": "premium-dot-v8-mist-guardian.webp",
+      "rect": [
+        0,
+        0,
+        995,
+        1536
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          320,
+          0,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-peacock-fan",
+      "name": "शाही मोरपंख का पंखा",
+      "category": "बर्तन और सामान",
+      "kind": "prop",
+      "search": "royal peacock feather fan मोरपंख पंखा शाही",
+      "file": "premium-dot-v8-peacock-fan.webp",
+      "rect": [
+        0,
+        0,
+        1320,
+        1024
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          0,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-ghungroo",
+      "name": "लाल पट्टी वाले पीतल के घुँघरू",
+      "category": "घरेलू सामान",
+      "kind": "prop",
+      "search": "ghungroo ghunghroo anklet dance घुँघरू घुंघरू नृत्य",
+      "file": "premium-dot-v8-ghungroo.webp",
+      "rect": [
+        0,
+        0,
+        1531,
+        966
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          160,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-haunted-well",
+      "name": "सुनसान भूतिया कुआँ — चाँदनी रात",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "haunted well bhoot kuan कुआँ कुंआ कुएँ भूतिया चाँदनी रात",
+      "file": "premium-dot-v8-haunted-well.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          320,
+          112,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-carpenter",
+      "name": "गाँव के बढ़ई दीनानाथ",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "carpenter badhai बढ़ई बढई दीनानाथ गाँव कारीगर",
+      "file": "premium-dot-v8-carpenter.webp",
+      "rect": [
+        0,
+        0,
+        623,
+        1536
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          0,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-flower-seller",
+      "name": "फूल बेचने वाली चमेली",
+      "category": "हिंदी कार्टून पात्र",
+      "kind": "character",
+      "search": "flower seller florist phool फूल माला चमेली गाँव महिला",
+      "file": "premium-dot-v8-flower-seller.webp",
+      "rect": [
+        0,
+        0,
+        617,
+        1536
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          160,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
+    },
+    {
+      "id": "premium-dot-v8-festival-fair",
+      "name": "गाँव का रंगीन त्योहार मेला — शाम",
+      "category": "बैकग्राउंड",
+      "kind": "background",
+      "search": "village festival fair mela मेला त्योहार उत्सव शाम गाँव",
+      "file": "premium-dot-v8-festival-fair.webp",
+      "rect": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "preview": {
+        "file": "premium-dot-v8-thumbs.webp",
+        "rect": [
+          320,
+          224,
+          160,
+          112
+        ]
+      },
+      "original": true,
+      "illustration": "static",
+      "collection": "premium-v8"
     }
   ]
 }
