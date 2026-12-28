@@ -2,17 +2,70 @@
 (function(root){
 'use strict';
 const models=new Map(Object.entries({'शेरू शेर':'sheru_v1','दीपू जुगनू':'deepu_v1','तारा चुहिया':'tara_v1','मोती खरगोश':'moti_v1','केसर':'kesar_v1','गोलू हाथी':'golu_v1','चीकू':'chiku_v1'}));
+const props=new Map(Object.entries({'फूल':'flower','कप':'cup','चम्मच':'spoon','माइक':'mic','गेंद':'ball','लाठी':'staff','मशाल':'torch','छड़ी':'wand','चाकू':'knife'}));
+const demoWords=[["a_my4c7sx2o8kpw","मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?",0.91,[{"t":0.22,"d":0.39,"w":"मैंने","shapes":"ACC"},{"t":0.63,"d":0.38,"w":"दोनों","shapes":"EE"},{"t":1.01,"d":0.36,"w":"बीज","shapes":"AC"},{"t":1.45,"d":0.37,"w":"उबाल","shapes":"FAD"},{"t":1.83,"d":0.3,"w":"दिए","shapes":"CC"},{"t":2.18,"d":0.23,"w":"थे।","shapes":"C"},{"t":3.59,"d":0.34,"w":"उनसे","shapes":"FC"},{"t":3.95,"d":0.33,"w":"फूल","shapes":"AF"},{"t":4.33,"d":0.35,"w":"कैसे","shapes":"CC"},{"t":4.71,"d":0.42,"w":"खिलता?","shapes":"CD"}]],["a_my4c83mmxjhw1","मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।",6.28,[{"t":0.19,"d":0.31,"w":"मुझे","shapes":"AFC"},{"t":0.5,"d":0.31,"w":"माफ़","shapes":"ADG"},{"t":0.88,"d":0.16,"w":"कर","shapes":"H"},{"t":1.04,"d":0.24,"w":"दो,","shapes":"E"},{"t":1.41,"d":0.32,"w":"तारा।","shapes":"DD"},{"t":2.78,"d":0.37,"w":"मैंने","shapes":"ACC"},{"t":3.15,"d":0.32,"w":"बीज","shapes":"AC"},{"t":3.47,"d":0.34,"w":"बदल","shapes":"AHH"},{"t":3.82,"d":0.26,"w":"दिया","shapes":"CD"},{"t":4.13,"d":0.18,"w":"था।","shapes":"D"}]],["a_my4c85dlgc9n5","चलो, अब इस फूल की देखभाल हम दोनों करेंगे।",10.84,[{"t":0.35,"d":0.38,"w":"चलो,","shapes":"HE"},{"t":1.09,"d":0.15,"w":"अब","shapes":"HA"},{"t":1.24,"d":0.18,"w":"इस","shapes":"C"},{"t":1.47,"d":0.35,"w":"फूल","shapes":"AF"},{"t":1.89,"d":0.13,"w":"की","shapes":"C"},{"t":2.02,"d":0.65,"w":"देखभाल","shapes":"CAD"},{"t":2.67,"d":0.25,"w":"हम","shapes":"HA"},{"t":2.92,"d":0.34,"w":"दोनों","shapes":"EE"},{"t":3.29,"d":0.46,"w":"करेंगे।","shapes":"HCC"}]]];
+// Stage directions belong to the actor for this scene and never enter the transcript.
+function directions(text){
+ const stage={};
+ while(true){
+  const m=text.match(/^\s*\[(दाएँ|दाएं|बाएँ|बाएं)\s+(चलें|हाथ में ([^\]]+))\]\s*/u);
+  if(!m)break;
+  const side=m[1].startsWith('द')?'R':'L';
+  if(!m[3])stage.walk=side;
+  else{
+   const item=props.get(m[3].trim());
+   if(!item)throw Error('हाथ की वस्तु उपलब्ध नहीं है • '+m[3]);
+   stage[side]=item;
+  }
+  text=text.slice(m[0].length);
+ }
+ return {stage,text};
+}
+function stageActor(x,stage,ratio,count){
+ const k=x.keys[0];
+ for(const side of ['L','R'])if(stage[side]){
+  x.grips={...x.grips,[side]:stage[side]};
+  // Keep the occupied wrist stable while the free arm swings.
+  x.joints??={};
+  for(const [joint,v] of Object.entries({arm:20,reach:28,bend:48,wrist:0,curl:60})){
+   x.joints[side+joint]=[{t:0,v}];
+  }
+ }
+ if(!stage.walk){
+  if(x.flip){x.flip=false;x.yaw=-(x.yaw||19)}
+  return;
+ }
+ if(x.dur<.9)throw Error('चलने के लिए थोड़ा लंबा संवाद चुनें।');
+ const aspect=ratio==='9:16'?9/16:ratio==='1:1'?1:16/9;
+ const dir=stage.walk==='R'?1:-1;
+ const yaw=52,unit=k.s*Math.sin(yaw*Math.PI/180)*9.2/(105*aspect);
+ const room=Math.min(.44/(count+1),dir>0?k.x-.14:.86-k.x);
+ const steps=Math.min(5,Math.floor(room/unit),Math.floor((x.dur-.22)/.34)-1);
+ if(steps<1)throw Error('चलने की जगह या समय कम है। इस पात्र को अलग या लंबे सीन में रखें।');
+ const end=(steps+1)*.34,dist=steps*unit;
+ const start=k.x-dir*dist;
+ const key=(t,f)=>({...k,x:start+dir*dist*f,t});
+ x.keys=[key(0,0),key(.17,.10/steps),key(end-.17,1-.10/steps),key(end,1)];
+ x.stepSync=true;x.stepStyle='normal';x.action='walk';
+ x.cues=[{t:end,action:'idle'}];
+ const turn=x.yaw||16;
+ x.angles=[{t:0,yaw:dir*yaw},{t:end-.24,yaw:dir*yaw},{t:Math.min(x.dur,end+.21),yaw:x.flip?-turn:turn}];
+ x.flip=false;
+}
 function plan(raw){
  const scenes=[];let rows=[],place='';
  function flush(){if(rows.length)scenes.push({place,rows});rows=[]}
  function add(name,txt){
   name=/^(कथावाचक|सूत्रधार|narrator)$/i.test(name)?'':name;
+  const d=name?directions(txt):{text:txt,stage:{}};
+  txt=d.text;
+  if(name&&!txt.trim())throw Error('संवाद खाली है • '+name);
   const chunks=txt.match(/[^।?!…]+[।?!…]*|[।?!…]+/gu)||[];
   let buf='';
   function push(){
    if(!buf)return;
    if(rows.length>=4||rows.reduce((n,r)=>n+r.text.length,0)+buf.length>220)flush();
-   rows.push({name,text:buf});buf='';
+   rows.push({name,text:buf,...(Object.keys(d.stage).length?{stage:d.stage}:{})});buf='';
   }
   for(const part of chunks){
    if(!name&&buf)push();
@@ -79,7 +132,9 @@ function wav(samples,sr){
 function build(raw,ratio,bg,buf,api){
  const {uid,P,R,A,B,L,role}=api;
  const blocks=plan(raw),all=blocks.flatMap(x=>x.rows),s=buf&&L.mono(buf),sr=buf?.sampleRate;
- const edges=buf&&cuts(all,s,sr),assets=new Map(),cast=[],scenes=[];
+ const timed=buf?.demoIds?.length===3&&all.length===3&&sr===24000&&s.length===15*sr&&
+  demoWords.every(([id,text],i)=>id===buf.demoIds[i]&&text===P.tagExpr(all[i].text).text);
+ const edges=timed?[0,6.28*sr,10.84*sr,s.length].map(Math.round):buf&&cuts(all,s,sr),assets=new Map(),cast=[],scenes=[];
  const d={v:1,ratio,cast,scenes,media:[],charStyle:'volume',styleDefault:'village',subtitles:true};
  function actor(name){
   let c=cast.find(c=>c.name===name);
@@ -105,6 +160,12 @@ function build(raw,ratio,bg,buf,api){
    if(buf){
     const a=s.subarray(edges[n],edges[n+1]),id=uid(),clip={numberOfChannels:1,sampleRate:sr,getChannelData:()=>a};
     l.audioId=id;l.audioDur=l.dur=a.length/sr;l.voiceSrc='record';l.lip=L.fromAudioBuffer(clip);l.lipDetail=L.detail(clip,id);
+    if(timed){
+     const [,text,origin,words]=demoWords[n];
+     l.wordSync={id,text,rows:words.map(w=>({...w,t:+(w.t+origin-edges[n]/sr).toFixed(4)}))};
+     if(!R.wordTrack(l))delete l.wordSync;
+     if(n===2){l.expr='thinking';l.endMood='happy';l.moodAt=1.15}
+    }
     assets.set(id,{name:'voice-'+(n+1)+'.wav',blob:wav(a,sr),type:'audio/wav',kind:'audio',at:Date.now()});
    }
    lines.push(l);time+=l.dur+(buf?0:.25);n++;
@@ -127,7 +188,41 @@ function build(raw,ratio,bg,buf,api){
     if(/चल|दौड़|पहुंच|पहुँच/.test(text)){x.action='walk';x.keys.push({...k,t:sc.dur});k.x+=x.flip?.13:-.13}
    }
   });
+  for(const x of people){
+   const stage={};
+   for(const row of block.rows)if(row.name===x.name&&row.stage){
+    for(const [key,value] of Object.entries(row.stage)){
+     if(stage[key]&&stage[key]!==value)throw Error('दिशा या वस्तु बदलने के लिए नया सीन लिखें • '+x.name);
+     stage[key]=value;
+    }
+   }
+   if(!Object.keys(stage).length)continue;
+   const rig=cast.find(c=>c.id===x.castId).rig;
+   if(rig.kind!=='human'||rig.preset==='golu_v1')throw Error('इस पात्र का हाथ या चाल एडिटर में चुनें • '+x.name);
+   x.useRig=true;
+   stageActor(x,stage,ratio,people.length);
+  }
+  if(timed&&lines.length===2&&lines[1].castId!==lines[0].castId&&lines[1].castId){
+   lines[0].reaction={actor:lines[1].castId,at:.55,duration:1.4,mood:'thinking'};
+  }
   sc.cam=lines.some(l=>l.castId)&&people.length>1?{mode:'dialogue',zoom:1.24}:{mode:'in',zoom:1.09};
+  if(timed&&ratio==='16:9'){
+   const shot=(t,x,y,s,curve='smooth')=>({t,x,y,s,curve});
+   if(people.length===1&&lines.length===1){
+    for(const key of people[0].keys)key.y=.796;
+    sc.cam={mode:'track',keys:[shot(0,.5,.5,1,'hold'),shot(2.3,.5,.548,1.67),shot(sc.dur,.5,.548,1.84)]};
+   }
+   if(people.length===2&&lines.length===2){
+    const cut=lines[1].start;
+    sc.cam={mode:'track',keys:[shot(0,.5,.5,1.08,'hold'),shot(1.36,.276,.632,1.86),shot(cut-.24,.276,.632,1.94,'hold'),shot(cut,.724,.632,1.86),shot(sc.dur,.724,.632,1.94)]};
+    const hand=people[1].joints;
+    if(hand&&people[1].grips?.R==='flower'){
+     for(const [joint,rest,peak] of [['Rarm',19,39],['Rreach',21,35],['Rbend',34,49],['Rwrist',12,23]]){
+      hand[joint]=[{t:0,v:rest},{t:cut+.25,v:rest},{t:cut+1.25,v:peak},{t:cut+2.1,v:peak},{t:cut+3.2,v:rest}];
+     }
+    }
+   }
+  }
   scenes.push(sc);
  }
  R.validateProjectDuration(d);return {doc:d,assets};
@@ -140,7 +235,7 @@ root.StoryVideo={build,plan,cuts};
  const el=id=>document.getElementById(id),input=el('work-text'),audio=el('story-track'),note=el('story-progress');
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
- const demo="दृश्य 1: जंगल\nशेरू शेर: मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
+ const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
  const useDemo=()=>!audio.files.length&&input.value.trim()===demo;
  el('story-voice-demo').onclick=()=>{
   if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
@@ -156,14 +251,14 @@ root.StoryVideo={build,plan,cuts};
    const clip=await ctx.decodeAudioData(bytes.buffer);
    samples.set(SVSLip.mono(clip).subarray(0,Math.round(l.dur*24000)),Math.round(l.start*24000));
   }
-  return {sampleRate:24000,numberOfChannels:1,getChannelData:()=>samples};
+  return {demoIds:pack.chiku.scenes[0].lines.map(l=>l.audioId),sampleRate:24000,numberOfChannels:1,getChannelData:()=>samples};
  }
  function summary(){
   if(busy)return;
   try{
    const blocks=StoryVideo.plan(input.value),lines=blocks.flatMap(s=>s.rows);
    note.textContent=blocks.length+' सीन · '+lines.length+' पंक्तियाँ · '+new Set(lines.map(l=>l.name).filter(Boolean)).size+' वक्ता · '+(audio.files.length?'अपनी रिकॉर्डिंग':useDemo()?'नमूने की हिंदी आवाज़':'केवल कैप्शन');
-  }catch{note.textContent='ऊपर अपनी पूरी कहानी लिखें।'}
+  }catch(e){note.textContent=e.message}
  }
  input.addEventListener('input',summary);
  audio.addEventListener('change',summary);
