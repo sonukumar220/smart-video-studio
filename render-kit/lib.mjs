@@ -14,6 +14,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 export const R = require(path.join(ROOT, 'render.js'));
 export const PUP = require(path.join(ROOT, 'puppet.js'));
 export const LIP = require(path.join(ROOT, 'lipsync.js'));
+export const HV = require(path.join(ROOT, 'hindi-viseme.js'));
 export const PHOTO = require(path.join(ROOT, 'photo.js')); // 📸 फ़ोटो किरदार (kind 'photo')
 require(path.join(ROOT, 'bg.js'));
 require(path.join(ROOT, 'bgdesi.js'));
@@ -62,6 +63,10 @@ function tts(text, v, out) {
   if (v.rate && v.rate !== '+0%') args.push('--rate=' + v.rate); if (v.pitch && v.pitch !== '+0Hz') args.push('--pitch=' + v.pitch);
   // some networks set an HTTP(S)_PROXY that aiohttp can't parse (e.g. a ':' inside the login) → retry with a direct connection
   const direct = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(https?|all)_proxy$/i.test(k)));
+  // Prefer the helper that also saves WordBoundary timings (out + '.words.json') for syllable lip-sync.
+  const timed = ['-u', path.join(ROOT, 'render-kit', 'edge-words.py'), text, v.name || 'hi-IN-MadhurNeural', out, v.rate && v.rate !== '+0%' ? v.rate : '', v.pitch && v.pitch !== '+0Hz' ? v.pitch : ''];
+  for (let i = 0; i < 2; i++) { const r = spawnSync('python3', timed, { encoding: 'utf8', env: i ? process.env : direct }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; }
+  fs.rmSync(out + '.words.json', { force: true });
   for (let i = 0; i < 4; i++) { const r = spawnSync('python3', args, { encoding: 'utf8', env: i % 2 ? direct : process.env }); if (r.status === 0 && fs.existsSync(out) && fs.statSync(out).size > 500) return true; log('edge-tts retry', i + 1, (r.stderr || '').slice(-200)); spawnSync('sleep', [String(2 + i * 3)]); }
   throw new Error('Edge-TTS failed for: ' + text.slice(0, 40));
 }
@@ -86,6 +91,26 @@ async function voiceFile(text, v, out, engine) {
   if (engine !== 'edge') { const f = await ttsSmart(text, v, out); if (f) return f; log('Smart Awaaz failed → Edge-TTS'); }
   const g = v.engine === 'gemini' || GEM.test(v.name || '');
   tts(text, g ? { name: 'hi-IN-MadhurNeural', rate: v.rate, pitch: v.pitch } : v, out); return out;
+}
+
+// Give a generated voice line its own clip-local lip track, loudness detail and (Edge-TTS)
+// word timings, so render.js aligns Hindi syllables to the actual audio instead of the scene track.
+function lineSpeech(ln, file, lip, work) {
+  const id = 'tts_' + digest(file).slice(0, 16);
+  ln.audioId = id; ln.lip = lip; ln.audioDur = dur(file);
+  try {
+    const raw = run('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', '16000', '-'], { encoding: 'buffer' });
+    const s = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + Math.floor(raw.length / 4) * 4));
+    ln.lipDetail = LIP.detail({ numberOfChannels: 1, sampleRate: 16000, getChannelData: () => s }, id);
+  } catch (e) { log('lip detail skipped', e.message.slice(0, 80)); }
+  const wf = file + '.words.json';
+  if (fs.existsSync(wf)) {
+    try {
+      const rows = HV.timeRows(JSON.parse(fs.readFileSync(wf, 'utf8')), ln.dur);
+      const sync = { id, text: ln.text, rows };
+      if (rows.length && R.wordTrack({ ...ln, wordSync: sync })) ln.wordSync = sync;
+    } catch (e) { log('word timings skipped', e.message.slice(0, 80)); }
+  }
 }
 
 function stretchScene(sc, newDur) {
@@ -148,7 +173,9 @@ export async function prepare(jobFile, work, o = {}) {
         t = Math.max(t, ln.start + d + (set.gap ?? 0.3));
         const gain = Number(ln.vol ?? 1);
         sc._clips.push({ file: f, at: ln.start, vol: Number.isFinite(gain) ? Math.max(0, Math.min(2, gain)) : 1 });
-        if (ln.castId) (lists[ln.castId] = lists[ln.castId] || []).push(LIP.offset(lipFor(f, work, rh), ln.start));
+        const local = lipFor(f, work, rh);
+        if (ln.castId) (lists[ln.castId] = lists[ln.castId] || []).push(LIP.offset(local, ln.start));
+        if (!own && ln.castId) lineSpeech(ln, f, local, work);
       }
       for (const k in lists) sc.lip[k] = LIP.merge(lists[k]);
       const need = t + 0.5; if (!preserveTiming && (set.fit ? Math.abs(need - sc.dur) > 0.05 : need > sc.dur)) stretchScene(sc, Math.max(need, 1.5));
