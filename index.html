@@ -13,7 +13,11 @@
 <link rel="stylesheet" href="movie.css?v=1">
 <style>
 #ready-takes [data-take]{min-height:46px;white-space:normal;line-height:1.5;max-width:100%}
-@media(max-width:560px){#ready-takes [data-take]{width:100%;text-align:left;padding:10px 12px}}
+@media(max-width:560px){
+#ready-takes{padding:14px;background:#251d30}
+#ready-takes>img{max-width:160px;margin:auto}
+#ready-takes button.primary{margin:0}
+#ready-takes [data-take]{width:100%;text-align:left;padding:10px 12px}}
 </style></head>
 <body>
 <a class="skip" href="#main-content">मुख्य सामग्री पर जाएँ</a>
@@ -166,7 +170,7 @@
       </select>
     </label>
     <section id="ready-takes" class="royal-launch" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
-      <img src="story-yard.jpg" loading="lazy" alt="गाँव का आँगन" style="width:min(100%,224px);border-radius:14px;aspect-ratio:16/9;object-fit:cover">
+      <img src="moti-card.webp" width="400" height="225" loading="lazy" alt="मोती बकरा" style="width:min(100%,224px);height:auto;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#579d96,#143b4a);border:1px solid #f6dd9f70">
       <div style="flex:1 1 240px;min-width:0"><b>आवाज़ के साथ तैयार कहानी</b>
         <p>मोती या केसर के हाथ में फूल बदलें, उसकी चाल तय करें या कैमरे का कोण चुनें। हर कहानी की अलग कॉपी खुलेगी।</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -383,6 +387,6 @@
 <script src="movie.js?v=dub51"></script>
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
-<script src="ready-takes.js?v=moti27"></script>
+<script src="ready-takes.js?v=moti27b"></script>
 </body>
 </html>
