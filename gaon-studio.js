@@ -29,12 +29,12 @@ const people=[
  ['मास्टर जी','man','side','#99c2df','#41425a',{glasses:true,mustache:'thin'}],
  ['सेठ जी','man','bald','#9c2020','#fff7e5',{mustache:'thick'}],
  ['डॉक्टर','woman','bun','#fffdf9','#ed5883',{glasses:true}]
-,...['छोटू','मीरा','दादाजी','माँ','राजा','रानी','मंत्री','साधु','दरोगा','कुम्हार','चुड़ैल','अमन'].map((name,j)=>[name,[1,3,5,10].includes(j)?'woman':[2,7].includes(j)?'elder':'man','short','#c34424','#fff7dd',{}])
+,...['छोटू','मीरा','दादाजी','माँ','राजा','रानी','मंत्री','साधु','दरोगा','कुम्हार','चुड़ैल','अमन','लकड़हारा','पनिहारिन','हलवाई','शिक्षिका','राजकुमार','राजकुमारी','पहरेदार','जादूगर','चोर','परी','लोहार','इंस्पेक्टर'].map((name,j)=>[name,[1,3,5,10,13,15,17,21,23].includes(j)?'woman':[2,7,19].includes(j)?'elder':'man','short','#c34424','#fff7dd',{}])
 ].map(([name,body,style,top,bottom,acc],i)=>{
- const fem=[2,4,5,9,11,13,15,20].includes(i);
+ const fem=[2,4,5,9,11,13,15,20,23,25,27,31,33].includes(i);
  const rig=P.normalize({kind:'human',style:'desi2d',skin:['#efae73','#efa96b','#f4b67d','#cd8756'][i%4],body,fem,wide:i<2?1.22:1.04,waist:i<2?1.08:1,head:1.08,
  hair:{style,color:body==='elder'?'#fff9e7':'#25160f'},outfit:{style:fem?'saree':i===7?'shirt_pant':'kurta_dhoti',top,bottom,accent:fem?'#ffca54':top},acc});
- rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3','+13','+16','-9','+2','-7','+4','-4','-9','-5','+3','-8','+7'][i]+'Hz'}};
+ rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3','+13','+16','-9','+2','-7','+4','-4','-9','-5','+3','-8','+7','-3','+5','-5','+1','+2','+6','-6','-10','+3','+8','-8','-2'][i]+'Hz'}};
 });
 // Art comes from original character sheets. Coordinates refer to their native pixels.
 // sheet, bounds, foot pivot, mouth, eyes, facing
@@ -62,11 +62,23 @@ const model=[
  [6,52,14,445,878,208,243,196,215,150,258,145,1],
  [6,500,9,797,878,653,686,194,660,145,700,140,1],
  [6,876,12,1299,873,1125,1084,202,1059,156,1109,161,-1],
- [6,1338,6,1735,878,1570,1541,187,1519,140,1565,144,-1]
+ [6,1338,6,1735,878,1570,1541,187,1519,140,1565,144,-1],
+ [7,18,4,440,883,202,254,162,230,123,273,117,1],
+ [7,443,32,846,878,610,667,175,639,141,685,131,1],
+ [7,847,8,1343,878,1094,1102,182,1095,124,1142,135,-1],
+ [7,1346,16,1760,881,1565,1543,169,1522,120,1575,130,-1],
+ [8,14,3,436,872,183,237,186,211,150,253,145,1],
+ [8,399,32,861,867,604,676,204,646,173,690,166,1],
+ [8,904,4,1309,867,1112,1137,191,1108,149,1150,144,1],
+ [8,1348,5,1756,870,1541,1526,207,1518,158,1562,165,-1],
+ [9,17,2,430,885,198,249,171,219,127,263,120,1],
+ [9,386,12,876,873,621,682,164,654,130,697,123,1],
+ [9,877,2,1352,887,1096,1141,158,1108,112,1153,105,1],
+ [9,1353,2,1743,885,1588,1540,175,1522,133,1567,137,-1]
 ];
-const poses=[0,3,4,8,6,9,5,7,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
+const poses=[0,3,4,8,6,9,5,7,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35];
 const sheets=[];
-const artReady=Promise.all(['lead','cast','more','walk','family','royal','town'].map(async(name,n)=>{
+const artReady=Promise.all(['lead','cast','more','walk','family','royal','town','village','castle','magic'].map(async(name,n)=>{
  const im=new Image();im.src='kp-'+name+'.webp';await im.decode();
  const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
  const c=cv.getContext('2d');c.drawImage(im,0,0);
@@ -103,6 +115,14 @@ function portrait(c,id,st){
    c.restore();return;
  }
  c.scale(dir,1);c.translate(-px,-b+5);
+ // The princess and fairy gowns extend below their neighbours' hands.
+ if([28,29,32,33].includes(pose)){
+  const boundary=sheet===8?445:431;
+  c.beginPath();
+  if(pose%2===0){c.rect(l,u,r-l,500-u);c.rect(l,500,370-l,b-500)}
+  else{c.rect(boundary,u,r-boundary,500-u);c.rect(l,500,r-l,b-500)}
+  c.clip();
+ }
  c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
@@ -116,7 +136,7 @@ function portrait(c,id,st){
 }
 P.draw=function(c,spec,st){
  const id=spec?.gaonInk;
- if(Number.isInteger(id)&&people[id]&&sheets.length>=4&&sheets.filter(Boolean).length===7&&st.style!=='volume'&&
+ if(Number.isInteger(id)&&people[id]&&sheets[model[poses[id]][0]]&&sheets[3]&&st.style!=='volume'&&
  (['idle','talk','none','explain'].includes(st.action||'idle')||(st.action==='walk'&&id===1)))return portrait(c,id,st);
  return originalDraw.call(P,c,spec,st);
 };
@@ -142,7 +162,7 @@ el.innerHTML=`<style>
 @media(max-width:800px){#gaon{grid-template-columns:1fr;gap:10px}}
 
 #gaon button[hidden]{display:none}
-#gaon details{grid-column:1/-1;border-top:1px solid #527a71;padding-top:12px}
+#gaon details{scroll-margin-top:85px;grid-column:1/-1;border-top:1px solid #527a71;padding-top:12px}
 #gaon summary{cursor:pointer;color:#ffd283;font-size:17px}
 #gaon .kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #gaon .kp-grid button{padding:4px;color:#fff7ea;background:#164541;font-size:14px}
@@ -154,14 +174,14 @@ el.innerHTML=`<style>
 @media(max-width:580px){#gaon .kp-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 <div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-grid"><button class="old-set" type="button">पहली 24 जगहें</button><button class="new-set" type="button">नई जगहें ✨</button></div><div class="gs-row"></div></div>
-<div><h2>गाँव की कहानी · 2D</h2><p>48 जगहें · 22 किरदार · 11,088 चित्र संयोजन<br>24 नई जगहों पर 5,544 नए दृश्य</p>
-<label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
+<div><h2>गाँव की कहानी · 2D</h2><p>48 जगहें · 34 किरदार · 26,928 चित्र संयोजन<br>12 नए किरदारों से 15,840 नए दृश्य</p>
+<button class="new-actors" type="button">✨ नए किरदारों की गैलरी</button><label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
 <div class="gs-grid"><button type="button" class="gs-stop">▶ एनीमेशन</button><button type="button" class="gs-open">सीन बनाएँ →</button></div>
 <div class="gs-grid"><button type="button" class="kp-audio">🔊 हिंदी संवाद</button><button type="button" class="kp-save">चित्र सेव करें ↓</button></div><p role="status"></p><a class="kp-cover" href="kp-cover.webp" target="_blank" rel="noopener">किशनलाल और सरपंच का मूल चित्र ↗</a></div>
-<details><summary>चित्र गैलरी खोलें · हर जगह पर 231 जोड़ियाँ</summary><div class="gs-grid"><label>पात्र खोजें<select class="filter"><option value="">सभी</option></select></label><label>पन्ना<select class="jump"></select></label></div><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
+<details><summary>चित्र गैलरी खोलें · हर जगह पर 561 जोड़ियाँ</summary><div class="gs-grid"><label>पात्र खोजें<select class="filter"><option value="">सभी</option><option value="new">नए किरदारों वाले दृश्य</option></select></label><label>पन्ना<select class="jump"></select></label></div><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
 target.before(el);
 const [place,left,right]=el.querySelectorAll('select'),canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d'),row=el.querySelector('.gs-row'),open=el.querySelector('.gs-open'),play=el.querySelector('.gs-stop'),status=el.querySelector('[role=status]');
-for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option(a.name,i)));
+for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option((i>=22?"✨ ":"")+a.name,i)));
 right.value='1';
 places.forEach((a,i)=>{
  place.add(new Option(i>=24?"✨ "+a:a,i));const btn=document.createElement('button'),pic=document.createElement('canvas');
@@ -244,13 +264,13 @@ sound.onclick=async()=>{
 window.addEventListener('hashchange',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 const filter=library.querySelector('.filter'),jump=library.querySelector('.jump');
-people.forEach((a,i)=>filter.add(new Option(a.name,i)));
+people.forEach((a,i)=>filter.add(new Option((i>=22?"✨ ":"")+a.name,i)));
 filter.onchange=()=>{page=0;gallery()};
 jump.onchange=()=>{page=+jump.value;gallery()};
 function gallery(){
  if(!ready||!library.open)return;
  const i=+place.value;grid.replaceChildren();
- const list=filter.value===''?pairs:pairs.filter(pair=>pair.includes(+filter.value));
+ const list=filter.value===''?pairs:filter.value==='new'?pairs.filter(pair=>pair[1]>=22).sort((a,b)=>Number(b[0]>=22)-Number(a[0]>=22)):pairs.filter(pair=>pair.includes(+filter.value));
  jump.replaceChildren();
  for(let n=0;n<Math.ceil(list.length/9);n++)jump.add(new Option(n+1,n));
  jump.value=page;
@@ -263,6 +283,12 @@ function gallery(){
  }
 }
 library.ontoggle=gallery;
+const newActors=el.querySelector('.new-actors');
+newActors.disabled=true;
+newActors.onclick=()=>{
+ stop();filter.value='new';page=0;library.open=true;gallery();
+ library.scrollIntoView({block:'start',behavior:'smooth'});
+};
 el.querySelector('.kp-prev').onclick=()=>{page=(page+jump.length-1)%jump.length;gallery()};
 el.querySelector('.kp-next').onclick=()=>{page=(page+1)%jump.length;gallery()};
 download.onclick=()=>{
@@ -283,7 +309,7 @@ for(const sel of [place,left,right])sel.onchange=()=>{if(sel===right&&left.value
 for(const b of [play,open,download,sound])b.disabled=true;
 status.textContent='चित्र खुल रहे हैं…';
 Promise.all([artReady,homeArt.decode(),...maps.map(im=>im.decode())]).then(()=>{
- ready=true;if(location.hash.endsWith("/editor"))document.querySelector(".ed [data-preview-size]")?.dispatchEvent(new Event("change"));for(const b of [play,open,download,sound])b.disabled=false;refresh();
+ ready=true;newActors.disabled=false;if(location.hash.endsWith("/editor"))document.querySelector(".ed [data-preview-size]")?.dispatchEvent(new Event("change"));for(const b of [play,open,download,sound])b.disabled=false;refresh();
 }).catch(()=>{status.textContent='चित्र लोड नहीं हुए। इंटरनेट जाँचकर पेज दोबारा खोलें।'});
 
 open.onclick=async()=>{
