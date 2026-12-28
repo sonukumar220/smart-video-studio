@@ -305,6 +305,10 @@ function build(raw,ratio,bg,buf,api){
      const accent=word?(word.t+word.d*.38+(actor.lipOffset||0)/1000)/duration:.43;
      const pose=motion?.presentItem?.(actor,side,cut-actor.start,duration,accent);
      if(pose?.joints)actor.joints=pose.joints;
+     const free=side==='R'?'L':'R';
+     const together=R.wordTrack(line)?.findIndex(r=>/^दोनों/u.test(r.w));
+     if(!actor.grips[free]&&together>=0&&['tara_v1','sheru_v1','moti_v1','kesar_v1'].includes(cast.find(c=>c.id===actor.castId)?.rig?.preset))
+      R.markWord?.(line,together,free);
     }
    }
   }

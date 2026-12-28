@@ -662,7 +662,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       ${(getSpec(L)?.body==='child'||(L.useRig&&getSpec(L)?.kind==='human'))?`<label class="chk"><input type="checkbox" data-step-sync ${(L.stepSync??(getSpec(L)?.body==='child'))?'checked':''}> दूरी से कदम मिलाएँ</label>
       ${['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(getSpec(L)?.preset)?`<label>चलते समय कदम<select data-step-style style="min-height:44px">${options({classic:'पुरानी चाल',short:'छोटे',normal:'सामान्य',long:'लंबे'},L.stepStyle||'classic')}</select></label>
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
-      ${['boy','girl'].includes(getSpec(L)?.atlas)?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
+      ${(groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
       <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
@@ -727,6 +727,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button data-word-place style="min-height:44px">यहाँ शुरू करें</button>
           <button data-word-reset style="min-height:44px">मूल समय लौटाएँ</button>
         </div>
+        ${groups===Motion.pawGroups||groups===Motion.hoofGroups?`<div>
+          <p>चुने हुए शब्द पर इशारा</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button type="button" data-word-act="L" style="min-height:44px">बायाँ हाथ उठाएँ</button>
+          <button type="button" data-word-act="R" style="min-height:44px">दायाँ हाथ उठाएँ</button>
+          <button type="button" data-word-act="nod" style="min-height:44px">सिर हिलाएँ</button>
+          <button type="button" data-word-act="clear" style="min-height:44px">इशारा हटाएँ</button>
+          </div><small>हाथ का इशारा खाली हाथ से खड़े होकर बोलते समय दिखेगा। आपकी तय मुद्रा पहले लागू होगी।</small></div>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
       <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
@@ -758,7 +766,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       wordRows=R.wordTrack(line)||R.estimateWords(line);
       wordBox.hidden=!wordRows.length;
       if(wordBox.hidden)return;
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+' s',String(i))));
+      const actions=new Map(R.wordActions(line).filter(Boolean).map(k=>[k.i,k.mode]));
+      const labels={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:'सिर'};
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='समय अनुमानित है। शब्द चुनें, फिर तरंग पर उसकी शुरुआत चुनें। मूल समय लौटाने से पूरी लाइन के बदलाव हटेंगे।';
@@ -886,6 +896,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const row=wordRows[+wordPick.value];
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
+    all('[data-word-act]').forEach(b=>b.onclick=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],mode=b.dataset.wordAct;
+      if(!line||!row||L.locked||R.talkState(sc,L,t).line!==line)return;
+      const at=line.start+offset()+row.t+Math.min(.16,row.d*.38);
+      if(mode!=='clear'&&line.gestureStyle==='manual'){wordNote.textContent='पहले संवाद के मैनुअल इशारे बंद करें।';return}
+      if(mode==='L'||mode==='R'){
+        const act=R.cueAt(L,at-L.start)?.action||L.action||'idle';
+        if(!['idle','talk'].includes(act)){wordNote.textContent='इस समय पात्र खड़ा नहीं है। सिर का इशारा चुनें।';return}
+        const state=R.gripState(L,at-L.start);
+        if(state.grips?.[mode]||state.gripReach?.[mode]){wordNote.textContent='इस हाथ में सामान है। खाली हाथ चुनें।';return}
+        if(['arm','bend','reach'].some(k=>L.joints?.[mode+k]?.length)){wordNote.textContent='इस हाथ की मुद्रा पहले से तय है।';return}
+      }
+      if(mode==='nod'&&L.joints?.headPitch?.length){wordNote.textContent='सिर की मुद्रा पहले से तय है।';return}
+      dirty(()=>{
+        R.markWord(line,i,mode);
+        t=R.clamp(at,L.start,L.start+L.dur-.001);
+      },false);
+    });
     function setWord(delta){
       const line=wordLine,i=+wordPick.value;
       if(!line||!wordRows[i]||L.locked||R.talkState(sc,L,t).line!==line)return;
