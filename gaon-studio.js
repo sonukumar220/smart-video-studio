@@ -3,13 +3,14 @@
 'use strict';
 const B=window.SVSBg,P=window.SVSPuppet,S=window.SVSStore,target=document.querySelector('#filmMaker');
 if(!B||!P||!S||!target||document.querySelector('#gaon'))return;
-const places=['घर का आँगन','तालाब','घर के अंदर','शाम के खेत','हाट बाज़ार','गाँव का कुआँ','चाँदनी रात','घना जंगल','गौशाला','रसोई','स्कूल','पुरानी हवेली','राजदरबार','महल का बाग','आश्रम','खजाने की गुफा','कक्षा','रेलवे स्टेशन','अस्पताल','पुलिस थाना','रात का जंगल','हवेली के अंदर','पहाड़ी पुल','नदी का घाट',"गाँव का मेला","शादी का मंडप","होली का चौक","दीपावली की रात","रेगिस्तान","बर्फीला गाँव","समुद्र का किनारा","बारिश की गली","चाय की दुकान","कुम्हार का घर","लोहार की भट्ठी","मिठाई की दुकान","सेठ की बैठक","झोपड़ी के अंदर","शाही शयनकक्ष","अनाज का गोदाम","झरना","आम का बाग","बाँस का जंगल","जादुई वन","प्राचीन मंदिर","किले का दरवाज़ा","कालकोठरी","स्वर्गलोक"];
-const maps=['gaon-abc94.webp','gaon-24e00.webp','kp-yard.webp','kp-palace.webp','kp-city.webp','kp-night.webp',"ks4-0.webp","ks4-1.webp","ks4-2.webp","ks4-3.webp","ks4-4.webp","ks4-5.webp"].map(src=>{const im=new Image();im.src=src;return im});
+const places=['घर का आँगन','तालाब','घर के अंदर','शाम के खेत','हाट बाज़ार','गाँव का कुआँ','चाँदनी रात','घना जंगल','गौशाला','रसोई','स्कूल','पुरानी हवेली','राजदरबार','महल का बाग','आश्रम','खजाने की गुफा','कक्षा','रेलवे स्टेशन','अस्पताल','पुलिस थाना','रात का जंगल','हवेली के अंदर','पहाड़ी पुल','नदी का घाट',"गाँव का मेला","शादी का मंडप","होली का चौक","दीपावली की रात","रेगिस्तान","बर्फीला गाँव","समुद्र का किनारा","बारिश की गली","चाय की दुकान","कुम्हार का घर","लोहार की भट्ठी","मिठाई की दुकान","सेठ की बैठक","झोपड़ी के अंदर","शाही शयनकक्ष","अनाज का गोदाम","झरना","आम का बाग","बाँस का जंगल","जादुई वन","प्राचीन मंदिर","किले का दरवाज़ा","कालकोठरी","स्वर्गलोक","बरगद की पंचायत","सरसों का खेत","पनचक्की","दूध की डेयरी","बस अड्डा","डाकघर","पुस्तकालय","खेल का मैदान","खंडहर मंदिर","चुड़ैल की झोपड़ी","कब्रिस्तान","सुनसान सुरंग","जलमहल","हिम गुफा","पाताल लोक","सूर्य रथ","महल की छत","हाथीशाला","धनुर्विद्या मैदान","राजकोष","मछली बाज़ार","समुद्री प्रकाशस्तंभ","जहाज़ का डेक","गुप्त द्वीप","प्राचीन बावड़ी"];
+const maps=['gaon-abc94.webp','gaon-24e00.webp','kp-yard.webp','kp-palace.webp','kp-city.webp','kp-night.webp',"ks4-0.webp","ks4-1.webp","ks4-2.webp","ks4-3.webp","ks4-4.webp","ks4-5.webp","b6-0.webp","b6-1.webp","b6-2.webp","b6-3.webp","b6-4.webp","b6-5.webp","b6-6.webp"].map(src=>{const im=new Image();im.src=src;return im});
 const homeArt=new Image();homeArt.src='kp-home.webp';
 function paint(c,i,w,h){
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  if(i===0&&homeArt.naturalWidth){c.drawImage(homeArt,0,0,w,h);return}
  const im=maps[i>>2];if(!im.naturalWidth)return;
+ if(i===72){c.drawImage(im,0,0,w,h);return}
  const a=im.naturalWidth/2,b=im.naturalHeight/2;
  c.drawImage(im,(i%2)*a+2,((i>>1)%2)*b+2,a-4,b-4,0,0,w,h);
 }
@@ -173,8 +174,8 @@ el.innerHTML=`<style>
 #gaon .gs-row canvas{aspect-ratio:1.78}
 @media(max-width:580px){#gaon .kp-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
-<div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-grid"><button class="old-set" type="button">पहली 24 जगहें</button><button class="new-set" type="button">नई जगहें ✨</button></div><div class="gs-row"></div></div>
-<div><h2>गाँव की कहानी · 2D</h2><p>48 जगहें · 34 किरदार · 26,928 चित्र संयोजन<br>12 नए किरदारों से 15,840 नए दृश्य</p>
+<div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-grid"><button class="old-set" type="button">पहली 24 जगहें</button><button class="new-set" type="button">जगहें 25–48</button></div><button class="latest" type="button">✨ 25 नई जगहें · 14,025 दृश्य</button><div class="gs-row"></div></div>
+<div><h2>गाँव की कहानी · 2D</h2><p>73 जगहें · 34 किरदार · 40,953 चित्र संयोजन</p>
 <button class="new-actors" type="button">✨ नए किरदारों की गैलरी</button><label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
 <div class="gs-grid"><button type="button" class="gs-stop">▶ एनीमेशन</button><button type="button" class="gs-open">सीन बनाएँ →</button></div>
 <div class="gs-grid"><button type="button" class="kp-audio">🔊 हिंदी संवाद</button><button type="button" class="kp-save">चित्र सेव करें ↓</button></div><p role="status"></p><a class="kp-cover" href="kp-cover.webp" target="_blank" rel="noopener">किशनलाल और सरपंच का मूल चित्र ↗</a></div>
@@ -184,12 +185,13 @@ const [place,left,right]=el.querySelectorAll('select'),canvas=el.querySelector('
 for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option((i>=22?"✨ ":"")+a.name,i)));
 right.value='1';
 places.forEach((a,i)=>{
- place.add(new Option(i>=24?"✨ "+a:a,i));const btn=document.createElement('button'),pic=document.createElement('canvas');
+ place.add(new Option(i>=48?"✨ "+a:a,i));const btn=document.createElement('button'),pic=document.createElement('canvas');
  btn.type='button';btn.title=a;btn.setAttribute('aria-label',a);pic.width=192;pic.height=108;btn.append(pic);row.append(btn);
  btn.onclick=()=>{place.value=String(i);refresh()};
 });
 el.querySelector(".old-set").onclick=()=>row.children[0].click();
 el.querySelector(".new-set").onclick=()=>row.children[24].click();
+el.querySelector(".latest").onclick=()=>{filter.value="";page=0;library.open=true;row.children[48].click()};
 const actors=()=>[people[left.value],people[right.value]];
 
 const layout=[.256,.786],ground=.932,height=.741;
@@ -300,9 +302,9 @@ download.onclick=()=>{
 };
 function refresh(){
  stop();if(left.value===right.value)right.value=String((+left.value+1)%people.length);
- const fresh=+place.value>=24;
- el.querySelector(".old-set").classList.toggle("gs-stop",fresh);el.querySelector(".new-set").classList.toggle("gs-stop",!fresh);
- Array.from(row.children).forEach((b,i)=>{b.hidden=(i>=24)!==fresh;if(b.hidden)return;b.setAttribute('aria-pressed',String(i===+place.value));paint(b.firstChild.getContext('2d'),i,192,108)});
+ const group=i=>i>=48?2:i>=24?1:0,active=group(+place.value);
+ ['.old-set','.new-set','.latest'].forEach((key,k)=>{const btn=el.querySelector(key);btn.classList.toggle('gs-stop',active!==k);btn.setAttribute('aria-pressed',String(active===k))});
+ Array.from(row.children).forEach((b,i)=>{b.hidden=group(i)!==active;if(b.hidden)return;b.setAttribute('aria-pressed',String(i===+place.value));paint(b.firstChild.getContext('2d'),i,192,108)});
  sound.hidden=!milk();if(!ready)return;show();gallery();statusText();
 }
 for(const sel of [place,left,right])sel.onchange=()=>{if(sel===right&&left.value===right.value)left.value=String((+right.value+1)%people.length);refresh()};
@@ -361,6 +363,31 @@ studio.innerHTML='<style>#gaon textarea{width:100%;padding:12px;background:#0828
 const $=s=>studio.querySelector(s),script=$('textarea'),plan=$('.plan'),cards=$('.shots'),options=$('.options'),mode=$('select'),make=$('.make'),note=$('p[role]'),screen=$('canvas'),movie=$('video'),get=$('.get');
 script.value=dialogue.map((d,i)=>'['+places[[8,0,1][i]]+'] '+people[1-i%2].name+': '+d).join('\n');
 const hints=[
+ [48,/पंचायत|चौपाल|बरगद|panchayat|banyan/i],
+ [49,/सरसों|सरसो|mustard/i],
+ [50,/पनचक्की|जलचक्की|watermill/i],
+ [51,/डेयरी|डेरी|dairy/i],
+ [52,/बस अड्ड|बस स्टैंड|बस स्टॉप|bus stop|bus stand/i],
+ [53,/डाकघर|डाक घर|post office/i],
+ [54,/पुस्तकालय|लाइब्रेरी|library/i],
+ [55,/खेल का मैदान|खेल के मैदान|playground/i],
+ [56,/खंडहर|उजड़ा मंदिर|ruined temple/i],
+ [57,/चुड़ैल की|डायन की|witch hut/i],
+ [58,/कब्रिस्तान|क़ब्रिस्तान|graveyard/i],
+ [59,/सुरंग|tunnel/i],
+ [60,/जलमहल|जल महल|समुद्र के अंदर|जललोक|underwater/i],
+ [61,/हिम गुफा|बर्फ की गुफा|बर्फीली गुफा|ice cave/i],
+ [62,/पाताल|ज्वालामुखी|underworld/i],
+ [63,/सूर्य रथ|सूर्यदेव का रथ|सूर्य का रथ|sun chariot/i],
+ [64,/महल की छत|महल के छज्जे|palace roof/i],
+ [65,/हाथीशाला|हाथीखाना|elephant stable/i],
+ [66,/धनुर्विद्या|तीरंदाजी|तीरंदाज़ी|archery/i],
+ [67,/राजकोष|शाही खजाना|शाही ख़ज़ाना|treasury/i],
+ [68,/मछली बाजार|मछली बाज़ार|fish market/i],
+ [69,/प्रकाशस्तंभ|लाइटहाउस|lighthouse/i],
+ [70,/जहाज|जहाज़|ship deck/i],
+ [71,/टापू|द्वीप|island/i],
+ [72,/बावड़ी|बावली|बावड़ी|stepwell/i],
  [24,/मेला|मेले|झूला|mela|fair/i],
  [25,/विवाह|शादी|मंडप|बारात|wedding|shaadi/i],
  [26,/होली|गुलाल|holi/i],
