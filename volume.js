@@ -325,7 +325,9 @@
           const wave=d===1&&act==='wave',salute=pose.namaste,point=d===1&&act==='point';
           joint('Ear'+s,a('flop',gait*14*sin(phase-.3)+hop*22),0,-d*a('ear',sad?35:4*sin(cycle+d)+5*gait*cos(phase)));
           joint('Eye'+s);
-          joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:0),(scared?1.8:0)+(J.browLift||0));
+          const accent=skinned&&st.talking?min(1,op*1.8):0;
+          const cant=skinned?(smile?-.09:scared?-.13:0)+.04*accent:0;
+          joint('Brow'+s,0,0,d*(sad?-.24:angry?.46:cant),(scared?1.8:0)+(J.browLift||0)+accent*(.65+.24*d));
           joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
           joint((skinned?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
           if(skinned){
@@ -425,13 +427,22 @@
       const lids={};
       if(skinned){
         const closed=mouth[0]<.085;
-        mesh=K.project(poseMap,view,openness,J.gaze||0,closed,sp.preset);
+        const [gap,span,pucker=0]=mouth;
+        const curve=(smile?1.72:sad?-1.2:angry?-.65:scared?0:.34)*(1-pucker);
+        const lids=J.blink!=null?openness:openness*(smile?.91:sad?.85:angry?.82:1);
+        mesh=K.project(poseMap,view,lids,J.gaze||0,closed,sp.preset,curve);
+        // Upper incisors follow the jaw projection and recede on rounded vowels.
+        const show=min(1,max(0,(gap-.115)*7))*max(0,1-1.65*pucker);
+        if(!closed&&show>.09){
+          const tooth=u=>poseMap.Jaw(3.45*u,54.43+(.44*curve+.32)*u*u,21.88-.55*u*u);
+          for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),.46*show,'#fff2df',.04);
+        }
         left=min(left,mesh.left);right=max(right,mesh.right);bottom=min(bottom,mesh.bottom);top=max(top,mesh.top);
         if(closed){
           const arc=u=>poseMap.Head(4.7*u,51.9+(smile?1.7:sad?-.95:.66)*u*u,20.24-.14*u*u);
           for(let i=-5;i<5;i++)rod(arc(i/5),arc((i+1)/5),.42,'#4e1222');
         }
-        if(openness<=.17)for(const d of [-1,1]){
+        if(lids<=.17)for(const d of [-1,1]){
           const lash=u=>poseMap.Head(d*(10.2+5.8*u),63.2+1.5*u*u,20.28-.64*u*u-.27*u);
           for(let i=-5;i<5;i++)rod(lash(i/5),lash((i+1)/5),.55,'#271425');
         }

@@ -477,6 +477,25 @@
     const hints=own&&L.hindiLip!==false?alignedHints(line,detail):null;
     const bands=detail?.bands;
     const features=u=>bands?.[Math.round(u/detail.dt)];
+    // A voiced म may have strong energy while both lips are touching.
+    // Preserve one frame at 24/25 fps, even for cues split across a gap.
+    let seal=0;
+    if(hints&&bands){
+      for(const h of hints){
+        if(h.shape!=='A'||h.b-h.a<.015||at<h.a-.055||at>h.b+.055)continue;
+        const mid=(h.a+h.b)*.5;
+        const j=Math.round(mid/detail.dt),energy=detail.data;
+        // At a phrase restart the lips are already closed in the pause.
+        // Don't suppress the first vowel of a strong attack.
+        if(energy?.[j]>85&&energy[j-3]<5&&energy[j-4]<5)continue;
+        const d=Math.abs(at-mid);
+        const edge=Math.max(.021,(h.b-h.a)*.38);
+        if(energy?.[j-3]<5&&energy[j-4]<5&&at>h.b)continue;
+        const x=clamp((edge+.038-d)/.038,0,1);
+        seal=Math.max(seal,x*x*(3-2*x));
+      }
+      if(seal>=.999)return kit.A;
+    }
     const value=u=>{
       const raw=kit[PUP().visemeAt(cues,u)]||rest;
       // Sample short closures at the nearest visible frame even in fast Hindi.
@@ -515,7 +534,7 @@
     const a=value(at-.028),b=value(at),c=value(at+.032);
     // Protect a bilabial closure and the quiet centre of a pause.
     if(b===kit.A||b===rest)return b;
-    return b.map((v,i)=>a[i]*.19+v*.57+c[i]*.24);
+    return b.map((v,i)=>lerp(a[i]*.19+v*.57+c[i]*.24,kit.A[i],seal));
   }
   // Detect a few separated speech accents, preserving long pauses.
   const accentCache=new WeakMap();

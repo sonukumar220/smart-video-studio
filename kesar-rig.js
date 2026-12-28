@@ -67,7 +67,7 @@
     if(!slot.model)throw Error('पहले 3D मॉडल लोड करें।');
     return slot.model;
   }
-  function project(pose,view,open,gaze,closed,key='kesar_v1'){
+  function project(pose,view,open,gaze,closed,key='kesar_v1',curve=0){
     let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
     const list=[],basis={};
     for(const g of get(key).groups){
@@ -81,7 +81,7 @@
       const [o,a,b,c]=basis[name],shine=['iris','eye','nose','gold'].includes(mat)?.43:.045;
       const offset=eye&&!['white','ink'].includes(mat)?gaze*.011:0;
       for(let i=0;i<P.length;i+=6){
-        const x=P[i]+offset,y=P[i+1],z=P[i+2],u=P[i+3],v=P[i+4],w=P[i+5];
+        const x=P[i]+offset,y=P[i+1]+(name==='Jaw'?curve*(x/5.1)**2:0),z=P[i+2],u=P[i+3],v=P[i+4],w=P[i+5];
         const X=O[i]=o[0]+a[0]*x+b[0]*y+c[0]*z,Y=O[i+1]=o[1]+a[1]*x+b[1]*y+c[1]*z;
         O[i+2]=o[2]+a[2]*x+b[2]*y+c[2]*z;
         if(X<left)left=X;if(X>right)right=X;if(Y<bottom)bottom=Y;if(Y>top)top=Y;
