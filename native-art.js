@@ -2,12 +2,14 @@
  const node=typeof module!=='undefined'&&module.exports;
  const B=node?require('./bg'):root.SVSBg,P=node?require('./puppet'):root.SVSPuppet,O=node?require('./props'):root.SVSProps;
  if(node)require('./bgmore');
+ const vessels=node?require('./premium-vessels'):root.SVSVessels;
  const items=[],rigs={sheru_v1:'शेरू शेर',tara_v1:'तारा चुहिया',kesar_v1:'केसर',moti_v1:'मोती खरगोश',golu_v1:'गोलू हाथी',deepu_v1:'दीपू जुगनू',chiku_v1:'चीकू'};
  function add(group,id,name,search=''){items.push({group,id,name,search:[id,name,search].join(' ').toLowerCase()})}
  for(const [k,n] of Object.entries(rigs))add('rig',k,n);
  for(const [k,n] of Object.entries(B.KINDS))if(typeof B.SCENES[k]==='function')add('bg',k,n);
  for(const [k,v] of Object.entries(P.PRESETS))add(v.kind==='human'?'person':'animal',k,v.label);
  for(const [k,v] of Object.entries(O.LIB))add('prop',k,v.hi,v.en);
+ for(const entry of vessels?.entries||[])items.push({...entry,group:'vessel',search:(entry.name+' '+entry.search+' बर्तन 4k').toLowerCase()});
  function paint(c,a,x,y,h){
   if(a.group==='prop')return O.draw(c,a.id,x,y,h,{shadow:false,anim:'none',lw:1.4});
   const rig=a.group==='rig',spec=rig?P.normalize({body:'child',kind:'human',preset:a.id,style:'volume'}):P.fromPreset(a.id);
@@ -16,6 +18,7 @@
  // The small pass measures only bounds. The output is drawn from source geometry.
  const fits=new Map();
  function bounds(a,make){
+  if(a.group==="vessel")return vessels.shape(a.code);
   if(fits.has(a))return fits.get(a);
   const probe=make(512,512),c=probe.getContext('2d');
   let size=112;
@@ -36,6 +39,7 @@
  }
  function draw(a,canvas,make){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
+  if(a.group==='vessel')return vessels.draw(canvas,a.code);
   if(a.group==='bg'){B.draw(c,a.id,w,h,1);return}
   const f=bounds(a,make),s=.87*Math.min(w/f.w,h/f.h);
   paint(c,a,w/2-f.x*s,h/2-f.y*s,s);
