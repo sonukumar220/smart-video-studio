@@ -3,8 +3,8 @@
 'use strict';
 const B=window.SVSBg,P=window.SVSPuppet,S=window.SVSStore,target=document.querySelector('#filmMaker');
 if(!B||!P||!S||!target||document.querySelector('#gaon'))return;
-const places=['घर का आँगन','तालाब','घर के अंदर','शाम के खेत','हाट बाज़ार','गाँव का कुआँ','चाँदनी रात','घना जंगल','गौशाला','रसोई','स्कूल','पुरानी हवेली'];
-const maps=['gaon-abc94.webp','gaon-24e00.webp','kp-yard.webp'].map(src=>{const im=new Image();im.src=src;return im});
+const places=['घर का आँगन','तालाब','घर के अंदर','शाम के खेत','हाट बाज़ार','गाँव का कुआँ','चाँदनी रात','घना जंगल','गौशाला','रसोई','स्कूल','पुरानी हवेली','राजदरबार','महल का बाग','आश्रम','खजाने की गुफा','कक्षा','रेलवे स्टेशन','अस्पताल','पुलिस थाना','रात का जंगल','हवेली के अंदर','पहाड़ी पुल','नदी का घाट'];
+const maps=['gaon-abc94.webp','gaon-24e00.webp','kp-yard.webp','kp-palace.webp','kp-city.webp','kp-night.webp'].map(src=>{const im=new Image();im.src=src;return im});
 const homeArt=new Image();homeArt.src='kp-home.webp';
 function paint(c,i,w,h){
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
@@ -29,13 +29,14 @@ const people=[
  ['मास्टर जी','man','side','#99c2df','#41425a',{glasses:true,mustache:'thin'}],
  ['सेठ जी','man','bald','#9c2020','#fff7e5',{mustache:'thick'}],
  ['डॉक्टर','woman','bun','#fffdf9','#ed5883',{glasses:true}]
+,...['छोटू','मीरा','दादाजी','माँ','राजा','रानी','मंत्री','साधु','दरोगा','कुम्हार','चुड़ैल','अमन'].map((name,j)=>[name,[1,3,5,10].includes(j)?'woman':[2,7].includes(j)?'elder':'man','short','#c34424','#fff7dd',{}])
 ].map(([name,body,style,top,bottom,acc],i)=>{
- const fem=[2,4,5,9].includes(i);
+ const fem=[2,4,5,9,11,13,15,20].includes(i);
  const rig=P.normalize({kind:'human',style:'desi2d',skin:['#efae73','#efa96b','#f4b67d','#cd8756'][i%4],body,fem,wide:i<2?1.22:1.04,waist:i<2?1.08:1,head:1.08,
  hair:{style,color:body==='elder'?'#fff9e7':'#25160f'},outfit:{style:fem?'saree':i===7?'shirt_pant':'kurta_dhoti',top,bottom,accent:fem?'#ffca54':top},acc});
- rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3'][i]+'Hz'}};
+ rig.gaonInk=i;return {name,rig,useImage:false,voice:{...P.defaultVoice(rig),pitch:['+0','-8','+5','+4','-6','+1','-4','+2','-5','+3','+13','+16','-9','+2','-7','+4','-4','-9','-5','+3','-8','+7'][i]+'Hz'}};
 });
-// Art comes from three original character sheets. Coordinates refer to their native pixels.
+// Art comes from original character sheets. Coordinates refer to their native pixels.
 // sheet, bounds, foot pivot, mouth, eyes, facing
 const model=[
  [0,45,42,366,899,208,238,194,210,145,258,145,1],
@@ -49,11 +50,23 @@ const model=[
  [2,65,33,353,860,215,245,181,224,139,265,137,1],
  [2,491,59,749,860,622,649,195,626,157,672,153,1],
  [2,834,68,1316,860,1111,1090,201,1080,147,1126,153,-1],
- [2,1430,63,1706,860,1562,1542,200,1517,158,1565,158,-1]
+ [2,1430,63,1706,860,1562,1542,200,1517,158,1565,158,-1],
+ [4,90,74,428,878,207,246,237,219,195,265,189,1],
+ [4,470,78,782,878,640,680,233,650,191,699,186,1],
+ [4,890,12,1325,878,1057,1100,202,1064,153,1110,147,1],
+ [4,1385,45,1734,878,1570,1523,207,1501,159,1550,164,-1],
+ [5,26,6,460,880,193,236,192,205,147,246,143,1],
+ [5,505,8,798,880,653,686,202,659,165,699,161,1],
+ [5,899,8,1299,880,1127,1103,212,1090,162,1133,166,-1],
+ [5,1342,12,1738,880,1590,1550,211,1536,158,1580,161,-1],
+ [6,52,14,445,878,208,243,196,215,150,258,145,1],
+ [6,500,9,797,878,653,686,194,660,145,700,140,1],
+ [6,876,12,1299,873,1125,1084,202,1059,156,1109,161,-1],
+ [6,1338,6,1735,878,1570,1541,187,1519,140,1565,144,-1]
 ];
-const poses=[0,3,4,8,6,9,5,7,10,11];
+const poses=[0,3,4,8,6,9,5,7,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
 const sheets=[];
-const artReady=Promise.all(['lead','cast','more','walk'].map(async(name,n)=>{
+const artReady=Promise.all(['lead','cast','more','walk','family','royal','town'].map(async(name,n)=>{
  const im=new Image();im.src='kp-'+name+'.webp';await im.decode();
  const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
  const c=cv.getContext('2d');c.drawImage(im,0,0);
@@ -81,7 +94,7 @@ function portrait(c,id,st){
  const pose=id===0&&speaks?1:id===1&&speaks?2:poses[id];
  const [sheet,l,u,r,b,px,mx,my,ex,ey,fx,fy,dir]=model[pose];
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);
- const scale=st.h/(b-u);
+ const scale=st.h/(b-u)*([10,11].includes(id)?.76:1);
  c.scale(scale*(st.flip?-1:1),scale);
  if(!st.noShadow)oval(c,0,-5,147,16,'rgba(75,37,12,.26)');
  if(walking){
@@ -94,7 +107,7 @@ function portrait(c,id,st){
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
    for(const [x,y,rx] of [[ex,ey,pose<4?12:12],[fx,fy,pose<4?12:14]]){
-    oval(c,x,y,rx,10,'#f2ae76');c.strokeStyle='#48271b';c.lineWidth=2.6;c.beginPath();c.moveTo(x-rx,y);c.quadraticCurveTo(x,y+7,x+rx,y);c.stroke();
+    oval(c,x,y,rx,10,id===20?'#d6ecff':'#f2ae76');c.strokeStyle='#48271b';c.lineWidth=2.6;c.beginPath();c.moveTo(x-rx,y);c.quadraticCurveTo(x,y+7,x+rx,y);c.stroke();
    }
  }
  if(pose===2){c.drawImage(sheets[0],1402,216,37,27,1037,216,37,27)}
@@ -103,7 +116,7 @@ function portrait(c,id,st){
 }
 P.draw=function(c,spec,st){
  const id=spec?.gaonInk;
- if(Number.isInteger(id)&&people[id]&&sheets.length>=4&&sheets.filter(Boolean).length===4&&st.style!=='volume'&&
+ if(Number.isInteger(id)&&people[id]&&sheets.length>=4&&sheets.filter(Boolean).length===7&&st.style!=='volume'&&
  (['idle','talk','none','explain'].includes(st.action||'idle')||(st.action==='walk'&&id===1)))return portrait(c,id,st);
  return originalDraw.call(P,c,spec,st);
 };
@@ -141,11 +154,11 @@ el.innerHTML=`<style>
 @media(max-width:580px){#gaon .kp-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 <div><canvas width="1280" height="720" aria-label="गाँव का कार्टून प्रीव्यू"></canvas><div class="gs-row"></div></div>
-<div><h2>गाँव की कहानी · 2D</h2><p>12 जगहें · 10 किरदार · 540 चित्र</p>
+<div><h2>गाँव की कहानी · 2D</h2><p>24 जगहें · 22 किरदार · 5,544 चित्र संयोजन</p>
 <label>जगह<select></select></label><div class="gs-grid"><label>बायाँ पात्र<select></select></label><label>दायाँ पात्र<select></select></label></div>
 <div class="gs-grid"><button type="button" class="gs-stop">▶ एनीमेशन</button><button type="button" class="gs-open">सीन बनाएँ →</button></div>
 <div class="gs-grid"><button type="button" class="kp-audio">🔊 हिंदी संवाद</button><button type="button" class="kp-save">चित्र सेव करें ↓</button></div><p role="status"></p><a class="kp-cover" href="kp-cover.webp" target="_blank" rel="noopener">किशनलाल और सरपंच का मूल चित्र ↗</a></div>
-<details><summary>चित्र गैलरी खोलें · हर जगह पर 45 जोड़ियाँ</summary><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
+<details><summary>चित्र गैलरी खोलें · हर जगह पर 231 जोड़ियाँ</summary><div class="gs-grid"><label>पात्र खोजें<select class="filter"><option value="">सभी</option></select></label><label>पन्ना<select class="jump"></select></label></div><div class="kp-nav"><button type="button" class="kp-prev">← पिछला</button><span class="kp-page"></span><button type="button" class="kp-next">अगला →</button></div><div class="kp-grid"></div></details>`;
 target.before(el);
 const [place,left,right]=el.querySelectorAll('select'),canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d'),row=el.querySelector('.gs-row'),open=el.querySelector('.gs-open'),play=el.querySelector('.gs-stop'),status=el.querySelector('[role=status]');
 for(const sel of [left,right])people.forEach((a,i)=>sel.add(new Option(a.name,i)));
@@ -160,7 +173,7 @@ const actors=()=>[people[left.value],people[right.value]];
 const layout=[.256,.786],ground=.932,height=.741;
 const library=el.querySelector('details'),grid=el.querySelector('.kp-grid'),sound=el.querySelector('.kp-audio'),download=el.querySelector('.kp-save'),label=el.querySelector('.kp-page');
 const pairs=[];
-for(let i=0;i<10;i++)for(let j=i+1;j<10;j++)pairs.push([i,j]);
+for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++)pairs.push([i,j]);
 let ready=false,raf,playback=null,ac,tracks=[],seq=0,page=0;
 const milk=()=>left.value==='0'&&right.value==='1';
 const dialogue=['किशनलाल, तुम्हारे दूध से तो लाजवाब चाय बनती है!','सरपंच जी, शुद्ध दूध देना तो मेरा काम है।','इसीलिए पूरा गाँव तुम पर भरोसा करता है।'];
@@ -178,7 +191,7 @@ function sceneArt(c,i,a,b,t=2.1,clips=null){
  c.save();c.scale(c.canvas.width/960,c.canvas.height/540);
  paint(c,i,960,540);
  [a,b].forEach((id,j)=>{
- const walk=j===1&&id===1&&t<1.05;
+ const walk=!clips?.[0]?.story&&j===1&&id===1&&t<1.05;
  const speaking=j?t>=1.25&&t<4.4:t>=4.8&&t<8;
  const face=clips?talkAt(t,j,clips):{talking:speaking,vis:P.procViseme(t,3)};
  portrait(c,id,{x:960*(walk?.875-(.875-layout[j])*t/1.05:layout[j]),y:540*ground,h:540*height,lt:t,seed:8+j,flip:!!j,action:walk?'walk':face.talking?'talk':'idle',...face});
@@ -228,11 +241,19 @@ sound.onclick=async()=>{
 };
 window.addEventListener('hashchange',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+const filter=library.querySelector('.filter'),jump=library.querySelector('.jump');
+people.forEach((a,i)=>filter.add(new Option(a.name,i)));
+filter.onchange=()=>{page=0;gallery()};
+jump.onchange=()=>{page=+jump.value;gallery()};
 function gallery(){
  if(!ready||!library.open)return;
  const i=+place.value;grid.replaceChildren();
- label.textContent=places[i]+' · '+(page*9+1)+'–'+(page*9+9)+' / 45';
- for(const [a,b] of pairs.slice(page*9,page*9+9)){
+ const list=filter.value===''?pairs:pairs.filter(pair=>pair.includes(+filter.value));
+ jump.replaceChildren();
+ for(let n=0;n<Math.ceil(list.length/9);n++)jump.add(new Option(n+1,n));
+ jump.value=page;
+ label.textContent=places[i]+' · '+(page*9+1)+'–'+Math.min(page*9+9,list.length)+' / '+list.length;
+ for(const [a,b] of list.slice(page*9,page*9+9)){
   const btn=document.createElement('button'),pic=document.createElement('canvas');
   btn.type='button';pic.width=384;pic.height=216;sceneArt(pic.getContext('2d'),i,a,b);
   btn.append(pic,people[a].name+' • '+people[b].name);grid.append(btn);
@@ -240,8 +261,8 @@ function gallery(){
  }
 }
 library.ontoggle=gallery;
-el.querySelector('.kp-prev').onclick=()=>{page=(page+4)%5;gallery()};
-el.querySelector('.kp-next').onclick=()=>{page=(page+1)%5;gallery()};
+el.querySelector('.kp-prev').onclick=()=>{page=(page+jump.length-1)%jump.length;gallery()};
+el.querySelector('.kp-next').onclick=()=>{page=(page+1)%jump.length;gallery()};
 download.onclick=()=>{
  const out=document.createElement('canvas');out.width=1920;out.height=1080;
  const state=playback,dt=state?(state.clips?ac.currentTime-state.start:(performance.now()-state.start)/1000):2.1;
@@ -298,5 +319,155 @@ open.onclick=async()=>{
  putP({id,title,type:'cartoon',charStyle:'desi2d',ratio:'16:9',minutes:dur/60,idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
  statusText();go('p/'+id+'/editor');
  }catch(e){status.textContent='सीन नहीं खुला। '+e.message}finally{locked.forEach(n=>n.disabled=false)}
+};
+const studio=document.createElement('div');
+studio.style.gridColumn='1/-1';
+library.before(studio);
+studio.innerHTML='<style>#gaon textarea{width:100%;padding:12px;background:#082826;color:white;border:1px solid #508079;border-radius:10px;font:16px/1.55 sans-serif}#gaon .shot{background:#154540;padding:10px;margin:10px 0;border-radius:12px;display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px}#gaon video{width:100%}#gaon .get{display:block;background:#ffcd69;color:#152520;padding:12px;border-radius:10px;text-align:center;font-weight:bold}#gaon [hidden]{display:none!important}@media(max-width:600px){#gaon .shot{grid-template-columns:1fr}}</style>'+
+ '<h2>कहानी से वीडियो</h2><p>हर पंक्ति एक सीन है। चाहें तो शुरू में [जगह] और पात्र का नाम लिखें। बिना नाम की पंक्ति कथावाचक पढ़ेगा।</p>'+
+ '<textarea rows="4" aria-label="कहानी"></textarea><button class="plan">सीन और बैकग्राउंड चुनें ↓</button><div class="shots"></div>'+
+ '<div class="options" hidden><label>आवाज़<select><option>हिंदी आवाज़ और सबटाइटल</option><option>सिर्फ़ सबटाइटल</option></select></label><p>नए संवाद की आवाज़ बनाने पर टेक्स्ट Smart Awaaz को भेजा जाएगा। वीडियो बनाते समय पेज खुला रखें।</p><button class="make">वीडियो बनाएँ · HD</button></div>'+
+ '<p role="status"></p><canvas hidden width="1280" height="720"></canvas><video hidden controls playsinline></video><a hidden class="get">वीडियो डाउनलोड करें ↓</a>';
+const $=s=>studio.querySelector(s),script=$('textarea'),plan=$('.plan'),cards=$('.shots'),options=$('.options'),mode=$('select'),make=$('.make'),note=$('p[role]'),screen=$('canvas'),movie=$('video'),get=$('.get');
+script.value=dialogue.map((d,i)=>'['+places[[8,0,1][i]]+'] '+people[1-i%2].name+': '+d).join('\n');
+const hints=[
+ [20,/((रात|डराव|भूत|night|raat).*(जंगल|forest|jungle)|(जंगल|forest|jungle).*(रात|night|raat))/i],
+ [21,/हवेली.*अंदर|भूतिया|haunted/i],[11,/हवेली|haveli/i],[15,/गुफा|खजान|ख़जान|gufa|cave/i],
+ [12,/दरबार|सिंहासन|darbar|throne/i],[13,/महल|mahal|palace/i],[14,/आश्रम|कुटिया|ashram/i],
+ [19,/थाना|थाने|जेल|पुलिस|police/i],[17,/स्टेशन|रेल|ट्रेन|train|station/i],[18,/अस्पताल|हॉस्पिटल|hospital/i],
+ [16,/कक्षा|क्लास|class/i],[10,/स्कूल|विद्यालय|school/i],[22,/पहाड़|पुल\b|पुल |हिमालय|bridge|mountain/i],[23,/नदी|घाट|गंगा|river|ghat/i],
+ [7,/जंगल|वन में|forest|jungle|jangal/i],[8,/गौशाला|गोशाला|गाय|gaushala/i],[9,/रसोई|किचन|kitchen/i],
+ [1,/तालाब|सरोवर|पोखर|pond|talab/i],[5,/कुआ|कुआँ|कुए|कुँए|कुंए|kuan/i],[3,/खेत|फसल|khet|field/i],[4,/बाज़?ार|हाट|market|bazar/i],[6,/रात|चाँद|night|raat/i],[2,/कमरे|कमरा|घर के अंदर|room/i],[0,/आँगन|आंगन|घर|गाँव|गांव|gaon|village/i]
+];
+let shots=[],cancel=null;
+function clearMovie(){
+ movie.pause();if(get.hasAttribute('href'))URL.revokeObjectURL(get.href);
+ movie.removeAttribute('src');get.removeAttribute('href');movie.hidden=get.hidden=true;
+}
+script.oninput=()=>{cards.replaceChildren();options.hidden=true;note.textContent='';clearMovie()};
+mode.onchange=clearMovie;
+plan.onclick=()=>{
+ if(!ready){note.textContent=status.textContent;return}
+ script.oninput();
+ const rows=script.value.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ if(!rows.length){note.textContent='पहले कहानी लिखें।';return}
+ let bg=+place.value,a=+left.value,b=+right.value;
+ const lines=rows.map(line=>{
+  const m=line.match(/^\[([^\]]+)\]\s*/);if(m)line=line.slice(m[0].length);
+  const speaker=line.match(/^([^:：]{1,40})[:：]\s*/);
+  const id=speaker?people.findIndex(p=>p.name===speaker[1].trim()):-1;
+  if(id>=0||speaker?.[1]==='कथावाचक')line=line.slice(speaker[0].length);
+  return {tag:m?.[1].trim(),id,text:line};
+ });
+ if(lines.some(l=>!l.text)){note.textContent='हर सीन में संवाद लिखें।';return}
+ const cast=[...new Set(lines.map(l=>l.id).filter(id=>id>=0))];
+ if(cast.length&&!cast.includes(a)&&!cast.includes(b))a=cast[0];
+ if(cast.length>1&&!(cast.slice(0,2).includes(a)&&cast.slice(0,2).includes(b)))[a,b]=cast;
+ shots=lines.map(({tag,id,text},i)=>{
+  const explicit=places.indexOf(tag);
+  bg=explicit>=0?explicit:(hints.find(([,re])=>re.test(tag||text))?.[0]??bg);
+  if(id>=0&&id!==a&&id!==b){if(i%2)b=id;else a=id}
+  const shot={bg,a,b,who:id===a?0:id===b?1:-1,text};
+  const div=document.createElement('div');div.className='shot';
+  div.innerHTML='<canvas width="480" height="270"></canvas><div><p></p><div class="gs-grid"></div></div>';
+  div.querySelector('p').textContent=(i+1)+'. '+text;
+  const draw=()=>sceneArt(div.firstChild.getContext('2d'),shot.bg,shot.a,shot.b,2,[]);
+  const names=people.map(p=>p.name),inputs={};
+  for(const [key,title,list] of [['bg','बैकग्राउंड',places],['who','आवाज़',['बायाँ','दायाँ','कथावाचक']],['a','बायाँ पात्र',names],['b','दायाँ पात्र',names]]){
+   const lab=document.createElement('label'),sel=inputs[key]=document.createElement('select');
+   lab.append(title,sel);div.querySelector('.gs-grid').append(lab);
+   list.forEach((name,n)=>sel.add(new Option(name,n===2&&key==='who'?-1:n)));
+   sel.value=shot[key];sel.onchange=()=>{
+    clearMovie();const old=shot[key];shot[key]=+sel.value;
+    if(shot.a===shot.b){const other=key==='a'?'b':'a';inputs[other].value=shot[other]=old}
+    draw();
+   };
+  }
+  cards.append(div);draw();return shot;
+ });
+ options.hidden=false;note.textContent=shots.length+' सीन तैयार हैं।';
+};
+function caption(c,s,t){
+ c.save();c.font='bold 32px sans-serif';c.textAlign='center';
+ const lines=[''];
+ for(const word of s.text.split(/\s+/)){
+  const str=(lines.at(-1)+' '+word).trim();
+  if(lines.at(-1)&&c.measureText(str).width>1180)lines.push(word);else lines[lines.length-1]=str;
+ }
+ const k=2*Math.min(Math.ceil(lines.length/2)-1,Math.floor(Math.max(0,t-.15)/s.duration*Math.ceil(lines.length/2)));
+ const part=lines.slice(k,k+2),y=710-part.length*46;
+ c.fillStyle='rgba(4,14,22,.78)';c.fillRect(24,y-5,1232,part.length*46+8);
+ c.fillStyle='white';part.forEach((l,i)=>c.fillText(l,640,y+31+i*46,1180));c.restore();
+}
+async function prepare(s,mute){
+ const index=dialogue.indexOf(s.text),id=s.who===0?s.a:s.who===1?s.b:-1;
+ if(mute)return {duration:Math.max(2,s.text.length/12),who:-1};
+ if(index>=0&&id===1-index%2)return (await voices())[index];
+ const r=await SVSTTS.synth(s.text,people[id<0?0:id].voice,{engine:'smart',direct:false,fallback:false,retries:1});
+ const buf=await ac.decodeAudioData(await r.blob.arrayBuffer());
+ return {buf,duration:buf.duration,lip:SVSLip.fromAudioBuffer(buf),detail:SVSLip.detail(buf,'story')};
+}
+make.onclick=async()=>{
+ if(cancel){cancel();return}
+ if(!window.MediaRecorder||!screen.captureStream){note.textContent='वीडियो के लिए Chrome में खोलें।';return}
+ stop();clearMovie();
+ const mute=mode.selectedIndex===1,locked=[...el.querySelectorAll('select,textarea,button')].filter(n=>n!==make&&!n.disabled);
+ locked.forEach(n=>n.disabled=true);make.textContent='■ रोकें';
+ let aborted=false,rec,stream,dest,frame,finish,failed=false;
+ const nodes=[],chunks=[],c=screen.getContext('2d');
+ cancel=()=>{aborted=true;finish?.()};
+ const hide=()=>{if(document.hidden)cancel?.()};
+ document.addEventListener('visibilitychange',hide);window.addEventListener('hashchange',cancel);
+ try{
+  ac??=new AudioContext();await ac.resume();
+  let total=0;
+  const timeline=[];
+  for(const [n,s] of shots.entries()){
+   note.textContent='सीन तैयार हो रहा है '+(n+1)+' / '+shots.length;
+   const clip=await prepare(s,mute);if(aborted)return;
+   timeline.push({...s,...clip,who:mute?-1:s.who,at:.15,story:true,start:total});
+   total+=clip.duration+.42;
+  }
+  screen.hidden=false;
+  stream=screen.captureStream(24);
+  if(!mute){dest=ac.createMediaStreamDestination();stream.addTrack(dest.stream.getAudioTracks()[0])}
+  const mimeType=[mute?'video/mp4;codecs=avc1.42001f':'video/mp4;codecs=avc1.42001f,mp4a.40.2',mute?'video/webm;codecs=vp8':'video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+  rec=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:4000000});
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const done=new Promise(resolve=>rec.onstop=resolve);
+  rec.onerror=()=>{failed=true;finish?.()};
+  const render=(s,t)=>{sceneArt(c,s.bg,s.a,s.b,t,[s]);caption(c,s,t)};
+  render(timeline[0],0);rec.start(1000);
+  const start=ac.currentTime+.1;
+  for(const s of timeline)if(s.buf){
+   const node=ac.createBufferSource();node.buffer=s.buf;node.connect(dest);node.connect(ac.destination);nodes.push(node);node.start(start+s.start+s.at);
+  }
+  await new Promise(resolve=>{
+   finish=resolve;let i=0;
+   function tick(){
+    const t=Math.max(0,ac.currentTime-start);
+    if(t>=total||aborted||failed)return resolve();
+    while(i+1<timeline.length&&timeline[i+1].start<=t)i++;
+    const s=timeline[i];render(s,t-s.start);
+    note.textContent='वीडियो बन रहा है · '+Math.floor(t/total*100)+'% · सीन '+(i+1)+' / '+timeline.length;
+    frame=requestAnimationFrame(tick);
+   }tick();
+  });
+  if(rec.state!=='inactive')rec.stop();await done;
+  if(aborted)return;
+  if(failed||!chunks.length)throw Error('रिकॉर्डिंग नहीं बनी।');
+  const type=chunks[0].type||rec.mimeType;
+  movie.src=get.href=URL.createObjectURL(new Blob(chunks,{type}));
+  get.download='Kahani.'+(type.includes('mp4')?'mp4':'webm');
+  movie.hidden=get.hidden=false;note.textContent='वीडियो तैयार है · '+get.download;
+ }catch(e){note.textContent=(mute?'वीडियो नहीं बना। ':'आवाज़ या वीडियो नहीं बना। सिर्फ़ सबटाइटल चुनकर फिर कोशिश करें। ')+e.message}
+ finally{
+  cancelAnimationFrame(frame);
+  if(rec?.state==='recording')rec.stop();
+  nodes.forEach(n=>{n.stop();n.disconnect()});stream?.getTracks().forEach(t=>t.stop());
+  document.removeEventListener('visibilitychange',hide);window.removeEventListener('hashchange',cancel);
+  if(aborted)note.textContent='वीडियो रोक दिया गया।';
+  cancel=null;screen.hidden=true;locked.forEach(n=>n.disabled=false);make.textContent='वीडियो बनाएँ · HD';
+ }
 };
 })();
