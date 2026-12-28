@@ -106,7 +106,304 @@ function illustration(c,id){
   dot(x,y,8,8,ink,soil);path([x,y-3,x+7,y+21,x-7,y+21,x,y-3],ink)
  }
  function pump(x,y,w,h){box(x,y,w,h,4,grad(x,y,x+w,y,'#8d1223','#ff7562','#d82336','#790c20'),soil,2)}
+ const clay=grad(-70,0,70,0,'#72351d','#df7e3e','#f9ae65','#b84e23','#5d2718');
+ const china=grad(-67,0,67,0,'#9a928e','#fffced','#fff4dc','#b7ac9a');
+ const stone=grad(-80,0,80,0,'#37323a','#8f8080','#aca29b','#5a5354','#292732');
+ function bowl(y,w,h,f,inside=ink){
+  c.beginPath();c.moveTo(-w,y);c.bezierCurveTo(-w*.86,y+h*.86,-w*.45,y+h,0,y+h);
+  c.bezierCurveTo(w*.45,y+h,w*.86,y+h*.86,w,y);c.closePath();paint(f,ink,2);
+  dot(0,y,w,w*.23,inside,ink,5);dot(0,y,w,w*.23,null,f,3);
+ }
+ function pot(y,w,h,f){
+  box(-w,y,w*2,h,Math.min(18,h/4),f,ink,2);
+  dot(0,y,w,w*.2,steel,ink,2);
+  dot(0,y,w,w*.2,null,f,4)
+ }
+ function knobs(x,y,r,f){
+  dot(x,y,r,r,f,soil,1.4);dot(x-r*.27,y-r*.34,r*.26,r*.18,paper)
+ }
+ function grip(x,y,rx,ry,col){
+  dot(x,y,rx,ry,null,ink,16);dot(x,y,rx,ry,null,col,11);
+ }
+ function spout(f){
+  path([-57,29,-94,-6,-115,-46,-90,-46,-70,-21,-39,-11,-57,29],f,soil,2);
+  dot(-102,-46,13,5,soil,f,3)
+ }
+ function kettle(f,lid,tea){
+  if(tea)grip(63,-2,40,39,lid);else hoop(0,-21,62,78);
+  spout(f);dot(0,13,76,59,f,soil,2);box(-48,60,96,12,5,lid,soil,2);
+  dot(0,-36,49,14,lid,soil,2);knobs(0,-56,10,lid);
+  if(tea){
+   c.beginPath();c.moveTo(-71,2);c.quadraticCurveTo(0,31,71,2);paint(null,lid,24);
+   for(let i=-2;i<=2;i++)jewel(i*26,16-i*i*2,.6)
+  }else for(let y of [36,43])line([-63,y,63,y],soil,2)
+ }
+ function lampFlame(x,y,k){
+  at(x,y,0,k,()=>{
+   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-35,-4,1,-42,6,-70);c.bezierCurveTo(8,-42,34,-10,0,0);
+   paint(grad(0,-70,0,0,'#fe7717','#ffdc22','#fff9a2'),'#ec681e',2);
+   dot(1,-15,6,13,'#ffffde')
+  })
+ }
+ function sift(w,y,col){
+  dot(0,y,w,w*.49,'#afced884',ink,3);c.save();c.clip();
+  for(let d of [-1,1])for(let i=-2*w;i<=2*w;i+=7)line([i,y-w,i+d*w*2,y+w],ink,.86);
+  c.restore();dot(0,y,w,w*.49,null,soil,10);dot(0,y,w,w*.49,null,col,6)
+ }
+ function spice(x,y,k,hue){
+  at(x,y,0,k,()=>{
+   box(-42,-51,84,114,15,'#d7f5f9c9',ink,2);
+   box(-38,-18,76,76,10,hue,soil,1);dot(0,-16,38,8,hue,soil);
+   for(let i=0;i<140;i++)dot(rand()*64-32,rand()*64-12,1.6,.9,i%2?'#ffeb9799':'#57231188');
+   box(-33,-65,66,16,3,metal,ink);wood(-40,-76,80,20,4);
+   box(-35,-45,7,93,3,'#ffffff9a');box(24,-44,4,89,2,'#ffffff85');
+   box(-24,-5,48,44,10,paper,soil,2);jewel(0,17,1.16)
+  })
+ }
  switch(id){
+ case 15:
+  dot(0,73,59,14,gold,soil,2);box(-10,-4,20,80,5,gold,soil,2);
+  for(let y of [32,55])dot(0,y,22,9,gold,soil,2);
+  bowl(-19,78,45,gold,'#944612');path([42,-11,99,-36,61,8],gold,soil,2);
+  lampFlame(84,-32,1);break;
+ case 17:
+  for(let y of [10,-30]){
+   box(-109,y,218,53,21,stone,ink,2);dot(0,y,109,38,'#a79687',ink,2);
+   for(let i=0;i<95;i++){let a=rand()*tau,r=rand();dot(100*r*Math.cos(a),y+33*r*Math.sin(a),1.7,1,i%2?'#413a39':'#e2ceae')}
+  }
+  dot(0,-30,27,11,ink,soil,2);dot(0,-30,9,5,metal);
+  wood(61,-110,18,94,7);dot(70,-106,10,5,gold,soil,2);break;
+ case 18:case 79:{
+  const ornate=id===79,f=ornate?gold:red;
+  hoop(0,-53,54,76);
+  for(let x of [-59,59])box(x-6,-57,12,135,6,f,soil,2);
+  box(-28,-90,56,39,7,f,soil,2);box(-50,-65,100,18,6,f,ink,2);
+  for(let i=-2;i<=2;i++)box(i*9-2,-83,4,13,2,ink);
+  if(ornate){dot(0,5,54,55,'#ffd775b8',soil,2);for(let x of [-40,40])line([x,-51,x,65],soil,4)}
+  else box(-43,-46,86,113,26,'#ffe286b0',soil,2);
+  lampFlame(0,43,1.1);
+  for(let d of [-1,1])line([d*42,-42,-d*43,62],ornate?'#98571d':ink,2);
+  box(-64,58,128,41,12,f,soil,2);box(-68,92,136,13,4,f,soil,2);
+  if(ornate)for(let x of [-38,0,38])jewel(x,77,.84);else dial(0,78,13);
+  break}
+ case 43:
+  for(let d of [-1,1])grip(102*d,-28,24,24,steel);
+  bowl(-23,104,79,enamel,'#373544');for(let x of [-81,81])knobs(x,-21,5,metal);break;
+ case 60:
+  at(-11,0,0,.91,()=>{
+   box(58,-32,106,27,9,enamel,ink,3);box(-123,-30,60,25,8,enamel,ink,2);
+   pot(-28,84,110,metal);dot(0,-33,86,21,metal,ink,2);box(-89,-34,178,8,3,steel,ink);
+   box(-10,-65,20,22,4,steel,ink);box(-19,-82,38,24,9,enamel,ink,2);knobs(-49,-50,7,red);
+   box(46,-49,117,14,5,ink);line([-70,55,70,55],'#37456188',2)
+  });break;
+ case 63:kettle(gold,enamel,false);break;
+ case 66:
+  bowl(4,98,58,clay,'#883312');
+  for(let i=-3;i<=3;i++)jewel(i*21,42-i*i*2,.59);
+  path([-90,7,-116,-17,-48,-3],clay,soil,2);lampFlame(-99,-11,1.25);break;
+ case 72:
+  hoop(0,-60,61,72);box(-24,-137,48,10,4,ink);
+  pot(-24,70,138,metal);box(-47,-79,94,60,12,metal,ink,2);
+  dot(0,-78,52,12,metal,ink,2);box(-16,-94,32,9,4,steel,ink);
+  for(let y of [-18,82,101])box(-73,y,146,8,3,steel,ink);
+  for(let x of [-58,58])knobs(x,-29,10,gold);break;
+ case 84:
+  grip(64,1,39,59,gold);box(-72,-69,144,163,28,gold,soil,2);
+  path([-71,-69,-107,-93,-37,-71,-70,-46],gold,soil,2);dot(0,-71,75,18,soil,gold,6);
+  for(let y of [3,50,81])box(-72,y,144,5,2,'#833817');for(let i=-2;i<=2;i++)jewel(i*27,26,.81);break;
+ case 85:
+  bowl(2,95,74,metal,steel);
+  at(38,-27,-.74,1,()=>{box(-6,-110,12,139,5,metal,ink,2);dot(0,31,30,15,metal,ink,2);dot(0,30,25,11,steel)});break;
+ case 88:
+  dot(0,77,85,23,soil,ink,2);dot(0,70,85,23,gold,soil,2);
+  for(let i of [-1,0,1])at(0,65,i*.27,1,()=>{line([0,0,0,-163],soil,4);line([0,-34,0,-165],ink,6);dot(0,-165,3,4,colors[0])});
+  dot(0,65,29,15,gold,soil,2);
+  for(let i=-2;i<=2;i++)jewel(i*12,77-i*i,.32);
+  c.beginPath();c.moveTo(0,-105);c.bezierCurveTo(-35,-121,26,-134,8,-146);paint(null,'#78959dad',4);break;
+ case 89:
+  at(-47,11,-.26,1,()=>{box(46,-6,133,12,5,steel,ink);wood(110,-10,72,20,8);sift(69,0,metal)});break;
+ case 90:
+  for(let x of [-55,39])wood(x,69,16,62);
+  wood(-79,85,158,15);pot(-4,70,88,clay);pot(-93,65,89,clay);
+  dot(0,-96,71,16,clay,soil,3);knobs(0,-117,9,clay);
+  for(let y of [-60,-32,23])box(-66,y,132,6,3,soil);
+  for(let i=-2;i<=2;i++)jewel(i*24,-43,.63);
+  dot(0,51,14,14,steel,ink,2);box(-5,40,41,13,4,metal,ink);box(26,42,12,26,4,metal,ink);box(5,31,21,8,3,red,soil);break;
+ case 92:
+  dot(0,15,110,84,steel,ink,2);dot(0,0,110,84,metal,ink,2);
+  for(let i=0;i<7;i++){
+   const x=i===6?0:65*Math.cos(pi*i/3),y=i===6?0:51*Math.sin(pi*i/3);
+   dot(x,y,31,24,['#efb01e','#bf3215','#865826','#a26928','#455e2e','#481c14','#e39432'][i],ink,5);dot(x,y,31,24,null,metal,3);
+   for(let j=0;j<45;j++){const a=rand()*tau,r=rand();dot(x+24*r*Math.cos(a),y+17*r*Math.sin(a),1.6,1,'#fff8be77')}
+  }break;
+ case 94:
+  box(-47,54,94,21,7,stone,ink,2);bowl(-19,84,86,stone,ink);
+  at(22,-40,.52,1,()=>{box(-15,-102,30,123,14,stone,ink,3);box(-22,-12,44,44,18,stone,ink,2)});
+  break;
+ case 124:
+  at(-40,4,-.24,1,()=>{box(62,-9,123,18,6,enamel,ink);wood(113,-13,74,26,11);
+   dot(0,7,96,53,steel,ink,2);dot(0,0,97,52,enamel,ink,2);dot(0,0,86,46,null,'#718496',1);
+   for(let y of [-8,8])knobs(74,y,4,metal)
+  });break;
+ case 126:
+  path([-84,-30,88,-30,122,56,122,76,-122,76,-122,56,-84,-30],stone,ink,2);
+  path([-84,-30,88,-30,122,56,-122,56,-84,-30],'#887f78',ink,2);
+  for(let i=0;i<230;i++)dot(rand()*168-84,rand()*74-25,1.6,.8,i%2?ink:paper);
+  at(4,-22,-.27,1,()=>{box(-88,-28,176,56,21,grad(0,-28,0,28,'#817d7c','#cfbfb0','#3b3436'),ink,2);dot(76,0,14,25,stone,ink)});break;
+ case 127:spice(0,0,1.7,'#d16b14');break;
+ case 130:
+  dot(0,90,50,14,clay,soil);box(-14,30,28,63,5,clay,soil,2);bowl(-12,79,56,clay,'#432324');
+  for(let x of [-28,0,28])path([x-12,-10,x,-52,x+12,-10,x-12,-10],soil,ink);
+  for(let x of [-28,0,28]){c.beginPath();c.moveTo(x,-52);c.bezierCurveTo(x-30,-78,x+20,-94,x,-118);paint(null,'#849ca8ab',5)}
+  break;
+ case 131:case 134:{
+  const copper=id===134,col=copper?grad(-82,-28,-78,32,'#90381d','#ffbc83','#9b3815'):gold;
+  at(0,0,-.41,1,()=>{
+   if(copper){box(-68,-6,207,12,5,col,soil,2);dot(128,0,4,4,soil)}
+   else wood(-68,-11,206,22,10);
+   dot(-78,0,57,copper?42:29,col,soil,2);dot(-78,0,48,copper?34:22,copper?clay:soil,soil,1);
+   if(!copper)for(let i=0;i<135;i++){let a=rand()*tau,r=rand();dot(-78+r*43*Math.cos(a),18*r*Math.sin(a),3,1.6,i%3?'#dd5f18':'#f29e1e')}
+  });break}
+ case 132:box(-103,-9,206,49,11,gold,soil,2);sift(103,-11,gold);break;
+ case 170:
+  hoop(0,-31,85,81);
+  path([-87,-30,87,-30,61,88,-61,88,-87,-30],metal,ink,2);dot(0,-31,88,21,steel,metal,5);
+  dot(0,-27,80,13,paper);box(-66,80,132,13,5,steel,ink);box(-25,-117,50,12,5,soil);
+  for(let x of [-79,79])knobs(x,-15,7,metal);break;
+ case 173:kettle(china,sea,true);break;
+ case 176:
+  dot(0,0,119,69,'#9ad9f978','#4a778f',2);dot(0,0,105,60,null,'#ffffffdd',5);
+  for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)if(Math.abs(i)+Math.abs(j)<3){
+   const x=i*34,y=j*31;dot(x,y+3,17,15,'#996128',soil);
+   dot(x,y,17,14,i%2?'#ffca45':paper,soil);for(let n=0;n<3;n++)at(x,y,n*2,1,()=>dot(0,4,2,5,green))
+  }break;
+ case 177:
+  dot(0,56,116,28,china,ink,2);dot(0,54,99,21,null,sea,4);grip(66,-9,31,32,sea);
+  bowl(-42,76,102,china,'#874025');dot(0,-42,65,12,'#c88146',paper,2);
+  for(let i=-1;i<=1;i++)jewel(i*32,7-Math.abs(i)*4,.93);break;
+ case 179:
+  for(let d of [-1,1])grip(91*d,-53,26,32,enamel);
+  bowl(-39,100,118,steel,enamel);dot(0,-40,90,18,ink,'#788397',1.4);
+  for(let x of [-77,77])knobs(x,-12,5,metal);break;
+ case 180:
+  for(let x of [-112,98])wood(x,-106,14,209);
+  for(let j=0;j<2;j++){
+   wood(-120,-8+j*96,240,14);for(let i=-1;i<=1;i++)spice(i*65,-48+j*96,.62,['#dc4927','#73913b','#c58829','#693323','#ffc535','#ba6d39'][3*j+i+1])
+  }break;
+ case 183:
+  box(-61,-86,122,195,22,metal,ink,3);dot(0,-88,63,14,metal,ink,2);grip(0,-98,25,22,steel);
+  for(let y of [-59,60,83])box(-64,y,128,9,4,steel,ink);
+  for(let x of [-61,61]){box(x-7,-90,14,91,4,steel,ink);knobs(x,-6,5,gold)}
+  box(-31,-25,62,49,7,enamel,gold,2);jewel(0,0,1.1);break;
+ case 55:
+  c.beginPath();c.moveTo(-28,-63);c.bezierCurveTo(-75,-134,-58,-96,-26,-100);c.quadraticCurveTo(0,-141,28,-96);c.quadraticCurveTo(83,-105,30,-63);
+  c.bezierCurveTo(141,34,80,85,0,83);c.bezierCurveTo(-94,89,-113,33,-28,-63);paint(red,soil,3);
+  for(let i=0;i<3;i++)box(-39,-70+6*i,78,7,3,gold,soil);
+  for(let i=-2;i<=2;i++)line([i*12,-49,i*25,-30],'#79241b',2);
+  jewel(0,12,2.2);
+  for(let [x,y,n] of [[68,90,5],[-66,84,3],[23,99,1]])for(let j=0;j<n;j++){
+   dot(x,y-7*j,30,11,soil);dot(x,y-7*j-3,30,10,gold,soil,1.4);dot(x,y-7*j-3,24,7,null,'#ba7829')
+  }break;
+ case 70:
+  box(-9,-4,18,129,9,gold,soil,2);
+  for(let i=-6;i<=6;i++)at(0,14,i*.22,1,()=>{
+   dot(0,-78,23,63,sea,ink,1.2);
+   for(let d of [-1,1])for(let j=0;j<12;j++)line([0,-25-j*6,17*d,-49-j*6],'#95c04d',1.4);
+   line([0,-4,0,-103],gold,2);dot(0,-107,18,25,'#d7a140',green);
+   dot(0,-105,14,19,'#0ce5da',green);dot(0,-102,10,14,'#17337b');dot(4,-108,3,4,paper)
+  });
+  for(let y of [18,44,106])box(-14,y,28,8,4,gold,soil);jewel(0,13,1.4);break;
+ case 71:
+  for(let j of [-1,1])at(j*18,j*44,j*.12,1,()=>{
+   box(-108,-29,216,58,13,red,soil,2);for(let y of [-21,20])line([-100,y,100,y],paper,1.7);
+   for(let i=-3;i<=3;i++){
+    const x=i*28;dot(x,-7,6,8,null,gold,4);knobs(x,9,14,gold);
+    line([x-11,16,x,18,x+11,16],soil,2);dot(x,16,3,3,ink)
+   }
+  });break;
+ case 87:
+  wood(-129,57,258,27,6);box(-116,48,232,12,4,enamel,gold,2);
+  dot(97,-33,31,52,null,ink,11);dot(97,-33,30,50,null,gold,3);
+  for(let i=0;i<8;i++)line([97,-33,97+29*Math.cos(i*pi/4),-33+49*Math.sin(i*pi/4)],ink,4);
+  box(-51,-92,5,47,2,ink);box(-62,-86,27,26,5,red,soil);
+  box(-98,-61,35,58,9,enamel,ink,2);box(-88,-4,6,47,2,metal,ink);
+  box(-94,39,21,5,2,metal,ink);box(31,-57,58,106,21,enamel,soil,3);
+  box(-92,-69,168,39,16,enamel,ink,3);jewel(56,3,1.24);
+  for(let i=-2;i<=2;i++)jewel(i*20-6,-49,.55);
+  dial(-78,-28,11);dial(62,-50,14);break;
+ case 121:
+  for(let i of [-1,1])at(i*12,i*46,i*.14,1,()=>{
+   dot(0,-8,106,35,null,ink,10);dot(0,-8,106,35,null,metal,7);
+   for(let j=0;j<17;j++){
+    let a=j*pi/16,x=106*Math.cos(a),y=35*Math.sin(a);
+    dot(x,y-6,7,8,null,ink,5);dot(x,y-6,7,8,null,metal,3);
+    line([x,y,x,y+12],ink,2);knobs(x,y+12,7,j%3?metal:sea)
+   }
+  });break;
+ case 125:
+  dot(-26,27,105,54,soil,soil,3);dot(-26,14,105,54,gold,soil,2);
+  for(let r=1;r<=8;r++)dot(-26,14,r*12,r*6,null,'#9b562a99',1.5);
+  at(57,-10,-.59,1,()=>{wood(-7,-113,14,226,6);wood(-17,-74,34,148,14);for(let y of [-86,81])box(-10,y,20,6,2,red,soil)});break;
+ case 181:
+  at(0,0,.13,1,()=>{
+   box(-114,-76,228,152,5,paper,soil,2);
+   for(let i=-5;i<=5;i++)line([-112,i*13,112,i*13],'#be453c88',4);
+   for(let i=-8;i<=8;i++)line([i*13,-75,i*13,75],'#ad372888',4);
+   for(let j=0;j<3;j++){
+    dot(0,6-j*8,72,46,'#f6c167',soil,1.7);
+    for(let i=0;i<63;i++){let a=rand()*tau,r=rand();dot(r*64*Math.cos(a),6-j*8+r*40*Math.sin(a),1+3*rand(),1.6,'#954516ae')}
+   }
+   path([-114,76,-73,11,85,60,114,76,-114,76],paper,soil,1.5);
+   line([-109,74,-71,17,82,65],'#c53731',4)
+  });break;
+ case 189:
+  for(let d of [-1,1]){
+   line([d*96,-12,-d*62,91],soil,16);line([d*96,-12,-d*62,91],gold,11)
+  }
+  at(-58,-54,-.39,1,()=>{weave(-43,-52,86,115,5,0);for(let x of [-49,43])wood(x,-63,9,145)});
+  weave(-33,3,128,36,6,-.26);wood(-51,32,151,13);wood(-69,-18,151,12);
+  for(let x of [57,-43])wood(x,-14,11,57);break;
+ case 191:
+  box(-98,-55,196,116,17,gold,soil,3);box(-101,-68,202,48,16,gold,soil,2);
+  for(let y of [-53,-29,47])line([-92,y,92,y],soil,2);
+  for(let x of [-74,74]){box(x-8,-64,16,120,3,soil);for(let j=-2;j<3;j++)knobs(x,j*20,5,gold)}
+  box(-19,-35,38,58,6,gold,soil,2);keyhole(0,-21);
+  for(let x of [-43,43])jewel(x,11,1.3);break;
+ case 192:
+  c.beginPath();c.moveTo(-19,-53);c.bezierCurveTo(-165,-9,-107,81,-42,88);c.bezierCurveTo(143,112,151,6,27,-56);c.closePath();paint(sea,ink,3);
+  c.save();c.clip();for(let i=-5;i<6;i++)for(let j=-3;j<=4;j++)jewel(i*25+(j%2)*12,j*23,.45);c.restore();
+  for(let d of [-1,1]){
+   path([0,-48,16*d,-113,79*d,-86,35*d,-48,0,-48],red,soil,2);
+   line([0,-53,59*d,-81],paper,2);
+   line([13*d,-44,41*d,-4],'#144c57',3)
+  }box(-23,-66,46,30,10,gold,soil,2);break;
+ case 194:
+  wood(-125,56,250,14);wheel(-47,-8,67);
+  for(let y of [-74,58])line([-44,y,101,14],soil,2);
+  wood(-54,-9,14,71);wood(89,-2,12,64);dial(-47,-8,11);
+  box(50,8,81,9,2,metal,ink);box(54,-1,30,26,6,paper,soil);
+  for(let i=0;i<7;i++)line([56+i*4,1,56+i*4,23],'#b09a74',1.4);break;
+ case 195:
+  box(-115,45,230,39,9,china,ink,2);box(35,-76,78,146,16,china,ink,2);
+  box(-109,-79,216,52,14,china,ink,2);box(-109,-60,56,64,9,china,ink,2);
+  box(106,-52,16,41,5,steel,ink);box(-89,-3,6,45,1,steel,ink);
+  line([-94,41,-72,41],ink,4);box(-42,-100,39,21,3,sea,ink);
+  box(-35,-63,121,20,5,sea,ink);for(let i=0;i<6;i++)dot(-23+19*i,-53,4,4,paper);
+  dial(74,6,20);dial(-84,-31,13);line([-104,65,101,65],sea,4);break;
+ case 196:
+  for(let x of [-96,81])wood(x,24,15,77);
+  path([-96,-82,96,-82,130,-29,130,55,-130,55,-130,-29,-96,-82],red,soil,2);
+  path([-96,-82,96,-82,130,-29,-130,-29,-96,-82],'#fa664d',soil,2);
+  for(let j=-5;j<=5;j++){jewel(22*j,18,.64);line([j*22,54,j*22,65],gold,3)}
+  for(let y of [-9,43])line([-129,y,129,y],paper,2);break;
+ case 198:
+  dot(0,22,117,57,sea,ink,2);dot(0,8,117,57,china,ink,2);dot(0,8,100,46,sea,soil,1.8);
+  at(0,-14,-.16,1,()=>{
+   box(-74,-32,148,73,32,'#d57681',soil,1.8);
+   box(-73,-44,146,73,32,grad(0,-44,0,29,'#fff8e9','#f598ab'),soil,1.7);
+   jewel(0,-8,1.2)
+  });break;
+
  case 61:
   pump(-32,-76,42,185);pump(-49,103,77,12);pump(-40,91,58,16);
   pump(-39,-52,55,39);pump(-34,-89,46,46);pump(-40,-93,59,13);
@@ -395,9 +692,10 @@ const catalog={"216":["premium-dot-fivehundred-props-g-01","गाँव की 
 const node=typeof module!=='undefined'&&module.exports;
 const home={"12":["premium-charpoy","चारपाई","charpoy cot bed khaat"],"13":["premium-broom","झाड़ू","broom jhadu straw"],"14":["premium-woven-mat","चटाई","mat chatai sleeping roll"],"16":["premium-wood-bucket","लकड़ी की बाल्टी","wood bucket balti"],"19":["premium-wicker-basket","बाँस की टोकरी","wicker basket tokri"],"20":["premium-wood-stool","लकड़ी का स्टूल","stool baithak wooden chair"],"39":["premium-bullock-cart","खाली लकड़ी की बैलगाड़ी","bullock cart bailgadi wooden बैलगाड़ी गाड़ी"],"40":["premium-bamboo-basket","बाँस की टोकरी","basket bamboo tokri टोकरी बांस"],"44":["premium-wooden-chakla-belan","लकड़ी का चकला-बेलन","rolling pin board chakla belan चकला बेलन रसोई बर्तन"],"64":["premium-dot-village-handloom","गाँव का लकड़ी का करघा","village handloom wooden weaving cloth kargha"],"69":["premium-dot-v7-wooden-trunk","नक्काशीदार पुराना लकड़ी का संदूक","wooden trunk chest sandook संदूक बक्सा पुराना विरासत सामान"],"93":["premium-dot-twohundred-props-a-06","रस्सी की छोटी खाट","small woven rope cot foldable wooden frame रस्सी की छोटी खाट"],"96":["premium-dot-twohundred-props-a-09","बाँस का हाथ पंखा","bamboo hand fan semicircle red border बाँस का हाथ पंखा"],"101":["premium-dot-twohundred-props-a-14","रंगीन रजाई","folded colorful patchwork quilt with neat stack रंगीन रजाई"],"102":["premium-dot-twohundred-props-a-15","किसान की बड़ी टोकरी","large straw farming basket with leather strap किसान की बड़ी टोकरी"],"168":["premium-dot-fivehundred-props-d-01","रोटी की टोकरी","रोटी की टोकरी covered wicker roti basket"],"171":["premium-dot-fivehundred-props-d-04","लकड़ी का दही मथानी","लकड़ी का दही मथानी traditional wood churner tool"]};
 const room={"61": ["premium-dot-v4-red-hand-pump", "लाल हैंडपंप", "hand pump water village हैंडपंप चापाकल"], "65": ["premium-dot-v5-antique-lock", "पुराना पीतल का ताला और चाबी", "brass padlock key tala chabi ताला चाबी"], "74": ["premium-dot-hundred-props-03", "बंद लकड़ी का खजाना संदूक", "rustic wooden treasure chest closed बंद लकड़ी का खजाना संदूक"], "75": ["premium-dot-hundred-props-04", "पुराना गोल डायल वाला टेलीफोन", "vintage black rotary telephone पुराना गोल डायल वाला टेलीफोन"], "78": ["premium-dot-hundred-props-07", "बाँसुरी", "bamboo flute natural wood color बाँसुरी"], "97": ["premium-dot-twohundred-props-a-10", "लाल सफेद छाता", "open checked cloth umbrella red and white लाल सफेद छाता"], "99": ["premium-dot-twohundred-props-a-12", "टेबल घड़ी", "white desk clock with roman-free simple marks टेबल घड़ी"], "100": ["premium-dot-twohundred-props-a-13", "कागज की लालटेन", "old paper lantern with red flower motif कागज की लालटेन"], "184": ["premium-dot-fivehundred-props-e-01", "पुराना लकड़ी रेडियो", "पुराना लकड़ी रेडियो vintage wooden tabletop radio no lettering"], "185": ["premium-dot-fivehundred-props-e-02", "पीतल की टेबल लैंप", "पीतल की टेबल लैंप traditional brass table lamp with cream shade"], "186": ["premium-dot-fivehundred-props-e-03", "तस्वीर का लकड़ी फ्रेम", "तस्वीर का लकड़ी फ्रेम empty carved wooden standing frame"], "187": ["premium-dot-fivehundred-props-e-04", "बुना हुआ रँगीन सोफा तकिया", "बुना हुआ रँगीन सोफा तकिया colorful embroidered cushion"], "188": ["premium-dot-fivehundred-props-e-05", "बड़ी गद्देदार कुर्सी", "बड़ी गद्देदार कुर्सी vintage upholstered armchair"], "190": ["premium-dot-fivehundred-props-e-07", "लकड़ी का दीवान", "लकड़ी का दीवान small wooden divan with cushion"], "197": ["premium-dot-fivehundred-props-e-14", "पुराना पीतल आईना", "पुराना पीतल आईना handheld brass mirror"], "199": ["premium-dot-fivehundred-props-e-16", "धातु का कोयला इस्त्री", "धातु का कोयला इस्त्री old iron charcoal clothes iron"]};
-const entries=[...Object.entries(catalog),...Object.entries(home),...Object.entries(room)].map(([k,[source,name,search]])=>{
- const code=Number(k),portrait=[61,99,100,185,188,197,13,16,96,171,218,220,222,225,226,227,228].includes(code);
- return {id:'uhd-'+source,source,code,kind:'prop',name,category:'मूल 4K • गाँव और खेती',search:source+" "+search,rect:[0,0,portrait?2160:3840,portrait?3840:2160]};
+const kitchen={"15": ["premium-diya", "पीतल का दीया", "brass diya oil lamp deepak"], "17": ["premium-chakki", "पत्थर की चक्की", "chakki grinding stone mill"], "18": ["premium-lantern", "लालटेन", "lantern lamp lalten"], "79": ["premium-dot-hundred-props-08", "पीतल की पुरानी लालटेन", "old brass lantern with warm light पीतल की पुरानी लालटेन"], "43": ["premium-iron-kadai", "लोहे की कड़ाही", "kadai iron pan cooking कड़ाही बर्तन रसोई"], "60": ["premium-dot-v4-pressure-cooker", "स्टील का प्रेशर कुकर", "pressure cooker cooking कुकर रसोई"], "63": ["premium-dot-v4-brass-kettle", "पीतल की चाय केतली", "brass kettle tea chai केतली चाय"], "66": ["premium-dot-v5-woven-lamp", "बुना हुआ मिट्टी का जलता दीया", "oil lamp diya mud दीप दीया दीपक"], "72": ["premium-dot-hundred-props-01", "स्टील का दूध का कनस्तर", "single tall stainless steel milk can with lid स्टील का दूध का कनस्तर"], "84": ["premium-dot-hundred-props-13", "हैंडल वाला पीतल का जग", "brass water pitcher with handle हैंडल वाला पीतल का जग"], "85": ["premium-dot-hundred-props-14", "स्टील का कटोरा और करछी", "stainless steel dinner bowl with ladle स्टील का कटोरा और करछी"], "88": ["premium-dot-twohundred-props-a-01", "अगरबत्ती स्टैंड", "traditional brass incense holder with three sticks अगरबत्ती स्टैंड"], "89": ["premium-dot-twohundred-props-a-02", "चाय की छलनी", "stainless steel tea strainer with handle चाय की छलनी"], "90": ["premium-dot-twohundred-props-a-03", "मिट्टी का जल फिल्टर", "round earthen clay water filter with spigot मिट्टी का जल फिल्टर"], "92": ["premium-dot-twohundred-props-a-05", "मसाले का डिब्बा", "wooden spice box with seven colored spices मसाले का डिब्बा"], "94": ["premium-dot-twohundred-props-a-07", "ओखली और मूसल", "brown clay mortar and stone pestle ओखली और मूसल"], "124": ["premium-dot-fivehundred-props-a-05", "लोहे का तवा", "लोहे का तवा cast iron flat griddle with handle"], "126": ["premium-dot-fivehundred-props-a-07", "सिल बट्टा", "सिल बट्टा traditional stone grinding slab and roller"], "127": ["premium-dot-fivehundred-props-a-08", "काँच का मसाला जार", "काँच का मसाला जार clear glass spice jar with red spice"], "130": ["premium-dot-fivehundred-props-a-11", "मिट्टी का धूप दीप", "मिट्टी का धूप दीप terracotta incense lamp unlit"], "131": ["premium-dot-fivehundred-props-a-12", "लकड़ी की मसाला चम्मच", "लकड़ी की मसाला चम्मच wooden spice scoop"], "134": ["premium-dot-fivehundred-props-a-15", "ताम्र चम्मच करछुल", "ताम्र चम्मच करछुल copper ladle"], "132": ["premium-dot-fivehundred-props-a-13", "पीतल की छलनी", "पीतल की छलनी brass sieve"], "170": ["premium-dot-fivehundred-props-d-03", "दूध दुहने की बाल्टी", "दूध दुहने की बाल्टी traditional steel milk pail"], "173": ["premium-dot-fivehundred-props-d-06", "रंगीन चीनी मिट्टी की केतली", "रंगीन चीनी मिट्टी की केतली porcelain patterned teapot"], "176": ["premium-dot-fivehundred-props-d-09", "काँच की मिठाई प्लेट", "काँच की मिठाई प्लेट glass dessert dish and spoon"], "177": ["premium-dot-fivehundred-props-d-10", "चाय का सिरेमिक कप", "चाय का सिरेमिक कप ceramic teacup on saucer"], "179": ["premium-dot-fivehundred-props-d-12", "लोहे की गहरी कड़ाही", "लोहे की गहरी कड़ाही deep cast iron wok with handles"], "180": ["premium-dot-fivehundred-props-d-13", "रसोई का लकड़ी मसाला रैक", "रसोई का लकड़ी मसाला रैक small wooden spice rack with jars"], "183": ["premium-dot-fivehundred-props-d-16", "स्टील का पुराना दूध डिब्बा", "स्टील का पुराना दूध डिब्बा traditional lidded milk can with carry handle"], "55": ["premium-coin-pouch", "सोने के सिक्कों की थैली", "coin pouch gold money bag सिक्के धन धनकी थैली सोना"], "70": ["premium-dot-v8-peacock-fan", "शाही मोरपंख का पंखा", "royal peacock feather fan मोरपंख पंखा शाही"], "71": ["premium-dot-v8-ghungroo", "लाल पट्टी वाले पीतल के घुँघरू", "ghungroo ghunghroo anklet dance घुँघरू घुंघरू नृत्य"], "87": ["premium-dot-hundred-props-16", "पुरानी सिलाई मशीन", "wooden sewing machine on a small wood base पुरानी सिलाई मशीन"], "121": ["premium-dot-fivehundred-props-a-02", "चाँदी की पायल जोड़ी", "चाँदी की पायल जोड़ी pair silver anklets"], "125": ["premium-dot-fivehundred-props-a-06", "लकड़ी की रोटी चकला बेलन", "लकड़ी की रोटी चकला बेलन wooden rolling board and pin set"], "181": ["premium-dot-fivehundred-props-d-14", "रोटी रखने का कपड़ा", "रोटी रखने का कपड़ा folded patterned cotton roti cloth"], "189": ["premium-dot-fivehundred-props-e-06", "बाँस की आराम कुर्सी", "बाँस की आराम कुर्सी bamboo rocking chair"], "191": ["premium-dot-fivehundred-props-e-08", "पीतल की छोटी संदूकची", "पीतल की छोटी संदूकची ornate miniature brass chest"], "192": ["premium-dot-fivehundred-props-e-09", "पुरानी कपड़े की गठरी", "पुरानी कपड़े की गठरी tied fabric bundle"], "194": ["premium-dot-fivehundred-props-e-11", "सूत की चरखी", "सूत की चरखी traditional spinning wheel"], "195": ["premium-dot-fivehundred-props-e-12", "सिलाई की मशीन", "सिलाई की मशीन old manual sewing machine"], "196": ["premium-dot-fivehundred-props-e-13", "लाल मेज़पोश", "लाल मेज़पोश folded red patterned tablecloth"], "198": ["premium-dot-fivehundred-props-e-15", "सिरेमिक साबुनदानी", "सिरेमिक साबुनदानी ceramic soap dish"]};
+const entries=[...Object.entries(catalog),...Object.entries(home),...Object.entries(room),...Object.entries(kitchen)].map(([k,[source,name,search]])=>{
+ const code=Number(k),portrait=[18,55,70,72,79,84,88,90,94,127,130,170,183,192,61,99,100,185,188,197,13,16,96,171,218,220,222,225,226,227,228].includes(code);
+ return {id:'uhd-'+source,source,code,kind:'prop',name,category:kitchen[k]?'मूल 4K • घर और रसोई':'मूल 4K • गाँव और खेती',search:source+" "+search,rect:[0,0,portrait?2160:3840,portrait?3840:2160]};
 });
 const cache=new Map();
 function bounds(code){
