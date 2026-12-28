@@ -97,10 +97,15 @@
         abort(signal);if(failure)throw failure;const n=Math.min(count,total-at);
         const input=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:channels,timestamp:Math.round(at*1e6/48000),data:samplePCM(buffer,at,n,channels)});
         try{enc.encode(input);}finally{input.close();}
-        if(enc.encodeQueueSize>12)await enc.flush();if(at%(count*25)===0){progress?.(at/total);await pause();}
+        // Drain the submission queue without flushing Opus mid-stream. Chrome's
+        // AudioEncoder flush emits a padded final packet; repeated flushes can
+        // create duplicate packet timestamps and audible overlap in WebM.
+        while(enc.encodeQueueSize>12){abort(signal);if(failure)throw failure;await pause();}
+        if(at%(count*25)===0){progress?.(at/total);await pause();}
       }
       await enc.flush();if(failure)throw failure;
       if(!chunks.length)throw Error('आवाज़ एन्कोड नहीं हुई।');
+      if(chunks.some((c,i)=>!Number.isFinite(c.timestamp)||(i>0&&c.timestamp<=chunks[i-1].timestamp)))throw Error('आवाज़ के पैकेट का समय मेल नहीं खाता।');
       if(privateData&&new TextDecoder().decode(privateData.slice(0,8))!=='OpusHead')privateData=undefined;
       return {audio:chunks,channels,opusPrivate:privateData};
     }finally{try{enc.close();}catch(_){}}
