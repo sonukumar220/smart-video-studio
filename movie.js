@@ -182,17 +182,20 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
  el('filmEdit').onclick=()=>Editor.film.go(index(),'lines',0)
  el('filmPause').onclick=()=>task?.abort()
  function run(id,fn){
-  el(id).onclick=async()=>{
+  const execute=async batch=>{
    if(task||Editor.projectId!==current||desk.hidden)return
    const d=Editor.doc,owner=current,ctl=task=new AbortController(),signal=ctl.signal
    const stale=()=>signal.aborted||current!==owner||d!==Editor.doc
-   const tell=t=>{if(current===owner)note(t)}
+   const tell=t=>{if(current===owner)note((batch?.label||"")+t)}
    const lock=b=>{desk.querySelectorAll('button:not(#filmPause),select,input').forEach(x=>x.disabled=b);el('filmPause').disabled=!b}
    lock(true);el('filmProgress').value=0
-   try{const done=await fn(d,tell,stale,signal,owner);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}}
-   catch(e){tell('त्रुटि • '+e.message)}
+   try{const done=await fn(d,tell,stale,signal,owner,batch);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}
+    return {ok:!stale()&&done!==false,paused:stale(),warnings:batch?.warnings,error:el('filmNote').textContent}}
+   catch(e){tell('त्रुटि • '+e.message);return {paused:stale(),error:e.message}}
    finally{if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
   }
+  el(id).onclick=()=>execute(null)
+  if(id==='filmLocal')window.recordStoryBatch=b=>b.owner===current?execute(b):null
  }
  run('filmVoice',async(d,tell,stale,signal,id)=>{
   const update=(msg,stats)=>{
@@ -213,12 +216,18 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    list.append(b)
   }
  }
- async function scan(d,tell,stale,localRes){
+ async function scan(d,tell,stale,localRes,batch){
   const issues=await Editor.film.check(d,tell,stale)
   if(localRes)issues.push(...MovieTools.localPartWarnings(d.scenes,localRes))
   if(stale())return false
   show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')
   if(issues.length)desk.querySelector('details').open=true
+  if(batch){
+   batch.warnings=issues.length
+   const broken=issues.find(x=>/फ़ाइल नहीं खुली|रिकॉर्ड गायब|अवधि गलत|लोड नहीं हुआ/.test(x.msg))
+   if(broken)throw Error(broken.msg)
+   return true
+  }
   return !issues.length||confirm(issues.length+' सुझाव हैं। फिर भी रेंडर करें?')
  }
  run('filmCheck',async(d,tell,stale)=>{const issues=await Editor.film.check(d,tell,stale);if(!stale()){show(issues);tell(issues.length+' सुझाव • सुधार के लिए सीन चुनें')}})
@@ -243,10 +252,10 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error||Error('स्टोरेज खाली करें'))
   })
  }
- run('filmLocal',async(d,tell,stale,signal,id)=>{
+ run('filmLocal',async(d,tell,stale,signal,id,batch)=>{
   if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream)throw Error('यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं। PC जॉब चुनें।')
   const res=el('filmRes').value
-  if(!await scan(d,tell,stale,res)||stale())return false
+  if(!await scan(d,tell,stale,res,batch)||stale())return false
   const groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key=(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
@@ -278,7 +287,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('जाँच के दौरान प्रोजेक्ट बदला। फिर शुरू करें।')
     const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
-    link(blob,name)
+    link(blob,name);batch?.parts.push(blob)
     if(!ok)unverified.push(j+1)
     else if(fresh)await chunk(db,k,blob)
     if(stale())return

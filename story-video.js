@@ -890,11 +890,107 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  };
  const box=document.createElement('section');
  box.style.cssText='margin-top:16px;border-top:1px solid #54718c;padding-top:14px;overflow-wrap:anywhere';
- box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। हर वीडियो का MP4 उसके एडिटर से निकालें।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
+ box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। MP4 क्रम से बनेंगे। टैब बंद करने से पहले डाउनलोड करें।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
  el('story-local').append(box);
  const [add,run,stop]=box.querySelectorAll('button'),files=box.querySelector('input'),list=box.querySelector('ol'),status=box.lastElementChild;
  const jobs=[];
  let running=false,halt=false;
+ const batch=document.createElement('button');
+ batch.type='button';batch.className='primary';batch.textContent='सभी वीडियो MP4 एक्सपोर्ट • 720p';
+ const saved=document.createElement('button');saved.type='button';saved.textContent='सभी सेव किए हुए वीडियो जोड़ें';
+ stop.before(saved,batch);
+ saved.onclick=async()=>{
+  if(busy)return;busy=true;draw();let n=0;
+  try{
+   for(const p of load()){
+    if(!p.id||p.movieDub||jobs.some(j=>j.id===p.id))continue;
+    const d=await SVSStore.loadDoc(p.id);if(!d?.scenes?.length)continue;
+    jobs.push({id:p.id,title:p.title||'वीडियो',ratio:d.ratio||p.ratio,count:d.scenes.length,track:'सेव प्रोजेक्ट'});n++;
+   }
+   status.textContent=n+' सेव वीडियो जोड़े। जिनकी ज़रूरत नहीं है उन्हें सूची से हटाएँ।';
+  }catch(e){status.textContent=e.message}finally{busy=false;draw()}
+ };
+ const pack=document.createElement('button');pack.type='button';pack.textContent='तैयार MP4 एक ZIP में डाउनलोड करें';batch.after(pack);
+ function openBatch(id){
+  return new Promise((resolve,reject)=>{
+   const dest='#p/'+id+'/editor';
+   function end(ok){
+    clearTimeout(timer);document.removeEventListener('movie-open',opened);window.removeEventListener('hashchange',changed);
+    if(ok)resolve();else reject(Error('एडिटर नहीं खुला। दोबारा प्रयास करें।'));
+   }
+   function opened(e){if(e.detail===id&&location.hash===dest)end(true)}
+   function changed(){if(location.hash!==dest){halt=true;end(false)}}
+   const timer=setTimeout(()=>end(false),90000);
+   document.addEventListener('movie-open',opened);window.addEventListener('hashchange',changed);
+   go(dest.slice(1));
+  });
+ }
+ batch.onclick=async()=>{
+  if(busy)return;
+  if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream||!window.recordStoryBatch){
+   status.textContent='MP4 के लिए नया Chrome खोलें। आप प्रोजेक्ट अलग से सेव कर सकते हैं।';return;
+  }
+  const todo=jobs.filter(j=>!j.done);
+  if(!confirm(todo.length+' वीडियो क्रम से बनेंगे। बिना रिकॉर्डिंग के केवल कैप्शन होंगे। सुझावों के साथ भी एक्सपोर्ट होगा। टैब खुला रखें। लंबे वीडियो भागों में मिलेंगे। जारी रखें?'))return;
+  busy=running=true;halt=false;buttons.forEach(b=>b.disabled=true);
+  let dest=location.hash;
+  try{
+   for(const [i,j] of todo.entries()){
+    if(halt||location.hash!==dest)break;
+    j.error='';j.state='तैयारी';draw();
+    try{
+     if(!j.id){
+      j.id=await saveStory(j,status);j.track=j.file?.name;j.file=null;j.raw='';
+     }
+     if(location.hash!==dest){halt=true;break}
+     const proj=getP(j.id);
+     if(!proj||proj.movieDub||!(await SVSStore.loadDoc(j.id))?.scenes?.length)throw Error('पहले प्रोजेक्ट जाँचें');
+     if(halt||location.hash!==dest){halt=true;break}
+     dest='#p/'+j.id+'/editor';
+     await openBatch(j.id);
+     const btn=el('filmLocal');btn.closest('details').open=true;
+     el('filmRes').value='720';el('filmFPS').value='25';
+     el('filmDesk').scrollIntoView({block:'start'});
+     const parts=[];
+     const result=await window.recordStoryBatch({owner:j.id,label:(i+1)+'/'+todo.length+' • '+j.title.slice(0,32)+' • ',parts});
+     if(result?.paused||location.hash!==dest){halt=true;j.state='रुका';break}
+     if(!result?.ok||!parts.length)throw Error(result?.error||'वीडियो की जाँच करें');
+     j.parts?.forEach(p=>URL.revokeObjectURL(p.url));
+     j.parts=parts.map((blob,n)=>({blob,url:URL.createObjectURL(blob),name:j.id.slice(0,10)+'-'+j.title.slice(0,45).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')+(parts.length>1?'-'+(n+1):'')+'.mp4'}));
+     j.done=true;j.state='MP4 तैयार'+(result.warnings?' • '+result.warnings+' सुझाव, एडिटर में जाँचें':'');
+    }catch(e){j.error=e.message||'फिर प्रयास करें';j.state=''}
+   }
+  }finally{
+   running=busy=false;buttons.forEach(b=>b.disabled=false);draw();
+   status.textContent=jobs.filter(j=>j.done).length+' / '+jobs.length+' वीडियो तैयार। बाकी के लिए फिर एक्सपोर्ट दबाएँ।';
+   if(location.hash===dest){go('workbench/story');setTimeout(()=>box.scrollIntoView({block:'start'}),120)}
+  }
+ };
+ // ZIP32 store mode. Only a stream chunk is read into JS at a time.
+ pack.onclick=async()=>{
+  if(busy)return;busy=true;draw();
+  try{
+   const items=jobs.flatMap(j=>j.parts||[]),out=[],dir=[],enc=new TextEncoder();
+   if(items.length>=65535||items.reduce((a,p)=>a+p.blob.size+1024,22)>=4294967295)throw Error('ZIP बहुत बड़ी है। नीचे MP4 अलग डाउनलोड करें।');
+   const table=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
+   let offset=0,size=0;
+   for(const [i,p] of items.entries()){
+    status.textContent='ZIP • '+(i+1)+' / '+items.length;
+    const name=enc.encode((i+1)+'-'+p.name),reader=p.blob.stream().getReader();
+    let crc=-1;
+    while(true){const {value,done}=await reader.read();if(done)break;for(const b of value)crc=table[(crc^b)&255]^(crc>>>8)}
+    const h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,2048,true);h.setUint16(12,33,true);
+    h.setUint32(14,~crc,true);h.setUint32(18,p.blob.size,true);h.setUint32(22,p.blob.size,true);h.setUint16(26,name.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);new Uint8Array(c.buffer,6,26).set(new Uint8Array(h.buffer,4));c.setUint32(42,offset,true);
+    out.push(h,name,p.blob);dir.push(c,name);offset+=30+name.length+p.blob.size;size+=46+name.length;
+   }
+   const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,items.length,true);end.setUint16(10,items.length,true);end.setUint32(12,size,true);end.setUint32(16,offset,true);
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...out,...dir,end],{type:'application/zip'}));a.download='Smart-Videos.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+   status.textContent=items.length+' MP4 की ZIP तैयार।';
+  }catch(e){status.textContent=e.message}finally{busy=false;draw()}
+ };
+
  function draw(){
   list.replaceChildren();
   for(const job of jobs){
@@ -904,13 +1000,15 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    if(job.id){
     const link=document.createElement('a');link.href='#p/'+job.id+'/editor';link.textContent='एडिटर खोलें';link.style.color='#82e7ff';row.append(link);
    }
+   for(const p of job.parts||[]){const a=document.createElement('a');a.style.cssText='display:block;color:#82e7ff;padding:8px';a.href=p.url;a.download=p.name;a.textContent='डाउनलोड • '+p.name;row.append(a)}
    if(!busy){
     const remove=document.createElement('button');remove.type='button';remove.textContent='सूची से हटाएँ';
-    remove.onclick=()=>{if(!job.id&&!confirm('यह कहानी अभी सेव नहीं हुई। सूची से हटाएँ?'))return;jobs.splice(jobs.indexOf(job),1);draw()};row.append(remove);
+    remove.onclick=()=>{if(!job.id&&!confirm('यह कहानी अभी सेव नहीं हुई। सूची से हटाएँ?'))return;job.parts?.forEach(p=>URL.revokeObjectURL(p.url));jobs.splice(jobs.indexOf(job),1);draw()};row.append(remove);
    }
    list.append(row);
   }
   run.disabled=busy||!jobs.some(j=>!j.id);files.disabled=add.disabled=busy;
+  saved.disabled=busy;batch.disabled=busy||!jobs.some(j=>!j.done);pack.hidden=!jobs.some(j=>j.parts?.length);pack.disabled=busy;
   stop.hidden=!running;stop.disabled=halt;
  }
  function enqueue(raw,title,file,demo){
