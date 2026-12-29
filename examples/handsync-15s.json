@@ -1,0 +1,236 @@
+{
+ "svsJob": 1,
+ "title": "हाथ में वस्तु + हिंदी लिप-सिंक नमूना",
+ "settings": {
+  "res": "720",
+  "fps": 25,
+  "tts": true,
+  "ttsEngine": "edge",
+  "ratio": "16:9",
+  "subtitles": true,
+  "gap": 0.12
+ },
+ "doc": {
+  "v": 1,
+  "ratio": "16:9",
+  "styleDefault": "village",
+  "subtitles": true,
+  "charStyle": "desi2d",
+  "media": [],
+  "cast": [
+   {
+    "id": "m",
+    "name": "रामू दूधवाला",
+    "rig": {
+     "kind": "human",
+     "preset": "",
+     "body": "man",
+     "fem": false,
+     "belly": true,
+     "horror": false,
+     "skin": "#e3a772",
+     "hair": {
+      "style": "short",
+      "color": "#16100c"
+     },
+     "outfit": {
+      "style": "kurta_dhoti",
+      "top": "#6f7075",
+      "bottom": "#fbfaf3",
+      "accent": "#4a4a4f"
+     },
+     "acc": {
+      "mustache": "thick"
+     },
+     "eye": "#2b1a10",
+     "style": "desi2d",
+     "size": 1,
+     "wide": 1.08,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-MadhurNeural",
+      "rate": "+12%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-MadhurNeural",
+     "rate": "+12%"
+    },
+    "look": "",
+    "assetId": null
+   },
+   {
+    "id": "w",
+    "name": "कमला",
+    "rig": {
+     "kind": "human",
+     "preset": "",
+     "body": "woman",
+     "fem": true,
+     "belly": false,
+     "horror": false,
+     "skin": "#dc9e6a",
+     "hair": {
+      "style": "bun",
+      "color": "#16100c"
+     },
+     "outfit": {
+      "style": "saree",
+      "top": "#e8641b",
+      "bottom": "#e8641b",
+      "accent": "#14705a"
+     },
+     "acc": {
+      "bindi": true
+     },
+     "eye": "#2b1a10",
+     "style": "desi2d",
+     "size": 1,
+     "wide": 1,
+     "head": 1,
+     "voice": {
+      "name": "hi-IN-SwaraNeural",
+      "rate": "+12%"
+     }
+    },
+    "voice": {
+     "name": "hi-IN-SwaraNeural",
+     "rate": "+12%"
+    },
+    "look": "",
+    "assetId": null
+   }
+  ],
+  "scenes": [
+   {
+    "id": "s1",
+    "name": "ईमानदार दूधवाला",
+    "dur": 15,
+    "fx": {},
+    "charStyle": "desi2d",
+    "lines": [
+     {
+      "id": "l0",
+      "castId": "w",
+      "speaker": "कमला",
+      "text": "सुनिए जी, दूध में थोड़ा पानी मिला दो।",
+      "expr": "thinking",
+      "sub": true,
+      "start": 0,
+      "dur": 3
+     },
+     {
+      "id": "l1",
+      "castId": "m",
+      "speaker": "रामू",
+      "text": "नहीं! बेईमानी का फल कभी मीठा नहीं होता।",
+      "expr": "angry",
+      "sub": true,
+      "start": 0,
+      "dur": 3
+     },
+     {
+      "id": "l2",
+      "castId": "w",
+      "speaker": "कमला",
+      "text": "अच्छा बाबा, यह लोटा भी ले जाओ।",
+      "expr": "sad",
+      "sub": true,
+      "start": 0,
+      "dur": 3
+     },
+     {
+      "id": "l3",
+      "castId": "m",
+      "speaker": "रामू",
+      "text": "धन्यवाद, कमला।",
+      "expr": "happy",
+      "sub": true,
+      "start": 0,
+      "dur": 3
+     }
+    ],
+    "cam": {
+     "mode": "dialogue",
+     "zoom": 1.12
+    },
+    "layers": [
+     {
+      "id": "bg",
+      "kind": "bg",
+      "name": "आँगन",
+      "proc": "desi_aangan",
+      "start": 0,
+      "dur": 15,
+      "locked": true,
+      "keys": []
+     },
+     {
+      "id": "cm",
+      "kind": "char",
+      "castId": "m",
+      "name": "रामू",
+      "start": 0,
+      "dur": 15,
+      "action": "idle",
+      "expr": "neutral",
+      "autoGesture": true,
+      "listen": true,
+      "eyeAct": true,
+      "flip": false,
+      "grips": {
+       "R": "doodh_can"
+      },
+      "gripTrack": [
+       {
+        "t": 11.4,
+        "L": "lota"
+       }
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.39,
+        "y": 0.93,
+        "s": 0.66
+       }
+      ]
+     },
+     {
+      "id": "cw",
+      "kind": "char",
+      "castId": "w",
+      "name": "कमला",
+      "start": 0,
+      "dur": 15,
+      "action": "idle",
+      "expr": "neutral",
+      "autoGesture": true,
+      "listen": true,
+      "eyeAct": true,
+      "flip": true,
+      "grips": {
+       "R": "lota"
+      },
+      "gripTrack": [
+       {
+        "t": 11.4,
+        "R": ""
+       }
+      ],
+      "keys": [
+       {
+        "t": 0,
+        "x": 0.61,
+        "y": 0.93,
+        "s": 0.63
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "assets": {},
+ "created": "2026-12-28T11:51:31.794Z"
+}

@@ -693,6 +693,7 @@
     if (P.namaste) { const T = [g.shX * 0.35, g.shY + (g.hipY - g.shY) * 0.36]; A.f = chain(shs.f, ik(shs.f, [T[0] + 0.4, T[1]], g.ua, g.fa, 1), g.ua, g.fa); A.b = chain(shs.b, ik(shs.b, [T[0] - 0.4, T[1]], g.ua, g.fa, -1), g.ua, g.fa); }
     const [ra0, ra1, ra2] = g.rA, [rl0, rl1, rl2] = g.rL;
     const sleeve = { kurta_dhoti: 'full', kurta_pajama: 'full', shirt_pant: 'full', salwar: 'elbow', school: 'half', frock: 'puff', saree: 'half', vest_lungi: 'none' }[st] || 'full';
+    let lateHeld = null;
     const drawArm = (k, back) => lean(() => {
       const [S, E, Hd] = A[k], dk = back ? -0.1 : 0;
       limbs(c, [[S, E, ra0, ra1], [E, Hd, ra1, ra2]], shade(skin, dk), OL, sOL);
@@ -703,7 +704,10 @@
       else if (sleeve === 'elbow') { const M = [S[0] + (E[0] - S[0]) * 1.05, S[1] + (E[1] - S[1]) * 1.05]; limbs(c, [[S, M, ra0 * 1.25, ra1 * 1.3]], scol, OL, sl); }
       else if (sleeve === 'half') { const M = [S[0] + (E[0] - S[0]) * 0.48, S[1] + (E[1] - S[1]) * 0.48]; limbs(c, [[S, M, ra0 * 1.22, ra0 * 1.12]], scol, OL, sl); if (st === 'saree') dotsAlong(c, [M[0] - 1.3, M[1]], [M[0] + 1.3, M[1]], 3, 0.25, gold); }
       else if (sleeve === 'puff') { const M = [S[0] + (E[0] - S[0]) * 0.35, S[1] + (E[1] - S[1]) * 0.35]; shape(c, cc => cc.ellipse((S[0] + M[0]) / 2, (S[1] + M[1]) / 2, ra0 * 1.6, ra0 * 1.35, 0, 0, 2 * PI), hgrad(c, S[0] - 3, S[0] + 3, scol), OL, sl); }
-      if (P.hold && P.hold[k] && !P.namaste) { drawHeld(c, Hd, E, sp, g, P.hold[k], OL, sOL, o.t); return; }
+      if (P.hold && P.hold[k] && !P.namaste) {
+        // A prop in the far hand would vanish behind the torso: draw the forearm, fist and prop later, over the body.
+        if (back && k === 'b' && !P.front) { lateHeld = { Hd, E, info: P.hold[k], dk }; return; }
+        drawHeld(c, Hd, E, sp, g, P.hold[k], OL, sOL, o.t); return; }
       drawHand(c, Hd, E, sp, g, P.handsOpen || P.namaste, OL, sOL);
       if (k === 'f' && sp.acc.stick && !P.namaste) { limbs(c, [[[Hd[0] + 1, Hd[1] - 7], [Hd[0] + 4.5, -ground + lift + 0.3], 0.75, 0.65]], '#7a5230', OL, '#3e2a18'); drawHand(c, Hd, E, sp, g, false, OL, sOL); }
       if (k === 'b' && sp.acc.book && !P.namaste && !P.front && P.arm.b[0] < 1) { c.save(); c.translate(Hd[0], Hd[1]); c.rotate(-0.25); shape(c, cc => cc.rect(-3.2, -5.5, 6.4, 8.5), vgrad(c, -5.5, 3, '#d32f2f', '#8e1b1b'), OL, '#4a0e0e'); c.fillStyle = '#fff8e1'; c.fillRect(-2.6, -5.2, 0.9, 7.8); c.restore(); drawHand(c, Hd, E, sp, g, false, OL, sOL); }
@@ -862,6 +866,8 @@
     }
     });
     if (P.front) drawArm('b', false);
+    if (lateHeld) lean(() => { const { Hd, E, info, dk } = lateHeld, M = [E[0] + (Hd[0] - E[0]) * 0.35, E[1] + (Hd[1] - E[1]) * 0.35];
+      limbs(c, [[M, Hd, ra1 * 0.92, ra2]], shade(skin, dk), OL, sOL); drawHeld(c, Hd, E, sp, g, info, OL, sOL, o.t); });
     drawArm('f', false);
     if (o.skel) { // 🦴 skeleton mode: bones + joints over the character (builder preview)
       const bone = (pts, col) => { c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1.5; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();

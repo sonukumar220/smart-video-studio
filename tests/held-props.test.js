@@ -46,4 +46,10 @@ assert.ok(diff(can, reached) > 1500, 'prop follows the reaching arm');
 let grey = 0;
 for (let y = 180; y < 330; y++) for (let x = 120; x < 260; x++) { const i = (y * 300 + x) * 4; if (Math.abs(can[i] - 212) < 18 && Math.abs(can[i + 1] - 219) < 18 && Math.abs(can[i + 2] - 225) < 18) grey++; }
 assert.ok(grey > 300, 'can body beside the hand: ' + grey);
+// A prop in the far (L) hand stays visible over the torso instead of vanishing behind it.
+const lota = render({ L: 'lota' });
+let brass = 0; for (let i = 0; i < lota.length; i += 4) if (lota[i] > 170 && lota[i + 1] > 110 && lota[i + 1] < 220 && lota[i + 2] < 90) brass++;
+assert.ok(brass > 2500, 'whole far-hand lota drawn over the body, not hidden behind it: ' + brass);
+const both = render({ R: 'doodh_can', L: 'lota' });
+assert.ok(diff(can, both) > 400, 'lota visible while the near hand holds the can');
 console.log('Held prop tests passed');
