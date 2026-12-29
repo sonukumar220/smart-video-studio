@@ -684,7 +684,8 @@
     }
     return {grips,gripReach:Object.keys(reach).length?reach:undefined};
   }
-  function smoothMouth(scene,L,t,ts) {
+  function smoothMouth(scene,L,t,ts,art) {
+    if(art)art.teeth=0;
     const kit=PUP().KIT.MOUTH, rest=kit.X;
     if(!ts.talking)return rest;
     const line=ts.line, own=line?.audioId&&line.lip?.length;
@@ -764,6 +765,28 @@
       }
       if(a[0] && prev[0])pose[0]=.88*pose[0]+.12*prev[0];
       if(!c[0])pose[0]*=.8;
+    }
+    // Ease into and out of a timed lip seal. Do not create a vowel in
+    // silence, move the closure, or override a hand-keyed shape.
+    if(timed&&L.softLips!==false&&pose[0]>.085){
+      let near=0,teeth=0;
+      for(const h of hints){
+        if(h.a>at+.068)break;
+        if(h.b<at-.068)continue;
+        if(h.shape==='A'&&h.b-h.a>=.015){
+          const dist=Math.max(0,h.a-at,at-h.b);
+          near=Math.max(near,1-ease(dist/.068));
+        }
+        if(h.shape==='G'){
+          teeth=Math.max(teeth,ease((at-h.a+.025)/.05)*ease((h.b+.022-at)/.05));
+        }
+      }
+      pose[0]=lerp(pose[0],Math.min(.115,pose[0]),.61*near);
+      if(teeth){
+        pose[0]=lerp(pose[0],Math.min(.146,pose[0]),teeth);
+        pose[2]*=1-teeth;
+        if(art)art.teeth=teeth;
+      }
     }
     return pose;
   }
@@ -978,6 +1001,41 @@
     }
     return strength||Number(ts.talking);
   }
+  // Lip keys use clip-local seconds. Legacy projects had a fixed 120 ms window.
+  function lipHold(key){
+    return [40,80,120,160,200,240].includes(key?.ms)?key.ms:120;
+  }
+  function lipKeyAt(line,at){
+    if(!line?.audioId||!Array.isArray(line.lipKeys)||!Number.isFinite(at))return;
+    let best,distance=Infinity;
+    for(const k of line.lipKeys){
+      if(!k||k.id!==line.audioId||!Number.isFinite(k.t))continue;
+      const d=Math.abs(k.t-at),radius=lipHold(k)/2000;
+      // Half-open for new intervals: a 40 ms key centered halfway between
+      // two 25 fps frames is visible on exactly one. Keep old edge behavior.
+      const hit=k.ms==null?d<.05999:at>=k.t-radius-1e-8&&at<k.t+radius-1e-8;
+      if(hit&&(d<distance-1e-8||(Math.abs(d-distance)<1e-8&&k.t>best.t))){
+        best=k;distance=d;
+      }
+    }
+    return best;
+  }
+  function setLipKey(line,at,v,ms){
+    if(!line?.audioId||!Number.isFinite(at)||at<0||at>=line.dur||
+       !['A','B','C','D','E','F','G','H','X','reset'].includes(v))return false;
+    const keys=Array.isArray(line.lipKeys)?line.lipKeys:[];
+    if(v==='reset'){
+      const key=lipKeyAt(line,at);
+      if(!key)return false;
+      line.lipKeys=keys.filter(k=>k!==key);
+    }else{
+      // A correction at an adjacent frame must not erase another sound.
+      line.lipKeys=keys.filter(k=>k?.id!==line.audioId||Math.abs(k.t-at)>.00001);
+      line.lipKeys.push({id:line.audioId,t:at,v,ms:lipHold({ms})});
+    }
+    if(!line.lipKeys.length)delete line.lipKeys;
+    return true;
+  }
   function talkState(scene, L, t) {
     if(L.lipMode==='off')return {talking:false,vis:'X'};
     t-=(+L.lipOffset||0)/1000;
@@ -989,7 +1047,7 @@
     const line = (scene.lines || []).find(l => l.castId && l.castId === L.castId && t >= l.start && t < l.start + l.dur);
     if (line) {
       const P = PUP(), own = scene.lip && scene.lip[L.castId];
-      const key=line.audioId&&line.lipKeys?.find(k=>k.id===line.audioId&&Math.abs(t-line.start-k.t)<.05999);
+      const key=lipKeyAt(line,t-line.start);
       if(key)return {talking:true,manual:true,vis:key.v,line};
       if(line.lip?.length && line.audioId) return {talking:true,vis:P.visemeAt(line.lip,t-line.start),line};
       if (own && own.length) return { talking: true, vis: P.visemeAt(own, t), line };
@@ -1262,7 +1320,7 @@
         }
         if(['tara_v1','sheru_v1','moti_v1','kesar_v1'].includes(spec.preset))
           dialoguePose(L,ts.line,t,joints,action);
-        const vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts);
+        const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(!ts.talking&&reaction?.target===L&&reaction.mood==='surprised'&&joints.jaw>0)mouth[2]=.72;
         if(spec.atlas && !L.useRig){
@@ -1274,7 +1332,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,placement,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -1389,6 +1447,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { captionPhrase,wordActions,markWord,dialoguePose,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

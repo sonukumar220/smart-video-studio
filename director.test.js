@@ -262,3 +262,52 @@ assert.equal(timed.layers[0].keys[1].t,8);
   }finally{K.project=original}
   console.log('GLB ground clearance, reverse steps and authored ankle controls passed');
 }
+
+// Per-pose duration and overlap use the same clip time in preview and export.
+{
+  const line={start:1,dur:2,castId:'speaker',audioId:'a',text:'माफ़',lip:[[0,'D']]};
+  const layer={castId:'speaker',lipOffset:-30},sc={lines:[line]};
+  const at=t=>R.talkState(sc,layer,t+.97);
+  for(const ms of [40,80,120,160,200,240]){
+    for(const center of [.8,.82,.827]){
+      assert(R.setLipKey(line,center,'B',ms));
+      const visible=Array.from({length:50},(_,i)=>at(i/25)).filter(x=>x.manual);
+      assert.equal(visible.length,ms/40);
+      assert.equal(at(center).vis,'B');
+      assert(R.setLipKey(line,center,'reset'));
+      assert(!line.lipKeys);
+    }
+  }
+  assert(!R.setLipKey(line,-1,'A',40));
+  assert(!R.setLipKey(line,2,'A',40));
+  assert(!R.setLipKey(line,.4,'?',40));
+  assert(R.setLipKey(line,.4,'A',120));
+  assert(R.setLipKey(line,.44,'G',80));
+  assert.equal(at(.41).vis,'A');
+  assert.equal(at(.42).vis,'G');
+  assert.equal(at(.44).vis,'G');
+  assert.equal(line.lipKeys.length,2);
+  assert(R.setLipKey(line,.44,'X',40));
+  assert.equal(line.lipKeys.length,2);
+  assert.equal(at(.44).vis,'X');
+  assert.equal(R.lipKeyAt(JSON.parse(JSON.stringify(line)),.44).ms,40);
+  assert(R.setLipKey(line,.445,'reset'));
+  assert.equal(at(.44).vis,'A');
+  assert.equal(R.lipKeyAt({...line,audioId:'b'},.4),undefined);
+  line.lipKeys=[{t:.4,v:'C',id:'a'}];
+  assert.equal(at(.35).vis,'C');
+  assert(!at(.34).manual);
+  delete line.lipKeys;
+  line.wordSync={id:'a',text:line.text,rows:[{w:line.text,t:.5,d:.31,shapes:'ADG'}]};
+  const mouth=(t,l=layer,art={})=>R.smoothMouth(sc,l,t+.97,at(t),art);
+  const art={};
+  assert.equal(mouth(.53)[0],0);
+  assert(mouth(.59)[0]<mouth(.59,{...layer,softLips:false})[0]);
+  assert(mouth(.75,layer,art)[0]<.16&&art.teeth>.9);
+  mouth(.75,{...layer,softLips:false},art);
+  assert.equal(art.teeth,0);
+  R.setLipKey(line,.75,'D',40);
+  assert.deepEqual(mouth(.75,layer,art),require('./puppet').KIT.MOUTH.D);
+  assert.equal(art.teeth,0);
+  console.log('Lip hold lengths, adjacent keys, offsets, legacy timing, Hindi lip seal and teeth passed');
+}

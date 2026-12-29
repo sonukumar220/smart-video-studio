@@ -512,10 +512,11 @@
         const lids=J.blink!=null?openness:openness*(1-.09*joy-.15*sorrow-.18*anger-.07*thought);
         mesh=K.project(poseMap,view,lids,J.gaze||0,closed,sp.preset,curve);
         // Upper incisors follow the jaw projection and recede on rounded vowels.
-        const show=min(1,max(0,(gap-.115)*7))*max(0,1-1.65*pucker);
+        const contact=st.lipTeeth||0;
+        const show=max(contact,min(1,max(0,(gap-.115)*7))*max(0,1-1.65*pucker));
         if(!closed&&show>.09){
-          const tooth=u=>poseMap.Jaw(3.45*u,54.43+(.44*curve+.32)*u*u,21.88-.55*u*u);
-          for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),.46*show,'#fff2df',.04);
+          const tooth=u=>poseMap.Jaw(3.45*u,54.43-.86*contact+(.44*curve+.32)*u*u,21.88-.55*u*u);
+          for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),(.46+.18*contact)*show,'#fff2df',.04);
         }
         left=min(left,mesh.left);right=max(right,mesh.right);bottom=min(bottom,mesh.bottom);top=max(top,mesh.top);
         if(closed){
@@ -568,13 +569,14 @@
             for(let i=0;i<4;i++)rod(corner(i/4),corner((i+1)/4),(.42-.04*i)*min(1,abs(bend)*2),'#852531');
           }
           // Sample the upper arc on the same ellipsoid as the mouth cavity.
-          const show=min(1,max(0,(gap-.18)*4.8))*max(0,1-1.8*round);
+          const contact=st.lipTeeth||0;
+          const show=max(contact,min(1,max(0,(gap-.18)*4.8))*max(0,1-1.8*round));
           if(show>.08){
             const tooth=u=>{
-              const x=.65*u,y=.56-.15*u*u;
+              const x=.65*u,y=.56-.34*contact-.15*u*u;
               return poseMap.Mouth(4.176*x,55.44+2.052*y,22.788+.9*sqrt(1-x*x-y*y));
             };
-            for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),.39*show,'#fff2df',.04);
+            for(let i=-4;i<4;i++)rod(tooth(i/4),tooth((i+1)/4),(.39+.13*contact)*show,'#fff2df',.04);
           }
         }
       }

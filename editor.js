@@ -706,6 +706,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-fine-lip ${L.fineLip!==false?'checked':''}> आवाज़ की तीव्रता से होंठ मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> शब्द के बीच होंठ बंद करने का समय आवाज़ से मिलाएँ</label>
+      <label class="chk"><input type="checkbox" data-soft-lips ${L.softLips!==false?'checked':''}> शब्द के साथ होंठ धीरे खोलें और बंद करें</label>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
@@ -737,9 +738,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           </div><small>हाथ का इशारा खाली हाथ से खड़े होकर बोलते समय दिखेगा। आपकी तय मुद्रा पहले लागू होगी।</small></div>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
-      <p class="hint">अपने रिकॉर्ड किए गए डायलॉग पर समय चुनें। एक बदलाव लगभग 120 मिलीसेकंड तक दिखेगा। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
+      <label>होंठ की मुद्रा कितनी देर रखें
+        <select data-lip-hold style="min-height:44px;width:100%">
+          ${[40,80,120,160,200,240].map(ms=>`<option value="${ms}" ${R.lipHold({ms:L.lipHoldMs})===ms?'selected':''}>${ms} मिलीसेकंड</option>`).join('')}
+        </select>
+      </label>
+      <p class="hint">समय चुनें और नीचे मुद्रा दबाएँ। पीली पट्टी उसकी अवधि दिखाती है। दो पट्टियाँ मिलने पर सबसे पास वाली मुद्रा दिखेगी। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
       <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
-      <div class="mv-head">${Object.entries({A:'बंद · म',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button data-viseme="${v}">${name}</button>`).join('')}</div>
+      <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries({A:'बंद · म ब प',B:'हल्का खुला',H:'अ',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत · फ़ व',X:'आराम',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button type="button" style="min-height:44px" data-viseme="${v}">${name}</button>`).join('')}</div>
       <p class="hint">अपनी आवाज़ इस समय से चुने हुए पात्र की नई लाइन में लगेगी। अभ्यास मोड में बिना ऑडियो मुँह चलता है। मुँह के स्लाइडर को रीसेट करने से आवाज़ का नियंत्रण लौटता है।</p>
     </div>
     <div class="mv-head"><label>इस पात्र का रूप बदलें<select data-skin>${options(Object.fromEntries(Palace.list.map(a=>[a.key,a.name])),getSpec(L).atlas)}</select></label><button data-replace>सभी सीन में यही रूप लगाएँ</button></div>
@@ -800,7 +806,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         p.fillStyle='#cfa7ff';
         for(const b of R.speechBeats(line))p.fillRect(b.time*w/line.dur-3,h-13,6,13);
         p.fillStyle='#ffbf36';
-        for(const key of line.lipKeys||[])if(key.id===line.audioId)p.fillRect(key.t*w/line.dur-3,0,6,15);
+        for(const key of line.lipKeys||[])if(key?.id===line.audioId&&Number.isFinite(key.t)){
+          const x=key.t*w/line.dur,span=R.lipHold(key)*w/(1000*line.dur);
+          p.fillRect(x-span/2,6,Math.max(1,span),7);
+          p.fillRect(x-1,0,2,16);
+        }
         for(let i=0;i<wordRows.length;i++){
           p.fillStyle=i===+wordPick.value?'#fef08a':'#38bdf8';
           p.fillRect(wordRows[i].t*w/line.dur,0,3,i===+wordPick.value?h:17);
@@ -821,8 +831,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const vals=Motion.sample(L,local());
       const sound=R.talkState(sc,L,t);
       waveDraw(sound.line);
+      const activeKey=sound.manual&&R.lipKeyAt(sound.line,t-sound.line.start-offset());
       get('[data-sound-pos]').textContent=sound.line?.audioId?
-        (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(sound.manual?'अपना':'ऑटो'):'अपना डायलॉग चुनें';
+        (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(activeKey?'अपना · '+R.lipHold(activeKey)+' ms':'ऑटो'):'अपना डायलॉग चुनें';
       all('[data-viseme]').forEach(b=>{
         b.disabled=!!L.locked||!sound.line?.audioId||(b.dataset.viseme==='reset'&&!sound.manual);
         b.setAttribute('aria-pressed',String(!!sound.manual&&sound.vis===b.dataset.viseme));
@@ -953,15 +964,23 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       L.hindiLip=e.target.checked;if(L.hindiLip)L.smoothLip=true;
     },false);
     all('[data-nudge]').forEach(b=>b.onclick=()=>jump(R.clamp(local()+Number(b.dataset.nudge),0,Math.max(0,L.dur-.001))));
+    get('[data-lip-hold]').disabled=!!L.locked;
+    get('[data-soft-lips]').disabled=!!L.locked;
+    get('[data-soft-lips]').onchange=e=>{
+      if(L.locked)return;
+      dirty(()=>{
+        L.softLips=e.target.checked;
+        if(L.softLips)L.hindiLip=L.smoothLip=true;
+      },false);
+    };
     all('[data-viseme]').forEach(b=>b.onclick=()=>{
       const ln=R.talkState(sc,L,t).line;
       if(!ln?.audioId||L.locked)return;
       const at=t-ln.start-(+L.lipOffset||0)/1000,v=b.dataset.viseme;
+      const ms=R.lipHold({ms:+get('[data-lip-hold]').value});
       dirty(()=>{
-        ln.lipKeys=(ln.lipKeys||[]).filter(k=>k.id===ln.audioId&&Math.abs(k.t-at)>=(v==='reset'?.05999:.11999));
-        if(v!=='reset')ln.lipKeys.push({id:ln.audioId,t:at,v});
-        if(!ln.lipKeys.length)delete ln.lipKeys;
-      });
+        if(R.setLipKey(ln,at,v,ms)&&v!=='reset')L.lipHoldMs=ms;
+      },v!=='reset');
     });
     const steps=get('[data-step-sync]'),eyes=get('[data-eye-act]');
     if(steps)steps.onchange=e=>dirty(()=>{L.stepSync=e.target.checked;if(!L.stepSync)delete L.stepStyle},e.target.checked);
