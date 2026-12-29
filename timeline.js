@@ -21,6 +21,9 @@
     const shift=keys=>keys.map(a=>({...a,t:+(a.t-d).toFixed(4)}));
     if(L.joints)for(const [k,keys] of Object.entries(L.joints))L.joints[k]=shift(keys);
     if(L.angles)L.angles=shift(L.angles);
+    // Grip events are layer-local too. Keep previous and following events
+    // so the held item and reach envelope survive trims and splits.
+    if(Array.isArray(L.gripTrack))L.gripTrack=shift(L.gripTrack);
   }
   function trimStart(L, newStart, sceneDur) { // left handle: keep end fixed
     const end = L.start + L.dur, s = R.clamp(snap(newStart), 0, end - MIN), d = s - L.start;

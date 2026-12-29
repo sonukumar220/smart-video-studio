@@ -139,6 +139,9 @@
       const basis=rotateAxes&&transform?baseAxes.map(v=>view(modelVector(v))):axes;
       shape([x,y,z],[[basis[0],a*a],[basis[1],b*b],[basis[2],c*c]],col,gloss);
     }
+    function oval(center,basis,radii,col,gloss){
+      shape(center,basis.map((v,i)=>[view(modelVector(v)),radii[i]**2]),col,gloss);
+    }
     function rod(a,b,r,col,gloss=.08){
       const v=b.map((n,i)=>n-a[i]),len=Math.hypot(...v);
       const dir=view(modelVector(v.map(n=>n/(len||1))));
@@ -313,7 +316,7 @@
         const bud=at(0,13,1.47);
         for(let i=0;i<7;i++)sweep(bud,at(cos(i*.898)*2.9,sin(i*.898)*2.9+13,1.02),1.26,1.55,'#e63f68');
         dot(at(0,13,2.47),1.62,'#ffbb21');
-      }else if(item)M.grip({rod,ball,dot},d,wrist,s,J,item,skin);
+      }else if(item)M.grip({rod,ball,dot,oval},d,wrist,s,J,item,skin);
       else handModel(elbow,wrist,d,s);
     }
     function ring(a,b,r,col){
@@ -394,8 +397,13 @@
           const cant=skinned?-.09*joy-.13*surprise-.24*sorrow+.46*anger+.11*thought:(sad?-.24:angry?.46:0);
           const lift=skinned?1.8*surprise+thought*(.3+.8*d)+.34*joy:1.8*scared;
           joint('Brow'+s,0,0,d*cant,lift+(J.browLift||0));
-          joint('Arm'+s,-a('reach',held?20:salute?60:-d*24*gait*cos(phase)*(planted?.sign||1)),0,d*a('arm',wave?116:point?98:salute?-40:3*sin(cycle)));
-          joint((skinned?'Elbow':'Fore')+s,-a('bend',held?53:salute?47:wave?12:point?0:18+hop*24),0,wave?.33*sin(7*t):0);
+          // Both sides of a pickup meet in one pose. User-keyed joints
+          // retain priority and the object stays attached at the hand pivot.
+          const approach=st.gripReach?.[s]||0;
+          const toward=(rest,goal)=>rest+(goal-rest)*approach;
+          const forward=toward(held?20:salute?60:-d*24*gait*cos(phase)*(planted?.sign||1),48);
+          joint('Arm'+s,-a('reach',forward),0,d*a('arm',toward(wave?116:point?98:salute?-40:3*sin(cycle),24)));
+          joint((skinned?'Elbow':'Fore')+s,-a('bend',toward(held?53:salute?47:wave?12:point?0:18+hop*24,32)),0,wave?.33*sin(7*t):0);
           if(skinned){
             joint('Hand'+s,0,d*a('twist'),-d*a('wrist'));
             // Keep the existing grip anchor. Only unoccupied, unkeyed digits
@@ -403,8 +411,8 @@
             const palm=held?0:(J[s+'palm']||0);
             const opening=(k,lag)=>max(0,min(1,(J[s+k]??(100*palm*lag))/100));
             const thumb=opening('Thumb',.84);
-            joint('Thumb'+s,-a('curl',held?52:0)*.42*(1-thumb),-d*.25*thumb,d*(.08+.41*thumb),0,1+.13*thumb,1,-d*.52*thumb);
-            const curl=a('curl',held?64:0);
+            joint('Thumb'+s,-a('curl',toward(held?52:0,26))*.42*(1-thumb),-d*.25*thumb,d*(.08+.41*thumb),0,1+.13*thumb,1,-d*.52*thumb);
+            const curl=a('curl',toward(held?64:0,32));
             joint('Fingers'+s,-curl);
             const roll=J[s+'roll']||0;
             for(const [k,fan,len] of [['Index',-.19,.87],['Middle',0,1.04],['Outer',.23,.72]]){
@@ -417,12 +425,12 @@
               // Stabilize upright props against elbow flexion, while retaining
               // the hand's moving grip point and independent wrist controls.
               const anchor=poseMap['Hand'+s](d*18.8,22.5,8);
-              M.grip({rod,ball,dot,modeled:true},d,anchor,s,J,held,'#40202a');
+              M.grip({rod,ball,dot,oval,modeled:true},d,anchor,s,J,held,'#40202a');
             }
           }else{
           joint('Paw'+s,0,a('twist'),-d*a('wrist'));
           joint('Digits'+s,-a('curl',held?70:0));
-          if(held)M.grip({rod,ball,dot},d,poseMap['Paw'+s](d*18,19,5),s,J,held,'#ffefd1');
+          if(held)M.grip({rod,ball,dot,oval},d,poseMap['Paw'+s](d*18,19,5),s,J,held,'#ffefd1');
           }
           // Solve the knee from the ankle target. The support paw stays level.
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1,contact=u<.54;
@@ -458,7 +466,7 @@
           joint('Trunk'+i,-curl*rad,(J.trunkTurn??12*sin(cycle))*.1667*rad,
             (i===0 ? .29*liftTrunk : 0)+.04*sin(cycle+i*.24));
         }
-        if(st.grips?.T)M.grip({rod,ball,dot},1,poseMap.Trunk5(0,26,73),'T',J,st.grips.T,'#7098c9');
+        if(st.grips?.T)M.grip({rod,ball,dot,oval},1,poseMap.Trunk5(0,26,73),'T',J,st.grips.T,'#7098c9');
         for(const d of [-1,1]){
           const s=d===1?'L':'R';
           joint('Ear'+s,0,-d*(J[s+'ear']??15*sin(2*cycle))*rad,d*.06*sin(cycle));
@@ -493,7 +501,7 @@
           joint('Thigh'+s,-angle('hip',swing*32),0,d*angle('hipOut'));
           joint('Shin'+s,angle('knee',max(0,-swing)*28));
           joint('Foot'+s,angle('ankle'));
-          if(st.grips?.[s])M.grip({rod,ball,dot},d,poseMap['Grip'+s](d*28,25,7),s,J,st.grips[s],'#ffe6a6');
+          if(st.grips?.[s])M.grip({rod,ball,dot,oval},d,poseMap['Grip'+s](d*28,25,7),s,J,st.grips[s],'#ffe6a6');
         }
       }
       const bunny=sp.preset==='chiku_v1';
@@ -753,7 +761,7 @@
         const cuff=hand.map((n,i)=>n*.76+elbow[i]*.24);
         if(atlas||acc.crown||acc.bangles)dot(cuff,2.86,trim,.48);
         if(pose.namaste&&!item)ball(...hand,1.76,4.43,2.8,skin);
-        else M.grip({rod,ball,dot},d,hand,s,J,item,skin);
+        else M.grip({rod,ball,dot,oval},d,hand,s,J,item,skin);
         if(!item&&act==='point'&&d>0)rod(hand,[hand[0]+5,hand[1]+1,hand[2]+3],1.23,skin);
         if(!item&&acc.stick&&d<0)rod([hand[0],lift,hand[2]],[hand[0],hand[1]+8,hand[2]],1.04,'#91532b');
       }

@@ -665,11 +665,30 @@
   // Held props over time. L.gripTrack=[{t, R:'doodh_can'}, {t:8, R:''}] (layer-local seconds) changes what
   // each hand holds: '' puts it down / hands it over. Around each change the arm reaches out (pick up,
   // put down, hand over) for ~1 s, peaking at the change. Static L.grips still works.
+  // Modify just one hand. A saved key may also contain the other hand.
+  function editGrip(L,side,at,item,mode='key'){
+    if(!L||L.locked||!['R','L','T'].includes(side)||typeof item!=='string'||
+       !['key','all','remove'].includes(mode)||!Number.isFinite(at)||at<0||at>L.dur)return false;
+    const track=Array.isArray(L.gripTrack)?L.gripTrack:[];
+    const next=[];
+    let found=false;
+    for(const k of track){
+      if(!k||!Number.isFinite(k.t))continue;
+      if(!(side in k)||(mode!=='all'&&Math.abs(k.t-at)>.00051)){next.push(k);continue}
+      const copy={...k};delete copy[side];found=true;
+      if(['R','L','T'].some(s=>s in copy))next.push(copy);
+    }
+    if(mode==='remove'&&!found)return false;
+    if(mode==='all')L.grips={...L.grips,[side]:item};
+    if(mode==='key')next.push({t:+at.toFixed(4),[side]:item});
+    if(next.length)L.gripTrack=next.sort((a,b)=>a.t-b.t);else delete L.gripTrack;
+    return true;
+  }
   function gripState(L,lt){
     const track=Array.isArray(L.gripTrack)?L.gripTrack.filter(k=>k&&Number.isFinite(k.t)).sort((a,b)=>a.t-b.t):null;
     if(!track?.length)return {grips:L.grips};
     const grips={...(L.grips||{})},reach={};
-    for(const side of ['R','L']){
+    for(const side of ['R','L','T']){
       let prev=grips[side]||'';
       for(const k of track){
         if(!(side in k))continue;
@@ -678,7 +697,7 @@
           const u=(lt-k.t)/(lt<k.t?.6:.5);
           if(Math.abs(u)<1)reach[side]=Math.max(reach[side]||0,.5+.5*Math.cos(Math.PI*u));
         }
-        if(k.t<=lt)grips[side]=next;
+        if(k.t<=lt+1e-7)grips[side]=next;
         prev=next;
       }
     }
@@ -1447,6 +1466,6 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

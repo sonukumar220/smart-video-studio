@@ -6,13 +6,13 @@
   const groups=[
     ['सिर और चेहरा',['turn','गर्दन मोड़ें',-90,90],['tilt','सिर झुकाएँ',-35,35],['headPitch','सिर ऊपर / नीचे',-55,55],['gaze','नज़र',-100,100],['blink','पलक बंद',0,100],['jaw','मुँह खोलें',0,100]],
     ['धड़ और कमर',['lean','आगे झुकें',-30,55],['sway','कमर बाएँ / दाएँ',-18,18],['lift','ऊपर उठें',0,30]],
-    ...['R','L'].map((s,i)=>[i?'बायाँ हाथ':'दायाँ हाथ',[s+'arm','कंधा उठाएँ',-45,170],[s+'reach','आगे / पीछे',-80,130],[s+'bend','कोहनी मोड़ें',0,145],[s+'wrist','कलाई घुमाएँ',-180,180],[s+'twist','पकड़ का रुख',-180,180],[s+'curl','उँगलियाँ मोड़ें',0,100]]),
+    ...['R','L'].map((s,i)=>[i?'बायाँ हाथ':'दायाँ हाथ',[s+'arm','कंधा उठाएँ',-45,170],[s+'reach','आगे / पीछे',-80,130],[s+'bend','कोहनी मोड़ें',0,145],[s+'wrist','कलाई घुमाएँ',-180,180],[s+'twist','पकड़ का रुख',-180,180],[s+'propPitch','सामान आगे / पीछे झुकाएँ',-90,90],[s+'curl','उँगलियाँ मोड़ें',0,100]]),
     ...['R','L'].map((s,i)=>[i?'बायाँ पैर':'दायाँ पैर',[s+'hip','जाँघ उठाएँ',-45,110],[s+'hipOut','जाँघ बाहर / अंदर',-30,70],[s+'knee','घुटना मोड़ें',0,135],[s+'ankle','टखना',-50,50]])
   ];
   const elephantGroups=[groups[0],groups[1],
     ['सूँड़',['trunkTurn','सूँड़ की दिशा',-60,60],
       ...Array.from({length:6},(_,i)=>['curl'+i,'मोड़ '+(i+1),-22,26]),
-      ['Twrist','वस्तु झुकाएँ',-90,90],['Ttwist','वस्तु घुमाएँ',-90,90]],
+      ['Twrist','वस्तु झुकाएँ',-90,90],['Ttwist','वस्तु घुमाएँ',-90,90],['TpropPitch','सामान आगे / पीछे झुकाएँ',-90,90]],
     ['कान और पूँछ',['Rear','दायाँ कान',-40,40],['Lear','बायाँ कान',-40,40],['tail','पूँछ',-55,55]],
     ...['Front','Back'].flatMap(pair=>['R','L'].map(s=>{
       const k=pair+s;
@@ -60,7 +60,18 @@
   }
   function grip(o,d,p,s,m,item,skin){
     const {rod,ball,dot}=o,tilt=(m[s+'wrist']||0)*rad,twist=(m[s+'twist']??25)*rad;
-    const at=(a,b=0,c=0)=>[p[0]+d*((a*sin(tilt)+b*cos(tilt))*cos(twist)-c*sin(twist)),p[1]+a*cos(tilt)-b*sin(tilt),p[2]+(a*sin(tilt)+b*cos(tilt))*sin(twist)+c*cos(twist)];
+    // Pitch an item about the grip, independently of the palm and fingers.
+    let pitch=item?(m[s+'propPitch']||0)*rad:0;
+    const axis=(a,b,c)=>{
+      const v=a*cos(pitch)-c*sin(pitch),z=c*cos(pitch)+a*sin(pitch);
+      const x=v*sin(tilt)+b*cos(tilt);
+      return [d*(x*cos(twist)-z*sin(twist)),v*cos(tilt)-b*sin(tilt),x*sin(twist)+z*cos(twist)];
+    };
+    const at=(a,b=0,c=0)=>axis(a,b,c).map((n,i)=>p[i]+n);
+    const oval=(center,w,h,depth,color,gloss=.1)=>{
+      if(o.oval)o.oval(center,[axis(0,1,0),axis(1,0,0),axis(0,0,1)],[w,h,depth],color,gloss);
+      else ball(...center,w,h,depth,color,gloss);
+    };
     const metal='#b6d5e4',wood='#703121',gold='#f9b433';
     const handle=(r=1)=>rod(at(-3.8),at(4.3),r,wood);
     if(item==='knife'){
@@ -70,14 +81,36 @@
         rod(at(4.8+j*.37,-1.1),at(4.8+j*.37,width*2-1.1),.53,metal,.52);
         dot(at(4.8+j*.37,width*2-1.1,.19),.46,'#ffffff',.55);
       }
-    }else if(item==='spoon'){rod(at(-4),at(11),.7,metal,.5);ball(...at(12),2.4,3.3,1.3,metal,.55)}
-    else if(item==='cup'){
-      const c=at(2,4);ball(...c,3.7,4.4,3.7,'#18a399');ball(...at(5.2,4),3.8,.7,3.8,'#fce3be');ball(...at(5.6,4),3.32,.45,3.32,wood);
-      rod(at(-1),at(2,3),.78,gold);rod(at(2),at(4,3),.78,gold);
-    }else if(item==='wand'||item==='flower'){
-      rod(at(-3),at(13),.6,item==='wand'?gold:'#2b8950');
+    }else if(item==='spoon'){
+      rod(at(-4),at(11),.7,metal,.5);
+      oval(at(12),2.4,3.3,1.05,metal,.55);
+      oval(at(12,0,.56),1.93,2.85,.58,'#829fbd',.45);
+    }else if(item==='cup'){
+      // The rim and the bowl share all three axes, even in side view.
+      oval(at(2,5.6),3.7,4.4,3.7,'#18a399');
+      oval(at(5.2,5.6),3.8,.7,3.8,'#fce3be');
+      oval(at(5.6,5.6),3.32,.45,3.32,wood);
+      rod(at(-1),at(2),.68,gold);
+      rod(at(-1),at(-.6,3.7),.68,gold);rod(at(2),at(4,3.7),.68,gold);
+    }else if(item==='flower'){
+      rod(at(-3),at(13),.48,'#267445');
+      for(const side of [-1,1]){
+        const h=side<0?4.4:6;
+        rod(at(h),at(h+2.4,side*3.3,.55),.96,'#43a14c');
+        rod(at(h,0,.73),at(h+2.45,side*3.32,1.34),.16,'#acdb60');
+      }
+      // Stagger two curved whorls around the stem so the bloom has depth in profile.
+      for(let j=0;j<8;j++){
+        const a=j*PI/4,b=a+PI/8;
+        rod(at(13+.94*cos(a),.94*sin(a),-.6),at(13+3.4*cos(a),3.4*sin(a),.36),1.42,'#d32257',.19);
+        rod(at(13+.72*cos(b),.72*sin(b),.34),at(13+2.21*cos(b),2.21*sin(b),1.13),1.08,'#ff6073',.24);
+      }
+      oval(at(13,0,1.85),1.56,1.56,.92,gold,.27);
+      for(let j=0;j<7;j++)dot(at(13+cos(j*2*PI/7),sin(j*2*PI/7),2.53),.27,'#ffe892');
+    }else if(item==='wand'){
+      rod(at(-3),at(13),.6,gold);
       for(let j=0;j<6;j++){
-        const a=j*PI/3;rod(at(13),at(13+3*cos(a),3*sin(a)),item==='wand'?.7:1.66,item==='wand'?'#ffcf44':'#ec3756',.29);
+        const a=j*PI/3;rod(at(13),at(13+3*cos(a),3*sin(a)),.7,'#ffcf44',.29);
       }
       dot(at(13,0,1),1.7,gold,.5);
     }else if(item==='mic'){rod(at(-4),at(6),1.38,'#242338');dot(at(8),2.7,'#676679',.36);dot(at(5),1.66,metal)}
@@ -85,6 +118,7 @@
     else if(item==='staff')rod(at(-min(42,p[1]-1)),at(34),1.2,wood);
     else if(item==='ball')dot(at(5),5,'#e25429',.25);
     if(s==='T'||o.modeled)return; // The trunk tip is already modeled, with no human fingers.
+    pitch=0; // The extra item rotation must not displace the hand.
     const curl=item?1:(m[s+'curl']||0)/100;
     const palm=m[s+'palm']||0;
     if(!item&&palm>.08){
@@ -332,7 +366,8 @@
     // Anticipate, lead with shoulder, follow with wrist, settle and return.
     for(const [joint,rest,high,delay] of [
       ['arm',20,level?32:51,-.07],['reach',24,level?36:41,-.035],
-      ['bend',45,level?53:55,0],['wrist',0,level?0:32,.05],['twist',25,level?25:8,.075]
+      ['bend',45,level?53:55,0],['wrist',0,level?0:32,.05],['twist',25,level?25:8,.075],
+      ...(item==='flower'&&!joints[side+'propPitch']?.length?[['propPitch',0,18,.10]]:[])
     ]){
       const k=side+joint,track=joints[k]||[];
       if(!Array.isArray(track)||track.some(p=>!p||!Number.isFinite(p.t)||p.t>start&&p.t<end)||

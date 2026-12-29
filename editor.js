@@ -386,7 +386,7 @@ const Editor = (() => {
         <select data-f="expr">${Object.entries(PU.EXPR).map(([k, v]) => `<option value="${k}" ${(L.expr || 'neutral') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button><button data-x="build">🎨 बिल्डर</button>
         ${getSpec(L).kind==='human'&&PU.HOLD&&PR?`<label>✋ हाथ में<select data-holdside><option value="R">दायाँ (सामने)</option><option value="L">बायाँ (पीछे)</option></select><select data-holditem>${Object.keys(PU.HOLD).filter(k=>PR.LIB[k]).map(k=>`<option value="${k}" ${(L.grips?.R||'')===k?'selected':''}>${esc(PR.LIB[k].hi.split(' (')[0])}</option>`).join('')}</select></label>
-        <button data-x="holdall">पूरे सीन पकड़े रहें</button><button data-x="holdat">◆ यहाँ उठाएँ</button><button data-x="dropat">◆ यहाँ रखें / दें</button><button data-x="holdclear">✖ खाली हाथ</button>`:''}`}` : ''}
+        <button data-x="holdall">पूरे सीन पकड़े रहें</button><button data-x="holdat">◆ यहाँ उठाएँ</button><button data-x="dropat">◆ यहाँ रखें / दें</button><button data-x="holdclear">✖ दोनों हाथ खाली करें</button>`:''}`}` : ''}
       ${(L.kind === 'char' && !getSpec(L)) || L.kind === 'img' ? `<select data-f="action">${ACTIONS.map(([k, v]) => `<option value="${k}" ${L.action === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <button data-x="flip">↔️ पलटें</button><button data-x="walk">🚶‍♂️ चलकर पार</button>` : ''}
       ${L.kind === 'photo' && globalThis.SVSPhoto ? `<button data-x="pface">🙂 चेहरा सेट करें</button><select data-pm="cam">${Object.entries(SVSPhoto.CAMS).map(([k, v]) => `<option value="${k}" ${(L.motion?.cam || 'orbit') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -431,10 +431,10 @@ const Editor = (() => {
     if (x === 'build') { builderId = L.castId; return panel('builder', true); }
     if (x === 'vecbg') { before(); L.assetId = null; return changed(); }
     if (x === 'holdall' || x === 'holdat' || x === 'dropat' || x === 'holdclear') { // held props: fingers close around it, it follows the arm
-      before(); const side = q('[data-holdside]')?.value || 'R', item = q('[data-holditem]')?.value || '', at = +R.clamp(t - L.start, 0, L.dur).toFixed(2);
+      if(L.locked)return;
+      before(); const side = q('[data-holdside]')?.value || 'R', item = q('[data-holditem]')?.value || '', at = R.clamp(t - L.start, 0, L.dur);
       if (x === 'holdclear') { delete L.grips; delete L.gripTrack; return changed(); }
-      if (x === 'holdall') { L.grips = { ...(L.grips || {}), [side]: item }; L.gripTrack = (L.gripTrack || []).filter(k => !(side in k)); if (!L.gripTrack.length) delete L.gripTrack; return changed(); }
-      L.gripTrack = [...(L.gripTrack || []).filter(k => !(side in k && Math.abs(k.t - at) < .05)), { t: at, [side]: x === 'holdat' ? item : '' }].sort((a, b) => a.t - b.t);
+      R.editGrip(L,side,at,x==='dropat'?'':item,x==='holdall'?'all':'key');
       return changed();
     }
     before();
@@ -682,7 +682,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           ${Object.keys(gestures).map(g=>`<button data-gesture="${g}">${g}</button>`).join('')}
         </details>
         <div class="mv-parts">${groups.map(([k],i)=>`<button data-part="${i}" aria-pressed="${i===part}">${k}</button>`).join('')}</div>
-        ${side?`<label>${group[0]} में सामान<select data-grip="${side}">${options(Motion.items,L.grips?.[side]||'')}</select></label>
+        ${side?`<label>${group[0]} में शुरुआती सामान<select data-grip="${side}" style="min-height:44px">${options(Motion.items,R.gripState(L,0).grips?.[side]||'')}</select></label>
+        <div class="mv-actions">
+          <label>इस समय से<select data-grip-choice style="min-height:44px">${options(Motion.items,R.gripState(L,t-L.start).grips?.[side]||'')}</select></label>
+          <button type="button" data-grip-set style="min-height:44px">यहाँ बदलाव लगाएँ</button>
+          <button type="button" data-grip-remove style="min-height:44px">यह निशान हटाएँ</button>
+        </div>
+        <p data-grip-now class="hint"></p>
+        <div class="mv-actions">${(L.gripTrack||[]).filter(k=>k&&side in k&&k.t>=0&&k.t<=L.dur).map(k=>
+          `<button type="button" style="min-height:44px" data-grip-seek="${Number(k.t)}">◆ ${Number(k.t).toFixed(2)}s · ${esc(Motion.items[k[side]]||'सामान')}</button>`).join('')}</div>
         ${elephant?'':'<div class="mv-actions"><button data-hold="rest">नीचे रखें</button><button data-hold="show">सामने पकड़ें</button><button data-hold="up">ऊपर उठाएँ</button><button type="button" data-present style="min-height:44px">सामान दिखाएँ और वापस लाएँ</button></div><div class="mv-actions"><label>समय<select data-present-time style="min-height:44px"><option value="1.4">1.4 सेकंड</option><option value="2.4" selected>2.4 सेकंड</option><option value="3.6">3.6 सेकंड</option></select></label></div>'}`:''}
         ${side&&(groups===Motion.pawGroups||groups===Motion.hoofGroups)?`<div class="mv-actions">
           <button type="button" style="min-height:44px" data-fingers="open">हथेली खोलें</button>
@@ -842,7 +850,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       get('[data-clockbar]').value=local();
       get('[data-degree]').textContent=get('[data-yaw]').value+'°';
       get('[data-play]').textContent=playing?'Ⅱ रोकें':'▶ चलाएँ';
-      const defaults=L.grips?.[side]?{arm:22,reach:24,bend:69,twist:25,curl:100}:{arm:8,bend:10};
+      const held=R.gripState(L,local()).grips?.[side]||'';
+      if(get('[data-grip-now]')){
+        get('[data-grip-now]').textContent='अभी · '+(Motion.items[held]||'सामान')+'। सामान छोड़ने के लिए “खाली हाथ” चुनकर बदलाव लगाएँ।';
+        get('[data-grip-remove]').disabled=!!L.locked||!(L.gripTrack||[]).some(k=>k&&side in k&&Math.abs(k.t-local())<=.00051);
+      }
+      const defaults=held?{arm:22,reach:24,bend:69,twist:25,curl:100}:{arm:8,bend:10};
       for(const f of all('[data-joint]')){
         const k=f.dataset.joint,v=Math.round(vals[k]??defaults[k.slice(1)]??0);
         f.value=v;get('[data-val="'+k+'"]').textContent=vals[k]==null?'ऑटो':String(v);
@@ -1003,7 +1016,27 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
       dirty(()=>{L[key]=f.type==='number'?R.clamp(+f.value,+f.min,+f.max):f.value},['action','expr'].includes(key));
     });
-    if(get('[data-grip]'))get('[data-grip]').onchange=e=>dirty(()=>{L.grips={...L.grips,[side]:e.target.value}});
+    if(get('[data-grip]')){
+      for(const selector of ['[data-grip]','[data-grip-choice]','[data-grip-set]'])get(selector).disabled=!!L.locked;
+      get('[data-grip]').onchange=e=>{
+        if(L.locked)return;
+        const item=e.target.value;
+        dirty(()=>{
+          // A left trim may have retained earlier keys. Override them at the
+          // visible start, leaving the hidden portion intact if extended.
+          if((L.gripTrack||[]).some(k=>k&&side in k&&k.t<=0))R.editGrip(L,side,0,item);
+          L.grips={...L.grips,[side]:item};
+        });
+      };
+      const applyGrip=mode=>{
+        if(L.locked)return;
+        const at=local(),item=get('[data-grip-choice]').value;
+        dirty(()=>R.editGrip(L,side,at,item,mode),mode==='key');
+      };
+      get('[data-grip-set]').onclick=()=>applyGrip('key');
+      get('[data-grip-remove]').onclick=()=>applyGrip('remove');
+      all('[data-grip-seek]').forEach(b=>b.onclick=()=>jump(+b.dataset.gripSeek));
+    }
     if(get('[data-present]'))get('[data-present]').onclick=()=>{
       const result=Motion.presentItem(L,side,local(),+get('[data-present-time]').value);
       if(result.error)return alert(result.error);

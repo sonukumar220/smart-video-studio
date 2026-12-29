@@ -311,3 +311,48 @@ assert.equal(timed.layers[0].keys[1].t,8);
   assert.equal(art.teeth,0);
   console.log('Lip hold lengths, adjacent keys, offsets, legacy timing, Hindi lip seal and teeth passed');
 }
+
+{
+  const M=require('./motion'), L={start:1,dur:5,keys:[{t:0,x:.5,y:.5,s:1}],grips:{R:'cup'},
+    gripTrack:[{t:.8,R:'flower',L:'mic',T:'ball'},{t:2.4,R:'',L:'cup'},{t:3,L:''}]};
+  for(const cut of [1.8,2.5,3.4,3.6]){
+    const [left,right]=TL.splitClip(L,cut,()=>2),trim=structuredClone(L);
+    TL.trimStart(trim,cut,8);
+    for(const clip of [left,right,trim]){
+      for(let i=0;i<clip.dur*25;i++){
+        const x=R.gripState(L,clip.start-L.start+i/25),y=R.gripState(clip,i/25);
+        assert.deepEqual(x.grips,y.grips);
+        for(const side of ['L','R','T'])
+          assert(Math.abs((x.gripReach?.[side]||0)-(y.gripReach?.[side]||0))<1e-6);
+      }
+    }
+  }
+  assert(R.editGrip(L,'R',.8,'spoon'));
+  assert(R.editGrip(L,'R',.84,'knife'));
+  assert.deepEqual(R.gripState(L,.8).grips,{R:'spoon',L:'mic',T:'ball'});
+  assert(R.editGrip(L,'R',.8001,'','remove'));
+  assert.deepEqual(R.gripState(L,.8).grips,{R:'cup',L:'mic',T:'ball'});
+  assert.equal(R.gripState(L,.84).grips.R,'knife');
+  assert(R.editGrip(L,'R',0,'flower','all'));
+  assert.deepEqual(R.gripState(L,2.5).grips,{R:'flower',L:'cup',T:'ball'});
+  assert(!R.editGrip({...L,locked:true},'R',.8,'spoon'));
+  assert(!R.editGrip(L,'R',-1,'spoon'));
+  assert(M.presentItem(L,'R',0,2).joints.RpropPitch.some(p=>p.v>0));
+  const manual=[{t:1,v:23}];
+  assert.deepEqual(M.presentItem({...L,joints:{RpropPitch:manual}},'R',0,2).joints.RpropPitch,manual);
+  const close=(x,y)=>assert(Math.abs(x-y)<1e-7);
+  let poses=0;
+  for(const d of [-1,1])for(const pitch of [-90,-45,0,45,90])for(const wrist of [-135,-45,0,45,135])
+    for(const twist of [0,55,125])for(const item of ['cup','flower','spoon','knife']){
+      const side=d>0?'L':'R',p=[3,10,-2],shapes=[],rods=[];
+      M.grip({modeled:true,rod:(a,b)=>rods.push([a,b]),dot:()=>{},oval:(c,axes)=>shapes.push({c,axes})},
+        d,p,side,{[side+'propPitch']:pitch,[side+'wrist']:wrist,[side+'twist']:twist},item,'#ddd');
+      const [a,b]=rods[0],t={cup:1/3,flower:3/16,spoon:4/15,knife:3.8/8.1}[item];
+      p.forEach((n,i)=>close(a[i]+(b[i]-a[i])*t,n));
+      for(const {axes} of shapes)axes.forEach((v,i)=>axes.forEach((w,j)=>
+        close(v.reduce((s,n,k)=>s+n*w[k],0),i===j?1:0)));
+      if(item==='cup')shapes[0].c.forEach((n,i)=>close(shapes[1].c[i]-n,3.2*shapes[0].axes[1][i]));
+      poses++;
+    }
+  console.log('Grip keys, cuts, reach, manual override and '+poses+' prop orientations passed');
+}
