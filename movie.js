@@ -285,7 +285,12 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
   let reused=0,notSaved=0
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key=(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
-  const total=R.projectLength(d),db=await cache()
+  const total=R.projectLength(d)
+  // Keep a verified in-tab checkpoint even if IndexedDB is blocked or full.
+  let db=null
+  try{db=await cache()}catch{}
+  const recovery=batch?.recovery
+  const prefix=key+(separate?'-scene-':'-')
   const unverified=[]
   let done=0
   el('filmParts').replaceChildren()
@@ -293,14 +298,18 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    for(const [j,g] of groups.entries()){
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
-    const k=key+(separate?'-scene-':'-')+j
-    let blob=await chunk(db,k)
+    const k=prefix+j
+    let blob=recovery?.get(k)
+    if(!blob&&db){
+     try{blob=await chunk(db,k)}catch{db.close();db=null}
+    }
     if(stale())return
     if(blob?.size){
       tell('सेव भाग '+(j+1)+' की जाँच…')
-      if(await checkPicture(blob,signal))reused++
-      else blob=null
+      const usable=await checkPicture(blob,signal)
       if(stale())return
+      if(usable)reused++
+      else {recovery?.drop(k);blob=null}
     }
     const update=(t,i,frame,count)=>{
       if(count){tell("भाग "+(j+1)+" • फ़्रेम तैयार हो रहे हैं "+frame+" / "+count);return}
@@ -323,9 +332,12 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
     link(blob,name);rendered.push(blob);batch?.parts.push(blob)
     if(!ok)unverified.push(j+1)
-    else if(fresh){
-      try{await chunk(db,k,blob)}
-      catch(e){if(e.name!=='QuotaExceededError')throw e;notSaved++}
+    else {
+      recovery?.keep(k,blob,j+1,g.first,g.last,prefix)
+      if(fresh){
+       if(!db)notSaved++
+       else try{await chunk(db,k,blob)}catch{notSaved++}
+      }
     }
     if(stale())return
     done+=g.sec;update(0,g.last-g.first)
@@ -356,8 +368,8 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
      message+=' • पूरी MP4 का पहला फ़्रेम खुला।'
     }
    }
-   if(notSaved)message+=' • स्टोरेज कम है। '+notSaved+' भाग दोबारा शुरू करने के लिए सेव नहीं हुए। अभी डाउनलोड करें।'
+   if(notSaved)message+=' • स्थानीय स्टोरेज उपलब्ध नहीं या भरा है। '+notSaved+' भाग दोबारा शुरू करने के लिए सेव नहीं हुए। अभी डाउनलोड करें।'
    tell(message)
-  }finally{db.close()}
+  }finally{db?.close()}
  })
 })()
