@@ -978,6 +978,75 @@
   // B3: a line's face = its own 🙂 भाव, else its tag "(हँसते हुए) …"/emoji; spoken/subtitle text drops the tag
   function lineExpr(l) { if (!l) return ''; if (l.expr) return l.expr; const P = PUP(); return P && P.tagExpr ? P.tagExpr(l.text).expr : ''; }
   function spoken(text) { const P = PUP(); return P && P.tagExpr ? P.tagExpr(text).text : String(text || ''); }
+  // Use audio time for captions. A visual lip offset belongs only to the rig.
+  function captionGroups(line){
+    const rows=wordTrack(line)||estimateWords(line);
+    const text=spoken(line.text).trim().replace(/\s+/gu,' ');
+    if(!rows.length||rows.map(r=>r.w).join(' ')!==text)return null;
+    const groups=[];
+    // Never cross a long pause or a sentence boundary with a caption.
+    for(let i=0;i<rows.length;){
+      let end=i+1;
+      while(end<rows.length&&end-i<4){
+        const prev=rows[end-1],next=rows[end];
+        if(next.t-prev.t-prev.d>.32||/[।!?]$/u.test(prev.w)||
+           (end-i>=2&&/[,，]$/u.test(prev.w)))break;
+        end++;
+      }
+      const last=rows[end-1],stop=Math.min(rows[end]?.t??line.dur,last.t+last.d+.16);
+      groups.push({from:rows[i].t,to:stop,rows:rows.slice(i,end)});
+      i=end;
+    }
+    return groups;
+  }
+  function captionPhrase(line,t){
+    const groups=captionGroups(line);
+    if(!groups)return null;
+    const at=t-line.start;
+    const words=groups.find(g=>at>=g.from&&at<g.to)?.rows||[];
+    return {words:words.map(w=>w.w),active:words.findIndex(w=>at>=w.t&&at<w.t+w.d)};
+  }
+  function drawPhrase(ctx,phrase,W,H,style){
+    const {words,active}=phrase;
+    if(!words.length)return;
+    ctx.save();
+    let fs=(H>W?.034:.047)*clamp(+style.size||1,.7,1.5)*H;
+    const font=()=>{ctx.font='700 '+fs+'px "Noto Sans Devanagari", system-ui, sans-serif'};
+    font();
+    const width=s=>ctx.measureText(s).width;
+    const max=W*.85;
+    const rows=[[]];
+    for(const [i,w] of words.entries()){
+      const row=rows.at(-1);
+      if(row.length&&width([...row,i].map(k=>words[k]).join(' '))>max)rows.push([i]);
+      else row.push(i);
+    }
+    const size=row=>row.reduce((sum,i)=>sum+width(words[i]),0)+(row.length-1)*width(' ');
+    const widest=()=>Math.max(...rows.map(size));
+    fs*=Math.min(1,max/Math.max(1,widest()),H*.135/((rows.length*1.35+.52)*fs));
+    font();
+    const h=(rows.length*1.35+.52)*fs,w=widest()+fs*.88;
+    const y=H*(style.top?.135:H>W?.807:.88);
+    if(style.box!==false){
+      ctx.fillStyle='rgba(12,20,33,.87)';
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect((W-w)/2,y-h/2,w,h,fs*.36);
+      else ctx.rect((W-w)/2,y-h/2,w,h);
+      ctx.fill();
+    }
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    for(const [j,row] of rows.entries()){
+      let x=(W-size(row))/2;
+      const cy=y+(j-(rows.length-1)/2)*fs*1.35;
+      for(const i of row){
+        ctx.fillStyle=i===active?'#ffdd65':style.color||'#fff';
+        if(style.box===false){ctx.lineWidth=.1*fs;ctx.strokeStyle='#132337';ctx.strokeText(words[i],x,cy)}
+        ctx.fillText(words[i],x,cy);
+        x+=width(words[i])+width(' ');
+      }
+    }
+    ctx.restore();
+  }
   function drawSubtitle(ctx, text, W, H, vert, style = {}) {
     const s = (vert ? 0.03 : 0.045) * clamp(+style.size || 1, .7, 1.5), L = { text, color: style.color || '#fff', box: style.box };
     drawText(ctx, L, { x: W / 2, y: H * (style.top ? .14 : vert ? .8 : .88), s, alpha: 1 }, W, H);
@@ -1018,6 +1087,19 @@
     else if (mode === 'panr') { z = Z; fx = 0.7 - 0.4 * ease(p); }
     else if (mode === 'drift') { z = 1 + (Z - 1) * 0.6; fx = 0.5 + 0.08 * Math.sin(t * 0.5); fy = 0.55 + 0.04 * Math.sin(t * 0.37 + 1); }
     else if (mode === 'medium') { const cs = scene.layers.filter(x => x.kind === 'char' && isActive(x, t)); z = Z; if (cs.length) { const xs = cs.map(x => interpKeys(x.keys, t - x.start).x); fx = (Math.min(...xs) + Math.max(...xs)) / 2; fy = 0.6; } }
+    else if(mode==='dialogue'&&cm.portrait&&H>W){
+      // Frame from the current line, even after the user moves a voice clip.
+      const lines=(scene.lines||[]).filter(l=>l.castId&&l.dur>0).sort((a,b)=>a.start-b.start);
+      const line=lines.find(l=>t>=l.start&&t<l.start+l.dur)||
+        lines.filter(l=>t>=l.start+l.dur&&t<l.start+l.dur+.35).at(-1);
+      const actor=line&&scene.layers.find(l=>l.kind==='char'&&l.castId===line.castId&&isActive(l,t)&&l.keys?.length);
+      if(actor&&(line!==lines[0]||t>=line.start+Math.min(1.12,line.dur*.32))){
+        const pos=interpKeys(actor.keys,t-actor.start);
+        z=Math.min(Z+.045*ease((t-line.start)/line.dur),Math.max(1,.75/Math.max(.05,pos.s)),2.5);
+        fx=pos.x+(pos.x<.5?.012:-.012);
+        fy=pos.y-.195/z;
+      }
+    }
     else if (mode === 'dialogue') { // hard cut to whoever speaks; wide between lines
       const ln = (scene.lines || []).find(l => l.castId && t >= l.start - 0.1 && t < l.start + l.dur + 0.2);
       const L = ln && scene.layers.find(x => x.kind === 'char' && x.castId === ln.castId && isActive(x, t));
@@ -1184,7 +1266,14 @@
     if(scene.fx?.butterfly&&!opt.transparent)Palace().butterfly(ctx,t,W,H);
     drawEffects(ctx, scene.fx, W, H, t);
     applyLook(ctx, scene.look || opt.look || '', W, H, t);
-    if (opt.subtitles !== false) { const ln = activeLine(scene, t); if (ln && ln.text && ln.sub !== false) drawSubtitle(ctx, spoken(ln.text), W, H, H > W, scene.captionStyle); }
+    if(opt.subtitles!==false){
+      const ln=activeLine(scene,t);
+      if(ln?.text&&ln.sub!==false){
+        const phrase=scene.captionStyle?.phrases&&captionPhrase(ln,t);
+        if(phrase)drawPhrase(ctx,phrase,W,H,scene.captionStyle);
+        else drawSubtitle(ctx,spoken(ln.text),W,H,H>W,scene.captionStyle);
+      }
+    }
     if (opt.selected) {
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
@@ -1260,17 +1349,22 @@
       const length = sceneLength(scene);
       for (const l of [...(scene.lines || [])].sort((a,b) => a.start - b.start)) {
         const start = +l.start || 0;
-        const a = Math.round((offset + Math.max(0, start)) * 1000);
-        const b = Math.round((offset + Math.min(length, start + (+l.dur || 0))) * 1000);
-        const text = spoken(l.text).replace(/\s+/g, ' ').trim();
-        if (l.sub === false || !text || b <= a) continue;
-        const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        rows.push((rows.length + 1) + '\n' + stamp(a) + ' --> ' + stamp(b) + '\n' + safe);
+        if(l.sub===false)continue;
+        const phrases=scene.captionStyle?.phrases&&captionGroups(l);
+        const cues=phrases||[{from:0,to:+l.dur||0,rows:[{w:spoken(l.text)}]}];
+        for(const cue of cues){
+          const a=Math.round((offset+Math.max(0,start+cue.from))*1000);
+          const b=Math.round((offset+Math.min(length,start+cue.to))*1000);
+          const text=cue.rows.map(r=>r.w).join(' ').replace(/\s+/g,' ').trim();
+          if(!text||b<=a)continue;
+          const safe=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          rows.push((rows.length+1)+'\n'+stamp(a)+' --> '+stamp(b)+'\n'+safe);
+        }
       }
       offset += length;
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { wordActions,markWord,dialoguePose,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { captionPhrase,wordActions,markWord,dialoguePose,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

@@ -1093,10 +1093,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <details class="box" data-section="subs"><summary>अक्षर और सबटाइटल · SRT / VTT</summary>
       <input aria-label="रंग" type="color" data-ink value="${esc(style.color || '#ffffff')}">
       ${field('font','आकार %',(style.size || 1)*100,70,150)}
+      <label><input data-phrases type="checkbox" ${style.phrases?'checked':''}> बोलते हुए शब्द को पीला दिखाएँ</label>
+      <p class="hint">रिकॉर्डिंग के साथ छोटे हिस्सों में पढ़ें। शब्दों का समय न मिले तो पूरा संवाद दिखेगा।</p>
       <label><input data-top type="checkbox" ${style.top?'checked':''}> ऊपर</label>
       <label><input data-box type="checkbox" ${style.box!==false?'checked':''}> काली पट्टी</label>
       <div><button data-style="one">इस सीन पर लगाएँ</button><button data-style="all">सभी सीन पर लगाएँ</button></div>
-      <p class="hint">पूरे वीडियो के डायलॉग अलग फ़ाइल में डाउनलोड करें।</p>
+      <p class="hint">SRT और VTT में भी यही छोटे हिस्से और समय मिलेंगे। शब्द का पीला रंग वीडियो में दिखेगा।</p>
       <button data-file="srt">↓ SRT</button><button data-file="vtt">↓ WebVTT</button></details>`;
   }
   function bindDirector(el, sc) {
@@ -1157,7 +1159,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     });
     el.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>edit('style',()=>{
       for (const s of b.dataset.style==='all'?doc.scenes:[sc])
-        s.captionStyle={color:find('[data-ink]').value,box:find('[data-box]').checked,top:find('[data-top]').checked,size:pct('font')};
+        s.captionStyle={...s.captionStyle,phrases:find('[data-phrases]').checked,color:find('[data-ink]').value,box:find('[data-box]').checked,top:find('[data-top]').checked,size:pct('font')};
     }));
   }
   function saveCaptions(format) {
@@ -1738,7 +1740,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${sc.layers.filter(l=>l.kind==='char').map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
-        <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
+        <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
         <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams value="${+sc.cam?.shake || 0}"></label>
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>ट्रांज़िशन समय ${(+sc.trans?.dur || 0.6).toFixed(1)} s <input type="range" min="0.2" max="2" step="0.1" data-trd value="${+sc.trans?.dur || 0.6}"></label>

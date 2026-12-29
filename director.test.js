@@ -146,3 +146,56 @@ assert.equal(timed.layers[0].keys[1].t,8);
   console.log(checked,'cadence, direction, carried prop and speech checks passed');
   console.log('River bridge, planted walk, legacy framing and free-hand word cue passed');
 }
+
+// Short-form framing follows clip edits and respects caption visibility.
+{
+  const B=require('./bg'),P=require('./puppet'),A=require('./autoscene'),story=require('./story-video');
+  const api={R,B,P,A,L:require('./lipsync'),uid:()=>String(++id),role:()=>null};
+  const script='दीपू जुगनू: ये फूल कैसे खिला?\nतारा चुहिया: [दाएँ हाथ में फूल] मैंने इसे पानी दिया।';
+  const sc=story.build(script,'9:16','village',null,api).doc.scenes[0];
+  assert(sc.cam.portrait);
+  assert.equal(R.camAt(sc,sc.lines[0].start,720,1280),null);
+  const second=sc.lines[1],target=sc.layers.find(l=>l.castId===second.castId);
+  assert.equal(target.grips.R,'flower');
+  const sample=t=>R.camAt(sc,t,720,1280);
+  const cx=(cam,x)=>x*cam.z+cam.tx/720;
+  const first=sc.layers.find(l=>l.castId===sc.lines[0].castId);
+  assert(Math.abs(cx(sample(sc.lines[0].start+.7*sc.lines[0].dur),first.keys[0].x)-.5)<.06);
+  const atCut=sample(second.start);
+  assert(Math.abs(cx(atCut,target.keys[0].x)-.5)<.06);
+  assert(cx(atCut,first.keys[0].x)<-.4);
+  second.start+=.14;
+  assert.deepEqual(atCut,sample(second.start));
+  assert.notDeepEqual(atCut,sample(second.start-.1));
+  assert(!story.build(script,'16:9','village',null,api).doc.scenes[0].cam.portrait);
+  const moving=story.build('शेरू शेर: [दाएँ चलें] सुनो मेरी बात।\nतारा चुहिया: हाँ।','9:16','village',null,api).doc.scenes[0];
+  assert(!moving.cam.portrait);
+  const line={audioId:'test',text:'जी हाँ। आप भी आएँ।',dur:4,start:.5};
+  line.wordSync={id:line.audioId,text:line.text,rows:line.text.split(' ').map((w,i)=>({w,t:[.2,.6,2,2.3,2.7][i],d:.25}))};
+  assert.deepEqual(R.captionPhrase(line,.55).words,[]);
+  assert.deepEqual(R.captionPhrase(line,1.23),{words:['जी','हाँ।'],active:1});
+  assert.deepEqual(R.captionPhrase(line,1.64).words,[]);
+  assert.deepEqual(R.captionPhrase(line,2.9),{words:['आप','भी','आएँ।'],active:1});
+  assert.equal(R.captionPhrase({...line,text:'नया वाक्य'},1),null);
+  assert.equal(R.captionPhrase({...line,audioId:'other'},1),null);
+  const scene={lines:[line],layers:[],dur:5,captionStyle:{phrases:true,box:false,top:true}};
+  const calls=[],c=new Proxy({canvas:{width:360,height:640},measureText:t=>({width:t.length*11}),fillText(text,x,y){calls.push([text,x,y,this.fillStyle])}},
+    {get:(o,k)=>k in o?o[k]:()=>{}});
+  R.drawScene(c,scene,1.23,{transparent:true});
+  assert.deepEqual(calls.map(x=>x[0]),['जी','हाँ।']);
+  assert.equal(calls[1][3],'#ffdd65');
+  assert(calls.every(x=>x[2]<150));
+  line.sub=false;R.drawScene(c,scene,1.23,{transparent:true});assert.equal(calls.length,2);
+  assert.match(context.test.directorView({...scene,captionStyle:{phrases:true}}),/data-phrases type="checkbox" checked/);
+  console.log('Portrait dialogue cuts, editable caption timing and hidden lines passed');
+}
+{
+ const l={audioId:'x',text:'पहला वाक्य। फिर आए।',start:.1,dur:4};
+ l.wordSync={id:'x',text:l.text,rows:l.text.split(' ').map((w,i)=>({w,t:[.1,.4,2.5,2.86][i],d:.28}))};
+ const ss=[{dur:3,lines:[]},{dur:3.3,lines:[l],captionStyle:{phrases:true}}];
+ assert.equal(R.captionFile(ss),'1\n00:00:03,200 --> 00:00:03,940\nपहला वाक्य।\n\n2\n00:00:05,600 --> 00:00:06,300\nफिर आए।\n');
+ assert.match(R.captionFile(ss,'vtt'),/00:00:05\.600 --> 00:00:06\.300/);
+ l.sub=false;assert.equal(R.captionFile(ss),'');
+ l.sub=true;l.audioId='other';assert(R.captionFile(ss).includes(l.text));
+ console.log('Phrase timestamps, offsets, clipping, replacement and SRT/VTT passed');
+}

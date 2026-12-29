@@ -317,15 +317,30 @@ function build(raw,ratio,bg,buf,api){
    lines[0].reaction={actor:lines[1].castId,at:.55,duration:1.4,mood:'thinking'};
   }
   sc.cam=lines.some(l=>l.castId)&&people.length>1?{mode:'dialogue',zoom:1.24}:{mode:'in',zoom:1.09};
-  if(timed&&ratio==='16:9'){
+  const portrait=ratio==='9:16';
+  if(portrait){
+   if(buf)sc.captionStyle={phrases:true};
+   // Only restage newly generated stationary layers. Authored motion keeps its path.
+   const fixed=people.length&&people.length<=2&&people.every(l=>l.keys.length===1&&l.action==='idle'&&models.has(l.name)&&l.name!=='गोलू हाथी');
+   if(fixed){
+    people.forEach((l,i)=>{
+     const wings=cast.find(c=>c.id===l.castId)?.rig.preset==='deepu_v1';
+     const size=people.length===1?.52:.332;
+     Object.assign(l.keys[0],{x:people.length===1?.5:i?.75:.25,y:.689,s:wings?size*.86:size});
+    });
+    if(people.length===2&&lines.some(l=>l.castId))sc.cam={mode:'dialogue',portrait:true,zoom:2.1};
+    else sc.cam={mode:'in',zoom:1.055};
+   }
+  }
+  if(timed&&(ratio==='16:9'||portrait)){
    const shot=(t,x,y,s,curve='smooth')=>({t,x,y,s,curve});
-   if(people.length===1&&lines.length===1&&!people[0].walkDialogue){
+   if(!portrait&&people.length===1&&lines.length===1&&!people[0].walkDialogue){
     for(const key of people[0].keys)key.y=.796;
     sc.cam={mode:'track',keys:[shot(0,.5,.5,1,'hold'),shot(2.3,.5,.548,1.67),shot(sc.dur,.5,.548,1.84)]};
    }
    if(people.length===2&&lines.length===2){
     const cut=lines[1].start;
-    sc.cam={mode:'track',keys:[shot(0,.5,.5,1.08,'hold'),shot(1.36,.276,.632,1.86),shot(cut-.24,.276,.632,1.94,'hold'),shot(cut,.724,.632,1.86),shot(sc.dur,.724,.632,1.94)]};
+    if(!portrait)sc.cam={mode:'track',keys:[shot(0,.5,.5,1.08,'hold'),shot(1.36,.276,.632,1.86),shot(cut-.24,.276,.632,1.94,'hold'),shot(cut,.724,.632,1.86),shot(sc.dur,.724,.632,1.94)]};
     // Keep captions off the feet when both speakers stay in place.
     if(people.every(l=>l.keys.length===1&&l.keys[0].s===.62&&l.keys[0].y===.88)){
      people.forEach((l,i)=>Object.assign(l.keys[0],{x:i?.707:.293,y:.77}));
@@ -678,12 +693,20 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   }
   status.textContent='कैमरे के साथ चलने वाले सभी संवादों की चाल अब '+pace+' है।';
  };
- el('story-field-demo').onclick=()=>{
-  if((selected11||input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ, चित्र और रिकॉर्डिंग की जगह पगडंडी वाला नमूना रखें?'))return;
+ function loadField(vertical){
+
+  if((selected11||input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ, चित्र और रिकॉर्डिंग की जगह चुना हुआ नमूना रखें?'))return;
   choice11.value='b_wheat_lane';
   choice11.dispatchEvent(new Event('input',{bubbles:true}));
-  input.value=fieldDemo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
- };
+  if(vertical){
+   el('work-size').value='9:16';
+   el('work-size').dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  input.value=vertical?fieldDemo.replace('दृश्य 2: गेहूँ की पगडंडी','दृश्य 2: नदी पर पुल'):fieldDemo;
+  audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ el('story-field-demo').onclick=()=>loadField(false);
+ el('story-short-demo').onclick=()=>loadField(true);
  el('story-voice-demo').onclick=()=>{
   if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
   input.value=demo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
