@@ -57,3 +57,18 @@ async function exercise(mode){
  console.log(mode,'passed')
 }
 ;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
+// A cached editor can open before the last hashchange listener aborts the old task.
+async function routeOrder(){
+ const code=story.slice(story.indexOf(' function openBatch('),story.indexOf(' function batchRecovery('))
+ const events=new EventTarget(),location={hash:'#workbench/story'}
+ let changing=true
+ const open=Function('document','window','location','go',code+';return openBatch')(events,events,location,dest=>{
+  location.hash='#'+dest
+  events.dispatchEvent(Object.assign(new Event('movie-open'),{detail:'warm'}))
+ })
+ const ready=open('warm').then(()=>assert.equal(changing,false))
+ await Promise.resolve();changing=false
+ await ready
+ console.log('warm editor turn passed')
+}
+routeOrder().catch(e=>{console.error(e);process.exitCode=1})

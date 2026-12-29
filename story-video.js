@@ -987,11 +987,12 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  };
  const pack=document.createElement('button');pack.type='button';pack.textContent='तैयार MP4 एक ZIP में डाउनलोड करें';batch.after(pack);
  function openBatch(id){
+  // A warm editor may emit movie-open inside the same hashchange. Wait until all abort handlers finish.
   return new Promise((resolve,reject)=>{
    const dest='#p/'+id+'/editor';
    function end(ok){
     clearTimeout(timer);document.removeEventListener('movie-open',opened);window.removeEventListener('hashchange',changed);
-    if(ok)resolve();else reject(Error('एडिटर नहीं खुला। दोबारा प्रयास करें।'));
+    if(ok)setTimeout(resolve,0);else reject(Error('एडिटर नहीं खुला। दोबारा प्रयास करें।'));
    }
    function opened(e){if(e.detail===id&&location.hash===dest)end(true)}
    function changed(){if(location.hash!==dest){halt=true;end(false)}}
