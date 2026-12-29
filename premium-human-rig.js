@@ -35,7 +35,7 @@ function pose(model,st){
  const clip=model.clips[st.action==='walk'||st.action==='run'?'walk':st.action==='wave'?'wave':st.talking?'speak':''];
  if(clip){let t=clip.begin+((st.lt||0)*(st.action==='run'?1.5:1))%(clip.end-clip.begin||1);for(const tr of clip.tracks)ps[tr.i][tr.path]=sample(tr,t)}
  function manual(name,xyz){let i=bases.findIndex(b=>b.name===name);if(i<0||xyz.every(v=>v==null))return;let q=[0,0,0,1],rest=restQ[i];for(let k=0;k<3;k++)if(xyz[k]!=null){const axis=[0,0,0];axis[k]=1;const v=Q(Q(inv(rest),[...axis,0]),rest);q=Q(qrot(v.slice(0,3),+xyz[k]),q)}ps[i].q=norm(Q(bases[i].q,q))}
- manual('Head',[j.headPitch,j.turn,j.tilt]);manual('Spine',[j.lean,null,j.sway]);manual('Jaw',[j.jaw!=null?j.jaw*.25:st.talking?(st.mouth?.[0]||0)*35:0,null,null]);
+ manual('Head',[j.headPitch,j.turn,j.tilt]);manual('Spine',[j.lean,null,j.sway]);manual('Jaw',[j.jaw!=null?j.jaw*.25:12-(st.talking?(st.mouth?.[0]||0):0)*38,null,null]);
  for(const s of ['L','R']){const d=s==='L'?1:-1;manual('UpperArm'+s,[j[s+'reach'],null,j[s+'arm']!=null?d*j[s+'arm']:null]);manual('Forearm'+s,[j[s+'bend'],null,null]);manual('Hand'+s,[j[s+'wrist'],j[s+'twist'],null]);manual('Thigh'+s,[j[s+'hip'],null,j[s+'hipOut']!=null?d*j[s+'hipOut']:null]);manual('Shin'+s,[j[s+'knee']!=null?-j[s+'knee']:null,null,null]);manual('Foot'+s,[j[s+'ankle'],null,null]);for(const n of ['Thumb','Index','Middle','Ring','Little'])manual(n+s,[j[s+'curl']!=null?j[s+'curl']*.7:null,null,null]);}
  if(st.boneOverride)for(const [name,xyz] of Object.entries(st.boneOverride))manual(name,xyz);
  let world=[],skin=[];for(let i=0;i<bases.length;i++){let b=bases[i],p=ps[i],m=mtx(p.t,p.q,p.s);world[i]=b.parent<0?m:mul(world[b.parent],m);skin[i]=mul(world[i],ib.subarray(i*16,i*16+16))}return skin
@@ -47,6 +47,13 @@ function project(m,id,st){
  let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity,lists=[];
  for(const g of m.groups){const {pos,normal,ji,w,out:O}=g,color=material(g,id);
  for(let k=0;k<pos.length/3;k++){let p=3*k,o=6*k,a=pos[p],b=pos[p+1],c=pos[p+2],x=0,y=0,z=0,nx=0,ny=0,nz=0;
+ if((g.mat==='Lips'||g.mat==='Mouth')&&st.joints?.jaw==null&&!st.boneOverride?.Jaw&&m.bases[ji[4*k]]?.name==='Jaw'){
+  const [opening,width,round]=st.talking&&st.mouth?st.mouth:[0,.46,0],o=Math.max(0,Math.min(1,opening)),r=Math.max(0,Math.min(1,round)),w=Math.max(.2,Math.min(.65,width));
+  a*=Math.max(.44,Math.min(1.22,(w/.46)*(1-.23*r)));
+  if(g.mat==='Mouth')b=g.centerY+(b-g.centerY)*Math.max(.04,Math.min(1.85,o*2.4+r*.6));
+  else b=g.centerY+(b-g.centerY)*(1+.3*r);
+  c+=r*.009;
+ }
  if(['EyeWhite','Iris','Pupil'].includes(g.mat)){let blink=st.joints?.blink!=null?1-st.joints.blink/100:st.blink??1;b=g.centerY+(b-g.centerY)*Math.max(.06,Math.min(1,blink));if(g.mat!=='EyeWhite')a+=(st.joints?.gaze||0)*.000095;}
  for(let q=0;q<4;q++){let f=w[4*k+q];if(f<1e-7)continue;let M=skin[ji[4*k+q]],u=normal[p],v=normal[p+1],r=normal[p+2];x+=f*(M[0]*a+M[4]*b+M[8]*c+M[12]);y+=f*(M[1]*a+M[5]*b+M[9]*c+M[13]);z+=f*(M[2]*a+M[6]*b+M[10]*c+M[14]);nx+=f*(M[0]*u+M[4]*v+M[8]*r);ny+=f*(M[1]*u+M[5]*v+M[9]*r);nz+=f*(M[2]*u+M[6]*v+M[10]*r)}
  x*=sx;y=(y-m.minY)*sy+Math.max(0,Math.min(30,st.joints?.lift||0))*.004;z*=sz;let dep=ct*z-sn*x;O[o]=ct*x+sn*z;O[o+1]=up*y-dn*dep;O[o+2]=dn*y+up*dep;left=Math.min(left,O[o]);right=Math.max(right,O[o]);bottom=Math.min(bottom,O[o+1]);top=Math.max(top,O[o+1]);let nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;let light=.67+.40*Math.max(0,-.38*nx+.72*ny+.58*nz);for(let j=0;j<3;j++)O[o+3+j]=color[j]*light;
