@@ -962,7 +962,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  };
  const box=document.createElement('section');
  box.style.cssText='margin-top:16px;border-top:1px solid #54718c;padding-top:14px;overflow-wrap:anywhere';
- box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। MP4 और ZIP इसी टैब में डाउनलोड करें। रुकने पर तैयार भाग इसी टैब में अलग डाउनलोड करें। फिर वही सेटिंग चुनकर एक्सपोर्ट करें। छोटी ZIP के लिए नीचे आकार चुनें और हर ZIP अलग डाउनलोड करें। संगत हिस्से बिना दोबारा एन्कोड किए जुड़ेंगे। अन्यथा अलग भाग मिलेंगे।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
+ box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>पेज बंद करने से पहले प्रोजेक्ट और बैच सूची सहेजें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। MP4 और ZIP इसी टैब में डाउनलोड करें। रुकने पर तैयार भाग इसी टैब में अलग डाउनलोड करें। फिर वही सेटिंग चुनकर एक्सपोर्ट करें। छोटी ZIP के लिए नीचे आकार चुनें और हर ZIP अलग डाउनलोड करें। संगत हिस्से बिना दोबारा एन्कोड किए जुड़ेंगे। अन्यथा अलग भाग मिलेंगे।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
  el('story-local').append(box);
  const [add,run,stop]=box.querySelectorAll('button'),files=box.querySelector('input'),list=box.querySelector('ol'),status=box.lastElementChild;
  const jobs=[];
@@ -984,6 +984,74 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    }
    status.textContent=n+' सेव वीडियो जोड़े। जिनकी ज़रूरत नहीं है उन्हें सूची से हटाएँ।';
   }catch(e){status.textContent=e.message}finally{busy=false;draw()}
+ };
+ // A local bookmark for saved projects only. No story, title, audio, or download URLs.
+ const bookmarkKey='smart-video-studio:batch-list:v1';
+ const keepList=document.createElement('button'),recallList=document.createElement('button'),forgetList=document.createElement('button'),listNote=document.createElement('p');
+ for(const [button,label] of [[keepList,'बैच सूची सहेजें'],[recallList,'पिछली सूची लाएँ'],[forgetList,'सहेजी सूची भूलें']]){
+  button.type='button';button.textContent=label;button.style.minHeight='44px';
+ }
+ saved.after(keepList,recallList,forgetList,listNote);
+ function savedBatch(){
+  const raw=localStorage.getItem(bookmarkKey);
+  if(raw===null)return null;
+  const b=JSON.parse(raw);
+  if(!Array.isArray(b?.ids)||!b.ids.length||!b.ids.every(id=>typeof id==='string'&&id.length)||
+     typeof b.perScene!=='boolean'||!['0','512','1024'].includes(b.zip))throw Error('invalid batch');
+  return b;
+ }
+ function listState(){
+  let count=0,invalid=false;
+  try{count=savedBatch()?.ids.length||0}catch{invalid=true}
+  keepList.disabled=busy||!jobs.length;
+  forgetList.disabled=busy||(!count&&!invalid);
+  recallList.disabled=busy||!count;
+  listNote.textContent=invalid?'इस ब्राउज़र में सहेजी सूची नहीं पढ़ पाए।':
+   (count?'सहेजी सूची • '+count+' वीडियो। खाली सूची में लाने पर ZIP आकार और सीन सेटिंग भी लौटेंगी। ':'पहले सभी प्रोजेक्ट सेव करें। फिर बैच सूची सहेजें। ')+
+   'सिर्फ़ क्रम और सेटिंग इसी ब्राउज़र में रहेंगे। MP4 और ZIP अलग से डाउनलोड करें।';
+ }
+ keepList.onclick=()=>{
+  if(busy||!jobs.length)return;
+  const ids=jobs.map(j=>j.id);
+  if(ids.some(id=>!id)){status.textContent='पहले सभी प्रोजेक्ट सेव करें। पिछली सूची सुरक्षित है।';return}
+  try{
+   if(localStorage.getItem(bookmarkKey)!==null&&!confirm('पिछली सहेजी सूची की जगह यह सूची रखें? प्रोजेक्ट सुरक्षित रहेंगे।'))return;
+   localStorage.setItem(bookmarkKey,JSON.stringify({ids,perScene:perScene.checked,zip:zipMode.value}));
+   status.textContent='बैच सूची सहेजी • '+ids.length+' वीडियो।';
+  }catch{status.textContent='सूची नहीं सहेज पाए। ब्राउज़र की स्टोरेज अनुमति और जगह जाँचें।'}
+  listState();
+ };
+ forgetList.onclick=()=>{
+  if(busy||!confirm('इस ब्राउज़र से सिर्फ़ सहेजी सूची हटाएँ? अभी की सूची और प्रोजेक्ट सुरक्षित रहेंगे।'))return;
+  try{localStorage.removeItem(bookmarkKey);status.textContent='सहेजी सूची हटाई।'}catch{status.textContent='सहेजी सूची नहीं हटा पाए।'}
+  listState();
+ };
+ recallList.onclick=async()=>{
+  if(busy)return;
+  busy=true;draw();
+  try{
+   const b=savedBatch();
+   if(!b){status.textContent='इस ब्राउज़र में कोई सहेजी सूची नहीं मिली।';return}
+   const available=new Map(load().filter(p=>p.id&&!p.movieDub).map(p=>[p.id,p]));
+   const seen=new Set(jobs.map(j=>j.id)),pending=[];
+   let missing=0,duplicate=0;
+   for(const id of b.ids){
+    if(seen.has(id)){duplicate++;continue}
+    const p=available.get(id);
+    if(!p){missing++;continue}
+    try{
+     const d=await SVSStore.loadDoc(id);
+     if(!Array.isArray(d?.scenes)||!d.scenes.length){missing++;continue}
+     pending.push({id,title:p.title||'वीडियो',ratio:d.ratio||p.ratio,count:d.scenes.length,track:'सेव प्रोजेक्ट'});
+     seen.add(id);
+    }catch{missing++}
+   }
+   const restore=!jobs.length&&pending.length>0;
+   if(restore){perScene.checked=b.perScene;zipMode.value=b.zip}
+   for(const item of pending)jobs.push(item);
+   status.textContent=pending.length+' वीडियो जोड़े। '+duplicate+' पहले से हैं। '+missing+' नहीं मिले या नहीं खुले। '+(restore?'सेटिंग वापस मिलीं।':'मौजूदा सेटिंग रखीं।');
+  }catch{status.textContent='पिछली सूची नहीं खुली। अपनी सेव की हुई फ़ाइलें जाँचें।'}
+  finally{busy=false;draw()}
  };
  const pack=document.createElement('button');pack.type='button';pack.textContent='तैयार MP4 एक ZIP में डाउनलोड करें';batch.after(pack);
  function openBatch(id){
@@ -1174,7 +1242,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    list.append(row);
   }
   run.disabled=busy||!jobs.some(j=>!j.id);files.disabled=add.disabled=busy;
-  perScene.disabled=saved.disabled=busy;batch.disabled=busy||!jobs.some(j=>!j.done);drawZip();
+  listState();perScene.disabled=saved.disabled=busy;batch.disabled=busy||!jobs.some(j=>!j.done);drawZip();
   stop.hidden=!running;stop.disabled=halt;
  }
  function enqueue(raw,title,file,demo){
