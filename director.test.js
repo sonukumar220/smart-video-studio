@@ -86,7 +86,7 @@ assert.equal(timed.layers[0].keys[1].t,8);
   const script='दृश्य 1: नदी पर पुल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: नदी पर पुल\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।';
   const wav={demoIds:require('./chiku-take-v1.json').chiku.scenes[0].lines.map(l=>l.audioId),
     numberOfChannels:1,sampleRate:24000,getChannelData:()=>new Float32Array(360000)};
-  for(const [ratio,W,H,style] of [['16:9',1280,720,'long'],['1:1',720,720,'normal'],['9:16',720,1280,'normal']]){
+  for(const [ratio,W,H,style] of [['16:9',1280,720,'long'],['1:1',720,720,'long'],['9:16',720,1280,'normal']]){
     const [walk,talk]=story.build(script,ratio,'village',wav,api).doc.scenes;
     const actor=walk.layers.find(l=>l.kind==='char');
     assert.equal(actor.stepStyle,style);
@@ -110,5 +110,39 @@ assert.equal(timed.layers[0].keys[1].t,8);
       }
     }
   }
+  // A pace edit should not change the spoken track, its sample alignment,
+  // or the hand being used. Test the effective steps in rig coordinates.
+  const gestures='तारा चुहिया: [दाएँ हाथ में फूल] [बाएँ २.५ सेकंड चलें] ये फूल देखो।';
+  const paced=story.setPace(gestures,'धीरे');
+  const row=story.plan(paced)[0].rows[0];
+  assert.deepEqual(row.stage,{R:'flower',walk:'L',pace:'धीरे',follow:2.5});
+  assert.equal(row.text,'ये फूल देखो।');
+  assert.equal(story.setPace(paced,'धीरे'),paced);
+  assert(story.sameScript(gestures,paced));
+  assert(!story.sameScript(gestures,paced.replace('देखो','लो')));
+  assert(!story.sameScript(gestures,paced.replace('तारा','मोती')));
+  assert.equal(story.setPace('शेरू शेर: वह बोला [बाएँ लगातार चलें]','तेज़'),'शेरू शेर: वह बोला [बाएँ लगातार चलें]');
+  assert.equal(B.pick('खेतों के बीच गाँव की पगडंडी'),'b_wheat_lane');
+  let checked=0;
+  for(const name of ['शेरू शेर','मोती खरगोश','तारा चुहिया','केसर']){
+    for(const side of ['दाएँ','बाएँ'])for(const [ratio,w,h] of [['9:16',720,1280],['1:1',720,720],['16:9',1280,720]]){
+      for(const [pace,steps] of [['धीरे',11],['सामान्य',15],['तेज़',19]]){
+        const base=script.replace('शेरू शेर',name).replace('बाएँ',side);
+        const change=story.setPace(base,pace);
+        assert(story.sameScript(change,base));
+        const {doc}=story.build(change,ratio,'village',wav,api);
+        const sc=doc.scenes[0],l=sc.layers.find(x=>x.kind==='char'),spec=doc.cast[0].rig;
+        const path=R.walkState(l,spec,'walk',1,0,l.dur,w,h).placement;
+        const unit={long:13.5,normal:9.2,short:6.8}[path.style];
+        const n=path.total/(path.projection*P.box(spec).h*unit);
+        assert(Math.abs(n-steps)<1e-5,name+ratio+' '+pace+' '+n);
+        assert.equal(path.backward,false);
+        assert.equal(R.wordTrack(sc.lines[0]).length,10);
+        assert.equal(sc.dur,6.28);
+        checked++;
+      }
+    }
+  }
+  console.log(checked,'cadence, direction, carried prop and speech checks passed');
   console.log('River bridge, planted walk, legacy framing and free-hand word cue passed');
 }

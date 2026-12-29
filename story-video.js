@@ -59,30 +59,44 @@ const models=new Map(Object.entries({'शेरू शेर':'sheru_v1','दी
 const props=new Map(Object.entries({'फूल':'flower','कप':'cup','चम्मच':'spoon','माइक':'mic','गेंद':'ball','लाठी':'staff','मशाल':'torch','छड़ी':'wand','चाकू':'knife'}));
 const demoWords=[["a_my4c7sx2o8kpw","मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?",0.91,[{"t":0.22,"d":0.39,"w":"मैंने","shapes":"ACC"},{"t":0.63,"d":0.38,"w":"दोनों","shapes":"EE"},{"t":1.01,"d":0.36,"w":"बीज","shapes":"AC"},{"t":1.45,"d":0.37,"w":"उबाल","shapes":"FAD"},{"t":1.83,"d":0.3,"w":"दिए","shapes":"CC"},{"t":2.18,"d":0.23,"w":"थे।","shapes":"C"},{"t":3.59,"d":0.34,"w":"उनसे","shapes":"FC"},{"t":3.95,"d":0.33,"w":"फूल","shapes":"AF"},{"t":4.33,"d":0.35,"w":"कैसे","shapes":"CC"},{"t":4.71,"d":0.42,"w":"खिलता?","shapes":"CD"}]],["a_my4c83mmxjhw1","मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।",6.28,[{"t":0.19,"d":0.31,"w":"मुझे","shapes":"AFC"},{"t":0.5,"d":0.31,"w":"माफ़","shapes":"ADG"},{"t":0.88,"d":0.16,"w":"कर","shapes":"H"},{"t":1.04,"d":0.24,"w":"दो,","shapes":"E"},{"t":1.41,"d":0.32,"w":"तारा।","shapes":"DD"},{"t":2.78,"d":0.37,"w":"मैंने","shapes":"ACC"},{"t":3.15,"d":0.32,"w":"बीज","shapes":"AC"},{"t":3.47,"d":0.34,"w":"बदल","shapes":"AHH"},{"t":3.82,"d":0.26,"w":"दिया","shapes":"CD"},{"t":4.13,"d":0.18,"w":"था।","shapes":"D"}]],["a_my4c85dlgc9n5","चलो, अब इस फूल की देखभाल हम दोनों करेंगे।",10.84,[{"t":0.35,"d":0.38,"w":"चलो,","shapes":"HE"},{"t":1.09,"d":0.15,"w":"अब","shapes":"HA"},{"t":1.24,"d":0.18,"w":"इस","shapes":"C"},{"t":1.47,"d":0.35,"w":"फूल","shapes":"AF"},{"t":1.89,"d":0.13,"w":"की","shapes":"C"},{"t":2.02,"d":0.65,"w":"देखभाल","shapes":"CAD"},{"t":2.67,"d":0.25,"w":"हम","shapes":"HA"},{"t":2.92,"d":0.34,"w":"दोनों","shapes":"EE"},{"t":3.29,"d":0.46,"w":"करेंगे।","shapes":"HCC"}]]];
 // Stage directions belong to the actor for this scene and never enter the transcript.
+// Only rewrite stage directions at the start of a speaker's line.
+// Leave quoted speech, hand cues, duration and punctuation intact.
+function setPace(raw,pace){
+ if(!['धीरे','सामान्य','तेज़'].includes(pace))throw Error('चाल चुनें।');
+ return raw.replace(/^([ \t]*[\p{L}\p{M}][\p{L}\p{M} .०-९0-9_-]{0,39}[:：][ \t]*(?:\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+हाथ में [^\]\n]+\][ \t]*)*\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+)(?:(?:धीरे|सामान्य|तेज़|तेज)\s+)?((?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+चलें\])/gmu,
+  (_,prefix,end)=>prefix+pace+' '+end);
+}
+function sameScript(raw,original){
+ try{
+  const spoken=value=>plan(value).map(scene=>scene.rows.map(r=>[r.name,r.text]));
+  return JSON.stringify(spoken(raw))===JSON.stringify(spoken(original));
+ }catch{return false}
+}
 function directions(text){
  const stage={};
  while(true){
-  const m=text.match(/^\s*\[(दाएँ|दाएं|बाएँ|बाएं)\s+((?:(?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+)?चलें|हाथ में ([^\]]+))\]\s*/u);
+  const m=text.match(/^\s*\[(दाएँ|दाएं|बाएँ|बाएं)\s+((?:(?:(धीरे|सामान्य|तेज़|तेज)\s+)?(?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+)?चलें|हाथ में ([^\]]+))\]\s*/u);
   if(!m)break;
   const side=m[1].startsWith('द')?'R':'L';
-  if(!m[3]){
+  if(!m[4]){
    stage.walk=side;
    if(m[2]!=='चलें'){
-    const n=m[2].split(/\s+/)[0].replace(/[०-९]/g,v=>String(v.charCodeAt(0)-2406));
+    if(m[3])stage.pace=m[3]==='तेज'?'तेज़':m[3];
+    const n=m[2].split(/\s+/)[m[3]?1:0].replace(/[०-९]/g,v=>String(v.charCodeAt(0)-2406));
     stage.follow=n==='लगातार'?'full':Number(n);
     if(stage.follow!=='full'&&!(stage.follow>=1))throw Error('कम से कम एक सेकंड की चाल चुनें।');
    }
   }
   else{
-   const item=props.get(m[3].trim());
-   if(!item)throw Error('हाथ की वस्तु उपलब्ध नहीं है • '+m[3]);
+   const item=props.get(m[4].trim());
+   if(!item)throw Error('हाथ की वस्तु उपलब्ध नहीं है • '+m[4]);
    stage[side]=item;
   }
   text=text.slice(m[0].length);
  }
  return {stage,text};
 }
-function stageActor(x,stage,ratio,count,preset){
+function stageActor(x,stage,ratio,count,rig,P){
  const k=x.keys[0];
  for(const side of ['L','R'])if(stage[side]){
   x.grips={...x.grips,[side]:stage[side]};
@@ -103,17 +117,22 @@ function stageActor(x,stage,ratio,count,preset){
   if(count!==1)throw Error('कैमरे के साथ चलने के लिए सीन में एक पात्र रखें।');
   const full=stage.follow==='full',end=full?x.dur:Math.min(stage.follow,x.dur);
   const scale=aspect<1?.34:.455;
-  const steps=Math.max(2,Math.round(end/.39)-1);
   // Match volume.plant's stride lengths. Keep the same beat count on
   // narrower canvases and preserve the old reach for long speeches.
-  const planted=['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(preset);
+  const planted=['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(rig.preset);
+  // The foot solver divides travel by the projected model height.
+  // Include that factor here too, or smaller rigs take extra steps.
+  const height=planted?P.box(rig).h:1;
+  const period=stage.pace==='धीरे'?.55:stage.pace==='तेज़'?.32:planted?.42:.39;
+  const edge=Math.min(.19,end*.18);
+  const steps=Math.max(2,Math.round((end-edge)/period));
   const choices=planted?[['long',13.5,56],['normal',9.2,49],['short',6.8,49]]:
     [aspect<1?['short',6.8,49]:['normal',9.2,49]];
-  const distance=([,unit,angle])=>steps*scale*Math.sin(angle*Math.PI/180)*unit/(105*aspect);
+  const distance=([,unit,angle])=>steps*height*scale*Math.sin(angle*Math.PI/180)*unit/(105*aspect);
   const choice=choices.find(m=>distance(m)<=.64)||choices[choices.length-1];
   const [style,,yaw]=choice,dist=distance(choice);
   if(dist>.64)throw Error('इस फ़्रेम में चलने की जगह कम है। कम सेकंड चुनें या नया सीन बनाएँ।');
-  const start=.5-dir*dist/2,edge=Math.min(.19,end*.18);
+  const start=.5-dir*dist/2;
   const point=(t,f)=>({t,x:start+dir*dist*f,y:.72,s:scale});
   const ramp=edge/(2*(end-edge));
   x.keys=[point(0,0),point(edge,ramp),point(end-edge,1-ramp),point(end,1)];
@@ -292,7 +311,7 @@ function build(raw,ratio,bg,buf,api){
    const rig=cast.find(c=>c.id===x.castId).rig;
    if(rig.kind!=='human'||rig.preset==='golu_v1')throw Error('इस पात्र का हाथ या चाल एडिटर में चुनें • '+x.name);
    x.useRig=true;
-   stageActor(x,stage,ratio,people.length,rig.preset);
+   stageActor(x,stage,ratio,people.length,rig,P);
   }
   if(timed&&lines.length===2&&lines[1].castId!==lines[0].castId&&lines[1].castId){
    lines[0].reaction={actor:lines[1].castId,at:.55,duration:1.4,mood:'thinking'};
@@ -328,6 +347,11 @@ function build(raw,ratio,bg,buf,api){
    }
   }
   const walker=people.find(l=>l.walkDialogue);
+  // Hold the question accent on the spoken word, independent of the scenery.
+  if(timed&&walker&&lines.length===1&&lines[0].castId===walker.castId){
+   const question=R.wordTrack(lines[0])?.findIndex(word=>/^कैसे(?:[?!।,]|$)/u.test(word.w));
+   if(question>=0)R.markWord?.(lines[0],question,'nod');
+  }
   if(walker)sc.cam={mode:'follow',target:walker.id,zoom:ratio==='9:16'?1.92:1.55,footLine:ratio==='9:16'?.697:.768};
   for(const actor of people)if(cast.find(c=>c.id===actor.castId)?.rig.villageId)actor.useRig=false;
   scenes.push(sc);
@@ -337,8 +361,8 @@ function build(raw,ratio,bg,buf,api){
  }
  R.validateProjectDuration(d);return {doc:d,assets};
 }
-if(typeof module!=='undefined'){module.exports={build,plan,cuts,village};return}
-root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
+if(typeof module!=='undefined'){module.exports={build,plan,cuts,setPace,sameScript,village};return}
+root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRoles};
 })(globalThis);
 ;(function(){
  if(typeof document==='undefined')return;
@@ -633,13 +657,33 @@ root.StoryVideo={build,plan,cuts,village,extraRoles,villageRoles};
   if(new URLSearchParams(location.search).get('cast')==='bg'){panel.open=true;requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}))}
  }
  scenery11();
- el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(selected11||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
+ el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(selected11||useDemo()||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
 
 
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
  const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
- const useDemo=()=>!audio.files.length&&input.value.trim()===demo;
+ const useDemo=()=>!audio.files.length&&StoryVideo.sameScript(input.value,demo);
+ const fieldDemo=demo.replace('दृश्य 1: जंगल','दृश्य 1: खेतों के बीच गाँव की पगडंडी')
+  .replace('बाएँ लगातार चलें','बाएँ धीरे लगातार चलें').replace('दृश्य 2: गाँव','दृश्य 2: गेहूँ की पगडंडी');
+ for(const b of document.querySelectorAll('[data-story-pace]'))b.onclick=()=>{
+  const raw=input.value,pace=b.dataset.storyPace,next=StoryVideo.setPace(raw,pace);
+  const status=el('story-pace-status');
+  if(!raw.trim() || (next===raw&&StoryVideo.setPace(raw,pace==='धीरे'?'सामान्य':'धीरे')===raw)){
+   status.textContent='पहले पात्र के नाम के बाद [बाएँ लगातार चलें] या [दाएँ २ सेकंड चलें] लगाएँ।';return;
+  }
+  if(next!==raw){
+   input.setRangeText(next,0,raw.length,'end');
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  status.textContent='कैमरे के साथ चलने वाले सभी संवादों की चाल अब '+pace+' है।';
+ };
+ el('story-field-demo').onclick=()=>{
+  if((selected11||input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ, चित्र और रिकॉर्डिंग की जगह पगडंडी वाला नमूना रखें?'))return;
+  choice11.value='b_wheat_lane';
+  choice11.dispatchEvent(new Event('input',{bubbles:true}));
+  input.value=fieldDemo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ };
  el('story-voice-demo').onclick=()=>{
   if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
   input.value=demo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
