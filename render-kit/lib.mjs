@@ -322,7 +322,21 @@ export function finish(work, chunkFiles, out, o = {}) {
   chunkFiles.forEach((f,i)=>{if(!validChunk(f,prep.chunks[i],prep.settings,prep.doc.ratio))throw Error('गलत/अधूरा हिस्सा: '+i);});
   const lst=path.join(work,'chunks.txt');fs.writeFileSync(lst,chunkFiles.map(f=>`file '${path.resolve(f).replace(/'/g,"'\\''")}'`).join('\n'));
 
-  const temp=out+'.partial.mp4';run('ffmpeg',['-v','error','-y','-f','concat','-safe','0','-i',lst,'-i',path.join(work,'audio.m4a'),'-map','0:v','-map','1:a','-c','copy','-shortest','-movflags','+faststart',temp]);fs.renameSync(temp,out);
+  // Audio follows the editor timeline; picture count is rounded to its nearest frame.
+  // -shortest can silently drop the last encoded picture (even with no B-frames).
+  // Keep both validated streams, allowing at most a frame plus one AAC packet of rounding.
+  const temp=out+'.partial.mp4',endFrame=prep.chunks.at(-1).f1;
+  try {
+    run('ffmpeg',['-v','error','-y','-f','concat','-safe','0','-i',lst,'-i',path.join(work,'audio.m4a'),'-map','0:v','-map','1:a','-c','copy','-movflags','+faststart',temp]);
+    const streams=JSON.parse(run('ffprobe',['-v','error','-show_entries','stream=codec_type,codec_name,duration','-of','json',temp])).streams;
+    const video=streams.find(s=>s.codec_type==='video'),audio=streams.find(s=>s.codec_type==='audio');
+    const vd=Number(video?.duration),ad=Number(audio?.duration),tolerance=1/prep.settings.fps+.025;
+    if(!validChunk(temp,{f0:0,f1:endFrame},prep.settings,prep.doc.ratio)||
+       audio?.codec_name!=='aac'||!Number.isFinite(ad)||!Number.isFinite(vd)||
+       Math.abs(ad-vd)>tolerance||Math.abs(vd-endFrame/prep.settings.fps)>.025)
+      throw Error('अंतिम MP4 के फ़्रेम या आवाज़ का समय मेल नहीं खाता; सुरक्षित हिस्से उपलब्ध हैं।');
+    fs.renameSync(temp,out);
+  } catch(e) {fs.rmSync(temp,{force:true});throw e;}
   const sz=fs.statSync(out).size,parts=[out],limit=o.maxBytes??1.9e9;
   if(!Number.isFinite(limit)||limit<=0)throw Error('अमान्य रिलीज़ आकार सीमा।');
   if(o.split!==false&&sz>=limit){ // GitHub release assets must each be safely below 2 GiB.
