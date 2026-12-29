@@ -63,7 +63,7 @@ const demoWords=[["a_my4c7sx2o8kpw","मैंने दोनों बीज �
 // Leave quoted speech, hand cues, duration and punctuation intact.
 function setPace(raw,pace){
  if(!['धीरे','सामान्य','तेज़'].includes(pace))throw Error('चाल चुनें।');
- return raw.replace(/^([ \t]*[\p{L}\p{M}][\p{L}\p{M} .०-९0-9_-]{0,39}[:：][ \t]*(?:\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+हाथ में [^\]\n]+\][ \t]*)*\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+)(?:(?:धीरे|सामान्य|तेज़|तेज)\s+)?((?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+चलें\])/gmu,
+ return raw.replace(/^([ \t]*(?:\[\d+:[\d.]+\][ \t]*)?[\p{L}\p{M}][\p{L}\p{M} .०-९0-9_-]{0,39}[:：][ \t]*(?:\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+हाथ में [^\]\n]+\][ \t]*)*\[(?:दाएँ|दाएं|बाएँ|बाएं)\s+)(?:(?:धीरे|सामान्य|तेज़|तेज)\s+)?((?:लगातार|[०-९0-9]+(?:[.][०-९0-9]+)?\s+सेकंड)\s+चलें\])/gmu,
   (_,prefix,end)=>prefix+pace+' '+end);
 }
 function sameScript(raw,original){
@@ -184,24 +184,56 @@ function plan(raw){
   push();
  }
  for(const row of raw.replace(/\r\n?/g,'\n').split('\n')){
-  const line=row.trim();if(!line){flush();place='';continue}
+  let line=row.trim();if(!line){flush();place='';continue}
   const title=line.match(/^(?:दृश्य|सीन|scene)\s*[०-९0-9]*\s*[:：–—-]\s*(.+)$/i);
   if(title){flush();place=title[1];continue}
+  const cue=line.match(/^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.+)$/u);
+  let startRow;
+  if(cue){
+   if(+cue[2]>=60)throw Error('समय में सेकंड 00 से 59 रखें।');
+   line=cue[4];startRow=rows.length;
+  }else if(/^\[\d+:/.test(line))throw Error('समय के बाद संवाद दें, जैसे [00:12] राजा: आओ।');
+  const mark=()=>{if(cue){
+   const r=scenes.length===before?rows[startRow]:scenes.slice(before).flatMap(b=>b.rows).concat(rows)[startRow];
+   if(!r)throw Error('समय के बाद संवाद दें।');
+   r.at=60*Number(cue[1])+Number(cue[2])+Number('0.'+(cue[3]||0));
+  }};
+  const before=scenes.length;
   const label=line.match(/^([\p{L}\p{M}][\p{L}\p{M} .०-९0-9_-]{0,39})[:：]\s*(.*)$/u);
-  if(label&&!/(?:कहा|पूछा|बोला|बोली|बोले|दिया)$/.test(label[1])){if(!label[2])throw Error('संवाद खाली है • '+label[1]);add(label[1].trim(),label[2]);continue}
+  if(label&&!/(?:कहा|पूछा|बोला|बोली|बोले|दिया)$/.test(label[1])){if(!label[2])throw Error('संवाद खाली है • '+label[1]);add(label[1].trim(),label[2]);mark();continue}
   let pos=0;
   const quotes=/(?:^|(?<=[।!?”"])\s*)([\p{L}\p{M}]+(?: [\p{L}\p{M}]+)?)\s+(?:ने कहा|ने पूछा|बोला|बोली|बोले|ने जवाब दिया)\s*[,।:–—-]?\s*["“]([^"”]+)["”]/gu;
   for(const m of line.matchAll(quotes)){
    add('',line.slice(pos,m.index));add(m[1],m[2]);pos=m.index+m[0].length;
   }
-  add('',line.slice(pos).replace(/^।/,''));
+  add('',line.slice(pos).replace(/^।/,''));mark();
  }
  flush();
  if(!scenes.length)throw Error('पहले कहानी या संवाद लिखें।');
+ let last=-1;
+ scenes.flatMap(b=>b.rows).forEach((r,i)=>{
+  if(r.at===undefined)return;
+  if(!i&&r.at!==0)throw Error('पहली पंक्ति का समय [00:00] रखें या समय हटाएँ।');
+  if(r.at<=last)throw Error('संवाद का समय पिछले समय के बाद रखें।');
+  last=r.at;
+ });
  return scenes;
 }
 // Partition one recording without dropping or duplicating samples. Prefer quiet gaps.
 function cuts(rows,s,sr){
+ const anchors=[[0,0]];
+ rows.forEach((r,i)=>{if(i&&r.at!=null)anchors.push([i,Math.round(r.at*sr)])});
+ if(anchors.length>1){
+  anchors.push([rows.length,s.length]);
+  const result=[0];
+  for(let k=1;k<anchors.length;k++){
+   const [i,a]=anchors[k-1],[j,b]=anchors[k];
+   if(b>s.length||b-a<Math.ceil(.55*sr)*(j-i))throw Error('पंक्ति '+(i+1)+' से समय जाँचें। हर संवाद को कम से कम 0.55 सेकंड दें और रिकॉर्डिंग की अवधि में रखें।');
+   const part=cuts(rows.slice(i,j),s.subarray(a,b),sr);
+   for(let n=1;n<part.length;n++)result.push(a+part[n]);
+  }
+  return result;
+ }
  const weights=rows.map(r=>Math.max(4,r.text.replace(/[\s।!?,]/g,'').length)+3);
  const sum=weights.reduce((a,b)=>a+b,0),min=Math.ceil(sr*.55);
  if(s.length<min*rows.length)throw Error('रिकॉर्डिंग बहुत छोटी है। कहानी से मेल खाती आवाज़ चुनें।');
@@ -595,7 +627,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  }
  button('संवाद जोड़ें',()=>{
  const text=input.value.trimEnd()+(input.value.trim()?'\n':'')+a.label+': ';
- if(text.length>12000){status.textContent='कहानी की सीमा पूरी हुई।';return}
+ if(text.length>36000){status.textContent='कहानी की सीमा पूरी हुई।';return}
  input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();input.setSelectionRange(text.length,text.length);input.scrollTop=input.scrollHeight;
  });
  button('पारदर्शी PNG',()=>download(false));button('हरा PNG',()=>download(true));
@@ -673,13 +705,13 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(new URLSearchParams(location.search).get('cast')==='bg'){panel.open=true;requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}))}
  }
  scenery11();
- el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(selected11||useDemo()||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
+ el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(selected11||audio.files.length||/^\s*\[\d+:/m.test(input.value)||input.value.length>12000||useDemo()||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
 
 
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
  const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
- const useDemo=()=>!audio.files.length&&StoryVideo.sameScript(input.value,demo);
+ const useDemo=()=>!audio.files.length&&!/^\s*\[\d+:/m.test(input.value)&&StoryVideo.sameScript(input.value,demo);
  const fieldDemo=demo.replace('दृश्य 1: जंगल','दृश्य 1: खेतों के बीच गाँव की पगडंडी')
   .replace('बाएँ लगातार चलें','बाएँ धीरे लगातार चलें').replace('दृश्य 2: गाँव','दृश्य 2: गेहूँ की पगडंडी');
  for(const b of document.querySelectorAll('[data-story-pace]'))b.onclick=()=>{
@@ -728,11 +760,40 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(busy)return;
   try{
    const blocks=StoryVideo.plan(input.value),lines=blocks.flatMap(s=>s.rows);
-   note.textContent=blocks.length+' सीन · '+lines.length+' पंक्तियाँ · '+new Set(lines.map(l=>l.name).filter(Boolean)).size+' वक्ता · '+(audio.files.length?'अपनी रिकॉर्डिंग':useDemo()?'नमूने की हिंदी आवाज़':'केवल कैप्शन');
+   const marks=lines.filter(r=>r.at!=null).length;
+   if(input.value.trim().length>36000)throw Error('36,000 अक्षरों तक लिखें।');
+   note.textContent=input.value.trim().length+' / 36,000 अक्षर · '+(marks?marks+' समय चिह्न · ':'')+blocks.length+' सीन · '+lines.length+' पंक्तियाँ · '+new Set(lines.map(l=>l.name).filter(Boolean)).size+' वक्ता · '+(audio.files.length?'अपनी रिकॉर्डिंग':useDemo()?'नमूने की हिंदी आवाज़':'केवल कैप्शन');
   }catch(e){note.textContent=e.message}
  }
  input.addEventListener('input',summary);
  audio.addEventListener('change',summary);
+ const listen=document.createElement('audio');
+ listen.controls=true;listen.hidden=true;listen.style.maxWidth='100%';
+ const stamp=document.createElement('button');
+ stamp.type='button';stamp.hidden=true;stamp.textContent='चुनी पंक्ति पर यह समय लगाएँ';
+ const help=document.createElement('details');
+ help.innerHTML='<summary style="cursor:pointer;padding:10px 0">लंबी कहानी • संवाद का समय मिलाएँ</summary><p>36,000 अक्षर तक लिखें। MP3 या WAV (48 MB तक) चुनें। संवाद की लाइन में कर्सर रखें, आवाज़ सही जगह पर रोकें और समय लगाएँ।</p><p>[00:00] दादी: सुनो।<br>[00:03.50] राजा: क्या हुआ?</p><small>पहली लाइन शून्य से शुरू होती है। बीच का समय अपने आप बँटेगा। समय हटाने के लिए कोष्ठक सहित मिटाएँ।</small>';
+ audio.parentElement.after(help,listen,stamp);
+ let url='';
+ function refreshTrack(){
+  if(url)URL.revokeObjectURL(url);
+  url=audio.files[0]?URL.createObjectURL(audio.files[0]):'';
+  listen.hidden=stamp.hidden=!url;
+  if(url)listen.src=url;else{listen.removeAttribute('src');listen.load()}
+ }
+ audio.addEventListener('change',refreshTrack);
+ input.addEventListener('input',()=>{if(url&&!audio.files.length)refreshTrack()});
+ stamp.onclick=()=>{
+  if(busy||!audio.files.length)return;
+  listen.pause();
+  const t=Math.round(listen.currentTime*1000),pad=n=>String(n).padStart(2,'0');
+  const tag='['+pad(Math.floor(t/60000))+':'+pad(Math.floor(t/1000)%60)+'.'+String(t%1000).padStart(3,'0')+'] ';
+  const a=input.value.slice(0,input.selectionStart).lastIndexOf('\n')+1;
+  const line=input.value.slice(a).split('\n')[0],txt=line.replace(/^\s*\[\d+:[\d.]+\]\s*/,'');
+  if(!txt.trim()||/^\s*(दृश्य|सीन|scene)\s*[०-९0-9]*\s*[:：–—-]/i.test(txt)){note.textContent='संवाद की पंक्ति चुनें।';return}
+  input.setRangeText(tag,a,a+line.length-txt.length,'end');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ };
  el('work-examples').addEventListener('click',summary);
  el('story-demo').onclick=()=>{
   if((input.value.trim()||audio.files.length)&&!confirm('पाठ और रिकॉर्डिंग की जगह नमूना रखें?'))return;
@@ -766,7 +827,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  }
  function enqueue(raw,title,file,demo){
   raw=raw.trim();
-  if(!raw||raw.length>12000)throw Error('1 से 12,000 अक्षर लिखें।');
+  if(!raw||raw.length>36000)throw Error('1 से 36,000 अक्षर लिखें।');
   if(file&&file.size>48*1024*1024)throw Error('रिकॉर्डिंग 48 MB तक रखें।');
   const count=StoryVideo.plan(raw).length;
   if(!count)throw Error('संवाद जोड़ें।');
@@ -786,7 +847,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   try{
    for(const f of Array.from(files.files)){
     try{
-     if(f.size>48000)throw Error('फ़ाइल बड़ी है।');
+     if(f.size>144000)throw Error('फ़ाइल बड़ी है।');
      enqueue(await f.text(),f.name.replace(/\.txt$/i,''),null,false);
     }catch(e){errors.push(f.name+' • '+e.message)}
    }
@@ -824,6 +885,8 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
     try{buf=await new Offline(1,1,24000).decodeAudioData(await file.arrayBuffer())}
     catch{throw Error('आवाज़ नहीं खुली। MP3 या WAV आज़माएँ।')}
    }
+   if(!buf&&StoryVideo.plan(raw).some(b=>b.rows.some(r=>r.at!=null)))throw Error('समय मिलाने के लिए रिकॉर्डिंग चुनें या समय हटाएँ।');
+   if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
    const S=SVSStore,id=S.uid();
    const {doc,assets}=StoryVideo.build(raw,ratio,places11.has(bg)?"village":bg,buf,{uid:S.uid,P:SVSPuppet,R:SVSRender,A:SVSAuto,B:SVSBg,L:SVSLip,role:n=>{
  const match=n.match(/ (\d{4})$/);
@@ -848,7 +911,8 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   const raw=input.value.trim(),file=audio.files[0],ratio=el('work-size').value,bg=selected11||el('work-bg').value,route=location.hash;
   const title=el('work-name').value.trim()||'मेरी कहानी '+(load().length+1);
   if(!raw){input.focus();return summary()}
-  if(raw.length>12000){note.textContent='12,000 अक्षरों तक का हिस्सा चुनें।';return}
+  if(raw.length>36000){note.textContent='36,000 अक्षरों तक का हिस्सा चुनें।';return}
+  if(exportNow&&!file&&!useDemo()&&!confirm('आवाज़ नहीं चुनी गई। केवल कैप्शन के साथ वीडियो बनाएँ?'))return;
   busy=true;draw();buttons.forEach(b=>b.disabled=true);
   try{
    const id=await saveStory({raw,title,file,ratio,bg,demo:useDemo()},note,()=>route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file);
