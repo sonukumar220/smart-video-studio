@@ -181,6 +181,28 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
  el('filmPreview').onclick=()=>Editor.film.preview(index()).catch(e=>note(e.message))
  el('filmEdit').onclick=()=>Editor.film.go(index(),'lines',0)
  el('filmPause').onclick=()=>task?.abort()
+ function keepScreen(signal){
+  let lease=null,closed=false,pending=false
+  const label=el('filmAwakeStatus')
+  const release=l=>{if(l&&!l.released)l.release().catch(()=>{})}
+  async function acquire(){
+   if(closed||pending||signal.aborted||document.hidden||lease&&!lease.released)return
+   pending=true
+   try{
+    const l=await navigator.wakeLock.request('screen')
+    if(closed||signal.aborted||document.hidden){release(l);return}
+    lease=l;label.textContent='स्क्रीन चालू रखी गई है'
+    l.addEventListener('release',()=>{if(lease===l&&!closed){lease=null;label.textContent='स्क्रीन चालू रखें'}})
+   }catch{if(!closed)label.textContent='स्क्रीन अपने आप चालू नहीं रह सकती। स्क्रीन चालू रखें।'}
+   finally{pending=false}
+  }
+  function stop(){
+   closed=true;document.removeEventListener('visibilitychange',acquire);signal.removeEventListener('abort',stop)
+   release(lease);label.textContent=''
+  }
+  signal.addEventListener('abort',stop,{once:true});document.addEventListener('visibilitychange',acquire);acquire()
+  return stop
+ }
  function run(id,fn){
   const execute=async batch=>{
    if(task||Editor.projectId!==current||desk.hidden)return
@@ -189,10 +211,11 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    const tell=t=>{if(current===owner)note((batch?.label||"")+t)}
    const lock=b=>{desk.querySelectorAll('button:not(#filmPause),select,input').forEach(x=>x.disabled=b);el('filmPause').disabled=!b}
    lock(true);el('filmProgress').value=0
+   const releaseScreen=id==='filmLocal'&&el('filmAwake')?.checked?keepScreen(signal):null
    try{const done=await fn(d,tell,stale,signal,owner,batch);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}
     return {ok:!stale()&&done!==false,paused:stale(),warnings:batch?.warnings,error:el('filmNote').textContent}}
    catch(e){tell('त्रुटि • '+e.message);return {paused:stale(),error:e.message}}
-   finally{if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
+   finally{releaseScreen?.();if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
   }
   el(id).onclick=()=>execute(null)
   if(id==='filmLocal')window.recordStoryBatch=b=>b.owner===current?execute(b):null
