@@ -52,7 +52,35 @@
     const amount=min(1,length/6);
     const envelope=min(1,p,steps-p)*amount;
     const sign=path.backward?-1:1;
-    return {side,arc,reach:sign*travel,stance:sign*fixed,amount,envelope,p,steps,sign};
+    return {side,arc,u,reach:sign*travel,stance:sign*fixed,amount,envelope,p,steps,sign};
+  }
+  // The four GLBs have different soles. Measure the lowest rotated vertex
+  // relative to the resting sole, so pitch does not distort swing clearance.
+  function swingTarget(rig,step,J){
+    const name=step.side===1?'FootL':'FootR',u=step.u;
+    const ease=(t)=>sin(PI*t)**2;
+    const manual=J[name.at(-1)+'ankle']!=null;
+    const pitch=manual?0:step.sign*step.amount*(u<.55?
+      .31*ease(u/.55):-.17*ease((u-.55)/.45));
+    let reach=step.reach,rise=4.1*step.arc*step.amount;
+    if(abs(pitch)>1e-8){
+      const [,y,z]=rig.bones[name][1],a=cos(pitch),b=sin(pitch);
+      let rest=Infinity,turned=Infinity;
+      for(const g of rig.groups)if(g.name===name){
+        const v=g.points;
+        for(let j=0;j<v.length;j+=6){
+          const h=v[j+1]-y;
+          rest=min(rest,h);
+          turned=min(turned,h*a-(v[j+2]-z)*b);
+        }
+      }
+      if(Number.isFinite(rest)){
+        rise+=rest-turned;
+        // Roll around the underside near takeoff and landing, not the ankle.
+        reach-=rest*b*(1-step.arc);
+      }
+    }
+    return {pitch,reach,rise};
   }
   function draw(ctx,sp,st,opt,pose,mouth,box){
     if(!(st.h>0))return;
@@ -337,13 +365,13 @@
         // Lower the pelvis at double support so the extended leg reaches the ground.
         const strideDrop=skinned?(act==='run'?2.1:1.65)+(act==='run'?1.18:1)*cos(2*phase-.25):1.65+.75*cos(2*phase);
         const weight=planted?planted.side*planted.arc*planted.amount:0;
-        const liftFoot=planted?planted.amount*planted.arc*4.1:0;
+        const moving=planted&&swingTarget(K.get(sp.preset),planted,J);
         const drop=z=>19-Math.sqrt(max(0,361-z*z));
         // The layer travels horizontally in screen space. Resolve the depth
         // component of the step onto that same plane before solving the knee.
         const slope=planted&&!elevated?ct*down/up:0;
         const crouch=planted?max(drop(planted.stance)-slope*planted.stance,
-          drop(planted.reach)-liftFoot-slope*planted.reach,
+          drop(moving.reach)-moving.rise-slope*moving.reach,
           planted.envelope*(1.42+.64*cos(2*phase))):pose.sit?9:gait*strideDrop;
         joint('Root',0,0,0,lift-crouch);
         const twist=planted ? .105*planted.sign*planted.envelope*cos(phase) : 0;
@@ -400,15 +428,15 @@
           const u=((phase/(2*PI)+(d<0?.5:0))%1+1)%1,contact=u<.54;
           const f=contact?u/.54:(u-.54)/.46;
           const swing=planted&&d===planted.side;
-          const reach=planted?(swing?planted.reach:planted.stance):pose.sit?10:gait*length*(contact?1-2*f:-cos(PI*f));
-          const rise=planted?(swing?liftFoot:0):contact?0:gait*(skinned?(act==='run'?7.8:5.6):(act==='run'?7:4))*sin(PI*f)**2;
+          const reach=planted?(swing?moving.reach:planted.stance):pose.sit?10:gait*length*(contact?1-2*f:-cos(PI*f));
+          const rise=planted?(swing?moving.rise:0):contact?0:gait*(skinned?(act==='run'?7.8:5.6):(act==='run'?7:4))*sin(PI*f)**2;
           const h=(skinned?19:20)-crouch-rise-slope*reach;
           const flex=skinned?Math.acos(max(-1,min(1,(h*h+reach*reach-181)/180))):2*Math.acos(min(1,Math.hypot(h,reach)/20));
           const offset=skinned?Math.atan2(9*sin(flex),10+9*cos(flex)):flex/2;
           const thigh=a('hip',(Math.atan2(reach,h)+offset)/rad+hop*26),knee=a('knee',flex/rad+hop*40);
           joint((skinned?'Hip':'Thigh')+s,-thigh,0,d*a('hipOut'));
           joint((skinned?'Knee':'Shin')+s,knee);
-          const toe=planted?(swing?planted.sign*liftFoot*(1.1-3.2*d*cos(phase)):0):skinned&&!contact?gait*sin(PI*f)**2*(6-20*cos(PI*f)):0;
+          const toe=planted?(swing?moving.pitch/rad:0):skinned&&!contact?gait*sin(PI*f)**2*(6-20*cos(PI*f)):0;
           joint('Foot'+s,a('ankle',(thigh-knee)/rad+toe));
         }
       }else if(sp.preset==='golu_v1'){

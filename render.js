@@ -845,6 +845,27 @@
     joints.lean??=(startled?-9:lowered?9:3+3*Math.sin(p*2*Math.PI))*w;
     if(!startled&&p>.22&&p<.54)joints.blink??=98*ease((p-.22)/.13)*ease((.54-p)/.16);
   }
+  // A recording can contain a statement followed by a question. Restrict
+  // the questioning pose to its own clause and lead the head with the brows.
+  function questionPose(line,p,env){
+    const rows=wordTrack(line);
+    if(!rows)return null;
+    let start=0,focus=null,weight=0,brow=0,nod=0,found=false;
+    for(const [index,row] of rows.entries()){
+      if(!focus&&/^(क्या|क्यों|क्यूँ|कैसे|कैसी|कैसा|कब|कहाँ|कहां|कौन|किसे|किसका|किसने|किस|कितन[ेीा])$/u.test(row.w.replace(/[^\p{L}\p{M}]/gu,'')))focus=row;
+      if(/[?？]/u.test(row.w)){
+        found=true;
+        const begin=rows[start].t,stop=row.t+row.d;
+        const mark=focus||row,center=mark.t+Math.min(.16,mark.d*.4);
+        const w=env*ease((p-begin+.13)/.24)*ease((stop+.18-p)/.27);
+        weight=Math.max(weight,w);
+        brow=Math.max(brow,w*ease((p-center+.27)/.19)*ease((center+.36-p)/.32));
+        nod=Math.max(nod,w*ease((p-center+.12)/.26)*ease((center+.59-p)/.4));
+      }
+      if(/[?？।.!]/u.test(row.w)){start=index+1;focus=null;}
+    }
+    return found?{weight,brow,nod}:null;
+  }
   function expressiveJoints(scene,L,ts,t,yaw,J,articulated=false) {
     const ln=ts.line||activeLine(scene,t);
     if(!ln)return;
@@ -891,15 +912,18 @@
     const busy=s=>grips?.[s]||gripReach[s]>0;
     const near=yaw+(J.turn||0)<0?'R':'L';
     const side=articulated&&busy(near)?(near==='R'?'L':'R'):near,alt=side==='L'?'R':'L';
+    const question=ask&&L.filmAct&&style==='auto'?questionPose(ln,p,env):null;
+    const asking=question?.weight??(ask?env:0);
+    const accent=question?.nod||0;
     if(L.filmAct){
       const sign=L.flip?-1:1
-      J.headPitch??=env*(ask?-3.6:1.3)+nod*3.4-1.8*beat
+      J.headPitch??=1.3*env-4.9*asking+nod*3.4-1.8*beat-4*accent
       J.turn??=sign*env*(3.8*Math.sin(2.1*p)+2*lift)
-      if(L.eyeAct!==false)J.browLift??=env*((shock?.31:ask?.19:sorry?-.08:0)+.17*beat-.09*nod)
+      if(L.eyeAct!==false)J.browLift??=env*((shock?.31:sorry&&!ask?-.08:0)+.17*beat-.09*nod)+(shock?0:.19*asking)+1.15*(question?.brow||0)
       if(L.eyeAct!==false)J.gaze??=sign*(8*env-13*beat+6*nod)
     }
     const amplitude=clamp(L.gestureGain??1,0,1.5);
-    J.tilt??=amplitude*((sorry?-10*env:ask?7*env-4*beat:shock?-6*hold:3*hold-4*answer)+(side==='R'?-1:1)*(nod*4-beat*2));
+    J.tilt??=amplitude*((sorry?-10*env:ask?7*asking+4*accent-4*beat:shock?-6*hold:3*hold-4*answer)+(side==='R'?-1:1)*(nod*4-beat*2));
     J.lean??=amplitude*((sorry?10*env:shock?-7*hold:3*env+2*beat)+nod*(style==='nod'?8:3));
     if(style==='nod')return;
     J.sway??=amplitude*(side==='R'?-1:1)*(2.6*hold-1.5*answer);

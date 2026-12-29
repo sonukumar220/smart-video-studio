@@ -199,3 +199,66 @@ assert.equal(timed.layers[0].keys[1].t,8);
  l.sub=true;l.audioId='other';assert(R.captionFile(ss).includes(l.text));
  console.log('Phrase timestamps, offsets, clipping, replacement and SRT/VTT passed');
 }
+
+// A question gesture follows the recorded clause, including edits and lip offset.
+{
+  const text='मैं गया। कैसे हुआ?',wordSync={id:'clip',text,rows:[
+    {t:.1,d:.3,w:'मैं'},{t:.5,d:.3,w:'गया।'},{t:2,d:.34,w:'कैसे'},{t:2.4,d:.4,w:'हुआ?'}]};
+  const line={audioId:'clip',expr:'thinking',text,start:1,dur:3.2,wordSync};
+  function sample(p,layer={},ln=line,J={}){
+    const l={start:0,autoGesture:true,filmAct:true,eyeAct:true,...layer};
+    R.expressiveJoints({lines:[ln]},l,{line:ln},1+p,20,J,true);
+    return J;
+  }
+  assert(sample(.56).browLift<.2);
+  assert(sample(2.08).browLift>1);
+  assert(sample(2.26).headPitch<sample(1.2).headPitch-5);
+  assert.equal(sample(2.08,{eyeAct:false}).browLift,undefined);
+  assert.equal(sample(2.08,{},line,{browLift:-1}).browLift,-1);
+  assert.equal(sample(2.08,{},{...line,gestureStyle:'manual'}).headPitch,undefined);
+  assert(sample(2.08,{},{...line,audioId:'new'}).browLift<.5);
+  assert(Math.abs(sample(2.18,{lipOffset:100}).browLift-sample(2.08).browLift)<1e-6);
+  const shifted=structuredClone(line);
+  shifted.wordSync.rows[2].t=1.32;
+  assert(sample(1.4,{},shifted).browLift>1);
+  assert(sample(2.08,{},shifted).browLift<.5);
+  console.log('Recorded Hindi question timing, offsets, retiming and manual overrides passed');
+}
+
+// Sample actual GLB soles through the animation transforms before rasterizing.
+// Turning a long shoe at a fixed ankle would change its lowest point.
+{
+  const K=require('./kesar-rig'),V=require('./volume'),P=require('./puppet');
+  const stop={},original=K.project;
+  let map;
+  try{
+    K.project=pose=>{map=pose;throw stop};
+    for(const preset of ['sheru_v1','tara_v1','moti_v1','kesar_v1']){
+      const spec={kind:'human',body:'child',hair:{},acc:{},outfit:{},preset};
+      const rig=K.get(preset),box=P.box(spec),total=4*9.2*box.h;
+      const sole=[];
+      for(const g of rig.groups.filter(g=>g.name==='FootR')){
+        for(let i=0;i<g.points.length;i+=6)sole.push(g.points.slice(i,i+3));
+      }
+      assert(sole.length>0);
+      const base=Math.min(...sole.map(v=>v[1]));
+      for(const backward of [false,true])for(const u of [0,.25,.5,.8,1]){
+        const placement={projection:1,total,style:'normal',at:total*(.5+.055+u*.89)/4,backward};
+        const state={action:'walk',stride:1,yaw:90,placement,h:480,x:0,y:0};
+        const draw=()=>V.draw({getTransform:()=>({a:1,b:0})},spec,state,
+          {expr:'neutral',blink:1},{lift:0,lean:0},[0,.3,0],box);
+        assert.throws(draw,e=>e===stop);
+        const bottom=Math.min(...sole.map(v=>map.FootR(...v)[1]));
+        assert(Math.abs(bottom-base-4.1*Math.sin(Math.PI*u)**2)<.001);
+        const pitch=(map.FootR(0,5,0)[1]-map.FootR(0,5,1)[1])*(backward?-1:1);
+        if(u===.25)assert(pitch>.25);
+        if(u===.8)assert(pitch<-.12);
+        state.joints={Rankle:0};
+        assert.throws(draw,e=>e===stop);
+        const relative=bone=>bone(0,5,0)[1]-bone(0,5,1)[1];
+        assert(Math.abs(relative(map.FootR)-relative(map.KneeR))<1e-6);
+      }
+    }
+  }finally{K.project=original}
+  console.log('GLB ground clearance, reverse steps and authored ankle controls passed');
+}
