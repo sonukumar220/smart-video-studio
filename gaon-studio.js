@@ -123,7 +123,87 @@ function speech(c,x,y,m,fem){
  if(round<.55){c.fillStyle='#fff6e5';c.fillRect(-w,-h,w*2,h*.54)}
  c.restore();
 }
+// Joint positions measured in the native lead and cast sheets. Feet use
+// distance in stage coordinates, independent of camera zoom and frame rate.
+function villageLead(c,id,st){
+ const female=id===2,t=st.lt||0,walk=st.action==='walk',speak=!!st.talking;
+ const pose=female?4:speak&&!walk?1:0;
+ const [sheet,l,u,r,b,px,mx,my,ex,ey,fx,fy]=model[pose],img=sheets[sheet];
+ const h=b-u,scale=st.h/h,hand=pose===1?365:0,dir=st.flip?-1:1;
+ const draw=()=>c.drawImage(img,l,u,r-l,b-u,l,u,r-l,b-u);
+ const path=points=>{c.beginPath();for(const [x,y] of points)c.lineTo(x,y);c.closePath()};
+ function pivot(x,y,a){c.translate(x,y);c.rotate(a);c.translate(-x,-y)}
+ const mouth=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X;
+ const beat=Math.sin(t*4.1+.26*Math.sin(t*2.7)),accent=speak?Math.min(1,mouth[0]*1.65):0;
+ const place=st.placement;
+ let swing=0,step=0,lift=0,stance=0,side=0;
+ if(walk){
+  const dist=place?place.total*h/105:0;
+  const count=place?Math.max(2,Math.round(dist/(h*.086))):2;
+  const length=place?dist/count:61,progress=place?count*place.at/place.total:1+(t*2.6%2);
+  const i=Math.floor(progress+.5),lo=place?Math.max(0,i-.5):i-.5,hi=place?Math.min(count,i+.5):i+.5;
+  const f=Math.max(0,Math.min(1,(progress-lo)/(hi-lo))),a=f*f*(3-2*f);
+  const anchor=j=>place?Math.min(count,Math.max(0,j)):j;
+  side=i%2;stance=(i-progress)*length;
+  step=(anchor(i-1)*(1-a)+anchor(i+1)*a-progress)*length;
+  lift=(female?18:32)*Math.sin(Math.PI*f)**2;
+  swing=(side?1:-1)*(step-stance)/72;
+ }
+ c.save();c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);c.scale(dir*scale,scale);
+ if(!st.noShadow)oval(c,0,-3,151,13,'rgba(62,32,11,.27)');
+ c.translate(-px,-b+5);
+ // Each shoe stays rigid. Its shin joins the moving ankle to the garment.
+ if(walk){
+  const ankles=female?[[106,173,845,138],[190,302,842,245]]:[[104,201,835,145],[204,326,827,242]];
+  for(const j of [1,0]){
+   const [left,right,y,x]=ankles[j],dx=j===side?step:stance,dy=j===side?-lift:0;
+   const knee=female?790:735;
+   c.save();c.beginPath();c.rect(left+dx,knee-1,right-left,y+dy-knee+3);c.clip();
+   c.translate(x,knee);c.transform(1,0,dx/(y-knee),1+dy/(y-knee),0,0);c.translate(-x,-knee);
+   c.drawImage(img,left,knee,right-left,y-knee+2,left,knee,right-left,y-knee+2);c.restore();
+   c.drawImage(img,left,y,right-left,b-y,left+dx,y+dy,right-left,b-y);
+  }
+ }
+ const neck=female?226:218;
+ const pendulum=!female&&walk;
+ const arm=pendulum?[[52,377],[124,377],[122,482],[154,552],[125,591],[48,591]]:female?[[291,362],[320,340],[331,237],[452,221],[452,405],[305,408],[291,390]]:
+ pose===1?[[676,314],[701,286],[728,244],[827,241],[827,416],[680,416]]:null;
+ const drawArm=arm&&(speak||female||pendulum);
+ // Neck and forearm rotate independently. The torso and silhouette remain anchored.
+ c.save();
+ if(walk){c.beginPath();c.rect(l,u,r-l,(female?832:770)-u);c.clip()}
+ c.beginPath();c.rect(l,neck,r-l,b-neck);
+ if(drawArm){c.moveTo(...arm[0]);for(const [x,y] of arm)c.lineTo(x,y)}
+ if(drawArm)c.closePath();
+ c.clip('evenodd');draw();c.restore();
+ if(drawArm){
+  c.save();
+  if(female)oval(c,307,365,20,20,'#ffc383');
+  if(pose===1)oval(c,682,350,13,26,'#666a71');
+  if(pendulum){
+   c.fillStyle='#686b72';c.beginPath();c.moveTo(85,373);c.lineTo(124,373);c.lineTo(163,551);c.lineTo(94,588);c.closePath();c.fill();
+  }
+  const angle=pendulum?.16*swing:female?(walk?.37+.17*swing:speak?.035+.17*beat-.065*accent:.36+.025*beat):.14*beat-.08*accent;
+  pivot(pendulum?92:female?310:680,pendulum?386:female?366:346,angle);
+  path(arm);c.clip();draw();c.restore();
+ }
+ c.save();
+ const nod=speak?.032*Math.sin(t*5.3)+.025*accent:.014*Math.sin(t*2.45+(st.seed||0));
+ pivot(px,neck,nod+(st.expr==='sad'?.065:st.expr==='surprised'?-.048:0));
+ c.beginPath();c.rect(l,u,r-l,neck+5-u);c.clip();draw();
+ const blink=P.blinkAt(t,st.seed||7);
+ if(blink<.7){
+  for(const [x,y] of [[ex,ey],[fx,fy]]){
+   oval(c,x,y,16,13,female?'#ffbe81':'#f2ae76');
+   c.strokeStyle='#42201c';c.lineWidth=3;c.beginPath();c.moveTo(x-14,y);c.quadraticCurveTo(x,y+7,x+14,y);c.stroke();
+  }
+ }
+ if(speak)speech(c,mx,my,mouth,female);
+ c.restore();c.restore();
+}
+
 function portrait(c,id,st){
+ if(st.storyMotion&&(id===0||id===2))return villageLead(c,id,st);
  const t=st.lt||0,speaks=!!st.talking,walking=id===1&&st.action==='walk';
  const pose=id===0&&speaks?1:id===1&&speaks?2:poses[id];
  const [sheet,l,u,r,b,px,mx,my,ex,ey,fx,fy,dir]=model[pose];
