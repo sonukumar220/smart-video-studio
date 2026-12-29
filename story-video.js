@@ -744,7 +744,25 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   input.value='दृश्य: आँगन\nकिशनलाल: [दाएँ चलें] गौरी, दूध के बर्तन के पास ये छोटे छोटे पैरों के निशान किसके हैं?\nगौरी: मैंने तो दरवाज़ा बंद किया था। कहीं बिल्ली फिर से खिड़की से तो नहीं आई?\n\nकिशनलाल: अरे, ज़रा उस टोकरी के पीछे तो देखो!\nगौरी: अच्छा! हमारी बिल्ली के तीन बच्चे हुए हैं।\n\nदृश्य: रसोई\nगौरी: आज से ये छोटी कटोरी इन तीनों की है।\nकिशनलाल: और बड़ी वाली उनकी माँ की।';
   input.dispatchEvent(new Event('input',{bubbles:true}));input.scrollIntoView({block:'center'});
  };
- const sets17=[[/रसोई|चूल्हा|किचन/,9],[/गौशाला|तबेला/,8],[/आँगन|आंगन|घर के बाहर|गाँव|गांव/,0],[/बेडरूम|कमरा|कमरे|घर के अंदर|बैठक/,2],[/तालाब/,1],[/खेत/,3],[/बाज़ार|बाजार|हाट/,4],[/कुआँ|कुएँ|कुआं/,5],[/रात.*जंगल|जंगल.*रात/,20],[/जंगल/,7],[/विद्यालय|स्कूल/,10],[/कक्षा/,16],[/महल|दरबार/,12],[/अस्पताल/,18],[/नदी|घाट/,23],[/पंचायत/,48],[/बावड़ी/,72],[/मंदिर/,44],[/रात/,6]];
+ // Match full 2D labels, then explicit aliases; a generic "गाँव" must never imply snow.
+ const sets17=[[/रसोई|चूल्हा|किचन/,9],[/गौशाला|तबेला/,8],[/बेडरूम|कमरा|कमरे|घर के अंदर|बैठक/,2],[/तालाब/,1],[/रात.*जंगल|जंगल.*रात/,20],[/जंगल/,7],[/विद्यालय|स्कूल/,10],[/कक्षा/,16],[/महल|दरबार/,12],[/अस्पताल/,18],[/पंचायत/,48],[/बावड़ी/,72],[/मंदिर/,44],[/बाज़ार|बाजार|हाट/,4],[/कुआँ|कुएँ|कुआं/,5],[/खेत/,3],[/नदी|घाट/,23],[/पुल/,22],[/बर्फ|हिमपात/,29],[/बारिश|बरसात|वर्षा/,31],[/रात/,6],[/आँगन|आंगन|घर के बाहर|गाँव|गांव/,0]];
+ function villagePlace17(place,kinds,fallback){
+  const norm=s=>String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');
+  place=norm(place);
+  const exact=Object.keys(kinds).find(k=>k.startsWith('gaon_v1_')&&norm(kinds[k].replace(/^🎨\s*/u,'').replace(/\s*·\s*2D$/u,''))===place);
+  if(exact)return exact;
+  const aliases=[
+   [/^(गाँव|गांव|आँगन|आंगन|गाँव का आँगन|गांव का आंगन|घर के बाहर|गाँव दिन|गांव दिन|गाँव \(दिन\)|गांव \(दिन\))$/,0],
+   [/^(बरसात|बारिश|वर्षा)( वाला| का)? (गाँव|गांव)$/,31],
+   [/^(रात का (गाँव|गांव)|(गाँव|गांव) की रात|(गाँव|गांव) \(रात\))$/,6],
+   [/^जंगल$/,7],[/^पुल$/,22],[/^दरबार$/,12],
+   [/^(नदी (पर |का )?(लकड़ी का )?पुल|गाँव की नदी पर लकड़ी का पुल|गांव की नदी पर लकड़ी का पुल)$/,'b_river_bridge'],
+   [/^(खेतों के बीच (गाँव|गांव) की पगडंडी|गेहूँ की पगडंडी|गेहूं की पगडंडी)$/,'b_wheat_lane']
+  ];
+  const hit=aliases.find(([re])=>re.test(place))||sets17.find(([re])=>re.test(place));
+  const key=hit&&(typeof hit[1]==='number'?'gaon_v1_'+hit[1]:hit[1]);
+  return key&&Object.hasOwn(kinds,key)?key:fallback;
+ }
  function stage17(doc,bg,S,recorded){
   if(recorded)doc.subtitles=false;
   const spoken=s=>[...new Set(s.lines.map(l=>l.castId).filter(Boolean))];
@@ -786,12 +804,10 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    const b=s.layers.find(l=>l.kind==='bg');
    if(s.location){
     place=s.location;
-    const exact=Object.keys(SVSBg.KINDS).find(k=>k.startsWith('gaon_v1_')&&SVSBg.KINDS[k].includes(' '+place+' ·'));
-    const hit=sets17.find(([re])=>re.test(place));
-    set=exact||(hit?'gaon_v1_'+hit[1]:b.proc);
+    set=villagePlace17(place,SVSBg.KINDS,b.proc);
    }else if(!place&&set==='village'){
-    const hit=sets17.find(([re])=>re.test(s.lines.filter(l=>!l.castId).map(l=>l.text).join(' ')));
-    if(hit)set='gaon_v1_'+hit[1];
+    const hit=villagePlace17(s.lines.filter(l=>!l.castId).map(l=>l.text).join(' '),SVSBg.KINDS,'');
+    if(hit)set=hit;
     else if(b.proc!=='village')set=b.proc;
    }
    if(!places11.has(bg)){
