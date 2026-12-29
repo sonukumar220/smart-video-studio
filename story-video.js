@@ -962,7 +962,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  };
  const box=document.createElement('section');
  box.style.cssText='margin-top:16px;border-top:1px solid #54718c;padding-top:14px;overflow-wrap:anywhere';
- box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। MP4 और ZIP इसी टैब में डाउनलोड करें। संगत हिस्से बिना दोबारा एन्कोड किए जुड़ेंगे। अन्यथा अलग भाग मिलेंगे।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
+ box.innerHTML='<b>कई वीडियो बनाएँ</b><p>ऊपर नाम, कहानी, आकार और आवाज़ चुनकर सूची में जोड़ें। अगली कहानी के लिए फ़ॉर्म खाली हो जाएगा। या कई TXT फ़ाइलें चुनें।</p><button type="button">सूची में जोड़ें</button> <label>कहानियाँ लाएँ (.txt)<input type="file" multiple accept=".txt" style="width:100%"></label><small>सूची इसी टैब में है। पेज बंद करने से पहले प्रोजेक्ट सेव करें। बिना आवाज़ वाले ड्राफ़्ट में कैप्शन होंगे। MP4 और ZIP इसी टैब में डाउनलोड करें। छोटी ZIP के लिए नीचे आकार चुनें और हर ZIP अलग डाउनलोड करें। संगत हिस्से बिना दोबारा एन्कोड किए जुड़ेंगे। अन्यथा अलग भाग मिलेंगे।</small><ol style="padding-left:22px"></ol><button type="button" class="primary">सभी प्रोजेक्ट सेव करें</button> <button type="button" hidden>इस कहानी के बाद रोकें</button><p role="status"></p>';
  el('story-local').append(box);
  const [add,run,stop]=box.querySelectorAll('button'),files=box.querySelector('input'),list=box.querySelector('ol'),status=box.lastElementChild;
  const jobs=[];
@@ -1042,19 +1042,73 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    if(location.hash===dest){go('workbench/story');setTimeout(()=>box.scrollIntoView({block:'start'}),120)}
   }
  };
- // ZIP32 store mode. Only a stream chunk is read into JS at a time.
- pack.onclick=async()=>{
-  if(busy)return;busy=true;draw();
+ // ZIP32: choose independent archives so one tap starts one download on mobile.
+ const zipMode=document.createElement('select'),zipLabel=document.createElement('label'),zipList=document.createElement('div'),cancelZip=document.createElement('button');
+ zipLabel.style.cssText='display:block;margin:12px 0';
+ zipLabel.append('ZIP का आकार ',zipMode);
+ for(const [value,label] of [[0,'एक ZIP • बड़ी सूची अपने आप बाँटें'],[512,'फ़ोन • 512 MB'],[1024,'1 GB']]){
+  const opt=document.createElement('option');opt.value=value;opt.textContent=label;zipMode.append(opt);
+ }
+ cancelZip.type='button';cancelZip.textContent='ZIP बनाना रोकें';cancelZip.hidden=true;
+ pack.before(zipLabel);pack.after(zipList,cancelZip);
+ let stopped=false;
+ cancelZip.onclick=()=>{stopped=true;cancelZip.disabled=true};
+ zipMode.onchange=()=>{if(!busy)draw()};
+ function planZip(items,limit){
+  const groups=[],single=[],encoder=new TextEncoder();
+  let group=null;
+  for(const [i,p] of items.entries()){
+   const name=encoder.encode((i+1)+'-'+p.name),bytes=p.blob.size+76+2*name.length;
+   if(name.length>65535||bytes+22>limit){single.push(i+1);group=null;continue}
+   if(!group||group.bytes+bytes>limit||group.items.length>=65534){
+    group={items:[],bytes:22};groups.push(group)
+   }
+   group.items.push({blob:p.blob,name});group.bytes+=bytes
+  }
+  return {groups,single}
+ }
+ function drawZip(){
+  const all=jobs.flatMap(j=>j.parts||[]);
+  zipList.replaceChildren();zipMode.disabled=busy;
+  const {groups,single}=planZip(all,+zipMode.value*1000000||4294967294);
+  pack.hidden=groups.length!==1||!!single.length;pack.disabled=busy;
+  pack.onclick=()=>downloadZip(groups[0],0,1);
+  if(single.length){
+   const info=document.createElement('p');
+   info.textContent='चुनी सीमा से बड़ी MP4 क्रमांक '+single.join(', ')+' को नीचे अलग डाउनलोड करें या बड़ी सीमा चुनें।';
+   zipList.append(info)
+  }
+  if(!pack.hidden||!all.length)return;
+  groups.forEach((group,i)=>{
+   const b=document.createElement('button');b.type='button';b.disabled=busy;
+   b.textContent='ZIP '+(i+1)+' / '+groups.length+' • '+group.items.length+' MP4 • '+Math.ceil(group.bytes/1000000)+' MB';
+   b.onclick=()=>downloadZip(group,i,groups.length);zipList.append(b)
+  })
+ }
+ async function downloadZip(group,index,count){
+  if(busy||!group)return;
+  busy=true;stopped=false;cancelZip.disabled=false;cancelZip.hidden=false;draw();
   try{
-   const items=jobs.flatMap(j=>j.parts||[]),out=[],dir=[],enc=new TextEncoder();
-   if(items.length>=65535||items.reduce((a,p)=>a+p.blob.size+1024,22)>=4294967295)throw Error('ZIP बहुत बड़ी है। नीचे MP4 अलग डाउनलोड करें।');
+   const {items,bytes}=group,out=[],dir=[];
+   let consumed=0,last=performance.now();
+   const check=()=>{if(stopped)throw Error('ZIP रोकी गई। तैयार MP4 सुरक्षित हैं।')};
    const table=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
    let offset=0,size=0;
    for(const [i,p] of items.entries()){
     status.textContent='ZIP • '+(i+1)+' / '+items.length;
-    const name=enc.encode((i+1)+'-'+p.name),reader=p.blob.stream().getReader();
+    check();const name=p.name,reader=p.blob.stream().getReader();
     let crc=-1;
-    while(true){const {value,done}=await reader.read();if(done)break;for(const b of value)crc=table[(crc^b)&255]^(crc>>>8)}
+    try{
+     while(true){
+      const {value,done}=await reader.read();check();if(done)break;
+      for(const b of value)crc=table[(crc^b)&255]^(crc>>>8);
+      consumed+=value.length;
+      if(performance.now()-last>90){
+       status.textContent='ZIP '+(index+1)+' / '+count+' • '+Math.floor(100*consumed/bytes)+'%';
+       await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();check()
+      }
+     }
+    }catch(e){try{await reader.cancel()}catch{}throw e}finally{reader.releaseLock()}
     const h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
     h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,2048,true);h.setUint16(12,33,true);
     h.setUint32(14,~crc,true);h.setUint32(18,p.blob.size,true);h.setUint32(22,p.blob.size,true);h.setUint16(26,name.length,true);
@@ -1062,9 +1116,9 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
     out.push(h,name,p.blob);dir.push(c,name);offset+=30+name.length+p.blob.size;size+=46+name.length;
    }
    const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,items.length,true);end.setUint16(10,items.length,true);end.setUint32(12,size,true);end.setUint32(16,offset,true);
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...out,...dir,end],{type:'application/zip'}));a.download='Smart-Videos.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
-   status.textContent=items.length+' MP4 की ZIP तैयार।';
-  }catch(e){status.textContent=e.message}finally{busy=false;draw()}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...out,...dir,end],{type:'application/zip'}));a.download=count===1?'Smart-Videos.zip':'Smart-Videos-'+(index+1)+'-of-'+count+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+   status.textContent=a.download+' तैयार • '+items.length+' MP4।';
+  }catch(e){status.textContent=e.message}finally{cancelZip.hidden=true;busy=false;draw()}
  };
 
  function draw(){
@@ -1084,7 +1138,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    list.append(row);
   }
   run.disabled=busy||!jobs.some(j=>!j.id);files.disabled=add.disabled=busy;
-  perScene.disabled=saved.disabled=busy;batch.disabled=busy||!jobs.some(j=>!j.done);pack.hidden=!jobs.some(j=>j.parts?.length);pack.disabled=busy;
+  perScene.disabled=saved.disabled=busy;batch.disabled=busy||!jobs.some(j=>!j.done);drawZip();
   stop.hidden=!running;stop.disabled=halt;
  }
  function enqueue(raw,title,file,demo){
