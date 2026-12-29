@@ -986,6 +986,7 @@
   // ---------- public: draw a character ----------
   // st: {x, y, h (px, layer height), flip, alpha, action, lt (local time), expr, vis (viseme letter or null), talking, seed}
   function draw(ctx, spec, st) {
+    if(spec?.acc?.premium3dId){const H=typeof module!=='undefined'&&module.exports?require('./premium-human-rig.js'):root.SVSPremiumHuman;if(!H)throw Error('3D human renderer missing');H.draw(ctx,+spec.acc.premium3dId,st);return;}
     const sp0 = spec.kind ? spec : normalize(spec), sty = st.style === 'volume' ? 'volume' : (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[st.style] ? st.style : '25d');
     FLAT = sty === 'desi2d'; const sp = Object.assign({}, sp0, { _flat: FLAT }), g = sp.kind === 'human' ? geo(sp) : { mul: sp.size || 1 };
     const k = st.h / 100 * g.mul;

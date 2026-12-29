@@ -304,6 +304,12 @@ const Editor = (() => {
       }
       if(pid!==projectId||doc!==opened)return;
     }
+    const premiumModels=new Set((doc.cast||[]).map(c=>+c.rig?.acc?.premium3dId).filter(n=>Number.isInteger(n)&&n>=1&&n<=2000));
+    if(premiumModels.size){
+      try{await Promise.all([...premiumModels].map(k=>globalThis.SVSPremiumHuman.load(k)))}
+      catch{if(pid===projectId&&doc===opened){doc=null;alert('असली 3D मॉडल नहीं खुला। इंटरनेट जाँचें।');go('home')}return}
+      if(pid!==projectId||doc!==opened)return;
+    }
     const visible=new Set(doc.scenes[0]?.layers?.map(l=>l.castId));
     const portraits=new Set((doc.cast||[]).filter(c=>visible.has(c.id)&&c.rig?.atlas&&c.assetId).map(c=>c.assetId));
     await Promise.all([...portraits].slice(0,32).map(id=>S.imgAsync(id).catch(()=>null)));
