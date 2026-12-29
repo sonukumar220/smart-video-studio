@@ -356,3 +356,55 @@ assert.equal(timed.layers[0].keys[1].t,8);
     }
   console.log('Grip keys, cuts, reach, manual override and '+poses+' prop orientations passed');
 }
+
+// First and final poses should neutralize the shoulder even on reverse walks.
+// Measure the local rotation relative to the parent to exclude trunk sway.
+{
+  const K=require('./kesar-rig'),V=require('./volume'),P=require('./puppet');
+  const stop={},original=K.project;
+  let map;
+  try{
+    K.project=pose=>{map=pose;throw stop};
+    for(const preset of ['sheru_v1','tara_v1','moti_v1','kesar_v1']){
+      const spec={kind:'human',body:'child',hair:{},acc:{},outfit:{},preset};
+      const box=P.box(spec),total=4*9.2*box.h;
+      const axis=(joint,k)=>{
+        const v=[0,0,0];v[k]=1;
+        const base=map[joint](0,0,0);
+        return map[joint](...v).map((x,i)=>x-base[i]);
+      };
+      const dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
+      for(const backward of [false,true])for(const f of [0,.125,.375,1]){
+        const placement={projection:1,total,style:'normal',at:total*f,backward};
+        const draw=joints=>V.draw({getTransform:()=>({a:1,b:0})},spec,
+          {action:'walk',stride:1,yaw:90,placement,h:480,x:0,y:0,joints},
+          {expr:'neutral',blink:1},{lift:0,lean:0},[0,.3,0],box);
+        assert.throws(()=>draw({}),e=>e===stop);
+        const left=dot(axis('ArmL',1),axis('Body',2));
+        const right=dot(axis('ArmR',1),axis('Body',2));
+        assert(Math.abs(left+right)<1e-6);
+        if(f===0||f===1)assert(Math.abs(left)<1e-6);
+        else assert(Math.abs(left)>.35);
+        assert.throws(()=>draw({Lreach:30,Lbend:0}),e=>e===stop);
+        assert(Math.abs(dot(axis('ArmL',1),axis('Body',2))+.5)<1e-6);
+        assert(Math.abs(dot(axis('ElbowL',1),axis('ArmL',1))-1)<1e-6);
+      }
+    }
+  }finally{K.project=original}
+  console.log('Shoulder rest, counter swing, reverse and manual elbow overrides passed');
+}
+{
+  const line={start:0,dur:1,castId:'a',audioId:'r',text:'आ',lip:[[0,'X'],[.4,'D']]};
+  const layer={castId:'a'},sc={lines:[line]};
+  line.wordSync={id:'r',text:line.text,rows:[{w:'आ',t:.4,d:.5,shapes:'D'}]};
+  const data=Array.from({length:50},(_,i)=>i<20?0:100);
+  line.lipDetail={id:'r',dt:.02,data,bands:data.map(x=>[x,20,0])};
+  const pose=(t,l=layer)=>R.smoothMouth(sc,l,t,R.talkState(sc,l,t));
+  assert.equal(pose(.32)[0],0);
+  assert(pose(.42)[0]>.075&&pose(.42)[0]<=.32);
+  assert(pose(.42,{...layer,softLips:false})[0]>pose(.42)[0]);
+  assert(pose(.65)[0]>.45);
+  R.setLipKey(line,.42,'D',40);
+  assert.deepEqual(pose(.42),require('./puppet').KIT.MOUTH.D);
+  console.log('Hindi vowel attack, silence, sustained opening and keyed exception passed');
+}

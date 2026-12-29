@@ -807,6 +807,16 @@
         if(art)art.teeth=teeth;
       }
     }
+    // Ease jaw acceleration over short attacks and releases without shifting
+    // the centre frame. Never open a pause, manual hold or a labial seal.
+    if(timed && bands && detail.dt>0 && L.softLips!==false && pose[0]>.075){
+      const prev=value(at-.044),next=value(at+.044);
+      const before=.55*a[0]+.45*prev[0],after=.55*c[0]+.45*next[0];
+      const target=.50*pose[0]+.25*(before+after);
+      // Do not reopen a partially closed lip or erase a brief consonant.
+      const cap=Math.min(pose[0],prev[0]+.32,next[0]+.33);
+      pose[0]=Math.max(.075,Math.min(cap,lerp(pose[0],target,.8)));
+    }
     return pose;
   }
   // Detect a few separated speech accents, preserving long pauses.
