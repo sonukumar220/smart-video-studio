@@ -705,7 +705,95 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(new URLSearchParams(location.search).get('cast')==='bg'){panel.open=true;requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}))}
  }
  scenery11();
- el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(selected11||audio.files.length||/^\s*\[\d+:/m.test(input.value)||input.value.length>12000||useDemo()||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
+ // Compose editable shots using the normal timeline. Existing documents are untouched.
+ const style17=document.createElement('fieldset');
+ style17.style.cssText='min-width:0;margin:10px 0 14px;border:1px solid #4d998f;border-radius:12px;padding:12px;line-height:1.55';
+ style17.innerHTML='<legend>वीडियो का अंदाज़</legend><label><input type="checkbox" checked style="width:auto"> 2D गाँव की कहानी • 16:9</label><small>बातचीत में दोनों पात्र और बोलने वाले का क्लोज़-अप। जगह के लिए “दृश्य: रसोई” लिखें। अपनी चुनी तस्वीर को प्राथमिकता मिलेगी। रिकॉर्डिंग लगाने पर कैप्शन बंद रहेंगे। एडिटर से चालू कर सकते हैं।</small><button type="button" style="display:block;margin-top:9px;min-height:44px">आँगन की कहानी आज़माएँ</button>';
+ el('story-local').prepend(style17);
+ const mode17=style17.querySelector('input'),sample17=style17.querySelector('button');
+ const enabled17=()=>mode17.checked&&el('work-size').value==='16:9';
+ sample17.onclick=()=>{
+  if(busy||((input.value.trim()||audio.files.length)&&!confirm('मौजूदा कहानी और रिकॉर्डिंग की जगह उदाहरण रखें?')))return;
+  mode17.checked=true;el('work-size').value='16:9';audio.value='';
+  choice11.value='village';choice11.dispatchEvent(new Event('input',{bubbles:true}));
+  input.value='दृश्य: आँगन\nकिशनलाल: गौरी, दूध के बर्तन के पास ये छोटे छोटे पैरों के निशान किसके हैं?\nगौरी: मैंने तो दरवाज़ा बंद किया था। कहीं बिल्ली फिर से खिड़की से तो नहीं आई?\n\nकिशनलाल: अरे, ज़रा उस टोकरी के पीछे तो देखो!\nगौरी: अच्छा! हमारी बिल्ली के तीन बच्चे हुए हैं।\n\nदृश्य: रसोई\nगौरी: आज से ये छोटी कटोरी इन तीनों की है।\nकिशनलाल: और बड़ी वाली उनकी माँ की।';
+  input.dispatchEvent(new Event('input',{bubbles:true}));input.scrollIntoView({block:'center'});
+ };
+ const sets17=[[/रसोई|चूल्हा|किचन/,9],[/गौशाला|तबेला/,8],[/आँगन|आंगन|घर के बाहर|गाँव|गांव/,0],[/बेडरूम|कमरा|कमरे|घर के अंदर|बैठक/,2],[/तालाब/,1],[/खेत/,3],[/बाज़ार|बाजार|हाट/,4],[/कुआँ|कुएँ|कुआं/,5],[/रात.*जंगल|जंगल.*रात/,20],[/जंगल/,7],[/विद्यालय|स्कूल/,10],[/कक्षा/,16],[/महल|दरबार/,12],[/अस्पताल/,18],[/नदी|घाट/,23],[/पंचायत/,48],[/बावड़ी/,72],[/मंदिर/,44],[/रात/,6]];
+ function stage17(doc,bg,S,recorded){
+  if(recorded)doc.subtitles=false;
+  const spoken=s=>[...new Set(s.lines.map(l=>l.castId).filter(Boolean))];
+  const actors=s=>s.layers.filter(l=>l.kind==='char'&&cast(l.castId)?.rig.kind==='human');
+  const scenes=doc.scenes,cast=id=>doc.cast.find(c=>c.id===id);
+  let place='',set=bg;
+  for(const s of scenes){
+   const b=s.layers.find(l=>l.kind==='bg');
+   if(s.location){
+    place=s.location;
+    const exact=Object.keys(SVSBg.KINDS).find(k=>k.startsWith('gaon_v1_')&&SVSBg.KINDS[k].includes(' '+place+' ·'));
+    const hit=sets17.find(([re])=>re.test(place));
+    set=exact||(hit?'gaon_v1_'+hit[1]:b.proc);
+   }else if(!place&&set==='village'){
+    const hit=sets17.find(([re])=>re.test(s.lines.filter(l=>!l.castId).map(l=>l.text).join(' ')));
+    if(hit)set='gaon_v1_'+hit[1];
+    else if(b.proc!=='village')set=b.proc;
+   }
+   if(!places11.has(bg)){
+    b.proc=set==='village'?'gaon_v1_0':set;
+    b.name=SVSBg.KINDS[b.proc]||b.name;
+   }
+   s.captionStyle={phrases:true};
+  }
+  const same=(a,b)=>a&&b&&a.layers[0].proc===b.layers[0].proc&&(!b.location||b.location===a.location);
+  const still=s=>s&&s.cam?.mode!=='follow'&&actors(s).every(l=>l.action==='idle'&&l.keys.length===1&&!l.cues?.length&&!l.hands&&!l.grips&&cast(l.castId)?.rig.kind==='human');
+  let order=[],shot=0;
+  scenes.forEach((s,i)=>{
+   const prev=scenes[i-1],next=scenes[i+1],ids=spoken(s);
+   if(!same(prev,s)){order=[];shot=0}
+   if(!still(s)||!ids.length||actors(s).length!==ids.length||ids.length>2||!ids.every(id=>actors(s).some(l=>l.castId===id))){order=[];shot=0;return}
+   if(ids.length===1){
+    const other=[same(prev,s)&&prev,same(s,next)&&next].filter(still).find(n=>spoken(n).length<=2&&spoken(n).some(id=>id!==ids[0]));
+    const source=other&&actors(other).find(l=>l.castId!==ids[0]&&spoken(other).includes(l.castId));
+    if(source){
+     ids.push(source.castId);
+     s.layers.push({...structuredClone(source),id:S.uid(),start:0,dur:s.dur,keys:[{t:0}]});
+    }
+   }
+   if(order.length!==ids.length||!ids.every(id=>order.includes(id))){order=ids;shot=0}
+   const pair=ids.length===2;
+   for(const l of actors(s)){
+    const right=order.indexOf(l.castId)===1;
+    l.keys=[{t:0,x:pair?(right?.747:.253):.5,y:.833,s:.702}];
+    l.flip=right;l.yaw=pair?31:14;l.listen=true;l.eyeAct=true;
+   }
+   const extras=s.layers.filter(l=>l.kind==='char'&&!actors(s).includes(l));
+   extras.forEach((l,n)=>{
+    if(l.keys.length===1&&l.action==='idle'){
+     Object.assign(l.keys[0],{x:n?.60:.405,y:.835,s:Math.min(l.keys[0].s,.245)});l.flip=n>0;
+    }
+   });
+   s.layers.filter(l=>l.kind==='prop'&&l.keys.length===1).forEach((l,n)=>{
+    const k=l.keys[0];if(k.y>.74)Object.assign(k,{x:[.10,.90,.5][n]??k.x,y:.84,s:Math.min(.19,k.s)});
+   });
+   const keys=[];
+   function frame(t,id){
+    const l=id&&actors(s).find(x=>x.castId===id),x=l?.keys[0].x;
+    keys.push({t,x:l?x+(pair?(x<.5?.055:-.055):0):.5,y:l?.38:.5,s:l?1.79:1,curve:'hold'});
+   }
+   frame(0,null);
+   for(const line of s.lines){
+    if(!line.castId){if(line.start>0)frame(line.start,null);continue}
+    const wide=shot++%3===0;
+    if(line!==s.lines[0])frame(line.start,wide?null:line.castId);
+    else if(!wide){keys.length=0;frame(0,line.castId)}
+    if(wide&&line.dur>3.7)frame(line.start+Math.min(2.6,line.dur*.44),line.castId);
+    if(!wide&&line.dur>5.8)frame(line.start+4.1,null);
+   }
+   s.cam={mode:'track',keys};
+  });
+ }
+
+ el("work-form").addEventListener("submit",e=>{if(!el("work-script").hidden&&(enabled17()||selected11||audio.files.length||/^\s*\[\d+:/m.test(input.value)||input.value.length>12000||useDemo()||input.value.split("\n").some(line=>names9.includes(line.split(":")[0].trim().replace(/ (चल|अभिवादन|समझाना)$/,""))))){e.preventDefault();e.stopImmediatePropagation();create(false)}},true);
 
 
  const buttons=[el('story-edit'),el('story-mp4')];
@@ -831,7 +919,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(file&&file.size>48*1024*1024)throw Error('रिकॉर्डिंग 48 MB तक रखें।');
   const count=StoryVideo.plan(raw).length;
   if(!count)throw Error('संवाद जोड़ें।');
-  jobs.push({raw,title:title.trim()||raw.slice(0,36),file,demo,count,ratio:el('work-size').value,bg:selected11||el('work-bg').value});
+  jobs.push({cinema:enabled17(),raw,title:title.trim()||raw.slice(0,36),file,demo,count,ratio:el('work-size').value,bg:selected11||el('work-bg').value});
  }
  add.onclick=()=>{
   if(busy)return;
@@ -874,7 +962,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   }
  };
  draw();
- async function saveStory({raw,title,file,ratio,bg,demo},note,changed=()=>false){
+ async function saveStory({raw,title,file,ratio,bg,demo,cinema=false},note,changed=()=>false){
    let buf;
    if(demo){note.textContent='नमूने की आवाज़ तैयार हो रही है…';buf=await demoTrack()}
    if(file){
@@ -895,9 +983,14 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  if(royalID(+match[1])&&n===c.name+' चल '+c.code){delete c.rig.acc.royalArt;return c}
  }
  const tag11=n.match(/ (चल|अभिवादन|समझाना)$/),idx=names9.indexOf(tag11?n.slice(0,-tag11[0].length):n);if(idx>=0)return actor9(idx,tag11?({'चल':'walk','अभिवादन':'wave','समझाना':'explain'})[tag11[1]]:'art');
+ if(cinema&&!demo){
+  const alias=new Map([['पति',0],['पत्नी',2],['दूधवाली',2],['मुखिया',1],['बाबा',12],['दादा',12],['बेटा',10],['बेटी',11],['सेठ',8],['मास्टर',7],['अम्मा',13]]);
+  if(alias.has(n))return actor9(alias.get(n));
+ }
  return C.roleByName(n)
 }});
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
+   if(cinema&&!demo&&ratio==="16:9")stage17(doc,bg,S,!!file);
    await install11(bg,doc,assets,S);await Promise.all(doc.cast.map(c=>ready9(c.rig)));
    for(const c of doc.cast)if(['sheru_v1','tara_v1','kesar_v1','moti_v1'].includes(c.rig.preset))await SVSKesar.load(c.rig.preset);
    if(changed())throw Error('कहानी बदली है। फिर बनाएँ।');
@@ -915,7 +1008,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(exportNow&&!file&&!useDemo()&&!confirm('आवाज़ नहीं चुनी गई। केवल कैप्शन के साथ वीडियो बनाएँ?'))return;
   busy=true;draw();buttons.forEach(b=>b.disabled=true);
   try{
-   const id=await saveStory({raw,title,file,ratio,bg,demo:useDemo()},note,()=>route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file);
+   const id=await saveStory({raw,title,file,ratio,bg,cinema:enabled17(),demo:useDemo()},note,()=>route!==location.hash||input.value.trim()!==raw||audio.files[0]!==file);
    note.textContent='अलग प्रोजेक्ट सेव हुआ।';
    if(route!==location.hash)return;
    pending={id,exportNow};go('p/'+id+'/editor');
