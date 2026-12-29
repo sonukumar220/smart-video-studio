@@ -213,7 +213,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    lock(true);el('filmProgress').value=0
    const releaseScreen=id==='filmLocal'&&el('filmAwake')?.checked?keepScreen(signal):null
    try{const done=await fn(d,tell,stale,signal,owner,batch);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}
-    return {ok:!stale()&&done!==false,paused:stale(),warnings:batch?.warnings,error:el('filmNote').textContent}}
+    return {ok:!stale()&&done!==false,paused:stale(),joined:batch?.joined,splitReason:batch?.splitReason,warnings:batch?.warnings,error:el('filmNote').textContent}}
    catch(e){tell('त्रुटि • '+e.message);return {paused:stale(),error:e.message}}
    finally{releaseScreen?.();if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
   }
@@ -279,7 +279,10 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
   if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream)throw Error('यहाँ MP4 रिकॉर्डिंग उपलब्ध नहीं। PC जॉब चुनें।')
   const res=el('filmRes').value
   if(!await scan(d,tell,stale,res,batch)||stale())return false
-  const groups=MovieTools.chapters(d.scenes,res==='4k'?30:65)
+  const separate=batch?batch.perScene:el('filmPerScene')?.checked
+  const groups=MovieTools.chapters(d.scenes,separate?0:res==='4k'?30:65)
+  const rendered=[]
+  let reused=0,notSaved=0
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key=(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d),db=await cache()
@@ -290,7 +293,15 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    for(const [j,g] of groups.entries()){
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
-    const k=key+'-'+j;let blob=await chunk(db,k)
+    const k=key+(separate?'-scene-':'-')+j
+    let blob=await chunk(db,k)
+    if(stale())return
+    if(blob?.size){
+      tell('सेव भाग '+(j+1)+' की जाँच…')
+      if(await checkPicture(blob,signal))reused++
+      else blob=null
+      if(stale())return
+    }
     const update=(t,i,frame,count)=>{
       if(count){tell("भाग "+(j+1)+" • फ़्रेम तैयार हो रहे हैं "+frame+" / "+count);return}
       const v=MovieTools.progress(done+t,total,t,t)
@@ -306,13 +317,16 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
       if(!blob?.size||!blob.type.startsWith('video/mp4'))throw Error('MP4 नहीं बनी')
     }
     tell('भाग '+(j+1)+' का पहला वीडियो फ़्रेम जाँच रहे हैं…')
-    const ok=await checkPicture(blob,signal)
+    const ok=!fresh||await checkPicture(blob,signal)
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('जाँच के दौरान प्रोजेक्ट बदला। फिर शुरू करें।')
     const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
-    link(blob,name);batch?.parts.push(blob)
+    link(blob,name);rendered.push(blob);batch?.parts.push(blob)
     if(!ok)unverified.push(j+1)
-    else if(fresh)await chunk(db,k,blob)
+    else if(fresh){
+      try{await chunk(db,k,blob)}
+      catch(e){if(e.name!=='QuotaExceededError')throw e;notSaved++}
+    }
     if(stale())return
     done+=g.sec;update(0,g.last-g.first)
    }
@@ -320,7 +334,30 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
      tell('इन भागों का पहला फ़्रेम यहाँ नहीं खुला • '+unverified.join(', ')+'। डाउनलोड लिंक उपलब्ध हैं। मोबाइल के लिए 720p PC जॉब चुनें।')
      return false
    }
-   tell('पूरे भाग • '+groups.length+' । हर भाग का पहला फ़्रेम यहाँ खुला। फ़्रेम दर डिवाइस पर निर्भर है।')
+   let message='तैयार भाग '+groups.length+' • पहले से सेव '+reused
+   if(rendered.length>1){
+    let combined
+    try{
+     combined=await SVSJoin.join(rendered,signal,(n,total)=>tell('MP4 जोड़ रहे हैं • '+n+' / '+total))
+     if(stale())return
+     if(!await checkPicture(combined,signal))throw Error('जुड़ी फ़ाइल का पहला फ़्रेम नहीं खुला')
+    }catch(e){
+     if(stale())return
+     combined=null
+     const reason=e.message||'भाग नहीं जुड़े'
+     if(batch)batch.splitReason=reason
+     message+=' • '+reason+'। अलग भाग डाउनलोड करें।'
+    }
+    if(stale())return
+    if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
+    if(combined){
+     link(combined,'film-'+res+'-full.mp4')
+     if(batch){batch.joined=rendered.length;batch.parts.splice(0,batch.parts.length,combined)}
+     message+=' • पूरी MP4 का पहला फ़्रेम खुला।'
+    }
+   }
+   if(notSaved)message+=' • स्टोरेज कम है। '+notSaved+' भाग दोबारा शुरू करने के लिए सेव नहीं हुए। अभी डाउनलोड करें।'
+   tell(message)
   }finally{db.close()}
  })
 })()

@@ -269,13 +269,14 @@
 <p>आवाज़, होंठों की गति और फ़्रेम में चेहरे की अनुमानित जगह जाँचें। पहचान और सही उच्चारण प्रीव्यू में देखें।</p><button data-film-run id="filmCheck">सभी सीन जाँचें</button>
 <div id="filmIssues"></div></details>
 <details><summary>Advanced Render Manager</summary>
+<label style="display:block;padding:10px 0"><input type="checkbox" id="filmPerScene"> हर सीन अलग रेंडर करें और फिर जोड़ें</label>
 <label><input type="checkbox" id="filmAwake" checked> रेंडर के दौरान स्क्रीन चालू रखें</label> <small id="filmAwakeStatus" role="status"></small>
 <div class="mfRow"><select aria-label="गुणवत्ता" id="filmRes"><option value="720">720p · मोबाइल</option><option>1080</option><option value="4k">4K</option></select>
 <select aria-label="फ़्रेम प्रति सेकंड" id="filmFPS"><option>24</option><option>25</option><option>30</option></select>
 <button data-film-run id="filmJob">PC के लिए MP4 जॉब</button>
 <button data-film-run id="filmLocal">डिवाइस MP4 • शुरू / जारी</button></div>
 <p>फ़ोन पर केवल आवाज़ सुनाई दे तो 720p चुनें। PC जॉब से H.264 Baseline MP4 बनेगी। डिवाइस MP4 में कोडेक ब्राउज़र पर निर्भर है। हर भाग का पहला फ़्रेम इसी ब्राउज़र में जाँचा जाएगा।</p>
-<p>720p के लिए चुना हुआ FPS, अन्य आकारों पर 30 FPS लक्ष्य, MP4 समर्थित ब्राउज़र और खाली स्टोरेज चाहिए। स्क्रीन चालू रखें। छोटे हिस्से इसी ब्राउज़र में सेव होंगे। 4K या पूरी फ़िल्म जोड़ने के लिए PC रेंडर किट में video.json रखें।</p>
+<p>720p के लिए चुना हुआ FPS, अन्य आकारों पर 30 FPS लक्ष्य, MP4 समर्थित ब्राउज़र और खाली स्टोरेज चाहिए। स्क्रीन चालू रखें। सेव भाग फिर इस्तेमाल करने के लिए वही सेटिंग रखें। संगत MP4 भाग इसी ब्राउज़र में बिना दोबारा एन्कोड किए जुड़ेंगे। अलग फ़ॉर्मैट या आवाज़ वाले और मौन भाग मिलाने के लिए PC रेंडर किट में video.json रखें।</p>
 <code>node render-kit/svs-render.mjs video.json --work film-work --out film.mp4 --resume --single</code>
 <p>PC पर रोकने के लिए P और फिर Enter दबाएँ। जारी करने के लिए फिर P और Enter दबाएँ। प्रक्रिया बंद होने पर वही कमांड चलाएँ।</p>
 <div id="filmParts"></div></details>
@@ -425,11 +426,12 @@
 <script src="premium-harvest.js?v=43"></script>
 <script src="premium-royal.js?v=42"></script><script src="premium-farm.js?v=45"></script><script src="premium-school.js?v=40"></script>
 <script src="editor.js?v=human1"></script>
-<script src="movie.js?v=mobile35queue56"></script>
+<script src="join-mp4.js?v=1"></script>
+<script src="movie.js?v=merge57"></script>
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
 <script src="ready-takes.js?v=words32"></script>
 <script src="gaon-studio.js?v=act55"></script>
-<script src="story-video.js?v=villageAct55queue56human1"></script>
+<script src="story-video.js?v=villageAct55queue56human1merge57"></script>
 </body>
 </html>
