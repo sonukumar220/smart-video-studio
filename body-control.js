@@ -162,7 +162,12 @@
     st.scene.chars.push({ rig: id, x: 0.25 + 0.25 * st.scene.chars.length, y: 0.96, height: 0.72, facing: st.facing, seed: st.scene.chars.length + 4, keys: JSON.parse(JSON.stringify(st.keys)), track: [{ t0: -1, t1: 1e9, act: st.preset }] });
     loadImg($('#bc-bg').value).then(b => { st.sceneBg = b; renderCastList(); drawScene(sceneT); }); say('पात्र सीन में जुड़ गया। नीचे जगह, दिशा और हरकत बदलें।');
   }
+  let exporting = false;
   async function exportVideo() {
+    if (exporting) return say("वीडियो पहले से बन रहा है — थोड़ा रुकें।"); exporting = true;
+    try { await exportVideoOnce(); } finally { exporting = false; }
+  }
+  async function exportVideoOnce() {
     if (!st.scene) await loadSample();
     const c = $('#bc-scene'), fps = st.scene.fps || 25, n = Math.round(st.scene.dur * fps);
     if (!c.captureStream || typeof MediaRecorder === 'undefined') return say('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Chrome में खोलें।');
@@ -179,7 +184,7 @@
     rec.stop(); await done;
     const blob = new Blob(chunks, { type: mime || 'video/webm' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'sharir-ang-video.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click();
-    say(`✅ वीडियो तैयार (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'})। डाउनलोड शुरू हो गया।`);
+    say(`✅ बिना आवाज़ का वीडियो तैयार (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'})। डाउनलोड शुरू हो गया।`); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
   // ---------------- wire up ----------------

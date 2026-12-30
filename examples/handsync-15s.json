@@ -8,7 +8,8 @@
   "ttsEngine": "edge",
   "ratio": "16:9",
   "subtitles": true,
-  "gap": 0.12
+  "gap": 0.12,
+  "timing": "editor"
  },
  "doc": {
   "v": 1,
@@ -116,8 +117,8 @@
       "text": "सुनिए जी, दूध में थोड़ा पानी मिला दो।",
       "expr": "thinking",
       "sub": true,
-      "start": 0,
-      "dur": 3
+      "start": 0.0,
+      "dur": 3.75
      },
      {
       "id": "l1",
@@ -126,8 +127,8 @@
       "text": "नहीं! बेईमानी का फल कभी मीठा नहीं होता।",
       "expr": "angry",
       "sub": true,
-      "start": 0,
-      "dur": 3
+      "start": 3.75,
+      "dur": 3.75
      },
      {
       "id": "l2",
@@ -136,8 +137,8 @@
       "text": "अच्छा बाबा, यह लोटा भी ले जाओ।",
       "expr": "sad",
       "sub": true,
-      "start": 0,
-      "dur": 3
+      "start": 7.5,
+      "dur": 3.75
      },
      {
       "id": "l3",
@@ -146,8 +147,8 @@
       "text": "धन्यवाद, कमला।",
       "expr": "happy",
       "sub": true,
-      "start": 0,
-      "dur": 3
+      "start": 11.25,
+      "dur": 3.75
      }
     ],
     "cam": {

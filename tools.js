@@ -5,7 +5,7 @@ const Tools = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dl = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const copy = async (t, b) => { try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } if (b) { const o = b.textContent; b.textContent = '✅ कॉपी'; setTimeout(() => b.textContent = o, 1200); } };
-  const keyWarn = () => AI.ready().gemini || AI.ready().groq ? '' : '<p class="warnline">⚠️ यह टूल मुफ़्त Gemini key से चलता है — <a href="#settings">⚙️ सेटिंग</a> में डालें।</p>';
+  const keyWarn = () => '<p class="hint">🪙 AI सर्वर से चलेगा (रोज़ 10 मुफ़्त क्रेडिट; हर AI कॉल = 1) या <a href="#settings">⚙️ सेटिंग</a> में अपनी Gemini/Groq key डालें। टेक्स्ट AI प्रदाता को जाता है।</p>';
   const head = (t, d, f) => `<div class="q-head"><a href="#home" class="back2">← डैशबोर्ड</a><h2>${t}</h2><a class="more" href="#f/${f}">गाइड</a></div><p class="hint">${d}</p>`;
   const onWait = out => (s, e) => out.innerHTML = `⏳ मुफ़्त सीमा/त्रुटि (${esc(e?.message || '')}) — ${s} सेकंड बाद फिर कोशिश…`;
 
@@ -134,15 +134,16 @@ const Tools = (() => {
       el.innerHTML = head('🎙️ आवाज़ बनाएँ', 'हिंदी टेक्स्ट से आवाज़ — 🟣 Smart Awaaz (smartawaaz.me), बैकअप Edge-TTS। MP3/WAV डाउनलोड करें।', 'voice') + `
         <label>टेक्स्ट<textarea id="tv-t" rows="5" maxlength="5000" placeholder="एक गाँव में रामू नाम का किसान रहता था…"></textarea></label>
         <div class="grid2"><label>आवाज़<select id="tv-v">${Object.entries(TT.PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}${TT.GEMINI.filter((g, i) => i % 3 === 0).map(([id, nm, g, mood]) => `<option value="g:${id}">⭐ ${esc(nm)} (${g === 'F' ? 'महिला' : 'पुरुष'}, ${esc(mood)})</option>`).join('')}</select></label>
-        <label>रफ़्तार<select id="tv-r"><option value="-15%">धीमी</option><option value="+0%" selected>सामान्य</option><option value="+15%">तेज़</option></select></label></div>
+        <label>रफ़्तार (सिर्फ़ सामान्य आवाज़)<select id="tv-r"><option value="-15%">धीमी</option><option value="+0%" selected>सामान्य</option><option value="+15%">तेज़</option></select></label></div>
         <button id="tv-go" class="primary">🔈 आवाज़ बनाएँ</button><p id="tv-o" class="hint" role="status" aria-live="polite"></p><div id="tv-res"></div>`;
       $id('tv-go').onclick = async () => {
         const t = $id('tv-t').value.trim(); if (!t) return $id('tv-t').focus();
         const v = $id('tv-v').value, voice = v.startsWith('g:') ? { name: v.slice(2), engine: 'gemini' } : { ...TT.PRESETS[v] };
         if (!v.startsWith('g:')) voice.rate = $id('tv-r').value;
         const eng = AI.get().ttsEngine || 'smart';
+        if (eng === 'upload') { $id('tv-o').innerHTML = '📤 आपने सेटिंग में सिर्फ़ अपनी MP3 चुना है, इसलिए टेक्स्ट किसी सर्वर पर नहीं भेजा गया। आवाज़ बनाने के लिए <a href="#settings">⚙️ सेटिंग</a> में Smart Awaaz/Edge चुनें।'; return; }
         $id('tv-go').disabled = true; $id('tv-o').textContent = '⏳ आवाज़ बन रही है…';
-        try { const r = await TT.synth(t, voice, { engine: eng === 'upload' ? 'smart' : eng, workerUrl: (AI.get().ttsUrl || '').trim() });
+        try { const r = await TT.synth(t, voice, { engine: eng, workerUrl: (AI.get().ttsUrl || '').trim() });
           const u = URL.createObjectURL(r.blob), ext = r.type.includes('wav') ? 'wav' : 'mp3';
           $id('tv-res').innerHTML = `<div class="card"><audio controls src="${u}"></audio><div class="row"><a class="btn-ghost sm" href="${u}" download="svs-awaaz.${ext}">⬇️ ${ext.toUpperCase()} डाउनलोड</a></div></div>`;
           $id('tv-o').textContent = `✅ ${r.dur.toFixed(1)} सेकंड (${r.engine === 'smart' ? '🟣 Smart Awaaz' : '🔷 Edge-TTS'})`;
@@ -161,6 +162,7 @@ const Tools = (() => {
         const idea = $id('ts-i').value.trim(); if (!idea) return $id('ts-i').focus();
         $id('ts-go').disabled = true; $id('ts-o').textContent = '⏳ लिखी जा रही है…';
         try { const r = await AI.json(C.storyPrompt({ idea, kind: $id('ts-k').value, words: +$id('ts-w').value }), onWait($id('ts-o')));
+          if (!r || !String(r.story || '').trim()) throw new Error('AI से कहानी नहीं मिली — फिर कोशिश करें');
           const txt = `${r.title || ''}\n\n${r.story || ''}\n\nसीख: ${r.moral || ''}`;
           $id('ts-res').innerHTML = `<article class="card story"><h3>${esc(r.title)}</h3>${String(r.story || '').split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}<p><b>सीख:</b> ${esc(r.moral)}</p>
             <div class="row"><button data-c>📋 कॉपी</button><button data-d>⬇️ .txt</button><button data-v class="primary-s">⚡ इससे वीडियो बनाएँ</button></div></article>`;
@@ -185,7 +187,11 @@ const Tools = (() => {
         const topic = $id('to-t').value.trim(); if (!topic) return $id('to-t').focus();
         $id('to-go').disabled = true; $id('to-o').textContent = '⏳ लिख रहा है…';
         try { const r = await AI.json(C.seoPrompt({ topic, lang: $id('to-l').value, kind: $id('to-k').value }), onWait($id('to-o')));
-          const tags = (r.tags || []).join(', '), hs = (r.hashtags || []).join(' ');
+          const arr = v => Array.isArray(v) ? v.map(String) : String(v || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+          r.titles = arr(r.titles); r.tags = arr(r.tags); r.hashtags = arr(r.hashtags);
+          if (!r.titles.length && !String(r.description || '').trim()) throw new Error('AI से SEO नहीं मिला — फिर कोशिश करें');
+          while (r.tags.join(', ').length > 500 && r.tags.length) r.tags.pop();
+          const tags = r.tags.join(', '), hs = r.hashtags.join(' ');
           $id('to-res').innerHTML = `<div class="card"><h3>🏷️ शीर्षक</h3>${(r.titles || []).map(t => `<div class="seo-row"><span>${esc(t)} <small>(${[...String(t)].length})</small></span><button data-cp="${esc(t)}">📋</button></div>`).join('')}</div>
             <div class="card"><h3>📝 विवरण <button data-cp="${esc((r.description || '') + '\n\n' + hs)}">📋 कॉपी</button></h3><p class="pre">${esc(r.description)}</p></div>
             <div class="card"><h3>#️⃣ टैग <button data-cp="${esc(tags)}">📋 कॉपी</button></h3><div class="tagz">${(r.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div><p class="hint">${tags.length} अक्षर (YouTube सीमा 500)</p></div>
@@ -219,9 +225,9 @@ const Tools = (() => {
         const put = (k, e, cx, h, flip) => { if (!k) return; const sp = PU.fromPreset(k); PU.draw(x, sp, { x: cx, y: H * 0.98, h, flip, action: e === 'scared' ? 'scared' : 'idle', lt: 0.5, expr: e, talking: e === 'happy' || e === 'surprised', vis: e === 'surprised' ? 'D' : 'C', seed: 3, style: sty }); };
         put($id('th-c1').value, $id('th-e1').value, W * 0.74, H * 0.95, true); put($id('th-c2').value, $id('th-e2').value, W * 0.42, H * 0.72, false);
         const fam = '"Noto Sans Devanagari","Mangal","Nirmala UI",sans-serif', t = $id('th-t').value, s = $id('th-s').value;
-        let fs = 128; x.font = `900 ${fs}px ${fam}`; while (x.measureText(t).width > W * 0.6 && fs > 50) { fs -= 6; x.font = `900 ${fs}px ${fam}`; }
+        let fs = 128; x.font = `900 ${fs}px ${fam}`; while (x.measureText(t).width > W * 0.6 && fs > 24) { fs -= 6; x.font = `900 ${fs}px ${fam}`; }
         x.lineJoin = 'round'; x.textBaseline = 'top'; x.lineWidth = fs * 0.16; x.strokeStyle = '#111'; x.strokeText(t, 48, 60); x.fillStyle = $id('th-col').value; x.fillText(t, 48, 60);
-        if (s) { x.font = `800 46px ${fam}`; const w = x.measureText(s).width + 40; x.fillStyle = $id('th-bar').value; x.beginPath(); x.roundRect ? x.roundRect(40, 80 + fs, w, 70, 16) : x.rect(40, 80 + fs, w, 70); x.fill(); x.fillStyle = '#fff'; x.fillText(s, 60, 90 + fs); }
+        if (s) { let ss = 46; x.font = `800 ${ss}px ${fam}`; while (x.measureText(s).width > W * 0.62 && ss > 20) { ss -= 4; x.font = `800 ${ss}px ${fam}`; } const w = Math.min(W - 80, x.measureText(s).width + 40); x.fillStyle = $id('th-bar').value; x.beginPath(); x.roundRect ? x.roundRect(40, 80 + fs, w, 70, 16) : x.rect(40, 80 + fs, w, 70); x.fill(); x.fillStyle = '#fff'; x.fillText(s, 60, 90 + fs); }
       };
       el.querySelectorAll('.th-f input, .th-f select').forEach(i => i.oninput = draw);
       $id('th-dl').onclick = () => $id('th-c').toBlob(b => dl('svs-thumbnail.png', b), 'image/png');

@@ -10,7 +10,7 @@
   const TOOLS = ['image', 'img4k', 'voice', 'story', 'seo', 'thumb'];
   const FEATURES = ['animation', 'quick', 'characters', 'voice', 'image', 'photo', 'seo', 'story', 'thumb'];
   function resolve(hash, state = {}) {
-    const h = decodeURIComponent(String(hash || '').replace(/^#\/?/, '')).trim();
+    let h = String(hash || '').replace(/^#\/?/, ''); try { h = decodeURIComponent(h); } catch (e) {} h = h.trim();
     if (!h) return { page: state.seen ? 'home' : 'landing', args: [] };
     const parts = h.split('/').filter(Boolean), head = parts[0];
     if (head === 'p') return parts[1] ? { page: 'project', args: [parts[1], parts[2] || ''] } : { page: 'projects', args: [] };
@@ -24,7 +24,7 @@
   // ---------- local store: quick-studio videos + trash (videos and projects) ----------
   function makeStore(storage, o = {}) {
     const VK = o.videosKey || 'svs_quick_videos_v1', TK = o.trashKey || 'svs_trash_v1', now = o.now || (() => Date.now());
-    const rd = k => { try { return JSON.parse(storage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const rd = k => { try { const v = JSON.parse(storage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
     const wr = (k, v) => storage.setItem(k, JSON.stringify(v));
     const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 6);
     const S = {

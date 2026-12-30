@@ -34,18 +34,18 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
     const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
     if (url.pathname === '/' || url.pathname === '/health') return j({ ok: true, gemini: !!env.GEMINI_KEY, payment: !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) });
-    if (origin && !ALLOWED.includes(origin)) return j({ error: 'origin not allowed' }, 403);
+    if (!ALLOWED.includes(origin)) return j({ error: 'origin not allowed' }, 403);
     const dev = cleanId(req.headers.get('X-SVS-Device') || url.searchParams.get('svs_dev'));
     const tok = cleanId(req.headers.get('X-SVS-Pro') || url.searchParams.get('svs_pro'));
     const pub = w => ({ plan: w.plan, limit: w.limit, used: w.used, left: w.left, until: w.until, resets: w.resets });
     if (url.pathname === '/credits') return j(pub(await who(env, dev, tok)));
     if (url.pathname.startsWith('/gemini/')) {
-      if (!env.GEMINI_KEY) return j({ error: 'Gemini key not set on server' }, 503);
+      if (!env.GEMINI_KEY || !env.CREDITS) return j({ error: 'AI server not configured' }, 503);
       if (!dev && !tok) return j({ error: 'credits', message: 'पेज रीफ़्रेश करें' }, 400);
       const w = await who(env, dev, tok);
       if (w.left <= 0) return j({ error: 'credits', message: w.plan === 'free' ? 'आज के मुफ़्त क्रेडिट ख़त्म। रात 12 बजे नए मिलेंगे, या 💎 Pro लें।' : 'आज के क्रेडिट ख़त्म। रात 12 बजे नए मिलेंगे।', ...pub(w) }, 429);
       const rest = url.pathname.slice('/gemini/'.length);
-      if (!/^v1(beta)?\//.test(rest)) return j({ error: 'bad path' }, 400);
+      if (req.method !== 'POST' || !/^v1beta\/models\/(gemini-flash-lite-latest|gemini-3-flash-preview|gemini-flash-latest):generateContent$/.test(rest)) return j({ error: 'bad path' }, 400);
       const up = new URL('https://generativelanguage.googleapis.com/' + rest);
       url.searchParams.forEach((v, k) => { if (k !== 'key' && !k.startsWith('svs_')) up.searchParams.set(k, v); });
       up.searchParams.set('key', env.GEMINI_KEY);
@@ -100,7 +100,8 @@ export default {
         if (!/^pay_[A-Za-z0-9]+$/.test(pid) || !env.CREDITS) return j({ ok: false, error: 'पेमेंट ID ग़लत' }, 400);
         const t = await env.CREDITS.get('paid:' + pid); if (!t) return j({ ok: false, error: 'यह पेमेंट ID नहीं मिली' }, 404);
         const rec = await env.CREDITS.get('pro:' + t, 'json');
-        return j({ ok: true, token: t, plan: rec?.plan, until: rec?.until });
+        if (!rec || rec.until <= Date.now()) return j({ ok: false, error: 'Pro समय पूरा हो गया है' }, 410);
+        return j({ ok: true, token: t, plan: rec.plan, until: rec.until });
       }
     }
     return j({ error: 'not found' }, 404);

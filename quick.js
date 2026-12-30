@@ -6,7 +6,8 @@ const Quick = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = () => STORE;
   const OK = 'svs_quick_opts_v1';
-  let opts = Object.assign({ style: 'volume', seconds: 30, ratio: '9:16', quality: '4k', model: 'gemini' }, JSON.parse(localStorage.getItem(OK) || '{}'));
+  let opts = { style: 'volume', seconds: 30, ratio: '9:16', quality: '4k', model: 'gemini' };
+  try { Object.assign(opts, JSON.parse(localStorage.getItem(OK) || '{}')); } catch (e) {}
   let busy = false, cur = null, curDoc = null, play = null;
 
   function build() {
@@ -193,7 +194,9 @@ const Quick = (() => {
   }
   // 🎙️ voice every line (Smart Awaaz → Edge backup), lay lines out, lip-sync, fit scene lengths
   async function voiceAll(v, out) {
-    const doc = curDoc, eng = AI.get().ttsEngine || 'smart', topt = { engine: eng === 'upload' ? 'smart' : eng, workerUrl: (AI.get().ttsUrl || '').trim() };
+    const doc = curDoc, eng = AI.get().ttsEngine || 'smart';
+    if (eng === 'upload') throw new Error('सेटिंग में सिर्फ़ अपनी MP3 चुना है — आवाज़ सर्वर पर नहीं भेजी गई। एडिटर में MP3 डालें या सेटिंग में Smart Awaaz/Edge चुनें।');
+    const topt = { engine: eng, workerUrl: (AI.get().ttsUrl || '').trim() };
     const all = doc.scenes.flatMap(s => (s.lines || []).map(l => [s, l])); let n = 0;
     for (const [sc, l] of all) {
       n++; if (l.audioId) continue; if (!TT.clean(l.text)) continue;
@@ -218,12 +221,12 @@ const Quick = (() => {
       const ids = new Set(); doc.cast.forEach(cc => cc.assetId && ids.add(cc.assetId)); doc.scenes.forEach(s => s.layers.forEach(L => L.assetId && ids.add(L.assetId)));
       await Promise.all([...ids].map(id => S.imgAsync(id)));
       const a = ac(), dest = a.createMediaStreamDestination();
-      const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(doc.scenes.some(sc=>sc.lines?.some(l=>l.audioId))?dest.stream.getAudioTracks():[])]);
+      const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...(withVoice && doc.scenes.some(sc=>sc.lines?.some(l=>l.audioId))?dest.stream.getAudioTracks():[])]);
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H > 4e6 ? 40e6 : W * H > 1.5e6 ? 12e6 : W * H > 6e5 ? 5e6 : 2.5e6 }), chunks = [];
       rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       const starts = []; let acc = 0; doc.scenes.forEach(s => { starts.push(acc); acc += R.sceneLength(s); }); const total = acc;
-      const t0 = a.currentTime + 0.5, srcs = await startAudio(doc, starts, 0, dest, t0 - 0.05), opt = drawOpt(doc);
+      const t0 = a.currentTime + 0.5, srcs = withVoice ? await startAudio(doc, starts, 0, dest, t0 - 0.05) : [], opt = drawOpt(doc);
       const mk = (w, h) => { const cc = document.createElement('canvas'); cc.width = w; cc.height = h; return cc; };
       rec.start(1000);
       await new Promise(res => { const tick = () => { const T = a.currentTime - t0; if (T >= total) return res(); R.drawFrame(x, doc.scenes, starts, Math.max(0, T), opt, mk); out.textContent = `🎬 रिकॉर्डिंग ${Math.floor(Math.max(0, T))}/${Math.ceil(total)} सेकंड — स्क्रीन चालू रखें`; setTimeout(tick, 1000 / 30); }; tick(); });
@@ -238,11 +241,11 @@ const Quick = (() => {
   }
   const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   async function makeJob(v, out, tts) {
-    const assets = {}; const ids = new Set(); curDoc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); (s.lines || []).forEach(l => l.audioId && ids.add(l.audioId)); });
+    const assets = {}; const ids = new Set(); const doc = JSON.parse(JSON.stringify(curDoc)); if (!tts) doc.scenes.forEach(s => { (s.lines || []).forEach(l => delete l.audioId); if (s.voice) delete s.voice.assetId; }); doc.cast.forEach(c => { if (c.assetId) ids.add(c.assetId); if (c.rig?.atlas) ids.add(c.rig.atlas); }); doc.scenes.forEach(s => { s.layers.forEach(L => L.assetId && ids.add(L.assetId)); (s.lines || []).forEach(l => l.audioId && ids.add(l.audioId)); if (s.music?.assetId) ids.add(s.music.assetId); if (s.voice?.assetId) ids.add(s.voice.assetId); });
     for (const id of ids) { const a = await S.getAsset(id); if (a) assets[id] = { type: a.blob.type || a.type, name: a.name, data: await b64(a.blob) }; }
-    const job = C.toRenderJob(curDoc, { quality: v.quality, title: v.title, tts, assets, ttsEngine: AI.get().ttsEngine === 'edge' ? 'edge' : 'smart' }), name = C.jobName(v.title, v.quality);
+    const job = C.toRenderJob(doc, { quality: v.quality, title: v.title, tts, assets, ttsEngine: AI.get().ttsEngine === 'edge' ? 'edge' : 'smart' }), name = C.jobName(v.title, v.quality);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(job)], { type: 'application/json' })); a.download = name; a.click();
-    out.innerHTML = `✅ रेंडर फ़ाइल <b>${esc(name)}</b> डाउनलोड हुई। अब: <a href="https://github.com/${REPO}/upload/main/render-jobs" target="_blank" rel="noopener">GitHub पर render-jobs में अपलोड करें ↗</a> → <b>Commit changes</b> → कुछ मिनट बाद <a href="https://github.com/${REPO}/releases" target="_blank" rel="noopener">Releases ↗</a> में MP4 (${job.settings.res === '4k' ? '4K' : '1080p'}, ${tts ? 'आवाज़ सहित' : 'बिना आवाज़'})।`;
+    out.innerHTML = `⚠️ GitHub अपलोड वाला MP4 रास्ता repo मालिक/सहयोगी के लिए है और अपलोड की गई फ़ाइल सार्वजनिक हो सकती है — निजी फ़ोटो/रिकॉर्डिंग हो तो PC पर render-kit चलाएँ।<br>✅ रेंडर फ़ाइल <b>${esc(name)}</b> डाउनलोड हुई। अब: <a href="https://github.com/${REPO}/upload/main/render-jobs" target="_blank" rel="noopener">GitHub पर render-jobs में अपलोड करें ↗</a> → <b>Commit changes</b> → कुछ मिनट बाद <a href="https://github.com/${REPO}/releases" target="_blank" rel="noopener">Releases ↗</a> में MP4 (${job.settings.res === '4k' ? '4K' : '1080p'}, ${tts ? 'आवाज़ सहित' : 'बिना आवाज़'})।`;
   }
 
   function show(style) {

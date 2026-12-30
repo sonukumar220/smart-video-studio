@@ -4,7 +4,7 @@ const TYPES = { cartoon: '🧸 कार्टून कहानी', education
 const MAX_MIN = 300; // 5 घंटे की सीमा (कार्टून सहित)
 const PART_MIN = 5;  // हर हिस्सा ~5 मिनट
 const $ = id => document.getElementById(id);
-const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const save = l => localStorage.setItem(KEY, JSON.stringify(l));
 const getP = id => load().find(p => p.id === id);
 const putP = p => { const l = load(); const i = l.findIndex(x => x.id === p.id); if (i >= 0) l[i] = p; else l.unshift(p); save(l); };
@@ -403,8 +403,9 @@ $('s-save').onclick = () => {
 };
 
 $('s-tts-test').onclick = async () => {
+  if ($('s-eng').value === 'upload') { $('s-msg').textContent = '📤 सिर्फ़ अपनी MP3 चुना है — टेस्ट के लिए भी टेक्स्ट सर्वर पर नहीं भेजा जाएगा। Smart Awaaz/Edge चुनकर टेस्ट करें।'; return; }
   $('s-msg').textContent = '⏳ आवाज़ बन रही है…';
-  try { const r = await SVSTTS.synth('नमस्ते! स्मार्ट वीडियो स्टूडियो में आपका स्वागत है।', { name: 'hi-IN-SwaraNeural' }, { engine: $('s-eng').value === 'upload' ? 'smart' : $('s-eng').value, workerUrl: $('s-tts').value.trim() });
+  try { const r = await SVSTTS.synth('नमस्ते! स्मार्ट वीडियो स्टूडियो में आपका स्वागत है।', { name: 'hi-IN-SwaraNeural' }, { engine: $('s-eng').value, workerUrl: $('s-tts').value.trim() });
     new Audio(URL.createObjectURL(r.blob)).play(); $('s-msg').textContent = '✅ आवाज़ चल रही है (' + (r.engine === 'smart' ? '🟣 Smart Awaaz' : '🔷 Edge-TTS') + ', ' + r.dur.toFixed(1) + ' सेकंड) — सेव करना न भूलें';
   } catch (e) { $('s-msg').textContent = '❌ ' + e.message + ($('s-eng').value === 'edge' ? ' — Worker URL डालें, Edge ब्राउज़र आज़माएँ या 🟣 Smart Awaaz चुनें।' : ' — इंटरनेट जाँचकर फिर दबाएँ।'); }
 };

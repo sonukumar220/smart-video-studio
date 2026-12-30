@@ -8,7 +8,7 @@ function svsIds() {
 }
 const AI = (() => {
   const SK = 'svs_settings_v1';
-  const get = () => JSON.parse(localStorage.getItem(SK) || '{}');
+  const get = () => { try { return JSON.parse(localStorage.getItem(SK) || '{}') || {}; } catch (e) { return {}; } };
   const set = s => localStorage.setItem(SK, JSON.stringify(s));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ☁️ Sonu का अपना AI सर्वर (Cloudflare Worker): Gemini key वहीं छुपी है, इसलिए बिना key डाले भी AI चलता है।
@@ -50,7 +50,7 @@ const AI = (() => {
     const models = proxyOn(s) ? PROXY_MODELS : [s.gemModel];
     let r;
     for (const model of models) {
-      r = await fetch(gemUrl(`v1beta/models/${model}:generateContent`, s), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      r = await fetch(gemUrl(`v1beta/models/${model}:generateContent`, s), { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.9, responseMimeType: 'application/json' } }) });
       if (r.status !== 404) break;
@@ -68,7 +68,7 @@ const AI = (() => {
     return parseJSON(txt);
   }
   async function callGroq(s, prompt) {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.groq },
       body: JSON.stringify({ model: s.groqModel, temperature: 0.9, response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: 'You reply with valid JSON only.' }, { role: 'user', content: prompt }] }) });
@@ -85,18 +85,20 @@ const AI = (() => {
     if (s.groq && s.groqModel) order.push(['Groq', callGroq]);
     if (opt.prefer === 'groq') order.reverse(); // चुना हुआ मॉडल पहले, दूसरा बैकअप
     if (!order.length) throw new Error('पहले ⚙️ सेटिंग में Gemini या Groq की key और मॉडल सेव करें।');
-    let last;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    let last, creditsErr = null;
+    const retryable = e => !e || e.credits ? false : (!e.status || e.status === 408 || e.status === 429 || e.status >= 500);
+    for (let attempt = 0; attempt < 3; attempt++) {
       for (const [name, fn] of order) {
         try { return await fn(s, prompt); }
-        catch (e) { last = e; console.warn(name, e, e.body); }
+        catch (e) { last = e; if (e.credits) creditsErr = e; console.warn(name, e, e.body); if (!retryable(e) && order.length === 1) throw e; }
       }
-      if (last && last.credits) throw last; // क्रेडिट ख़त्म — इंतज़ार से फ़ायदा नहीं
-      const wait = 15000 * (attempt + 1);
+      if (creditsErr && order.length === 1) throw creditsErr;
+      if (attempt === 2 || !retryable(last)) break;
+      const wait = 8000 * (attempt + 1);
       onWait && onWait(Math.round(wait / 1000), last);
       await sleep(wait);
     }
-    throw last;
+    throw creditsErr || last;
   }
   const ready = () => { const s = get(); return { gemini: !!(s.gem && s.gemModel) || proxyOn(s), groq: !!(s.groq && s.groqModel), proxy: proxyOn(s) }; };
   return { get, set, geminiModels, groqModels, json, ready, gemUrl, PROXY, PROXY_MODEL };
@@ -107,17 +109,6 @@ const AI = (() => {
 // Optional own key (⚙️ सेटिंग): https://gen.pollinations.ai/image/{prompt} with Bearer header, faster.
 const IMG = (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  // ☁️ Sonu का अपना AI सर्वर (Cloudflare Worker): Gemini key वहीं छुपी है, इसलिए बिना key डाले भी AI चलता है।
-  // अपनी key ⚙️ सेटिंग में डालें तो वही पहले इस्तेमाल होती है।
-  const PROXY = 'https://svs-ai.sonukumar220.workers.dev';
-  const PROXY_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-flash-latest']; // पहला न चले (404) तो अगला
-  const PROXY_MODEL = PROXY_MODELS[0];
-  const proxyOn = s => !(s.gem || '').trim() && s.noProxy !== true;
-  // Gemini REST URL — अपनी key हो तो सीधे Google, नहीं तो सर्वर से होकर (path जैसे 'v1beta/models/x:generateContent')
-  function gemUrl(path, s) {
-    s = s || get(); const k = (s.gem || '').trim();
-    return k ? 'https://generativelanguage.googleapis.com/' + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k) : PROXY + '/gemini/' + path + (path.includes('?') ? '&' : '?') + svsIds();
-  }
   const STYLES = {
     village: 'Indian 2D cartoon animation style, colorful rural Indian village, flat vector art, vibrant, clean lines',
     horror: 'dark horror cartoon style, spooky eerie atmosphere, moonlight, blue and purple tones, 2D animation',

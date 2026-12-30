@@ -239,6 +239,9 @@
         L.dur = +Math.max(0.2, newDur - L.start).toFixed(2);
         if (od > 0 && (L.keys || []).length > 1) L.keys = scaleTimes(L.keys,L.dur/od);
         if (od > 0 && L.cues?.length) L.cues = scaleTimes(L.cues,L.dur/od);
+        if (od > 0 && L.gripTrack?.length) L.gripTrack = scaleTimes(L.gripTrack,L.dur/od);
+        if (od > 0 && L.angles?.length) L.angles = scaleTimes(L.angles,L.dur/od);
+        if (od > 0) for (const j of Object.values(L.joints || {})) if (Array.isArray(j) && j.length) { const scaled = scaleTimes(j,L.dur/od); j.splice(0,j.length,...scaled); }
       }
       else if (L.start >= newDur) { L.start = Math.max(0, newDur - 0.5); L.dur = +(newDur - L.start).toFixed(2); }
       else if (L.start + L.dur > newDur) L.dur = +(newDur - L.start).toFixed(2);

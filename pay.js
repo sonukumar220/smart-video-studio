@@ -8,14 +8,19 @@ const SVSPay = (() => {
     const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = res; s.onerror = () => rej(new Error('Razorpay लोड नहीं हुआ — इंटरनेट देखें')); document.head.appendChild(s);
   });
   const hdr = () => { const q = new URLSearchParams(typeof svsIds === 'function' ? svsIds() : ''); const h = { 'Content-Type': 'application/json' }; if (q.get('svs_dev')) h['X-SVS-Device'] = q.get('svs_dev'); if (q.get('svs_pro')) h['X-SVS-Pro'] = q.get('svs_pro'); return h; };
-  const credits = () => fetch(API + '/credits', { headers: hdr() }).then(r => r.json());
+  const credits = () => fetch(API + '/credits', { headers: hdr() }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok || !Number.isFinite(j.left)) throw new Error(j.error || 'क्रेडिट नहीं मिले'); return j; });
   async function restore(pid) {
     const v = await post('/pay/restore', { payment_id: pid });
     if (!v.ok) throw new Error(v.error || 'नहीं मिला');
     localStorage.setItem(PK, JSON.stringify({ plan: v.plan, payment: pid, token: v.token, at: Date.now(), until: v.until })); render(); return v;
   }
   const post = (p, b) => fetch(API + p, { method: 'POST', headers: hdr(), body: JSON.stringify(b) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('सर्वर ' + r.status)); return j; });
+  let buying = false;
   async function buy(plan, say) {
+    if (buying) throw new Error("पेमेंट पहले से खुला है"); buying = true;
+    try { return await buyOnce(plan, say); } finally { buying = false; }
+  }
+  async function buyOnce(plan, say) {
     say = say || (() => {});
     say('⏳ पेमेंट खुल रहा है…');
     const [, o] = await Promise.all([loadSdk(), post('/pay/order', { plan })]);
@@ -48,7 +53,7 @@ const SVSPay = (() => {
     let plans = { pro_month: { amount: 69900, label: 'Pro — 1 महीना' }, pro_quarter: { amount: 189900, label: 'Pro — 3 महीने' }, pro_year: { amount: 699900, label: 'Pro — 1 साल' } };
     try { const c = await fetch(API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) {}
     const rs = n => '₹' + (n / 100).toLocaleString('en-IN');
-    el.innerHTML = `<b>💎 Pro लें</b><p class="hint">बिना वॉटरमार्क, सारे फ़ीचर। UPI, कार्ड, नेटबैंकिंग — Razorpay से सुरक्षित पेमेंट।</p>
+    el.innerHTML = `<b>💎 Pro लें</b><p class="hint">रोज़ ज़्यादा AI क्रेडिट; बाकी स्टूडियो मुफ़्त में भी है। UPI, कार्ड, नेटबैंकिंग — Razorpay से सुरक्षित पेमेंट।</p>
       <div class="pro-plans">${Object.entries(plans).map(([k, p]) => `<button class="pro-plan${k === 'pro_year' ? ' best' : ''}" data-plan="${k}"><b>${p.label.replace('Pro — ', '')}</b><span class="price">${rs(p.amount)}</span>${p.note ? `<small>${p.note}</small>` : ''}</button>`).join('')}</div><p id="pro-msg" role="status"></p><p id="svs-credit-meter"></p><a href="pricing.html">📋 पूरा प्लान और फ़र्क देखें →</a>`;
     el.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => buy(b.dataset.plan, t => { const m = document.getElementById('pro-msg'); if (m) m.textContent = t; }).catch(() => {}));
   }

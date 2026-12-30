@@ -116,7 +116,7 @@ function lineSpeech(ln, file, lip, work) {
 function stretchScene(sc, newDur) {
   const old = sc.dur;
   sc.layers.forEach(L => {
-    if (L.start + L.dur >= old - 0.06) { const od = L.dur; L.dur = +(newDur - L.start).toFixed(2); if (od > 0 && (L.keys || []).length > 1) L.keys = L.keys.map(k => ({ ...k, t: +(k.t * L.dur / od).toFixed(2) })); }
+    if (L.start + L.dur >= old - 0.06) { const od = L.dur; L.dur = +(newDur - L.start).toFixed(2); if (od > 0) { const sc2 = items => items.map(k => ({ ...k, t: +(k.t * L.dur / od).toFixed(2) })); if ((L.keys || []).length > 1) L.keys = sc2(L.keys); if (L.cues?.length) L.cues = sc2(L.cues); if (L.gripTrack?.length) L.gripTrack = sc2(L.gripTrack); if (L.angles?.length) L.angles = sc2(L.angles); for (const j of Object.values(L.joints || {})) if (Array.isArray(j) && j.length) { const scaled = sc2(j); j.splice(0,j.length,...scaled); } } }
   });
   sc.dur = +newDur.toFixed(2);
 }
