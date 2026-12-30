@@ -686,6 +686,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
+      ${getSpec(L)?.acc?.premium3dId&&L.humanMotion?`<label class="chk"><input type="checkbox" data-speech-detail ${L.speechDetail?'checked':''} ${L.locked?'disabled':''}> बोलते समय दाँत दिखाएँ</label>`:''}
       <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
       <button data-stage>सीन देखें ↑</button>
     </div>
@@ -1093,6 +1094,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       dirty(()=>{L.armSwing=+armSwing.value},false);
     };
     if(eyes)eyes.onchange=e=>dirty(()=>{L.eyeAct=e.target.checked;if(L.eyeAct)L.autoGesture=true},e.target.checked);
+    const speechDetail=get('[data-speech-detail]');
+    if(speechDetail)speechDetail.onchange=e=>{
+      if(!L.locked)dirty(()=>L.speechDetail=e.target.checked,false);
+    };
     get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
     get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
     get('[data-mirror]').onclick=()=>dirty(()=>L.flip=!L.flip,false);

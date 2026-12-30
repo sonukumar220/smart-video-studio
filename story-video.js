@@ -326,6 +326,7 @@ function build(raw,ratio,bg,buf,api){
    x.flip=k.x>.5;
    if(cast.find(c=>c.id===x.castId)?.rig?.acc?.premium3dId){
     x.humanMotion=1;
+    x.speechDetail=true;
     x.gripMode={L:'auto',R:'auto'};
    }
    if(models.has(x.name)||x.humanMotion){x.useRig=true;x.yaw=people.length===1?5:22}

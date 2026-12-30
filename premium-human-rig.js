@@ -29,9 +29,12 @@ function decode(buffer){
   return [(lo+hi)/2,(hi-lo)/2]
  }
  for(const g of groups){
-  if(g.mat==='Lips'&&bases[g.ji[0]]?.name==='Jaw'){
+  if((g.mat==='Lips'||g.mat==='Mouth')&&bases[g.ji[0]]?.name==='Jaw'){
    const [x,w]=extent(g,0),[y,h]=extent(g,1);
-   if(w&&h)g.lipSpace={x,y,w,h};
+   if(w&&h){
+    if(g.mat==='Lips')g.lipSpace={x,y,w,h};
+    else g.cavity={x,y,w,h};
+   }
   }
   if(!['EyeWhite','Iris','Pupil'].includes(g.mat))continue;
   const side=Math.sign(extent(g,0)[0]);
@@ -350,6 +353,13 @@ function project(m,id,st){
  const lidColor=hex(skins[(id-1)%5]);
  const contact=st.humanMotion&&st.talking&&st.mouth?.[0]>.06&&st.joints?.jaw==null&&!st.boneOverride?.Jaw?
    Math.max(0,Math.min(1,st.lipTeeth||0)):0;
+ // Work in the skinned mouth surface's own coordinates. Preserve closed
+ // consonants, manually posed jaws and the existing lower-lip contact for फ़.
+ const detail=st.speechDetail&&st.humanMotion&&st.talking&&st.joints?.jaw==null&&!st.boneOverride?.Jaw;
+ const gap=detail?Math.min(1,Math.max(0,((st.mouth?.[0]||0)-.065)/.28)):0;
+ const flare=gap*gap*(3-2*gap)*(1-contact);
+ const spread=1-Math.min(1,Math.max(0,st.mouth?.[2]||0));
+ const lower=detail&&m.groups.find(g=>g.lipSpace)?.lipSpace;
  const skin=pose(m,st,id),n=(id-1)%100,build=Math.floor(n%10/5),sx=build?1.065:.96,sy=build?.99:1.015,sz=build?1.055:.975,yaw=(Number.isFinite(+st.yaw)?+st.yaw:20)*rad,pitch=(+st.pitch||0)*rad,ct=Math.cos(yaw),sn=Math.sin(yaw),up=Math.cos(pitch),dn=Math.sin(pitch);
  let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity,lists=[];
  function put(O,o,x,y,z,nx,ny,nz,color){
@@ -413,6 +423,23 @@ function project(m,id,st){
     b+=g.lipSpace.h*.36*contact;
     c-=.0018*contact;
   }
+  if(lower&&g.cavity&&o>0){
+    // Some child rigs have a larger rest gap. Keep the lower edge
+    // tucked behind the lip on narrow syllables.
+    const gapY=Math.max(0,g.cavity.y-lower.y-.73*lower.h);
+    b-=gapY*Math.min(1,o*10)*(1-o)*(1-contact);
+  }
+  if(flare){
+    // Keep the upper edge under the nose as the mouth opens. Relax
+    // the centre of the lower lip farther than its anchored corners.
+    const frame=g.lipSpace||g.cavity;
+    if(frame){
+      const u=(pos[p]-frame.x)/frame.w;
+      const bow=Math.max(0,1-u*u);
+      const fall=g.lipSpace ? .74 : .32;
+      b-=frame.h*fall*bow*flare*(.56+.44*spread);
+    }
+  }
   c+=r*.009;
  }
  if(aperture){a+=gaze;b+=gazeY;}
@@ -422,18 +449,35 @@ function project(m,id,st){
  }
  const lid=aperture&&openness<1?{...aperture,openness,gaze,gazeY,lidColor}:null;
  const lip=contact&&g.lipSpace?{...g.lipSpace,contact}:null;
- lists.push({lid,lip,out:O,tri:st.humanMotion&&g.cheekPatch?[]:g.tri,name:'mesh',points:g.pos});
+ const cavity=g.cavity&&flare?{...g.cavity,flare,spread}:null;
+ lists.push({lid,lip,cavity,out:O,tri:st.humanMotion&&g.cheekPatch?[]:g.tri,name:'mesh',points:g.pos});
  }return {left,right,bottom,top,list:lists,open:1}
 }
 // Interpolate in the undeformed face, so the iris stays round as the
 // upper lid travels down and the lower one rises. Depth testing happens
 // first: hands, glasses and props can still occlude the eyes.
 function detailPixel(g,a,b,c,q,u,v,data,offset){
- const p=g.points,frame=g.lid||g.lip;
+ const p=g.points,frame=g.lid||g.lip||g.cavity;
  a/=2;b/=2;c/=2;
  const x=(q*p[a]+u*p[b]+v*p[c]+(frame.gaze||0)-frame.x)/frame.w;
  const y=(q*p[a+1]+u*p[b+1]+v*p[c+1]+(frame.gazeY||0)-frame.y)/frame.h;
- if(g.lid){
+ if(g.cavity){
+  // Soft enamel arc and tongue are shaded inside the visible oral
+  // cavity only. The mesh depth buffer handles profile views and props.
+  const {flare,spread}=frame;
+  const edge=Math.max(0,1-x*x*1.6);
+  const arch=.20+.34*x*x;
+  const enamel=flare*spread*Math.min(1,edge*4,Math.max(0,(y-arch)*9),Math.max(0,(.84-y)*10));
+  const tongue=flare*Math.min(1,edge*2,Math.max(0,(-y-.1-.5*x*x)*3));
+  if(enamel>0){
+    const shade=enamel*(.97-.23*x*x-.15*y);
+    data[offset]+=shade*(249-data[offset]);
+    data[offset+1]+=shade*(233-data[offset+1]);
+    data[offset+2]+=shade*(212-data[offset+2]);
+  }else if(tongue>0){
+    data[offset]+=78*tongue;data[offset+1]+=32*tongue;data[offset+2]+=35*tongue;
+  }
+ }else if(g.lid){
   const {openness:o,lidColor}=frame,arc=Math.sqrt(Math.max(0,1-x*x));
   const seam=-.17*arc*arc;
   const top=seam+(arc-seam)*o,low=seam-(arc+seam)*o;
@@ -456,7 +500,7 @@ function draw(ctx,id,st){let m=get(id);if(!m){load(id).catch(()=>{});return fals
  for(const g of mesh.list){const T=g.out,F=g.tri;for(let j=0;j<T.length;j+=6){T[j]=T[j]*units-l;T[j+1]=t-T[j+1]*units}
  for(let j=0;j<F.length;j+=3){const a=F[j]*6,b=F[j+1]*6,c=F[j+2]*6,x=T[a],y=T[a+1],bx=T[b]-x,by=T[b+1]-y,cx=T[c]-x,cy=T[c+1]-y,det=bx*cy-by*cx;if(Math.abs(det)<1e-7)continue;
  const x0=Math.max(0,Math.ceil(Math.min(x,T[b],T[c]))),x1=Math.min(w-1,Math.floor(Math.max(x,T[b],T[c]))),y0=Math.max(0,Math.ceil(Math.min(y,T[b+1],T[c+1]))),y1=Math.min(h-1,Math.floor(Math.max(y,T[b+1],T[c+1])));
- for(let iy=y0;iy<=y1;iy++)for(let ix=x0;ix<=x1;ix++){let u=((ix-x)*cy-(iy-y)*cx)/det,v=(bx*(iy-y)-by*(ix-x))/det,q=1-u-v;if(u<0||v<0||q<0)continue;let z=q*T[a+2]+u*T[b+2]+v*T[c+2],k=iy*w+ix;if(z<=surface.depth[k])continue;surface.depth[k]=z;for(let d=0;d<3;d++)surface.img.data[k*4+d]=q*T[a+d+3]+u*T[b+d+3]+v*T[c+d+3];if(g.lid||g.lip)detailPixel(g,a,b,c,q,u,v,surface.img.data,k*4);surface.img.data[k*4+3]=255}}
+ for(let iy=y0;iy<=y1;iy++)for(let ix=x0;ix<=x1;ix++){let u=((ix-x)*cy-(iy-y)*cx)/det,v=(bx*(iy-y)-by*(ix-x))/det,q=1-u-v;if(u<0||v<0||q<0)continue;let z=q*T[a+2]+u*T[b+2]+v*T[c+2],k=iy*w+ix;if(z<=surface.depth[k])continue;surface.depth[k]=z;for(let d=0;d<3;d++)surface.img.data[k*4+d]=q*T[a+d+3]+u*T[b+d+3]+v*T[c+d+3];if(g.lid||g.lip||g.cavity)detailPixel(g,a,b,c,q,u,v,surface.img.data,k*4);surface.img.data[k*4+3]=255}}
  }surface.pen.putImageData(surface.img,0,0);ctx.save();ctx.globalAlpha=st.alpha??1;ctx.translate(st.x,st.y);if(!st.noShadow){ctx.fillStyle='rgba(28,15,7,.19)';ctx.beginPath();ctx.ellipse(0,0,st.h*.135,st.h*.025,0,0,Math.PI*2);ctx.fill()}if(st.flip)ctx.scale(-1,1);if(st.rot)ctx.rotate(st.rot);ctx.drawImage(surface.c,l/density,-t/density,w/density,h/density);ctx.restore();return true}
 async function exportVariant(id){
  const n=(id-1)%100,c=Math.floor(n/10),si=n%5,build=Math.floor(n%10/5),role=roles[baseFor(id)];
