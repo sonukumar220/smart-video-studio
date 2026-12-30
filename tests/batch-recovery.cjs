@@ -4,9 +4,26 @@ const read=p=>fs.readFileSync(require.resolve(p),'utf8')
 const movie=read('../movie.js'),story=read('../story-video.js')
 const source=movie.slice(0,movie.indexOf(';(function()'))+movie.slice(movie.indexOf(" run('filmLocal'"),movie.lastIndexOf('})()'))
 const queue=story.slice(story.indexOf(' function batchRecovery('),story.indexOf(' // ZIP32:'))
+// Real MP4 sample entries, local test data only. No speech service.
+const {execFileSync}=require('node:child_process')
+const probe=require('../join-mp4.js')
+function clip(audio){
+ const bytes=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=blue:s=128x96:r=25',
+  ...(audio?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-c:a','aac']:[]),
+  '-t','2','-c:v','libx264','-profile:v','baseline','-movflags','+frag_keyframe+empty_moov+default_base_moof','-f','mp4','-'])
+ return new Blob([bytes],{type:'video/mp4'})
+}
+const muted=clip(false),withTrack=clip(true)
 async function exercise(mode){
  const jobs=[{id:'project',title:'test'}],j=jobs[0],urls=new Set(),seen=[],notes=[],parts=[],doc={scenes:[{dur:2},{dur:2},{dur:2}]}
  let failure=mode==="gap"?0:2,record,paused=false,bad=false,cancelDuringCheck=false
+ const testAudio=['line','music','voice','captions','cached','unknown','joined'].includes(mode)
+ if(testAudio){
+  failure=0
+  if(mode==='music')doc.scenes[1].music={assetId:'music'}
+  else if(mode==='voice')doc.scenes[1].voice={assetId:'voice'}
+  else doc.scenes[1].lines=[{text:'test',audioId:mode==='captions'?null:'clip'}]
+ }
  const location={hash:'#workbench/story'},perScene={checked:true},batch={},status={}
  const window={MediaRecorder:{isTypeSupported:()=>true},recordStoryBatch:async b=>{
   try{
@@ -27,11 +44,42 @@ async function exercise(mode){
   Editor:{film:{record:g=>{
     seen.push(g.first)
     if(g.first===failure)throw Error('interrupted')
+    if(testAudio){
+      if(mode==='unknown'&&seen.length===2)return new Blob(['?'],{type:'video/mp4'})
+      const missing=mode==='captions'||(g.first===2&&seen.length===2&&mode!=='joined')
+      return missing?muted:withTrack
+    }
     const b=new Blob(['movie'+g.first],{type:'video/mp4'});parts.push(b);return b
   }}},SVSJoin:{timing:b=>mode==='gap'&&b===parts[0]?{ok:false,reason:'वीडियो में 0.40 सेकंड का अंतर है'}:{ok:true},join:blobs=>new Blob(blobs,{type:'video/mp4'})}
  }
+ if(testAudio){
+  ctx.SVSJoin={...probe,join:async blobs=>mode==='joined'?muted:probe.join(blobs)}
+  if(mode==='cached')ctx.chunk=(_db,key,value)=>value?undefined:key.endsWith('-1')?muted:withTrack
+ }
  vm.runInNewContext(source+'\n'+queue,ctx)
  await batch.onclick()
+ if(testAudio){
+  if(mode==='captions'||mode==='cached'){
+   assert.equal(j.done,true)
+   assert.deepEqual(seen,mode==='cached'?[2]:[1,2,3])
+   assert.equal(j.parts.length,1)
+   assert.equal(!!(await probe.codecs(j.parts[0].blob)).soun,mode==='cached')
+  }else if(mode==='joined'){
+   assert.equal(j.parts.length,3)
+   for(const p of j.parts)assert.ok((await probe.codecs(p.blob)).soun)
+  }else{
+   assert.equal(j.parts,undefined,'missing audio entered completed ZIP for '+mode)
+   assert.equal(j.checkpoints.size,2)
+   assert.match(notes.at(-1),/2 .*ऑडियो ट्रैक/)
+   await batch.onclick()
+   assert.deepEqual(seen,[1,2,3,2])
+   assert.equal(j.done,true)
+   assert.ok((await probe.codecs(j.parts[0].blob)).soun)
+  }
+  for(const url of urls)URL.revokeObjectURL(url)
+  console.log(mode,'track check passed')
+  return
+ }
  assert.equal(j.parts,undefined) // no partial files in the completed ZIP
  if(mode==='gap'){
   assert.equal(urls.size,2)
@@ -68,7 +116,7 @@ async function exercise(mode){
  URL.revokeObjectURL(j.parts[0].url)
  console.log(mode,'passed')
 }
-;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap','line','music','voice','captions','cached','unknown','joined'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
 // A cached editor can open before the last hashchange listener aborts the old task.
 async function routeOrder(){
  const code=story.slice(story.indexOf(' function openBatch('),story.indexOf(' function batchRecovery('))

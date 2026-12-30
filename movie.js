@@ -313,11 +313,19 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   if(!await scan(d,tell,stale,res,batch)||stale())return false
   const separate=batch?batch.perScene:el('filmPerScene')?.checked
   const groups=MovieTools.chapters(d.scenes,separate?0:res==='4k'?30:65)
+  // Match the editor's padded audio layout, including silent scenes in a voiced movie.
+  const expectAudio=d.scenes.some(s=>s.voice?.assetId||s.music?.assetId||s.lines?.some(l=>l.audioId))
   // Older recorders return a boolean instead of a per-frame report.
   async function inspectClip(blob,duration){
    const result=await checkPicture(blob,signal,duration)
-   if(typeof result==='boolean')return {ok:result,samples:[],reason:result?'':'फ़्रेम नहीं खुला'}
-   return result
+   const proof=typeof result==='boolean'?{ok:result,samples:[],reason:result?'':'फ़्रेम नहीं खुला'}:result
+   if(!proof.ok||stale())return proof
+   const format=await SVSJoin.codecs?.(blob)
+   if(expectAudio&&!format?.soun){
+    const reason=format?'ऑडियो ट्रैक गायब है':'ऑडियो ट्रैक की पुष्टि नहीं हुई'
+    return {...proof,format,ok:false,reason}
+   }
+   return {...proof,format}
   }
   const rendered=[]
   let reused=0,notSaved=0
@@ -368,7 +376,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     tell('भाग '+(j+1)+' के वीडियो फ़्रेम जाँच रहे हैं…')
     if(fresh)proof=await inspectClip(blob,g.sec)
     if(stale())return
-    const format=await SVSJoin.codecs?.(blob)
+    const format=proof.format
     const timing=fresh&&proof.ok?await SVSJoin.timing?.(blob,signal):null
     if(!format)formats.add('अज्ञात')
     else if(!['avc1','avc3'].includes(format.vide)||(format.soun&&format.soun!=='mp4a')){
