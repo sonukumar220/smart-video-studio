@@ -9,8 +9,8 @@ class Element {
  replaceChildren(){this.children=[]}
  click(){links.push(this)}
 }
-const {planZip,draw,zipList,zipMode,cancelZip}=Function('document','jobs','status','pack','URL','setTimeout',
- 'let busy=false;'+code+';function draw(){drawZip()}return {planZip,draw,zipList,zipMode,cancelZip}')(
+const {planZip,draw,zipList,partialList,zipMode,cancelZip}=Function('document','jobs','status','pack','URL','setTimeout',
+ 'let busy=false;'+code+';function draw(){drawZip()}return {planZip,draw,zipList,partialList,zipMode,cancelZip}')(
  {createElement:()=>new Element()},jobs,status,pack,{createObjectURL:v=>v,revokeObjectURL(){}},fn=>fn())
 async function test(){
  const item=size=>({name:'कहानी.mp4',blob:{size}})
@@ -64,6 +64,30 @@ assert z.testzip() is None and z.namelist()==[str(i)+'-कहानी.mp4' for 
  assert.equal(zipList.children.length,3);assert.equal(zipList.children[2].download,'2-बड़ी.mp4')
  zipMode.value='512';draw();assert.equal(pack.hidden,false);assert.equal(zipList.children.length,0)
  assert.match(pack.textContent,/2 MP4 • 257 MB/)
+ // Failed jobs may have verified checkpoints but no completed videos.
+ const saved=n=>({...parts[n-1],number:n,first:n*2-1,last:n*2})
+ const cache=new Map([['second',saved(2)],['first',saved(1)]])
+ jobs.splice(0,jobs.length,{parts:[parts[2]]},{checkpoints:cache},{checkpoints:new Map([['one',saved(1)]])})
+ draw();assert.match(partialList.children[0].textContent,/3 भाग/)
+ await pack.onclick();assert.equal(links.at(-1).download,'Smart-Videos.zip')
+ const before=links.length
+ const cancelled=partialList.children[1].onclick()
+ cancelZip.onclick();await cancelled
+ assert.equal(links.length,before);assert.equal(cache.size,2)
+ await partialList.children[1].onclick()
+ assert.equal(links.at(-1).download,'Smart-Partial.zip')
+ execFileSync('python3',['-c',`import zipfile,io,sys
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+assert z.testzip() is None
+assert z.namelist()==['1-video-2-scenes-1-2-कहानी.mp4','2-video-2-scenes-3-4-कहानी.mp4','3-video-3-scenes-1-2-कहानी.mp4']
+assert [z.read(f) for f in z.namelist()]==[b'part1',b'part2',b'part1']`],{input:Buffer.from(await links.at(-1).href.arrayBuffer())})
+ jobs[0].parts=[];cache.set('second',{...saved(2),...big})
+ zipMode.value='128';draw();assert.ok(pack.hidden)
+ assert.equal(partialList.children[3].href,big.url)
+ await partialList.children[4].onclick()
+ assert.equal(links.at(-1).download,'Smart-Partial-2-of-2.zip')
+ cache.clear();jobs.pop();draw();assert.equal(partialList.children.length,0)
+ console.log('Recovery ZIP: separate, ordered, cancelled and retried, oversized, cleared')
  console.log('ZIP: size limits, cancellation, retry, Hindi names, CRC, byte equality and single archive passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
