@@ -1,5 +1,5 @@
 // Smart Video Studio – AI proxy. The Gemini key lives only here (Worker secret GEMINI_KEY), never in the public site.
-const ALLOWED = ['https://sonukumar220.github.io', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+const ALLOWED = ['https://toonkahani.me', 'https://www.toonkahani.me', 'https://sonukumar220.github.io', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 // 💳 Razorpay: रकम सर्वर तय करता है (ब्राउज़र नहीं), ताकि कोई कीमत बदल न सके। paise में।
 // कीमतें बाज़ार देखकर (दिसंबर 2026): STPro ₹799/महीना, ₹8,499/साल; AutoDraft Base ~₹833/महीना — हम थोड़ा सस्ते।
 const PLANS = {
