@@ -1270,7 +1270,28 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   const opt=document.createElement('option');opt.value=value;opt.textContent=label;zipMode.append(opt);
  }
  cancelZip.type='button';cancelZip.textContent='ZIP बनाना रोकें';cancelZip.hidden=true;
- pack.before(zipLabel);pack.after(zipList,partialList,cancelZip);
+ const retryZip=document.createElement('a');
+ retryZip.hidden=true;
+ retryZip.style.cssText='min-height:44px;padding:12px 4px;color:#82e7ff;overflow-wrap:anywhere;line-height:2.8';
+ pack.before(zipLabel);pack.after(zipList,partialList,cancelZip,retryZip);
+ // A phone can block a synthetic click after a long CRC scan. Keep one
+ // real tap target for the current list, without persisting any URLs.
+ let readyZip=null;
+ function releaseZip(){
+  if(!readyZip)return;
+  URL.revokeObjectURL(readyZip.url);readyZip=null;
+  retryZip.hidden=true;retryZip.removeAttribute?.('href');retryZip.textContent='';
+ }
+ function rememberZip(a,partial){
+  releaseZip();
+  readyZip={url:a.href,mode:zipMode.value,partial,items:zipItems(partial).map(({blob,name})=>({blob,name}))};
+  retryZip.href=a.href;retryZip.download=a.download;
+  retryZip.textContent='डाउनलोड शुरू नहीं हुआ? '+a.download+' फिर डाउनलोड करें';
+  retryZip.hidden=false;
+ }
+ // Blobs are immutable. Cache only fully read entries by identity, so a
+ // cancelled or failed scan can resume without hashing earlier MP4s again.
+ const checkedZip=new WeakMap();
  let stopped=false;
  cancelZip.onclick=()=>{stopped=true;cancelZip.disabled=true};
  zipMode.onchange=()=>{if(!busy)draw()};
@@ -1287,13 +1308,21 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   }
   return {groups,single}
  }
- function drawZip(){
-  const all=jobs.flatMap(j=>j.parts||[]);
-  zipList.replaceChildren();zipMode.disabled=busy;
-  partialList.replaceChildren();
-  const savedParts=jobs.flatMap((j,i)=>[...(j.checkpoints?.values()||[])]
+ function zipItems(partial){
+  if(!partial)return jobs.flatMap(j=>j.parts||[]);
+  return jobs.flatMap((j,i)=>[...(j.checkpoints?.values()||[])]
    .sort((a,b)=>a.number-b.number)
    .map(p=>({...p,name:'video-'+(i+1)+'-scenes-'+p.first+'-'+p.last+'-'+p.name})));
+ }
+ function drawZip(){
+  const all=zipItems(false),savedParts=zipItems(true);
+  zipList.replaceChildren();zipMode.disabled=busy;
+  partialList.replaceChildren();
+  if(readyZip){
+   const current=readyZip.partial?savedParts:all;
+   if(readyZip.mode!==zipMode.value||current.length!==readyZip.items.length||
+      current.some((p,i)=>p.blob!==readyZip.items[i].blob||p.name!==readyZip.items[i].name))releaseZip();
+  }
   renderZipOptions(all,zipList,false);
   if(savedParts.length){
    const info=document.createElement('p');
@@ -1344,24 +1373,39 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   try{
    const {items,bytes}=group,out=[],dir=[];
    let consumed=0,last=performance.now();
-   const check=()=>{if(stopped)throw Error('ZIP रोकी गई। तैयार MP4 सुरक्षित हैं।')};
+   const check=()=>{if(stopped)throw Error('ZIP रोकी गई। फिर उसी ZIP को दबाएँ। इस टैब में जाँची हुई MP4 दोबारा नहीं पढ़ी जाएँगी।')};
    const table=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
    let offset=0,size=0;
    for(const [i,p] of items.entries()){
     status.textContent='ZIP • '+(i+1)+' / '+items.length;
-    check();const name=p.name,reader=p.blob.stream().getReader();
-    let crc=-1;
-    try{
-     while(true){
-      const {value,done}=await reader.read();check();if(done)break;
-      for(const b of value)crc=table[(crc^b)&255]^(crc>>>8);
-      consumed+=value.length;
-      if(performance.now()-last>90){
-       status.textContent='ZIP '+(index+1)+' / '+count+' • '+Math.floor(100*consumed/bytes)+'%';
-       await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();check()
+    check();const name=p.name;
+    let crc=checkedZip.get(p.blob);
+    if(crc===undefined){
+     const reader=p.blob.stream().getReader();
+     let scanned=0;crc=-1;
+     try{
+      while(true){
+       const {value,done}=await reader.read();check();if(done)break;
+       scanned+=value.byteLength;
+       if(scanned>p.blob.size)throw Error('MP4 का आकार बदल गया।');
+       for(let j=0;j<value.length;j++)crc=table[(crc^value[j])&255]^(crc>>>8);
+       consumed+=value.byteLength;
+       if(performance.now()-last>90){
+        status.textContent='ZIP '+(index+1)+' / '+count+' • '+Math.floor(100*consumed/bytes)+'%';
+        await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();check()
+       }
       }
-     }
-    }catch(e){try{await reader.cancel()}catch{}throw e}finally{reader.releaseLock()}
+      if(scanned!==p.blob.size)throw Error('MP4 अधूरी पढ़ी गई।');
+      checkedZip.set(p.blob,crc);
+     }catch(e){
+      try{await reader.cancel()}catch{}
+      check();
+      throw Error('MP4 '+(group.first+i)+' की जाँच अधूरी है। इसी ZIP को फिर दबाएँ। पहले जाँचे वीडियो सुरक्षित हैं।')
+     }finally{reader.releaseLock()}
+    }else {
+     consumed+=p.blob.size;
+     if(i===0||performance.now()-last>90){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();check()}
+    }
     const h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
     h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,2048,true);h.setUint16(12,33,true);
     h.setUint32(14,~crc,true);h.setUint32(18,p.blob.size,true);h.setUint32(22,p.blob.size,true);h.setUint16(26,name.length,true);
@@ -1369,7 +1413,12 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
     out.push(h,name,p.blob);dir.push(c,name);offset+=30+name.length+p.blob.size;size+=46+name.length;
    }
    const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,items.length,true);end.setUint16(10,items.length,true);end.setUint32(12,size,true);end.setUint32(16,offset,true);
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...out,...dir,end],{type:'application/zip'}));a.download=(partial?'Smart-Partial':'Smart-Videos')+(count===1?'':'-'+(index+1)+'-of-'+count)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+   const archive=new Blob([...out,...dir,end],{type:'application/zip'});
+   if(archive.size!==bytes)throw Error('ZIP अधूरी है। छोटा आकार चुनकर फिर प्रयास करें।');
+   const a=document.createElement('a');a.href=URL.createObjectURL(archive);
+   a.download=(partial?'Smart-Partial':'Smart-Videos')+(count===1?'':'-'+(index+1)+'-of-'+count)+'.zip';
+   rememberZip(a,partial);
+   try{a.click()}catch{status.textContent='ZIP तैयार है। नीचे डाउनलोड लिंक दबाएँ।';return}
    status.textContent=a.download+' तैयार • '+items.length+' MP4।';
   }catch(e){status.textContent=e.message}finally{cancelZip.hidden=true;busy=false;draw()}
  };
