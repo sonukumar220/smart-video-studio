@@ -1,0 +1,14 @@
+[
+ {"id":"ramu","name":"रामू (स्लेटी कुर्ता)","sheet":"assets/user-chars/sheet1.webp","box":{"x":54,"y":45,"w":307,"h":852},"facing":1,"legMode":"split",
+  "joints":{"headTop":[160,5],"neck":[162,195],"shoulderL":[50,255],"elbowL":[33,362],"wristL":[38,440],"handL":[40,520],"shoulderR":[255,245],"elbowR":[276,355],"wristR":[282,436],"handR":[285,520],
+   "hipL":[105,590],"kneeL":[100,690],"ankleL":[95,800],"hipR":[215,590],"kneeR":[215,690],"ankleR":[215,792]},
+  "face":{"eyes":[[160,100,13,13],[203,98,12,13]],"mouth":[186,163,30],"skin":"#f0b27e"}},
+ {"id":"dada","name":"दादा जी (नारंगी कुर्ता)","sheet":"assets/user-chars/sheet1.webp","box":{"x":1313,"y":55,"w":305,"h":842},"facing":-1,"legMode":"split",
+  "joints":{"headTop":[150,5],"neck":[142,200],"shoulderL":[48,250],"elbowL":[26,370],"wristL":[22,442],"handL":[22,515],"shoulderR":[262,250],"elbowR":[282,362],"wristR":[272,442],"handR":[262,515],
+   "hipL":[95,585],"kneeL":[100,690],"ankleL":[95,790],"hipR":[205,585],"kneeR":[200,690],"ankleR":[205,790]},
+  "face":{"eyes":[[80,108,12,12],[135,108,12,12]],"mouth":[110,181,28],"skin":"#f2a970"}},
+ {"id":"chhotu","name":"छोटू (नीला कुर्ता)","sheet":"assets/user-chars/sheet3.webp","box":{"x":73,"y":37,"w":271,"h":818},"facing":1,"legMode":"split",
+  "joints":{"headTop":[135,5],"neck":[140,180],"shoulderL":[45,218],"elbowL":[28,330],"wristL":[32,425],"handL":[35,500],"shoulderR":[228,218],"elbowR":[240,330],"wristR":[242,420],"handR":[245,495],
+   "hipL":[90,580],"kneeL":[90,680],"ankleL":[85,780],"hipR":[180,580],"kneeR":[180,680],"ankleR":[185,780]},
+  "face":{"eyes":[[150,105,12,12],[193,103,11,12]],"mouth":[170,152,24],"skin":"#f2b583"}}
+]

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🦴 शरीर के अंगों का नियंत्रण • Smart Video Studio</title>
+<style>
+:root{--bg:#13202c;--card:#1c2e3d;--ink:#fff6e3;--acc:#e8af49;--mut:#a9bccb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Devanagari",sans-serif}
+main{max-width:1180px;margin:auto;padding:14px}
+h1{font-size:clamp(1.4rem,4vw,2rem);margin:.3em 0}
+h2{font-size:1.15rem;margin:.2em 0 .5em}
+a{color:var(--acc)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:14px 0;border:1px solid #2d465a}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+button,select,input[type=file]{font:inherit;padding:10px 12px;border-radius:10px;border:0;background:#2b4558;color:var(--ink)}
+button{cursor:pointer}
+button.main,#bc-export{background:var(--acc);color:#17212e;font-weight:700}
+label{display:flex;flex-direction:column;gap:2px;color:var(--mut);font-size:.92rem}
+input[type=range]{width:100%}
+#bc-chars{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.bc-thumb{padding:4px;background:#0f1a24;border:2px solid transparent}
+.bc-thumb.on{border-color:var(--acc)}
+.bc-thumb canvas{height:110px;width:auto;display:block}
+#bc-joints{width:100%;max-height:70vh;object-fit:contain;background:repeating-conic-gradient(#2a3b49 0 25%,#22313d 0 50%) 0 0/24px 24px;border-radius:12px;touch-action:none}
+#bc-preview{width:100%;border-radius:12px}
+#bc-parts{display:flex;flex-wrap:wrap;gap:6px}
+#bc-parts button{padding:7px 10px;font-size:.92rem}
+#bc-parts button.on{background:var(--acc);color:#17212e}
+#bc-keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#bc-keys button{padding:5px 8px;font-size:.85rem}
+#bc-scene{width:100%;aspect-ratio:16/9;border-radius:12px;background:#87b5d9}
+.bc-castrow{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:8px 0;border-top:1px solid #2d465a}
+.bc-castrow label{min-width:120px}
+#bc-status{position:sticky;bottom:0;background:#0d1720;border-top:1px solid #2d465a;padding:10px 14px;margin:0 -14px;color:#ffe2a3}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <a href="index.html">← स्टूडियो पर वापस</a>
+  <h1>🦴 शरीर के अंगों का नियंत्रण</h1>
+  <p>हरी स्क्रीन (green screen) वाली पात्र-तस्वीर डालें। पात्र अपने-आप अलग होगा, उसके अंग (सिर, धड़, हाथ, पंजे, जाँघ, पिंडली) एक जाल (mesh) से जुड़े रहते हैं, इसलिए मुड़ने पर कोई दरार या हरा किनारा नहीं दिखता। फिर हर अंग को घुमाएँ, प्रीसेट (बोलना, चलना, सिर हिलाना) चलाएँ और 15 सेकंड का 1280×720 वीडियो बनाएँ।</p>
+
+  <section class="card">
+    <h2>1️⃣ पात्रों की तस्वीर चुनें</h2>
+    <div class="row">
+      <button type="button" data-sheet="assets/user-chars/sheet1.webp">शीट 1 (रामू, दादा जी)</button>
+      <button type="button" data-sheet="assets/user-chars/sheet3.webp">शीट 3 (छोटू)</button>
+      <button type="button" data-sheet="assets/user-chars/sheet2.webp">शीट 2</button>
+      <label>या अपनी तस्वीर <input id="bc-file" type="file" accept="image/*"></label>
+      <label>हरा हटाने की ताक़त <span><input id="bc-key" type="range" min="10" max="90" value="40"> <output id="bc-key-o">40</output></span></label>
+    </div>
+    <div id="bc-chars"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>2️⃣ जोड़ (pivot) सेट करें</h2>
+      <p><small>गोल बिंदुओं को खींचकर कंधा, कोहनी, कलाई, कूल्हा, घुटना, टखना, आँख और मुँह की जगह ठीक करें। चुना जोड़: <b id="bc-jname">—</b></small></p>
+      <canvas id="bc-joints" width="300" height="800"></canvas>
+      <div class="row">
+        <button type="button" id="bc-auto">🪄 जोड़ अपने-आप</button>
+        <label>पैर <select id="bc-leg"><option value="split">दो पैर (धोती/पजामा)</option><option value="skirt">लहँगा/साड़ी (एक साथ)</option></select></label>
+        <label>पात्र का मुँह <select id="bc-face"><option value="1">→ दाएँ</option><option value="-1">← बाएँ</option></select></label>
+        <label style="flex-direction:row;align-items:center;gap:6px"><input id="bc-map" type="checkbox"> अंगों का नक्शा</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3️⃣ हर अंग को चलाएँ</h2>
+      <canvas id="bc-preview" width="520" height="640"></canvas>
+      <div class="row">
+        <button type="button" id="bc-play" class="main">▶ चलाएँ</button>
+        <label>प्रीसेट <select id="bc-preset"></select></label>
+      </div>
+      <label>समय <span><input id="bc-time" type="range" min="0" max="6" step="0.02" value="0"> <output id="bc-time-o">0</output></span></label>
+      <div id="bc-parts"></div>
+      <label>घुमाव <span><input id="bc-rot" type="range" min="-120" max="120" value="0"> <output id="bc-rot-o">0°</output></span></label>
+      <label>आड़ा खिसकाव <span><input id="bc-dx" type="range" min="-60" max="60" value="0"> <output id="bc-dx-o">0</output></span></label>
+      <label>खड़ा खिसकाव <span><input id="bc-dy" type="range" min="-60" max="60" value="0"> <output id="bc-dy-o">0</output></span></label>
+      <div class="row"><button type="button" id="bc-delkey">इस समय का कीफ़्रेम हटाएँ</button><button type="button" id="bc-clear">सारे कीफ़्रेम हटाएँ</button><button type="button" id="bc-add">➕ सीन में जोड़ें</button></div>
+      <div id="bc-keys"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>4️⃣ सीन और 15 सेकंड वीडियो</h2>
+    <div class="row">
+      <button type="button" id="bc-sample">🎬 15 सेकंड का नमूना सीन</button>
+      <button type="button" id="bc-scene-play">▶ / ⏸ सीन</button>
+      <label>पृष्ठभूमि <select id="bc-bg"></select></label>
+      <button type="button" id="bc-export">⬇ वीडियो बनाएँ (1280×720)</button>
+      <small id="bc-scene-t">0 / 15 सेकंड</small>
+    </div>
+    <canvas id="bc-scene" width="1280" height="720"></canvas>
+    <div id="bc-cast"></div>
+  </section>
+
+  <p id="bc-status">लोड हो रहा है…</p>
+</main>
+<script src="bodyparts.js?v=20261230"></script>
+<script src="body-control.js?v=20261230"></script>
+</body>
+</html>
