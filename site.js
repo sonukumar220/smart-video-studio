@@ -259,16 +259,34 @@ const Site = (() => {
   }
 
   // ---------- trash ----------
+  let sweeping = false;
   function trash() {
-    const S = store(); S.sweep(30);
-    const l = S.trash(), el = $id('page-trash');
+    const S = store();
+    // 30 दिन से पुरानी चीज़ें: पहले IndexedDB (doc + versions + सिर्फ़ उसी प्रोजेक्ट के assets)
+    // मिटाएँ, फिर ट्रैश सूची से हटाएँ — असफल हो तो सूची में रहेंगी ताकि फिर कोशिश हो सके।
+    const cut = Date.now() - 30 * 864e5, expired = S.trash().filter(e => Date.parse(e.deletedAt) < cut);
+    if (expired.length && !sweeping) {
+      sweeping = true;
+      const ids = expired.filter(e => e.kind === 'project').map(e => e.id);
+      (ids.length ? SVSStore.delProjects(ids) : Promise.resolve())
+        .then(() => { S.sweep(30); sweeping = false; if (document.body.dataset.page === 'trash') trash(); })
+        .catch(() => { sweeping = false; });
+    }
+    const gone = new Set(expired.map(e => e.kind + ':' + e.id + ':' + e.deletedAt));
+    const l = S.trash().filter(e => !gone.has(e.kind + ':' + e.id + ':' + e.deletedAt)), el = $id('page-trash');
     el.innerHTML = `<h2>🗑️ ट्रैश</h2><p class="hint">हटाए गए प्रोजेक्ट और क्विक वीडियो यहाँ 30 दिन रहते हैं, फिर अपने-आप मिट जाते हैं।</p>
       ${l.length ? `<button id="tr-empty" class="btn-ghost sm">🧹 ट्रैश खाली करें (${l.length})</button>` : ''}
       <div>${l.length ? l.map(e => `<div class="card"><b>${e.kind === 'project' ? '📁' : '⚡'} ${esc(e.title || 'बिना नाम')}</b><small> · ${e.kind === 'project' ? 'प्रोजेक्ट' : 'क्विक वीडियो'} · हटाया: ${new Date(e.deletedAt).toLocaleDateString('hi-IN')}</small>
         <div class="row"><button class="primary-s" data-res="${esc(e.id)}">↩️ वापस लाएँ</button><button data-pur="${esc(e.id)}">❌ हमेशा के लिए मिटाएँ</button></div></div>`).join('') : '<p class="hint">ट्रैश खाली है 🎉</p>'}</div>`;
     el.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { const e = S.restore(b.dataset.res); if (e && e.kind === 'project') putP(e.item); trash(); });
-    el.querySelectorAll('[data-pur]').forEach(b => b.onclick = () => { if (!confirm('हमेशा के लिए मिटाएँ? यह वापस नहीं आएगा।')) return; const e = S.trash().find(x => x.id === b.dataset.pur); if (e && e.kind === 'project') SVSStore.delDoc(e.id).catch(() => {}); S.purge(b.dataset.pur); trash(); });
-    const em = $id('tr-empty'); if (em) em.onclick = () => { if (!confirm('ट्रैश की सारी चीज़ें हमेशा के लिए मिटाएँ?')) return; S.trash().forEach(e => e.kind === 'project' && SVSStore.delDoc(e.id).catch(() => {})); S.emptyTrash(); trash(); };
+    // हमेशा के लिए मिटाना = IndexedDB doc/versions/assets भी मिटें; वह असफल हो तो
+    // ट्रैश की एंट्री रहने दें (फिर कोशिश हो सके), चुपचाप orphan न छोड़ें।
+    el.querySelectorAll('[data-pur]').forEach(b => b.onclick = async () => { if (!confirm('हमेशा के लिए मिटाएँ? यह वापस नहीं आएगा।')) return; const e = S.trash().find(x => x.id === b.dataset.pur); b.disabled = true;
+      try { if (e && e.kind === 'project') await SVSStore.delProjects([e.id]); } catch (_) { b.disabled = false; return alert('मिटाया नहीं गया — फ़ोन की स्टोरेज में दिक्कत है। फिर कोशिश करें।'); }
+      S.purge(b.dataset.pur); trash(); });
+    const em = $id('tr-empty'); if (em) em.onclick = async () => { if (!confirm('ट्रैश की सारी चीज़ें हमेशा के लिए मिटाएँ?')) return; const ids = S.trash().filter(e => e.kind === 'project').map(e => e.id); em.disabled = true;
+      try { if (ids.length) await SVSStore.delProjects(ids); } catch (_) { em.disabled = false; return alert('ट्रैश खाली नहीं हुआ — फ़ोन की स्टोरेज में दिक्कत है। फिर कोशिश करें।'); }
+      S.emptyTrash(); trash(); };
   }
 
   // ---------- 404 ----------

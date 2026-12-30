@@ -19,16 +19,19 @@ button{font:inherit;background:none;border:1px solid #353048;color:#c4b5fd;borde
 </head>
 <body>
 <main class="box">
-  <img src="/smart-video-studio/assets/prev/horror.jpg" alt="रात के गाँव में डरा हुआ बच्चा और एक प्यारा भूत — हमारे अपने कार्टून कैरेक्टर" width="640" height="360">
+  <img id="hero" src="/assets/prev/horror.jpg" alt="रात के गाँव में डरा हुआ बच्चा और एक प्यारा भूत — हमारे अपने कार्टून कैरेक्टर" width="640" height="360">
   <h1>404</h1>
   <h2>यह पेज कहीं खो गया 👻</h2>
   <p>"<code id="p"></code>" नाम का कोई पेज नहीं मिला। शायद लिंक पुराना है या टाइप में गलती है।</p>
   <p role="status"><span id="n">8</span> सेकंड में होम पेज पर ले चलेंगे… <button id="stop">रुकें</button></p>
-  <div class="row"><a class="b" href="/smart-video-studio/#home">🏠 स्टूडियो डैशबोर्ड</a><a class="b g" href="/smart-video-studio/#quick">⚡ क्विक स्टूडियो</a><a class="b g" href="/smart-video-studio/#help">🆘 मदद</a></div>
+  <div class="row"><a class="b" href="/index.html#home">🏠 स्टूडियो डैशबोर्ड</a><a class="b g" href="/index.html#quick">⚡ क्विक स्टूडियो</a><a class="b g" href="/index.html#help">🆘 मदद</a></div>
 </main>
 <script>
+var base = location.pathname.indexOf('/smart-video-studio/') === 0 ? '/smart-video-studio/' : '/';
+document.getElementById('hero').src = base + 'assets/prev/horror.jpg';
+document.querySelectorAll('a.b').forEach(function(a){ a.href = base + 'index.html' + a.hash; });
 document.getElementById('p').textContent = decodeURIComponent(location.pathname.replace(/^\/smart-video-studio/, '') || '/');
-var n = 8, t = setInterval(function () { n--; document.getElementById('n').textContent = n; if (n <= 0) { clearInterval(t); location.href = '/smart-video-studio/#home'; } }, 1000);
+var n = 8, t = setInterval(function () { n--; document.getElementById('n').textContent = n; if (n <= 0) { clearInterval(t); location.href = base + 'index.html#home'; } }, 1000);
 document.getElementById('stop').onclick = function () { clearInterval(t); this.parentNode.textContent = 'ठीक है, यहीं रुके हैं।'; };
 </script>
 </body>

@@ -97,6 +97,51 @@
   }
   const versions = async pid => (await get('versions', pid)) || [];
 
+  // ---------- Permanent project delete (trash purge / empty / 30-day expiry) ----------
+  // Asset ids are 'a_<uid>' (addAsset/installSample) and live under assetId/audioId/rawId/refId
+  // anywhere in a doc (cast, layers, lines, media, music…) or in cast.versions lists.
+  const ASSET_KEYS = new Set(['assetId', 'audioId', 'rawId', 'refId']);
+  function assetIdsIn(value, out = new Set(), seen = new WeakSet()) {
+    if (!value || typeof value !== 'object' || seen.has(value)) return out;
+    seen.add(value);
+    if (Array.isArray(value)) { for (const v of value) { if (typeof v === 'string' && /^a_[a-z0-9]{4,}$/i.test(v)) out.add(v); else assetIdsIn(v, out, seen); } return out; }
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v === 'string') { if (ASSET_KEYS.has(k) || /^a_[a-z0-9]{4,}$/i.test(v)) out.add(v); }
+      else assetIdsIn(v, out, seen);
+    }
+    return out;
+  }
+  async function allEntries(store) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, 'readonly'), s = t.objectStore(store);
+      const kr = s.getAllKeys(), vr = s.getAll(); let keys, vals;
+      kr.onsuccess = () => { keys = kr.result; }; vr.onsuccess = () => { vals = vr.result; };
+      t.oncomplete = () => res(keys.map((key, i) => [key, vals[i]]));
+      t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  }
+  // Deletes the projects' docs + saved versions and every asset only they referenced.
+  // Assets still used by another doc/version (e.g. a duplicated project shares asset ids,
+  // or a project still sitting in trash) are kept.
+  async function delProjects(pids) {
+    const ids = [...new Set((pids || []).filter(Boolean))];
+    if (!ids.length) return { docs: 0, assets: 0 };
+    const drop = new Set(ids), mine = new Set(), keep = new Set();
+    for (const store of ['docs', 'versions'])
+      for (const [key, val] of await allEntries(store)) assetIdsIn(val, drop.has(key) ? mine : keep);
+    const dead = [...mine].filter(id => !keep.has(id));
+    const d = await db();
+    await new Promise((res, rej) => {
+      const t = d.transaction(['docs', 'versions', 'assets'], 'readwrite');
+      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      for (const id of ids) { t.objectStore('docs').delete(id); t.objectStore('versions').delete(id); }
+      for (const id of dead) t.objectStore('assets').delete(id);
+    });
+    for (const id of dead) { imgCache.delete(id); audioCache.delete(id); loading.delete(id); }
+    return { docs: ids.length, assets: dead.length };
+  }
+
   // A failed sample import must not leave a partial document or orphaned assets.
   async function installSample(pid,doc,assets) {
     const database=await db();
@@ -110,7 +155,7 @@
       } catch(e){tr.abort();reject(e)}
     });
   }
-  const S = { installSample, History, uid, addAsset, getAsset, img, imgAsync, audio, loadDoc, saveDoc, snapshot, versions, delDoc: pid => del('docs', pid),
+  const S = { installSample, History, uid, addAsset, getAsset, img, imgAsync, audio, loadDoc, saveDoc, snapshot, versions, assetIdsIn, delProjects, delDoc: pid => delProjects([pid]),
     set onLoaded(f) { onLoaded = f; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.SVSStore = S;
 })(this);

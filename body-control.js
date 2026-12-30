@@ -198,7 +198,7 @@
         draw(i / fps);
         const ms = t0 + (i + 1) * 1000 / fps - performance.now();
         await wait(Math.max(0, ms));
-        if (i % fps === 0) say(`🎬 MP4 ${Math.round(i / n * 100)}% (टैब खुला रखें)`);
+        if (i % fps === 0) say(`🎬 बिना आवाज़ MP4 असली समय में रिकॉर्ड हो रहा है ${Math.round(i / n * 100)}% (टैब सामने खुला रखें)`);
       }
       rec.stop(); let stopTimer;
       try { await Promise.race([done, new Promise((_, reject) => { stopTimer = setTimeout(() => reject(Error('रिकॉर्डिंग पूरी नहीं हुई।')), 5000); })]); }
@@ -228,7 +228,7 @@
       }
       if (!blob) {
         if (!window.SVS3DExport?.exportClip) throw Error('सटीक वीडियो इंजन नहीं खुला। पेज फिर खोलें।');
-        const r = await window.SVS3DExport.exportClip({canvas:c, duration:scene.dur, fps, render:draw, progress:(_, p)=>say(fallback + `🎬 सटीक WebM ${Math.round(p*100)}% (टैब खुला रखें)`)});
+        const r = await window.SVS3DExport.exportClip({canvas:c, duration:scene.dur, fps, render:draw, progress:(_, p)=>say(fallback + `🎬 बिना आवाज़ सटीक WebM ${Math.round(p*100)}% (टैब खुला रखें)`)});
         if (!r.blob || r.blob.size < 1024 || r.frames !== n || r.duration !== scene.dur) throw Error('सभी वीडियो फ़्रेम नहीं बने। खाली फ़ाइल डाउनलोड नहीं हुई।');
         blob = r.blob;
       }
