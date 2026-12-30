@@ -766,6 +766,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         </div>
       </div>
       <div data-word-box hidden>
+        <div data-phrase-box hidden style="margin-block:8px">
+          <button type="button" data-phrase-next style="width:100%;min-height:44px">विराम के बाद जाएँ</button>
+          <p class="hint" data-phrase-info role="status"></p>
+          <button type="button" data-phrase-apply style="width:100%;min-height:44px">विराम से शब्दों का समय मिलाएँ</button>
+        </div>
         <label>शब्द का समय<select data-word-pick style="width:100%;min-height:44px"></select></label>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-block:6px">
           <button type="button" data-review-rate="1" style="min-height:44px;flex:auto">▶ शब्द सुनें</button>
@@ -835,6 +840,38 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const offset=()=> (+L.lipOffset||0)/1000;
     const wordBox=get('[data-word-box]'),wordPick=get('[data-word-pick]'),wordNote=get('[data-word-note]');
     let wordLine,wordRows=[],wordStamp;
+    const phraseBox=get('[data-phrase-box]'),phraseNext=get('[data-phrase-next]');
+    const phraseInfo=get('[data-phrase-info]'),phraseApply=get('[data-phrase-apply]');
+    function phraseCheck(line){
+      const batch=R.phraseWords(line);
+      if(!batch||wordRows.length!==batch.sync.rows.length||
+        wordRows.some((r,i)=>r.w!==batch.sync.rows[i].w))return null;
+      const anchors=batch.anchors.filter(a=>{
+        const pos=line.start+offset()+a.t;
+        return pos>=L.start&&pos<L.start+L.dur&&R.talkState(sc,L,pos).line===line;
+      });
+      return anchors.length?{...batch,anchors}:null;
+    }
+    function nextAnchor(line,batch){
+      const now=t-line.start-offset();
+      return batch.anchors.find(a=>a.t>now+.005)||batch.anchors[0];
+    }
+    phraseNext.onclick=()=>{
+      const line=wordLine,batch=phraseCheck(line);
+      if(!batch||R.talkState(sc,L,t).line!==line)return;
+      const {i,t:at}=nextAnchor(line,batch);
+      wordPick.value=String(i);
+      voiceSeek(line,at/line.dur);
+      phraseInfo.textContent='विराम के बाद “'+wordRows[i].w+'” · '+at.toFixed(3)+' s। शब्द की मौजूदा शुरुआत '+wordRows[i].t.toFixed(3)+' s है।';
+    };
+    phraseApply.onclick=()=>{
+      const line=wordLine;
+      if(!line||L.locked||R.wordTrack(line)||R.talkState(sc,L,t).line!==line)return;
+      const batch=phraseCheck(line);
+      if(!batch)return;
+      const i=+wordPick.value;
+      applyTiming(line,batch.sync,batch.sync.rows[i].t);
+    };
     function showWords(line){
       if(wordLine===line&&wordStamp===line?.wordSync)return;
       cancelReview?.();
@@ -851,6 +888,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
       for(const b of wordBox.querySelectorAll('button:not([data-review-rate]):not([data-review-stop])'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
+      const batch=phraseCheck(line);
+      phraseBox.hidden=!batch;
+      if(batch){
+        phraseNext.disabled=false;
+        phraseNext.textContent='विराम के बाद जाएँ · '+batch.anchors.length;
+        phraseApply.hidden=!!R.wordTrack(line)||!!L.locked;
+        phraseInfo.textContent=phraseApply.hidden?
+          'विराम पर जाकर समय जाँचें। सहेजे हुए समय नहीं बदलेंगे।':
+          'पूरे संवाद के शब्दों का अनुमान आवाज़ के विराम और विराम चिह्नों से लगाएँ। “मूल समय लौटाएँ” से बदलाव वापस ले सकते हैं।';
+      }
       const pauses=R.pauseEnds(line),button=get('[data-word-pauses]');
       button.disabled=!!L.locked||!pauses;
       button.textContent=pauses?'विराम से अंत मिलाएँ · '+pauses.changes.length+' शब्द':'विराम के लिए बदलाव नहीं';

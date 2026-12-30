@@ -463,6 +463,42 @@
       return {w,t,d:time(n*sum/total,false)-t};
     });
   }
+  // Require matching punctuation and audible pauses before estimating
+  // separate phrases. Preserve explicit timing unless the user resets it.
+  function phraseWords(l){
+    if(!l?.audioId||!Array.isArray(l.lip)||!l.lip.length||!Number.isFinite(l.dur))return null;
+    const words=spoken(l.text).trim().split(/\s+/u).filter(Boolean);
+    if(words.length<2||words.length>500)return null;
+    const spans=[];
+    for(let i=0;i<l.lip.length;i++){
+      const a=l.lip[i]?.[0],b=l.lip[i+1]?.[0]??l.dur;
+      if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<a||b>l.dur+.00001)return null;
+      if(l.lip[i][1]==='X'||a===b)continue;
+      if(spans.at(-1)?.[1]===a)spans.at(-1)[1]=b;
+      else spans.push([a,b]);
+    }
+    if(spans.length<2)return null;
+    for(const [punct,limit] of [[/[।॥!?،,][”’"')]*$/u,.26],[/[।॥!?][”’"')]*$/u,.48]]){
+      const cuts=[],gaps=[];
+      for(let i=1;i<words.length;i++)if(punct.test(words[i-1]))cuts.push(i);
+      for(let j=1;j<spans.length;j++)if(spans[j][0]-spans[j-1][1]>limit)gaps.push(j);
+      if(!cuts.length||cuts.length!==gaps.length)continue;
+      const rows=[],anchors=[];
+      let w=0,j=0;
+      for(let k=0;k<=cuts.length;k++){
+        const next=cuts[k]??words.length,end=gaps[k]??spans.length;
+        const lip=spans.slice(j,end).flatMap(([a,b])=>[[a,'B'],[b,'X']]);
+        const part=estimateWords({audioId:l.audioId,text:words.slice(w,next).join(' '),lip,dur:spans[end-1][1]});
+        if(part.length!==next-w)break;
+        if(k)anchors.push({i:w,t:spans[j][0]});
+        rows.push(...part);w=next;j=end;
+      }
+      const sync={id:l.audioId,text:l.text,rows};
+      if(rows.length===words.length&&rows.every((r,i)=>r.w===words[i])&&wordTrack({...l,wordSync:sync}))
+        return {sync,anchors};
+    }
+    return null;
+  }
   // Store the word index, not a second copy of its time. Text or audio
   // replacement invalidates the cues, while timing corrections keep them.
   function wordActions(line){
@@ -1725,7 +1761,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
