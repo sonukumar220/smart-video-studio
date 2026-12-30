@@ -6,7 +6,7 @@ const Quick = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = () => STORE;
   const OK = 'svs_quick_opts_v1';
-  let opts = { style: 'volume', seconds: 30, ratio: '9:16', quality: '4k', model: 'gemini' };
+  let opts = { style: 'volume', seconds: 15, ratio: '9:16', quality: '720', model: 'gemini' };
   try { Object.assign(opts, JSON.parse(localStorage.getItem(OK) || '{}')); } catch (e) {}
   let busy = false, cur = null, curDoc = null, play = null;
 

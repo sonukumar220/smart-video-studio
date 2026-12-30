@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>💎 Pro प्लान – Smart Video Studio</title>
 <meta name="description" content="Smart Video Studio Pro: 1 महीना ₹699, 3 महीने ₹1,899, 1 साल ₹6,999। बेसिक स्टूडियो हमेशा मुफ़्त। UPI, कार्ड, नेटबैंकिंग से Razorpay पेमेंट।">
-<link rel="stylesheet" href="style.css?v=phase2latest3">
+<link rel="stylesheet" href="style.css?v=fix15a">
 <style>
 body{padding-bottom:24px}
 .pr-wrap{max-width:980px;margin:0 auto;padding:14px}
@@ -100,8 +100,8 @@ table.cmp th{background:var(--card2)}
   const META = { pro_month: { t: '1 महीना', m: 1 }, pro_quarter: { t: '3 महीने', m: 3 }, pro_year: { t: '1 साल', m: 12, best: true } };
   const p = SVSPay.pro();
   if (p) document.getElementById('pr-status').innerHTML = `<div class="pr-status"><b>💎 आपका Pro चालू है</b><br><small>${new Date(p.until).toLocaleDateString('hi-IN')} तक · पेमेंट ID ${p.payment}</small></div>`;
-  let plans = { pro_month: { amount: 69900 }, pro_quarter: { amount: 189900 }, pro_year: { amount: 699900 } };
-  try { const c = await fetch(SVSPay.API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) { say('⚠️ सर्वर से कीमत नहीं मिली, पुरानी कीमत दिखा रहे हैं।'); }
+  let plans = { pro_month: { amount: 69900, credits: 100 }, pro_quarter: { amount: 189900, credits: 150 }, pro_year: { amount: 699900, credits: 200 } };
+  try { const c = await fetch(SVSPay.API + '/pay/config').then(r => r.json()); if (c.plans) plans = c.plans; } catch (e) { say('ℹ️ कीमत नीचे दिखाई गई है; पेमेंट के समय सर्वर से फिर पुष्टि होगी।'); }
   const base = plans.pro_month ? plans.pro_month.amount : 0;
   const box = document.getElementById('pr-cards');
   Object.entries(plans).forEach(([k, pl]) => {

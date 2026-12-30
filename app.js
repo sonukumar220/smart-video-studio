@@ -94,6 +94,7 @@ function setupWorkbench(kind){
     $('work-number').value=variant+' / 40';
     $('work-go').disabled=actor&&!role.value;
     let label=SVSBg.KINDS[bg.value];
+    if(story){const a1=C.human(variant-1),a2=C.human(40+variant-1);SVSPuppet.draw(ctx,a1.rig,{x:w*.34,y:h*.92,h:h*.68,lt:.4,action:'idle',style:'volume'});SVSPuppet.draw(ctx,a2.rig,{x:w*.66,y:h*.92,h:h*.68,lt:.4,action:'idle',style:'volume'});}
     if(actor&&role.value){
       const a=C.human(+role.value*40+variant-1);
       SVSPuppet.draw(ctx,a.rig,{x:w/2,y:h*.92,h:h*.72,lt:.4,action:'idle',style:'volume'});

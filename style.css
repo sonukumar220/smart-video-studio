@@ -293,3 +293,8 @@ details.sv-launch summary{cursor:pointer;font-weight:700;padding:5px}
 .ed-projectnav input[type=number],.script-pager input[type=number]{width:74px;min-height:36px}
 .ed-projectnav button,.script-pager button{min-height:40px;margin:0}
 @media(max-width:650px){.ed-projectnav span{flex-basis:100%}.ed-projectnav button,.script-pager button{min-height:44px}}
+/* fix15a: editor label polish — wrap instead of truncate, roomier touch targets */
+.tl-head{white-space:normal;line-height:1.15}
+.ed-bar button,.ed-bar select{min-height:40px}
+label,.hint{overflow-wrap:anywhere}
+@media(max-width:650px){.ed-bar{gap:6px}.ed-bar button{padding:8px 10px}}

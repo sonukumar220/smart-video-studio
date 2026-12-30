@@ -2228,7 +2228,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   // One paragraph per scene. Reuse cast IDs so the same voice and rig persist.
   function storyScenes(raw, proc, autoItems=false) {
     const cast = doc.cast.slice(), scenes = [];
-    for (const block of raw.trim().split(/\n\s*\n/)) {
+    const blocks=[];
+    for(const b of raw.trim().split(/\n\s*\n/)){
+      const rows=b.replace(/\s+(?=[\u0900-\u097F]{2,20}[:：]\s)/g,'\n').split(/\r?\n/).filter(r=>r.trim());
+      for(let i=0;i<rows.length;i+=4)blocks.push(rows.slice(i,i+4).join('\n'));
+    }
+    for (const block of blocks) {
       if (!block.trim()) continue;
       const sc = newScene({name:'सीन '+(doc.scenes.length+scenes.length+1), proc,
         text:block, style:doc.styleDefault});

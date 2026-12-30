@@ -641,7 +641,7 @@
     const out = hits.sort((a, b) => a.i - b.i).map(h => h.k).filter((k, _, arr) => !(k === 'ped' && arr.includes('aam_ped')) && !(k === 'aam' && arr.includes('aam_ped')) && !(k === 'nariyal' && arr.includes('nariyal_ped')) && !(k === 'sabzi_tokri' && arr.some(x => LIB[x].cat === 'veg' && x !== 'sabzi_tokri')) && !(k === 'phal_tokri' && arr.some(x => LIB[x].cat === 'fruit' && x !== 'phal_tokri')));
     return out.slice(0, max);
   }
-  const SLOTS = [0.12, 0.88, 0.3, 0.7, 0.5];
+  const SLOTS = [0.24, 0.76, 0.38, 0.62, 0.5];
   function layer(key, o = {}) {
     const d = LIB[key], r = o.ratio === '9:16' ? 0.6 : o.ratio === '1:1' ? 0.78 : 1;
     return { id: o.id || ('p' + Math.random().toString(36).slice(2, 9)), kind: 'prop', prop: key, name: (d.e ? d.e + ' ' : '') + d.hi, start: o.start || 0, dur: o.dur || 8, action: 'none', anim: '', flip: !!o.flip, rot: 0,
@@ -649,7 +649,7 @@
   }
   // prop layers for a scene text: placed at the sides so characters stay visible. o: {uid, dur, ratio, max}
   function autoLayers(textIn, o = {}) {
-    return find(textIn, o.max || 3).map((k, i) => layer(k, { id: o.uid ? o.uid() : undefined, dur: o.dur, ratio: o.ratio, x: SLOTS[i % SLOTS.length], y: 0.95, flip: SLOTS[i % SLOTS.length] > 0.5 }));
+    return find(textIn, o.max || 3).map((k, i) => layer(k, { id: o.uid ? o.uid() : undefined, dur: o.dur, ratio: o.ratio, x: SLOTS[i % SLOTS.length], y: 0.95, flip: SLOTS[i % SLOTS.length] > 0.5, scale: LIB[k].s < 0.08 ? 1.9 : LIB[k].s < 0.12 ? 1.4 : 1 }));
   }
   // list for AI prompts: "आम, केला, …"
   const words = (cat) => (cat ? byCat(cat) : keys()).map(k => LIB[k].hi.split(' (')[0]).join(', ');
