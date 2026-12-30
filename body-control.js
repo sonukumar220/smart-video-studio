@@ -128,7 +128,7 @@
   let last = 0;
   function loop(now) {
     if (st.playing) { const dt = Math.min(0.1, (now - last) / 1000); st.t = (st.t + dt) % st.dur; $('#bc-time').value = st.t; }
-    last = now; preview(); if (st.scenePlaying) sceneTick(now); requestAnimationFrame(loop);
+    last = now; if (!exporting) { preview(); if (st.scenePlaying) sceneTick(now); } requestAnimationFrame(loop);
   }
 
   // ---------------- step 4: scene + video ----------------
@@ -163,28 +163,82 @@
     loadImg($('#bc-bg').value).then(b => { st.sceneBg = b; renderCastList(); drawScene(sceneT); }); say('पात्र सीन में जुड़ गया। नीचे जगह, दिशा और हरकत बदलें।');
   }
   let exporting = false;
-  async function exportVideo() {
-    if (exporting) return say("वीडियो पहले से बन रहा है — थोड़ा रुकें।"); exporting = true;
-    try { await exportVideoOnce(); } finally { exporting = false; }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function checkedMp4(blob, dur, w, h) {
+    // MediaRecorder can report support yet return no packets. Never download
+    // those files, or a time-stretched clip caused by slow mesh rendering.
+    if (!blob || blob.size < 1024 || !blob.type.includes('mp4')) return Promise.reject(Error('MP4 खाली है।'));
+    return new Promise((resolve, reject) => {
+      const v = document.createElement('video'), url = URL.createObjectURL(blob);
+      let timer;
+      const finish = err => { clearTimeout(timer); v.onloadeddata = v.onerror = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); err ? reject(err) : resolve(blob); };
+      timer = setTimeout(() => finish(Error('MP4 पढ़ने में देर हुई।')), 10000);
+      v.muted = true; v.preload = 'auto';
+      v.onerror = () => finish(Error('MP4 पढ़ने योग्य नहीं है।'));
+      v.onloadeddata = () => finish(v.videoWidth !== w || v.videoHeight !== h || !Number.isFinite(v.duration) || Math.abs(v.duration - dur) > 0.5 ? Error('MP4 का आकार या समय सही नहीं है।') : null);
+      v.src = url;
+    });
   }
-  async function exportVideoOnce() {
-    if (!st.scene) await loadSample();
-    const c = $('#bc-scene'), fps = st.scene.fps || 25, n = Math.round(st.scene.dur * fps);
-    if (!c.captureStream || typeof MediaRecorder === 'undefined') return say('इस ब्राउज़र में वीडियो रिकॉर्डिंग नहीं है। Chrome में खोलें।');
-    const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    const stream = c.captureStream(0), track = stream.getVideoTracks()[0], rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : {}), chunks = [];
-    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    const done = new Promise(r => rec.onstop = r); st.scenePlaying = false; rec.start();
-    const t0 = performance.now();
-    for (let i = 0; i < n; i++) { // real-time pacing so the recorder timestamps match the video clock
-      drawScene(i / fps); track.requestFrame && track.requestFrame();
-      const wait = t0 + (i + 1) * 1000 / fps - performance.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-      if (i % fps === 0) say(`🎬 वीडियो बन रहा है… ${Math.round(i / n * 100)}% (टैब खुला रखें)`);
+  async function recordMp4(c, draw, fps, n, dur) {
+    if (!c.captureStream || !window.MediaRecorder?.isTypeSupported('video/mp4')) throw Error('इस ब्राउज़र में MP4 रिकॉर्डिंग नहीं है।');
+    const mime = ['video/mp4;codecs="avc1.42E01F"', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+    if (!mime) throw Error('MP4 रिकॉर्डिंग उपलब्ध नहीं है।');
+    let stream, rec, failure, chunks = [];
+    try {
+      draw(0);
+      stream = c.captureStream(fps);
+      rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3800000 });
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      const done = new Promise(resolve => { rec.onstop = resolve; rec.onerror = e => { failure = e.error || Error('रिकॉर्डर बंद हुआ।'); resolve(); }; });
+      rec.start(1000);
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) {
+        if (failure) throw failure;
+        if (document.hidden || performance.now() - t0 > (i + 1) * 1000 / fps + 1000) throw Error('MP4 का समय पीछे रह गया।');
+        draw(i / fps);
+        const ms = t0 + (i + 1) * 1000 / fps - performance.now();
+        await wait(Math.max(0, ms));
+        if (i % fps === 0) say(`🎬 MP4 ${Math.round(i / n * 100)}% (टैब खुला रखें)`);
+      }
+      rec.stop(); let stopTimer;
+      try { await Promise.race([done, new Promise((_, reject) => { stopTimer = setTimeout(() => reject(Error('रिकॉर्डिंग पूरी नहीं हुई।')), 5000); })]); }
+      finally { clearTimeout(stopTimer); }
+      if (failure) throw failure;
+      return await checkedMp4(new Blob(chunks, { type: 'video/mp4' }), dur, c.width, c.height);
+    } finally {
+      if (rec?.state === 'recording') try { rec.stop(); } catch (_) {}
+      stream?.getTracks().forEach(t => t.stop());
     }
-    rec.stop(); await done;
-    const blob = new Blob(chunks, { type: mime || 'video/webm' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'sharir-ang-video.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click();
-    say(`✅ बिना आवाज़ का वीडियो तैयार (${(blob.size / 1e6).toFixed(1)} MB, ${mime.includes('mp4') ? 'MP4' : 'WebM'})। डाउनलोड शुरू हो गया।`); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function exportVideo(preferMp4) {
+    if (exporting) return say('वीडियो पहले से बन रहा है — थोड़ा रुकें।');
+    exporting = true;
+    const buttons = ['#bc-export', '#bc-export-mp4', '#bc-sample', '#bc-scene-play'].map($).filter(Boolean);
+    buttons.forEach(b => b.disabled = true);
+    try {
+      if (!st.scene) await loadSample();
+      const scene = JSON.parse(JSON.stringify(st.scene)), rigs = { ...st.sceneRigs }, bg = st.sceneBg;
+      st.scenePlaying = false; st.playing = false;
+      const c = $('#bc-scene'), fps = scene.fps || 25, n = Math.round(scene.dur * fps);
+      const draw = t => { renderScene(c.getContext('2d'), scene, rigs, bg, t); $('#bc-scene-t').textContent = t.toFixed(1) + ' / ' + scene.dur + ' सेकंड'; };
+      let blob, ext = 'webm', fallback = '';
+      if (preferMp4) {
+        try { blob = await recordMp4(c, draw, fps, n, scene.dur); ext = 'mp4'; }
+        catch (_) { fallback = 'MP4 में सही समय या फ़ाइल नहीं मिली। '; say(fallback + 'सटीक WebM बना रहे हैं…'); }
+      }
+      if (!blob) {
+        if (!window.SVS3DExport?.exportClip) throw Error('सटीक वीडियो इंजन नहीं खुला। पेज फिर खोलें।');
+        const r = await window.SVS3DExport.exportClip({canvas:c, duration:scene.dur, fps, render:draw, progress:(_, p)=>say(fallback + `🎬 सटीक WebM ${Math.round(p*100)}% (टैब खुला रखें)`)});
+        if (!r.blob || r.blob.size < 1024 || r.frames !== n || r.duration !== scene.dur) throw Error('सभी वीडियो फ़्रेम नहीं बने। खाली फ़ाइल डाउनलोड नहीं हुई।');
+        blob = r.blob;
+      }
+      const a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'sharir-ang-video.' + ext; a.click();
+      say(fallback + `✅ बिना आवाज़ का वीडियो तैयार: ${scene.dur} सेकंड · ${ext.toUpperCase()} · ${(blob.size / 1e6).toFixed(2)} MB। डाउनलोड शुरू हो गया।`);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } finally {
+      buttons.forEach(b => b.disabled = false); exporting = false;
+    }
   }
 
   // ---------------- wire up ----------------
@@ -214,7 +268,8 @@
     $('#bc-sample').onclick = () => loadSample().catch(e => say(e.message));
     $('#bc-scene-play').onclick = () => { if (!st.scene) return loadSample().then(() => { st.scenePlaying = true; sceneLast = performance.now(); }); st.scenePlaying = !st.scenePlaying; sceneLast = performance.now(); };
     $('#bc-bg').onchange = () => loadImg($('#bc-bg').value).then(b => { st.sceneBg = b; if (st.scene) { st.scene.bg = $('#bc-bg').value; drawScene(sceneT); } });
-    $('#bc-export').onclick = () => exportVideo().catch(e => say('वीडियो नहीं बना: ' + e.message));
+    $('#bc-export').onclick = () => exportVideo(false).catch(e => say('वीडियो नहीं बना: ' + e.message));
+    $('#bc-export-mp4').onclick = () => exportVideo(true).catch(e => say('वीडियो नहीं बना: ' + e.message));
     requestAnimationFrame(loop);
     if (!/render=1/.test(location.search)) $('[data-sheet]').click();
   }

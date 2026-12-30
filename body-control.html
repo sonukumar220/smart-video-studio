@@ -92,9 +92,11 @@ small{color:var(--mut)}
       <button type="button" id="bc-sample">🎬 15 सेकंड का नमूना सीन</button>
       <button type="button" id="bc-scene-play">▶ / ⏸ सीन</button>
       <label>पृष्ठभूमि <select id="bc-bg"></select></label>
-      <button type="button" id="bc-export">⬇ वीडियो बनाएँ (1280×720)</button>
+      <button type="button" id="bc-export">⬇ सटीक WebM (1280×720)</button>
+      <button type="button" id="bc-export-mp4">⬇ MP4 (यदि उपलब्ध)</button>
       <small id="bc-scene-t">0 / 15 सेकंड</small>
     </div>
+    <p>यह अंगों का बिना आवाज़ वाला वीडियो है। सटीक WebM में सभी फ़्रेम बनते हैं; MP4 जाँच में असफल हो तो WebM मिलेगा।</p>
     <canvas id="bc-scene" width="1280" height="720"></canvas>
     <div id="bc-cast"></div>
   </section>
@@ -102,6 +104,7 @@ small{color:var(--mut)}
   <p id="bc-status">लोड हो रहा है…</p>
 </main>
 <script src="bodyparts.js?v=20261230"></script>
-<script src="body-control.js?v=audit1"></script>
+<script src="3d-export.js?v=opusqueue1"></script>
+<script src="body-control.js?v=verified-export-1"></script>
 </body>
 </html>
