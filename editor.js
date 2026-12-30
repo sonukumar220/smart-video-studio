@@ -751,7 +751,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
       </select></label>
-      <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+      <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;object-fit:fill;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
       <p class="hint" data-wave-tip></p>
       <div data-friction-box hidden>
         <p class="hint">नारंगी निशान पर फ़ बोलते समय निचले होंठ और दाँत की स्थिति जाँचें। ये अनुमान हैं।</p>
