@@ -556,8 +556,8 @@ const Editor = (() => {
   let audioGeneration=0;
   async function restartAudio() {
     const token=++audioGeneration;
-    stopAudio();playStartWall=performance.now();playStartT=t;
-    const next=await startSceneAudio(scene(),t);
+    stopAudio();playStartT=t;
+    const next=await startSceneAudio(scene(),t); playStartWall=performance.now();
     if(!playing||token!==audioGeneration){
       for(const src of next)try{src.stop()}catch{}
       return;

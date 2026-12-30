@@ -164,8 +164,7 @@ const Quick = (() => {
     let T = 0;
     const paint = () => { R.drawFrame(x, curDoc.scenes, starts, Math.min(T, total - 0.001), opt, mk); q('seek').value = T.toFixed(1); q('time').textContent = `${Math.floor(T)} / ${Math.round(total)}s`; };
     play = { on: false, raf: 0, srcs: [], actx: null,
-      start: async () => { if (T >= total - 0.05) T = 0; play.on = true; q('play').textContent = '⏸'; const t0 = performance.now() / 1000 - T;
-        play.srcs = await startAudio(curDoc, starts, T);
+      start: async () => { if (T >= total - 0.05) T = 0; play.on = true; q('play').textContent = '⏸'; play.srcs = await startAudio(curDoc, starts, T); const t0 = performance.now() / 1000 - T;
         const tick = () => { if (!play.on) return; T = performance.now() / 1000 - t0; if (T >= total) { T = total; paint(); return play.stop(); } paint(); play.raf = requestAnimationFrame(tick); }; tick(); },
       stop: () => { play.on = false; cancelAnimationFrame(play.raf); play.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); play.srcs = []; const b = q('play'); if (b) b.textContent = '▶'; } };
     q('play').onclick = () => play.on ? play.stop() : play.start();
@@ -205,7 +204,7 @@ const Quick = (() => {
       const r = await TT.synth(l.text, voice, Object.assign({}, topt, { expr: l.expr }));
       const id = await S.addAsset(r.blob, { name: (l.speaker || 'आवाज़') + ': ' + l.text.slice(0, 24), kind: 'audio' }), buf = await S.audio(id, ac());
       l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = r.words || []; l.voiceSrc = 'tts'; l.voiceKey = JSON.stringify([TT.clean(l.text), TT.normVoice(voice), topt.engine === 'edge' ? 'e' : '']);
-      try { l.lip = LS.fromAudioBuffer(buf); } catch (e) { l.lip = null; }
+      try { l.lip = LS.fromAudioBuffer(buf); l.lipDetail = LS.detail(buf, id); } catch (e) { l.lip = null; }
     }
     doc.scenes.forEach(sc => TT.applyLineTiming(sc, { fit: true, LS }));
     await S.saveDoc(v.projectId, doc); store().update(v.id, { seconds: Math.round(C.docLength(doc)) });

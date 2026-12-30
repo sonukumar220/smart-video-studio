@@ -170,7 +170,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
       // puppet looks were removed from defaults at Sonu's request.
       const PAINTED = { dada: [12, 1], dadi: [4], mahila: [2, 5, 13], ladka: [10], ladki: [11], kisan: [6, 0, 3], masterji: [7], dukandar: [8] };
       const pool = PAINTED[sp.preset] || (sp.body === 'child' ? [10, 11] : sp.body === 'elder' ? [12, 4, 1] : sp.fem ? [2, 5, 13] : [0, 3, 6]);
-      sp.gaonInk = pool[(PU.strHash(c.name) + i) % pool.length];
+      const NAMED={'किशनलाल':0,'सरपंच':1,'गौरी':2,'मोहन':3,'दादी':4,'राधा':5,'किसान':6,'मास्टर जी':7,'सेठ जी':8,'डॉक्टर':9}; sp.gaonInk = NAMED[c.name] ?? pool[(PU.strHash(c.name) + i) % pool.length];
     }
     sp.voice = PU.defaultVoice(sp);
     return sp;

@@ -73,7 +73,7 @@
     s = s || {}; const d = PRESETS.kisan;
     return { kind: s.kind || 'human', preset: s.preset || '', body: s.body || 'man', fem: !!s.fem, belly: !!s.belly, horror: !!s.horror,
       skin: s.skin || d.skin, hair: { ...d.hair, ...(s.hair || {}) }, outfit: { ...d.outfit, ...(s.outfit || {}) },
-      acc: { ...(s.acc || {}) }, style: STYLES[s.style] ? s.style : '', eye: s.eye || '#2b1a10', face: s.face || '', size: s.size || 1, wide: s.wide || 1, head: s.head || 1, waist: s.waist || 1, parts: { ...(s.parts || {}) }, voice: s.voice || null };
+      acc: { ...(s.acc || {}) }, ...(Number.isInteger(s.gaonInk)?{gaonInk:s.gaonInk}:{}), style: STYLES[s.style] ? s.style : '', eye: s.eye || '#2b1a10', face: s.face || '', size: s.size || 1, wide: s.wide || 1, head: s.head || 1, waist: s.waist || 1, parts: { ...(s.parts || {}) }, voice: s.voice || null };
   }
 
   // Auto design from a cast name + look text (Hindi/English words). Colours vary by name so cast members differ.

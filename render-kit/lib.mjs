@@ -27,7 +27,7 @@ const log = (...a) => console.log('[svs]', ...a);
 const digest=(v)=>createHash('sha256').update(v).digest('hex');
 export function renderIdentity(jobFile,settings={},chunkSec){
   const hash=createHash('sha256').update(fs.readFileSync(jobFile)).update(JSON.stringify({settings,chunkSec:chunkSec||null}));
-  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','hindi-viseme.js','palace.js','premium-human-rig.js','render-kit/lib.mjs',...['mohan','gauri','ramesh','radha','chandan','kiran','dada','dadi','raja','rani','yuva','rajakumari','vaidya','doctor','teacher','craft','musician','sage','guard','mystic'].map(k=>'premium3d-'+k+'.glb')]){
+  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','hindi-viseme.js','gaon-art.js',...['lead','cast','more','walk','family','royal','town','village','castle','magic','f70','f71','f72','f73','f74'].map(k=>'kp-'+k+'.webp'),'palace.js','premium-human-rig.js','render-kit/lib.mjs',...['mohan','gauri','ramesh','radha','chandan','kiran','dada','dadi','raja','rani','yuva','rajakumari','vaidya','doctor','teacher','craft','musician','sage','guard','mystic'].map(k=>'premium3d-'+k+'.glb')]){
     const f=path.join(ROOT,name);if(fs.existsSync(f))hash.update(name).update(fs.readFileSync(f));
   }
   return hash.digest('hex');
@@ -281,6 +281,19 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   }
   const imgs={};for(const id of needed){const f=prep.files[id];if(!f||!/\.(png|jpe?g|webp)$/i.test(f))continue;
     try{imgs[id]=await loadImage(fs.readFileSync(f));}catch(e){throw Error('चित्र लोड नहीं हुआ: '+id+' ('+e.message+')');}
+  }
+  // Painted village characters: same sheets/mouth as website (gaon-art.js)
+  if(doc.cast.some(c=>Number.isInteger(c.rig?.gaonInk))){
+    const GA=require(path.join(ROOT,'gaon-art.js')),sheets=[];
+    for(const [n,name] of GA.SHEET_NAMES.entries()){
+      const im=await loadImage(fs.readFileSync(path.join(ROOT,'kp-'+name+'.webp')));
+      const cv2=createCanvas(im.width,im.height),c2=cv2.getContext('2d');c2.drawImage(im,0,0);
+      const px=c2.getImageData(0,0,cv2.width,cv2.height),d=px.data;
+      for(let k=0;k<d.length;k+=4){const mx=Math.max(d[k],d[k+2]),spill=d[k+1]-mx;
+        if(spill>32){d[k+3]=Math.max(0,255-(spill-32)*2.45);d[k+1]=mx+9}}
+      c2.putImageData(px,0,0);sheets[n]=cv2;
+    }
+    GA.install(PUP,sheets);
   }
   const castOf=L=>castMap.get(L.castId)||null;
   const getImg = L => imgs[L.kind === 'char' ? (castOf(L)?.assetId || L.assetId) : L.assetId] || null;

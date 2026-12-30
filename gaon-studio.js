@@ -116,8 +116,8 @@ function oval(c,x,y,w,h,fill){c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.f
 function speech(c,x,y,m,fem){
  const a=Math.min(1,Math.max(0,m[0])),round=m[2]||0;
  if(a<.045)return;
- const w=(11+13*m[1])*(1-.32*round),h=2+14*a;
- c.save();c.translate(x,y+1+h*.44);
+ const w=(17+20*m[1])*(1-.32*round),h=3+24*a;
+ c.save();c.translate(x,y+3+h*.42);
  oval(c,0,0,w+1,h+1,fem?'#ac3027':'#733225');oval(c,0,0,w,h,'#50181c');c.clip();
  oval(c,0,h*.88,w*.77,h*.56,'#e96661');
  if(round<.55){c.fillStyle='#fff6e5';c.fillRect(-w,-h,w*2,h*.54)}
@@ -204,7 +204,7 @@ function villageLead(c,id,st){
 
 function portrait(c,id,st){
  if(st.storyMotion&&(id===0||id===2))return villageLead(c,id,st);
- const t=st.lt||0,speaks=!!st.talking,walking=id===1&&st.action==='walk';
+ const t=st.lt||0,mo=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,speaks=!!st.talking&&mo[0]>.03,walking=id===1&&st.action==='walk';
  const pose=id===0&&speaks?1:id===1&&speaks?2:poses[id];
  const [sheet,l,u,r,b,px,mx,my,ex,ey,fx,fy,dir]=model[pose];
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);
@@ -233,7 +233,7 @@ function portrait(c,id,st){
    }
  }
  if(pose===2){c.drawImage(sheets[0],1402,216,37,27,1037,216,37,27)}
- if(speaks)speech(c,mx,my,st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,people[id].rig.fem);
+ if(speaks)speech(c,mx,my,mo,people[id].rig.fem);
  c.restore();
 }
 P.draw=function(c,spec,st){
