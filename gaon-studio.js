@@ -151,6 +151,7 @@ function villageLead(c,id,st){
  }
  c.save();c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);c.scale(dir*scale,scale);
  if(!st.noShadow)oval(c,0,-3,151,13,'rgba(62,32,11,.27)');
+ if(!walk){const bm=speechMotion(t,mouth,speak,st.seed||7);c.rotate(bm.sway);c.translate(bm.dx,bm.bob);c.scale(1,bm.squash)}
  c.translate(-px,-b+5);
  // Each shoe stays rigid. Its shin joins the moving ankle to the garment.
  if(walk){
@@ -188,7 +189,7 @@ function villageLead(c,id,st){
   path(arm);c.clip();draw();c.restore();
  }
  c.save();
- const nod=speak?.032*Math.sin(t*5.3)+.025*accent:.014*Math.sin(t*2.45+(st.seed||0));
+ const nod=speak?.04*Math.sin(t*5.3)+.035*accent:.014*Math.sin(t*2.45+(st.seed||0));
  pivot(px,neck,nod+(st.expr==='sad'?.065:st.expr==='surprised'?-.048:0));
  c.beginPath();c.rect(l,u,r-l,neck+5-u);c.clip();draw();
  const blink=P.blinkAt(t,st.seed||7);
@@ -202,6 +203,22 @@ function villageLead(c,id,st){
  c.restore();c.restore();
 }
 
+
+// Speech-driven body motion: gestures follow voice amplitude (mouth opening),
+// settle in pauses; listener keeps only a subtle breathing idle. Deterministic
+// in t so preview, WebM export and render-kit MP4 match frame for frame.
+function speechMotion(t,mouth,talking,seed){
+ const a=talking?Math.min(1,Math.max(0,(mouth?.[0]||0)*1.7)):0;
+ const s=seed||7,phrase=Math.sin(t*2.3+s*.7),beat=Math.sin(t*4.6+s);
+ const gesture=a*Math.max(0,Math.sin(t*3.1+s*1.3))**2;
+ return {accent:a,gesture,
+  sway:.0022*Math.sin(t*1.5+s)+a*(.011*phrase+.006*beat),
+  bob:-1.5*Math.sin(t*1.6+s)-a*(3.5+3*gesture),
+  dx:a*7*phrase,
+  nod:a*(.02*Math.sin(t*5.1+s)+.018*gesture),
+  squash:1+.003*Math.sin(t*1.6+s)+a*.006*Math.sin(t*4.6+s)};
+}
+
 function portrait(c,id,st){
  if(st.storyMotion&&(id===0||id===2))return villageLead(c,id,st);
  const t=st.lt||0,mo=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,speaks=!!st.talking&&mo[0]>.03,walking=id===1&&st.action==='walk';
@@ -211,6 +228,8 @@ function portrait(c,id,st){
  const scale=st.h/(b-u)*([10,11].includes(id)?.76:1);
  c.scale(scale*(st.flip?-1:1),scale);
  if(!st.noShadow)oval(c,0,-5,147,16,'rgba(75,37,12,.26)');
+ const bm=walking?null:speechMotion(t,mo,!!st.talking,st.seed||id+7);
+ if(bm){c.rotate(bm.sway);c.translate(bm.dx,bm.bob);c.scale(1,bm.squash)}
  if(walking){
    const k=Math.floor(t*9)%8,offset=[231,640,1048,1460][k%4];
    c.scale(-1,1);c.drawImage(sheets[3],offset-175,k<4?12:482,350,439,-346,-864,692,864);
@@ -225,7 +244,13 @@ function portrait(c,id,st){
   else{c.rect(boundary,u,r-boundary,500-u);c.rect(l,500,r-l,b-500)}
   c.clip();
  }
- c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);
+ if(bm&&bm.nod&&![28,29,32,33].includes(pose)){
+  const neck=my+34;
+  c.save();c.beginPath();c.rect(l,neck-8,r-l,b-neck+8);c.clip();c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);c.restore();
+  c.save();c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck);
+  c.beginPath();c.rect(l,u,r-l,neck+8-u);c.clip();c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);c.restore();
+ }else c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);
+ if(bm&&bm.nod&&![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck)}
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
    for(const [x,y,rx] of [[ex,ey,pose<4?12:12],[fx,fy,pose<4?12:14]]){
