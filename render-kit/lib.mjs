@@ -181,6 +181,7 @@ export async function prepare(jobFile, work, o = {}) {
       const need = t + 0.5; if (!preserveTiming && (set.fit ? Math.abs(need - sc.dur) > 0.05 : need > sc.dur)) stretchScene(sc, Math.max(need, 1.5));
     }
     if (sc.music && sc.music.assetId && files[sc.music.assetId]) sc._music = { file: files[sc.music.assetId], vol: validGain(sc.music.vol??.3,.3), loop: !!sc.music.loop };
+    else if(set.music!=='off'&&sc.style==='village'&&fs.existsSync(path.join(ROOT,'marigold.mp3')))sc._music={file:path.join(ROOT,'marigold.mp3'),vol:.08,loop:true};
     log(`scene ${si + 1}/${doc.scenes.length}: ${sc.dur}s, ${sc._clips.length} voice clip(s)`);
   }
   R.validateProjectDuration(doc); // automatic reflow cannot silently exceed five hours
@@ -283,7 +284,8 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
     try{imgs[id]=await loadImage(fs.readFileSync(f));}catch(e){throw Error('चित्र लोड नहीं हुआ: '+id+' ('+e.message+')');}
   }
   // Painted village characters: same sheets/mouth as website (gaon-art.js)
-  if(doc.cast.some(c=>Number.isInteger(c.rig?.gaonInk))){
+  const gaonBg=[...new Set(doc.scenes.flatMap(sc=>(sc.layers||[]).map(L=>L.proc).filter(x=>/^gaon_v1_\d+$/.test(x||'')).map(x=>+x.slice(8))))];
+  if(gaonBg.length||doc.cast.some(c=>Number.isInteger(c.rig?.gaonInk))){
     const GA=require(path.join(ROOT,'gaon-art.js')),sheets=[];
     for(const [n,name] of GA.SHEET_NAMES.entries()){
       const im=await loadImage(fs.readFileSync(path.join(ROOT,'kp-'+name+'.webp')));
@@ -294,6 +296,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
       c2.putImageData(px,0,0);sheets[n]=cv2;
     }
     GA.install(PUP,sheets);
+    if(gaonBg.length){const maps=[],home=await loadImage(fs.readFileSync(path.join(ROOT,'kp-home.webp')));for(const f of GA.BG_MAPS)maps.push(await loadImage(fs.readFileSync(path.join(ROOT,f))));const BG=require(path.join(ROOT,'bg.js'));for(const i of gaonBg)BG.SCENES['gaon_v1_'+i]=()=>[{d:0,draw:c=>GA.paintBg(c,i,BG.DW,BG.DH,maps,home)}];}
   }
   const castOf=L=>castMap.get(L.castId)||null;
   const getImg = L => imgs[L.kind === 'char' ? (castOf(L)?.assetId || L.assetId) : L.assetId] || null;
@@ -315,7 +318,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
     for(let f=ch.f0;f<ch.f1;f++){
       const T=f/fps;
       if(o.onFrame&&((f-ch.f0)%Math.max(1,Math.floor(fps/2))===0||f+1===ch.f1))await o.onFrame(f,R.sceneIndexAt(starts,T));
-      R.drawFrame(ctx,doc.scenes,starts,T,{getImg,getName,getSpec,subtitles:set.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''},(w,h)=>createCanvas(w,h));
+      R.drawFrame(ctx,doc.scenes,starts,T,{getImg,getName,getSpec,subtitles:set.subtitles!==false&&doc.subtitles!==false,charStyle:doc.charStyle||'',look:doc.look||''},(w,h)=>createCanvas(w,h));
       await write(Buffer.from(ctx.getImageData(0,0,W,H).data.buffer));
       if((f-ch.f0)%(fps*5)===0){const el=(Date.now()-t0)/1000,k=f-ch.f0+1;log(`chunk ${chunkId}: frame ${k}/${N} · ${(k/Math.max(.01,el)).toFixed(1)} fps · ETA ${Math.round((N-k)*el/k)} s`);}
     }

@@ -277,7 +277,7 @@ function build(raw,ratio,bg,buf,api){
  const timed=buf?.demoIds?.length===3&&all.length===3&&sr===24000&&s.length===15*sr&&
   demoWords.every(([id,text],i)=>id===buf.demoIds[i]&&text===P.tagExpr(all[i].text).text);
  const edges=timed?[0,6.28*sr,10.84*sr,s.length].map(Math.round):buf&&cuts(all,s,sr),assets=new Map(),cast=[],scenes=[];
- const d={v:1,ratio,cast,scenes,media:[],charStyle:'volume',styleDefault:'village',subtitles:true};
+ const d={v:1,ratio,cast,scenes,media:[],charStyle:'volume',styleDefault:'village',subtitles:false};
  function actor(name){
   let c=cast.find(c=>c.name===name);
   if(!c){

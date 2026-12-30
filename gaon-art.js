@@ -138,6 +138,8 @@ function install(pup,loaded){P=pup;sheets=loaded;const orig=P.draw;
  P.draw=function(c,spec,st){const id=spec?.gaonInk;
   if(Number.isInteger(id)&&sheets[model[poses[id]][0]]&&sheets[3]&&st.style!=='volume'&&(['idle','talk','none','explain'].includes(st.action||'idle')||(st.action==='walk'&&id===1)))return portrait(c,id,st);
   return orig.call(P,c,spec,st);};}
-const API={model,poses,SHEET_NAMES,speech,speechMotion,portrait,install,setSheets:v=>sheets=v};
+const BG_MAPS=['gaon-abc94.webp','gaon-24e00.webp','kp-yard.webp','kp-palace.webp','kp-city.webp','kp-night.webp','ks4-0.webp','ks4-1.webp','ks4-2.webp','ks4-3.webp','ks4-4.webp','ks4-5.webp','b6-0.webp','b6-1.webp','b6-2.webp','b6-3.webp','b6-4.webp','b6-5.webp','b6-6.webp'];
+function paintBg(c,i,w,h,maps,home){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';if(i===0&&home&&(home.naturalWidth||home.width)){c.drawImage(home,0,0,w,h);return}const im=maps[i>>2];if(!im||!(im.naturalWidth||im.width))return;if(i===72){c.drawImage(im,0,0,w,h);return}const a=(im.naturalWidth||im.width)/2,b=(im.naturalHeight||im.height)/2;c.drawImage(im,(i%2)*a+2,((i>>1)%2)*b+2,a-4,b-4,0,0,w,h)}
+const API={model,poses,SHEET_NAMES,BG_MAPS,paintBg,speech,speechMotion,portrait,install,setSheets:v=>sheets=v};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SVSGaonArt=API;
 })(this);
