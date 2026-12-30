@@ -7,17 +7,17 @@ const queue=story.slice(story.indexOf(' function batchRecovery('),story.indexOf(
 // Real MP4 sample entries, local test data only. No speech service.
 const {execFileSync}=require('node:child_process')
 const probe=require('../join-mp4.js')
-function clip(audio){
+function clip(audio,seconds='2'){
  const bytes=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=blue:s=128x96:r=25',
   ...(audio?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-c:a','aac']:[]),
-  '-t','2','-c:v','libx264','-profile:v','baseline','-movflags','+frag_keyframe+empty_moov+default_base_moof','-f','mp4','-'])
+  '-t',seconds,'-c:v','libx264','-profile:v','baseline','-movflags','+frag_keyframe+empty_moov+default_base_moof','-f','mp4','-'])
  return new Blob([bytes],{type:'video/mp4'})
 }
-const muted=clip(false),withTrack=clip(true)
+const muted=clip(false),withTrack=clip(true),short=clip(true,'1.5')
 async function exercise(mode){
  const jobs=[{id:'project',title:'test'}],j=jobs[0],urls=new Set(),seen=[],notes=[],parts=[],doc={scenes:[{dur:2},{dur:2},{dur:2}]}
  let failure=mode==="gap"?0:2,record,paused=false,bad=false,cancelDuringCheck=false
- const testAudio=['line','music','voice','captions','cached','unknown','joined'].includes(mode)
+ const testAudio=['line','music','voice','captions','cached','truncated','freshTail','unknown','joined'].includes(mode)
  if(testAudio){
   failure=0
   if(mode==='music')doc.scenes[1].music={assetId:'music'}
@@ -46,6 +46,7 @@ async function exercise(mode){
     if(g.first===failure)throw Error('interrupted')
     if(testAudio){
       if(mode==='unknown'&&seen.length===2)return new Blob(['?'],{type:'video/mp4'})
+      if(mode==='freshTail'&&seen.length===2)return short
       const missing=mode==='captions'||(g.first===2&&seen.length===2&&mode!=='joined')
       return missing?muted:withTrack
     }
@@ -54,23 +55,26 @@ async function exercise(mode){
  }
  if(testAudio){
   ctx.SVSJoin={...probe,join:async blobs=>mode==='joined'?muted:probe.join(blobs)}
-  if(mode==='cached')ctx.chunk=(_db,key,value)=>value?undefined:key.endsWith('-1')?muted:withTrack
+  if(mode==='cached'||mode==='truncated'){
+   const damaged=mode==='cached'?muted:short
+   ctx.chunk=(_db,key,value)=>value?undefined:key.endsWith('-1')?damaged:withTrack
+  }
  }
  vm.runInNewContext(source+'\n'+queue,ctx)
  await batch.onclick()
  if(testAudio){
-  if(mode==='captions'||mode==='cached'){
+  if(mode==='captions'||mode==='cached'||mode==='truncated'){
    assert.equal(j.done,true)
-   assert.deepEqual(seen,mode==='cached'?[2]:[1,2,3])
+   assert.deepEqual(seen,mode==='captions'?[1,2,3]:[2])
    assert.equal(j.parts.length,1)
-   assert.equal(!!(await probe.codecs(j.parts[0].blob)).soun,mode==='cached')
+   assert.equal(!!(await probe.codecs(j.parts[0].blob)).soun,mode!=='captions')
   }else if(mode==='joined'){
    assert.equal(j.parts.length,3)
    for(const p of j.parts)assert.ok((await probe.codecs(p.blob)).soun)
   }else{
    assert.equal(j.parts,undefined,'missing audio entered completed ZIP for '+mode)
    assert.equal(j.checkpoints.size,2)
-   assert.match(notes.at(-1),/2 .*ऑडियो ट्रैक/)
+   assert.match(notes.at(-1),mode==='freshTail'?/2 .*अंत/:/2 .*ऑडियो ट्रैक/)
    await batch.onclick()
    assert.deepEqual(seen,[1,2,3,2])
    assert.equal(j.done,true)
@@ -116,7 +120,7 @@ async function exercise(mode){
  URL.revokeObjectURL(j.parts[0].url)
  console.log(mode,'passed')
 }
-;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap','line','music','voice','captions','cached','unknown','joined'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap','line','music','voice','captions','cached','truncated','freshTail','unknown','joined'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
 // A cached editor can open before the last hashchange listener aborts the old task.
 async function routeOrder(){
  const code=story.slice(story.indexOf(' function openBatch('),story.indexOf(' function batchRecovery('))

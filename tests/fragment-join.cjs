@@ -8,7 +8,7 @@ function fixture(id,audio,color='blue',w=320){
  const file=path.join(dir,id+'.mp4')
  run('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c='+color+':s='+w+'x180:r=25',
    ...(audio?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-c:a','aac']:[]),
-   '-t',id==='a'?'1.52':'1.2','-c:v','libx264','-profile:v','baseline','-g','10',
+   '-t',id==='a'?'1.52':id==='chapter'?'64':'1.2','-c:v','libx264','-profile:v','baseline','-g','10',
    '-movflags','+frag_keyframe+empty_moov+default_base_moof',file])
  return file
 }
@@ -31,9 +31,23 @@ async function withoutFragment(blob,index){
 }
 async function test(){
  for(const audio of [false,true]){
+  // A 64 s recording of a 65 s chapter is within the player’s 2%
+  // tolerance but needs a retry. No frame-by-frame decode is required.
+  const chapter=read(fixture('chapter',audio))
+  assert.equal((await timing(chapter,undefined,64)).ok,true)
+  assert.equal((await timing(chapter,undefined,65)).ok,false)
   const sources=[fixture('a',audio),fixture('b',audio,'red')]
   const files=sources.map(read)
   assert.equal((await timing(files[0])).ok,true)
+  // The last whole fragment vanished. Both tracks still agree, and
+  // some players report an unbounded duration for this type of MP4.
+  const cut=await withoutFragment(files[0],3)
+  assert.equal((await timing(cut)).ok,true)
+  assert.equal((await timing(files[0],undefined,1.52)).ok,true)
+  assert.equal((await timing(files[0],undefined,1.58)).ok,true)
+  const tail=await timing(cut,undefined,1.52)
+  assert.equal(tail.ok,false,'missing tail was accepted')
+  assert.match(tail.reason,/अंत/)
   for(const index of [0,1]){
    const damaged=await withoutFragment(files[0],index)
    const verdict=await timing(damaged)

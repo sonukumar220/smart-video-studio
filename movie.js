@@ -354,7 +354,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
       tell('सेव भाग '+(j+1)+' की जाँच…')
       proof=await inspectClip(blob,g.sec)
       if(stale())return
-      const usable=proof.ok&&(await SVSJoin.timing?.(blob,signal))?.ok!==false
+      const usable=proof.ok&&(await SVSJoin.timing?.(blob,signal,g.sec))?.ok!==false
       if(stale())return
       if(usable)reused++
       else {recovery?.drop(k);blob=null}
@@ -377,7 +377,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     if(fresh)proof=await inspectClip(blob,g.sec)
     if(stale())return
     const format=proof.format
-    const timing=fresh&&proof.ok?await SVSJoin.timing?.(blob,signal):null
+    const timing=fresh&&proof.ok?await SVSJoin.timing?.(blob,signal,g.sec):null
     if(!format)formats.add('अज्ञात')
     else if(!['avc1','avc3'].includes(format.vide)||(format.soun&&format.soun!=='mp4a')){
       formats.add([format.vide,format.soun].filter(Boolean).join('/'))

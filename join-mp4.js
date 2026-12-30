@@ -109,8 +109,8 @@ const SVSJoin = (() => {
   }
   // Use the same timing rules for resume and final assembly. A readable
   // first frame alone cannot tell whether the audio ran past the video.
-  async function timing(blob,signal){
-    const state={fragmented:false}
+  async function timing(blob,signal,expected){
+    const state={fragmented:false,expected}
     try{return await assemble([blob],signal,null,state)}
     catch(e){
       signal?.throwIfAborted()
@@ -169,7 +169,18 @@ const SVSJoin = (() => {
       requirePart(!pending&&fragments&&[...trks.values()].every(t=>t.seen),'अधूरा भाग')
       const seconds=[...trks.values()].map(t=>t.end/t.scale)
       const gap=Math.max(...seconds)-Math.min(...seconds)
-      if(inspect)return {gap,ok:gap<.35}
+      if(inspect){
+        // Losing the last moof + mdat leaves no internal gap and can
+        // shorten both tracks equally. Allow for recorder stop jitter.
+        const expected=inspect.expected
+        if(Number.isFinite(expected)&&expected>0){
+          const missing=expected-Math.min(...seconds)
+          if(missing>=Math.min(.25,expected*.20)){
+            return {gap,ok:false,reason:'अंत में '+missing.toFixed(2)+' सेकंड कम हैं'}
+          }
+        }
+        return {gap,ok:gap<.35}
+      }
       requirePart(gap<.35,'भाग '+(j+1)+' में ऑडियो और वीडियो के समय में अंतर है')
       base+=Math.max(...seconds)
     }
