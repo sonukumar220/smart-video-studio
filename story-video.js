@@ -929,7 +929,8 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  const buttons=[el('story-edit'),el('story-mp4')];
  let pending=null,busy=false;
  const demo="दृश्य 1: जंगल\nशेरू शेर: [बाएँ लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: गाँव\nदीपू जुगनू: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nतारा चुहिया: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
- const useDemo=()=>!audio.files.length&&!/^\s*\[\d+:/m.test(input.value)&&StoryVideo.sameScript(input.value,demo);
+ const royalDemo="दृश्य 1: शाही बाग़ और फव्वारा\nराजा वीरेंद्र 3D 0801: [दाएँ हाथ में कप] [बाएँ धीरे लगातार चलें] मैंने दोनों बीज उबाल दिए थे। उनसे फूल कैसे खिलता?\n\nदृश्य 2: पार्क\nचंदन विद्यार्थी 3D 0401: मुझे माफ़ कर दो, तारा। मैंने बीज बदल दिया था।\nराजकुमारी तारा 3D 1101: [दाएँ हाथ में फूल] चलो, अब इस फूल की देखभाल हम दोनों करेंगे।";
+ const useDemo=()=>!audio.files.length&&!/^\s*\[\d+:/m.test(input.value)&&(StoryVideo.sameScript(input.value,demo)||StoryVideo.sameScript(input.value,royalDemo));
  const fieldDemo=demo.replace('दृश्य 1: जंगल','दृश्य 1: खेतों के बीच गाँव की पगडंडी')
   .replace('बाएँ लगातार चलें','बाएँ धीरे लगातार चलें').replace('दृश्य 2: गाँव','दृश्य 2: गेहूँ की पगडंडी');
  for(const b of document.querySelectorAll('[data-story-pace]'))b.onclick=()=>{
@@ -958,10 +959,57 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  }
  el('story-field-demo').onclick=()=>loadField(false);
  el('story-short-demo').onclick=()=>loadField(true);
- el('story-voice-demo').onclick=()=>{
+ el('story-voice-demo').onclick=()=>loadVoiceDemo(demo);
+ el('story-royal-demo').onclick=()=>loadVoiceDemo(royalDemo);
+ function loadVoiceDemo(text){
   if((input.value.trim()||audio.files.length)&&!confirm('मौजूदा पाठ और चुनी हुई रिकॉर्डिंग की जगह नमूना रखें?'))return;
-  input.value=demo;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
- };
+  input.value=text;audio.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ // Apply acting only to the intact template, never to user recordings or edits.
+ function stageRoyal(doc,R,M){
+  for(const line of doc.scenes.flatMap(s=>s.lines)){
+    const sync=R.pauseEnds(line)?.sync;
+    if(!sync)continue;
+    line.wordBackup={id:line.audioId,text:line.text,sync:line.wordSync,words:line.words};
+    line.wordSync=sync;
+    line.words=sync.rows.map(({w,t,d})=>({w,t,d}));
+  }
+  doc.scenes[1].layers[0].proc='b_park';
+  if(doc.scenes[1].lines[0].reaction)Object.assign(doc.scenes[1].lines[0].reaction,{at:1.63,duration:1.18,mood:'sad'});
+  for(const sc of doc.scenes)sc.layers=sc.layers.filter(l=>l.prop!=='phool');
+  const chandan=doc.scenes[1].layers.find(l=>l.name.includes('चंदन'));
+  const carrier=doc.scenes[0].layers.find(l=>l.kind==='char');
+  chandan.lipPower=1.14;
+  for(const [t,b,w] of [[0,45,1],[1.2,49,-3],[1.73,55,9],[2.32,67,1],[3.05,42,-5],[4,44,0],[4.9,53,-3],[5.6,64,6],[6.28,47,0]]){
+   M.set(carrier,'Rbend',t,b);M.set(carrier,'Rwrist',t,w);
+  }
+  for(const [t,v] of [[0,0],[.32,-3],[.7,7],[1.12,4],[1.6,0],[2.8,0],[3.34,5],[4.16,1],[4.48,0]])M.set(chandan,'tilt',t,v);
+  // Take two short side steps before answering. Both feet stop in the pause.
+  const tara=doc.scenes[1].layers.find(l=>l.name.includes('तारा'));
+  const k=tara.keys[0],home=k.x;
+  tara.keys=[{...k,x:home+.024,t:0},{...k,x:home+.024,t:1.86},{...k,x:home+.022,t:1.97},{...k,x:home+.002,t:2.49},{...k,x:home,t:2.60},{...k,x:home,t:tara.dur}];
+  Object.assign(tara,{stepSync:true,stepStyle:'short',angles:[{t:0,yaw:-16}],cues:[{t:1.84,action:'walk'},{t:2.62,action:'idle'}]});
+  for(const [t,v] of [[0,0],[1.23,0],[1.66,-65],[2.3,-65],[2.85,0],[4.4,0],[4.9,-60],[5.65,-60],[6.1,0]])M.set(carrier,'RAdjustIndex',t,v);
+  for(const [t,v] of [[0,0],[4.57,0],[5.2,-43],[6.7,-43],[7.6,0]])M.set(tara,'RAdjustLittle',t,v);
+  // Chandan lowers his gaze in the apology and looks back at Tara.
+  // Tara softens her brow on the answer and lifts the flower.
+  for(const [layer,key,points] of [
+   [chandan,'gazeY',[[0,0],[.34,-36],[1.08,-32],[1.48,0],[2.4,0],[2.7,-28],[3.8,-18],[4.42,0]]],
+   [chandan,'headPitch',[[0,0],[.75,7],[1.21,7],[1.66,0],[2.6,0],[3.38,8],[4.55,0]]],
+   [chandan,'browLift',[[0,0],[.48,1.7],[1.55,.85],[2.2,0],[3.18,-1],[4.22,0]]],
+   [tara,'browLift',[[0,0],[1.2,1.5],[2.12,1.3],[3,-.8],[4.3,0],[5.3,1.25],[6.05,0]]],
+   [tara,'Rbend',[[0,36],[4.17,36],[4.94,58],[5.84,69],[6.61,55],[7.63,38],[8.68,36]]],
+   [carrier,'browLift',[[0,0],[1.16,0],[1.57,2.25],[2.76,0],[4.32,0],[4.94,1.6],[5.86,1.4],[6.24,0]]]
+  ])for(const [t,v] of points)M.set(layer,key,t,v);
+  for(const [t,v] of [[0,0],[4.1,0],[4.8,-3],[5.7,4],[6.32,0],[7.44,3],[8.44,0]])M.set(tara,"tilt",t,v);
+  const lines=doc.scenes.flatMap(s=>s.lines);
+  R.setBlinkWord(lines[2],0,true);
+  R.setBlinkWord(lines[0],2,true);
+  for(const [n,i,mood] of [[0,2,'surprised'],[0,3,'surprised'],[0,8,'surprised'],[0,9,'surprised'],[1,5,'thinking'],[1,7,'neutral'],[2,0,'happy'],[2,3,'thinking'],[2,5,'thinking'],[2,7,'surprised']]){
+   R.setWordFace(lines[n],i,mood);
+  }
+  for(const [t,v] of [[0,0],[1.73,0],[2.06,5],[2.38,0],[4.91,0],[5.55,7],[6.23,1]])M.set(carrier,'tilt',t,v);
+ }
  async function demoTrack(){
   const response=await fetch('chiku-take-v1.json');
   if(!response.ok)throw Error('नमूने की आवाज़ लोड नहीं हुई।');
@@ -1437,6 +1485,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  }
  return C.roleByName(n)
 }});
+   if(demo&&!file&&raw.trim()===royalDemo)stageRoyal(doc,SVSRender,SVSMotion);
    note.textContent='सीन और पात्र तैयार हो रहे हैं…';
    if(cinema&&!demo&&ratio==="16:9")stage17(doc,bg,S,!!file);
    await install11(bg,doc,assets,S);await Promise.all(doc.cast.map(c=>c.rig?.acc?.premium3dId?window.SVSPremiumHuman.load(+c.rig.acc.premium3dId):ready9(c.rig)));

@@ -568,6 +568,36 @@
       J.gazeY=48*focus(0,Math.min(.8,d));
     }
   }
+  // A deliberate blink follows the end of its word through retiming.
+  function blinkWords(line){
+    const b=line?.blinkWords;
+    if(!line?.audioId||b?.id!==line.audioId||b.text!==line.text||!Array.isArray(b.indices))return [];
+    return b.indices.filter(i=>Number.isInteger(i)&&i>=0);
+  }
+  function blinkTime(line,row){
+    return Math.min(row.t+row.d+.055,line.dur-.15);
+  }
+  function setBlinkWord(line,i,on){
+    if(!line?.audioId||!Number.isInteger(i)||!(wordTrack(line)||estimateWords(line))[i])return false;
+    const indices=blinkWords(line).filter(j=>j!==i);
+    if(on)indices.push(i);
+    if(indices.length)line.blinkWords={id:line.audioId,text:line.text,indices:indices.sort((a,b)=>a-b)};
+    else delete line.blinkWords;
+    return true;
+  }
+  function blinkPose(line,L,t,joints){
+    if(!line?.blinkWords||L.eyeAct===false||L.joints?.blink?.length)return;
+    const rows=wordTrack(line)||estimateWords(line);
+    const p=t-line.start-(+L.lipOffset||0)/1000;
+    let peak=-1;
+    for(const i of blinkWords(line)){
+      if(!rows[i])continue;
+      const dt=p-blinkTime(line,rows[i]);
+      if(dt>=-.34&&dt<=.36)
+        peak=Math.max(peak,100*ease((dt+.095)/.076)*ease((.145-dt)/.125));
+    }
+    if(peak>=0)joints.blink=peak;
+  }
   function dialoguePose(L,line,t,J,action){
     if(!line||line.gestureStyle==='manual'||!line.audioId)return;
     const p=t-line.start-(+L.lipOffset||0)/1000;
@@ -1535,7 +1565,10 @@
     const cam = camAt(scene, t, W, H), style = scene.charStyle || opt.charStyle || '';
     if (cam) { ctx.save(); ctx.translate(cam.tx, cam.ty); ctx.scale(cam.z, cam.z); }
     let camOn = !!cam;
-    const order = cam ? [...scene.layers.filter(l => l.kind !== 'text'), ...scene.layers.filter(l => l.kind === 'text')] : scene.layers;
+    // A face preview isolates the drawing, not the acting context.
+    // Keep original scene positions for partner gaze and stride calculations.
+    const focus=opt.actorPreview;
+    const order = focus ? [focus.actor] : cam ? [...scene.layers.filter(l => l.kind !== 'text'), ...scene.layers.filter(l => l.kind === 'text')] : scene.layers;
     for (const L of order) {
       if (!isActive(L, t)) continue;
       if (camOn && L.kind === 'text') { ctx.restore(); camOn = false; }
@@ -1565,7 +1598,7 @@
       }
       const spec = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null;
       if (spec && PUP()) {
-        const st = layerState(L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
+        const st = layerState(focus?.portrait||L, t, W, H, 0.5, true), ts = talkState(scene, L, t);
         const cue = cueAt(L, t - L.start), action = cue?.action || L.action || 'idle';
         const act = ts.talking && !L.autoGesture && action === 'idle' ? 'talk' : action;
         const baseYaw = Number.isFinite(+L.yaw) ? +L.yaw : spec.kind === 'human' ? 19 : 54;
@@ -1633,7 +1666,10 @@
           dialoguePose(L,ts.line,t,joints,action);
         if(spec.acc?.premium3dId&&L.humanMotion&&activeLine(scene,t)?.gestureStyle!=='manual')
           verticalLook(L,ts.line,reaction,t,joints);
-        if(spec.acc?.premium3dId)partnerLook(scene,L,t,view.yaw,joints);
+        if(spec.acc?.premium3dId){
+          blinkPose(ts.line,L,t,joints);
+          partnerLook(scene,L,t,view.yaw,joints);
+        }
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(!ts.talking&&reaction?.target===L&&reaction.mood==='surprised'&&joints.jaw>0)mouth[2]=.72;
@@ -1645,7 +1681,7 @@
           continue;
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
-        const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
+        const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,focus?.width||W,focus?.height||H);
         PUP().draw(ctx, spec, { humanMotion:L.humanMotion,speechDetail:L.speechDetail,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
@@ -1761,7 +1797,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

@@ -776,13 +776,27 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button type="button" data-review-rate="1" style="min-height:44px;flex:auto">▶ शब्द सुनें</button>
           <button type="button" data-review-rate="0.5" style="min-height:44px;flex:auto">▶ आधी गति</button>
         </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-block:6px">
+          <button type="button" data-line-review="1" style="min-height:44px;flex:auto">▶ पूरा संवाद</button>
+          <button type="button" data-line-review="0.5" style="min-height:44px;flex:auto">▶ संवाद 0.5×</button>
+        </div>
         <div data-review-box hidden>
           <canvas data-word-review width="360" height="220" aria-label="शब्द के साथ चेहरे का प्रीव्यू" style="display:block;width:100%;max-width:360px;background:#213249;border-radius:10px"></canvas>
           <div class="hint" data-review-clock></div>
+          <div data-line-tools hidden>
+            <div class="hint" data-line-mouth></div>
+            <input type="range" data-line-time aria-label="संवाद में समय" step="0.001" style="display:block;width:100%;min-height:44px;margin:0">
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="button" data-line-step="-40" style="min-height:44px;flex:auto">−40 ms</button>
+              <button type="button" data-line-step="40" style="min-height:44px;flex:auto">+40 ms</button>
+              <button type="button" data-line-jump style="min-height:44px;flex:auto">इस फ़्रेम पर जाएँ</button>
+            </div>
+            <small>स्लाइडर से रुककर चेहरा देखें। 25 fps पर 40 ms एक फ़्रेम है।</small>
+          </div>
           <div role="status" data-review-note></div>
           <button type="button" data-review-stop disabled style="min-height:44px;width:100%">प्रीव्यू रोकें</button>
         </div>
-        <small>दोनों ओर 120 मिलीसेकंड तक की आवाज़ भी सुनें। आधी गति पर आवाज़ भारी लगेगी। वीडियो की गति वही रहेगी।</small>
+        <small>एक शब्द सुनते समय दोनों ओर 120 मिलीसेकंड तक की आवाज़ भी सुनें। आधी गति पर आवाज़ भारी लगेगी। वीडियो की गति वही रहेगी।</small>
         <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">
           <button data-word-shift="-20" style="min-height:44px">20 ms पहले</button>
           <button data-word-shift="20" style="min-height:44px">20 ms बाद</button>
@@ -810,6 +824,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             </div>
             <small>भाव केवल चुने शब्द पर लगेगा। “भाव हटाएँ” से संवाद का पहले वाला भाव लौटेगा।</small>
           </div>`:''}
+        ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
       <label>होंठ की मुद्रा कितनी देर रखें
@@ -883,11 +898,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const actions=new Map(R.wordActions(line).filter(Boolean).map(k=>[k.i,k.mode]));
       const labels={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:'सिर'};
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:''),String(i))));
+      const blinks=new Set(R.blinkWords(line));
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
-      for(const b of wordBox.querySelectorAll('button:not([data-review-rate]):not([data-review-stop])'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
+      for(const b of wordBox.querySelectorAll('button:not([data-review-rate]):not([data-review-stop]):not([data-line-review]):not([data-line-step]):not([data-line-jump])'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
       const batch=phraseCheck(line);
       phraseBox.hidden=!batch;
       if(batch){
@@ -1073,17 +1089,26 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const small=['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1','golu_v1','chiku_v1'].includes(spec?.preset);
       const scale=human ? 2.45 : small ? 1.85 : 1.56;
       const top=human ? .09 : small ? -.46 : .14;
-      // Follow the performer. Preserve travel in body units so the walk,
-      // including its effect on the jaw and head, stays in phase with export.
-      const k=R.interpKeys(L.keys,at-L.start),ratio=scale/Math.max(.05,k.s);
-      const aspect=ctx.canvas.width/ctx.canvas.height*review.height/review.width;
-      const keys=L.keys.map(p=>({...p,x:.5+(p.x-k.x)*ratio*aspect,
-        y:top+scale+(p.y-k.y)*ratio,s:p.s*ratio}));
-      const face={...L,keys,fadeIn:0,fadeOut:0,hidden:false};
-      R.drawScene(review.getContext('2d'),{...sc,layers:[face],cam:null,fx:{},look:''},at,
-        {transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
+      const portrait={...L,keys:[{t:0,x:.5,y:top+scale,s:scale}],fadeIn:0,fadeOut:0};
+      R.drawScene(review.getContext('2d'),{...sc,cam:null,fx:{},look:''},at,{
+        transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle,
+        actorPreview:{actor:L,portrait,width:ctx.canvas.width,height:ctx.canvas.height}
+      });
     }
-    async function reviewWord(rate){
+    const lineTools=get('[data-line-tools]'),lineTime=get('[data-line-time]'),lineJump=get('[data-line-jump]');
+    // The clock follows recorded audio. A delayed mouth may be on another word.
+    function lineFrame(line,u){
+      reviewFrame(line.start+u);
+      const at=v=>wordRows.find(r=>r.t<=v&&v<r.t+r.d)?.w||'विराम';
+      const mouth=u-offset(),inside=R.talkState(sc,L,line.start+u).line===line;
+      const label='आवाज़ '+u.toFixed(3)+' s · '+at(u);
+      get('[data-line-mouth]').textContent=inside?'होंठ '+mouth.toFixed(3)+' s · '+at(mouth):'होंठ · संवाद से बाहर';
+      reviewClock.textContent=label;
+      lineTime.value=String(u);
+      lineTime.setAttribute('aria-valuetext',label);
+      lineJump.disabled=!inside;
+    }
+    async function reviewWord(rate,whole=false){
       const line=wordLine,index=+wordPick.value,row=wordRows[index];
       if(!line?.audioId||!row||R.talkState(sc,L,t).line!==line)return;
       if(playing)stop();
@@ -1103,6 +1128,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const valid=()=>cancelReview===finish&&review.isConnected&&!el.hidden&&!wordBox.hidden&&
         curPanel==='motion'&&scene()===sc&&sel===L.id&&wordLine===line&&line.audioId===id&&
         t===origin&&wordPick.value===String(index)&&!playing;
+      lineTools.hidden=true;
       reviewBox.hidden=false;
       review.scrollIntoView({block:"nearest",inline:"nearest"});
       reviewNote.textContent='आवाज़ खुल रही है…';
@@ -1114,10 +1140,36 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const buf=await S.audio(id,a);
         if(!valid())return finish();
         if(!buf)return finish('इस संवाद की रिकॉर्डिंग नहीं मिली।');
-        const from=Math.max(0,row.t-.12,L.start-line.start);
-        const to=Math.min(buf.duration,line.dur,row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
-        if(!(from<to&&from<row.t+row.d&&to>row.t))return finish('यह शब्द रिकॉर्डिंग या पात्र की अवधि से बाहर है।');
+        const from=Math.max(0,whole?0:row.t-.12,L.start-line.start);
+        const to=Math.min(buf.duration,line.dur,whole?Infinity:row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
+        if(!(from<to&&(whole||(from<row.t+row.d&&to>row.t))))return finish('चुना हुआ हिस्सा रिकॉर्डिंग या पात्र की अवधि से बाहर है।');
+        const title=whole?'पूरा संवाद':row.w;
+        if(whole){
+          const lo=Math.ceil(from*1000),hi=Math.ceil(to*1000)-1;
+          if(lo>hi)return finish('संवाद बहुत छोटा है।');
+          lineTime.min=String(lo/1000);lineTime.max=String(hi/1000);
+          lineTools.hidden=false;
+          const active=()=>!reviewBox.hidden&&!lineTools.hidden&&review.isConnected&&
+            wordLine===line&&line.audioId===id&&scene()===sc&&sel===L.id&&!playing;
+          function inspect(ms){
+            if(!active())return;
+            cancelReview?.('प्रीव्यू रोका गया।');
+            lineFrame(line,R.clamp(ms,lo,hi)/1000);
+          }
+          lineTime.oninput=()=>inspect(Math.round(+lineTime.value*1000));
+          all('[data-line-step]').forEach(b=>b.onclick=()=>inspect(Math.round(+lineTime.value*1000)+Number(b.dataset.lineStep)));
+          lineJump.onclick=()=>{
+            if(!active())return;
+            const pos=line.start+Number(lineTime.value);
+            if(R.talkState(sc,L,pos).line!==line)return;
+            const localTime=pos-line.start-offset();
+            const selected=wordRows.findIndex(r=>r.t<=localTime+.000001&&localTime<r.t+r.d);
+            if(selected>=0)wordPick.value=String(selected);
+            jump(pos-L.start);
+          };
+        }
         const paint=u=>{
+          if(whole)return lineFrame(line,u);
           reviewFrame(line.start+u);
           reviewClock.textContent=u.toFixed(3)+' s · '+(u<row.t?'पहले':u<row.t+row.d?row.w:'बाद');
         };
@@ -1133,9 +1185,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         gain.gain.linearRampToValueAtTime(1,start+ramp);
         gain.gain.setValueAtTime(1,end-ramp);
         gain.gain.linearRampToValueAtTime(0,end);
-        src.onended=()=>finish(valid()?('प्रीव्यू पूरा · '+row.w+' · '+rate+'×'):'');
+        src.onended=()=>finish(valid()?('प्रीव्यू पूरा · '+title+' · '+rate+'×'):'');
         src.start(start,from,to-from);
-        reviewNote.textContent=row.w+' · '+rate+'×';
+        reviewNote.textContent=title+' · '+rate+'×';
         const tick=()=>{
           if(!valid())return finish();
           try{
@@ -1147,6 +1199,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }catch{finish('आवाज़ नहीं चली। रिकॉर्डिंग जाँचें और फिर दबाएँ।')}
     }
     all('[data-review-rate]').forEach(b=>b.onclick=()=>reviewWord(+b.dataset.reviewRate));
+    all('[data-line-review]').forEach(b=>b.onclick=()=>reviewWord(+b.dataset.lineReview,true));
     reviewStop.onclick=()=>cancelReview?.('प्रीव्यू रोका गया।');
     wordPick.onchange=()=>{
       cancelReview?.();
@@ -1154,7 +1207,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const row=wordRows[+wordPick.value];
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
+    const blinkButton=get('[data-blink-word]');
+    if(blinkButton)blinkButton.onclick=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i];
+      if(!row||L.locked||L.joints?.blink?.length||!line||R.talkState(sc,L,t).line!==line)return;
+      const on=!R.blinkWords(line).includes(i);
+      const at=line.start+offset()+R.blinkTime(line,row);
+      if(on&&(at<L.start||at>=L.start+L.dur||R.talkState(sc,L,at).line!==line)){
+        wordNote.textContent='इस समय पात्र या संवाद उपलब्ध नहीं है।';return;
+      }
+      dirty(()=>{R.setBlinkWord(line,i,on);t=line.start+offset()+row.t},false);
+    };
     function showWordFace(){
+      if(blinkButton&&!wordBox.hidden){
+        const on=R.blinkWords(wordLine).includes(+wordPick.value),manual=!!L.joints?.blink?.length;
+        blinkButton.disabled=!!L.locked||manual;
+        blinkButton.setAttribute('aria-pressed',String(on));
+        blinkButton.textContent=manual?'पलक का मैनुअल नियंत्रण चालू है':on?'इस शब्द से पलक का इशारा हटाएँ':'शब्द के अंत पर पलक झपकाएँ';
+      }
       const caption=get('[data-face-caption]');
       if(!caption||wordBox.hidden)return;
       const i=+wordPick.value,row=wordRows[i];
