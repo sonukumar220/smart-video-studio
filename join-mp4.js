@@ -44,7 +44,7 @@ const SVSJoin = (() => {
     requirePart([...list.values()].filter(t=>t.kind==='vide').length===1&&list.size<=2)
     return list
   }
-  function fragment(v,trks,sequence,base){
+  function fragment(v,trks,sequence,base,partNumber){
     const root={p:8,end:v.byteLength}
     v.setUint32(one(v,root,'mfhd').p+4,sequence)
     const ranges=[]
@@ -64,6 +64,13 @@ const SVSJoin = (() => {
       requirePart(wide<=1)
       let time=wide?Number(v.getBigUint64(d+4)):u32(v,d+4)
       requirePart(Number.isSafeInteger(time)&&time>=track.end,'समय क्रम सही नहीं है')
+      // A whole moof/mdat can disappear without disturbing the final
+      // track durations. Compare source decode times before rebasing.
+      const hole=(time-track.end)/track.scale
+      if(hole>=.35){
+        const detail=(track.kind==='vide'?'वीडियो':'ऑडियो')+' में '+(track.end/track.scale).toFixed(2)+' सेकंड से '+hole.toFixed(2)+' सेकंड का अंतर है'
+        throw Object.assign(Error('भाग '+partNumber+' • '+detail),{trackGap:detail})
+      }
       const stamp=time+Math.round(base*track.scale)
       if(wide)v.setBigUint64(d+4,BigInt(stamp))
       else{requirePart(stamp<=0xffffffff);v.setUint32(d+4,stamp)}
@@ -109,7 +116,7 @@ const SVSJoin = (() => {
       signal?.throwIfAborted()
       // Flat files use sample tables rather than moof runs and are
       // checked by the player. Don't reuse a broken fragmented recording.
-      return state.fragmented?{ok:false,invalid:true}:null
+      return state.fragmented?{ok:false,invalid:true,reason:e.trackGap}:null
     }
   }
   async function assemble(parts,signal,step,inspect){
@@ -148,7 +155,7 @@ const SVSJoin = (() => {
         }else if(key==='moof'){
           requirePart(trks&&len<4194304)
           const v=new DataView(await section.arrayBuffer())
-          pending=fragment(v,trks,++sequence,base);moofSize=len
+          pending=fragment(v,trks,++sequence,base,j+1);moofSize=len
           output.push(v);fragments++
         }else if(key==='mdat'){
           requirePart(pending)

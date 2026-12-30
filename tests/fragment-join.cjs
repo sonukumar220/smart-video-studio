@@ -1,5 +1,5 @@
 // node tests/fragment-join.cjs (Node 20+, FFmpeg and FFprobe)
-const {join}=require('../join-mp4.js')
+const {join,timing}=require('../join-mp4.js')
 const {execFileSync:run}=require('node:child_process')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
@@ -16,10 +16,31 @@ const read=f=>new Blob([fs.readFileSync(f)])
 function packets(file,track){
  return JSON.parse(run('ffprobe',['-v','error','-select_streams',track,'-show_entries','packet=dts,data_hash','-show_data_hash','sha256','-of','json',file])).packets
 }
+// Drop a complete moof/mdat pair. The file can still play at the start
+// and both final timestamps look right, but a whole GOP is missing.
+async function withoutFragment(blob,index){
+ const b=Buffer.from(await blob.arrayBuffer())
+ let n=0
+ for(let p=0;p<b.length;p+=b.readUInt32BE(p)){
+  if(b.toString('ascii',p+4,p+8)!=='moof'||n++!==index)continue
+  const media=p+b.readUInt32BE(p)
+  assert.equal(b.toString('ascii',media+4,media+8),'mdat')
+  return new Blob([blob.slice(0,p),blob.slice(media+b.readUInt32BE(media))])
+ }
+ throw Error('fixture needs more fragments')
+}
 async function test(){
  for(const audio of [false,true]){
   const sources=[fixture('a',audio),fixture('b',audio,'red')]
   const files=sources.map(read)
+  assert.equal((await timing(files[0])).ok,true)
+  for(const index of [0,1]){
+   const damaged=await withoutFragment(files[0],index)
+   const verdict=await timing(damaged)
+   assert.equal(verdict?.ok,false,'missing fragment '+index+' was accepted')
+   assert.match(verdict.reason,/सेकंड का अंतर/)
+   await assert.rejects(join([files[1],damaged]),/भाग 2/)
+  }
   const file=path.join(dir,'full.mp4')
   fs.writeFileSync(file,Buffer.from(await (await join(files)).arrayBuffer()))
   run('ffmpeg',['-loglevel','error','-xerror','-i',file,'-f','null','-'])

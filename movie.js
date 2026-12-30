@@ -381,7 +381,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
     link(blob,name);rendered.push(blob);batch?.parts.push(blob)
     if(!ok)unverified.push((j+1)+' ('+proof.reason+')')
-    else if(timing?.ok===false)unverified.push((j+1)+' (वीडियो या ऑडियो का समय गलत है)')
+    else if(timing?.ok===false)unverified.push((j+1)+' ('+(timing.reason||'वीडियो या ऑडियो का समय गलत है')+')')
     else {
       recovery?.keep(k,blob,j+1,g.first,g.last,prefix)
       if(fresh){

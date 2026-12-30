@@ -6,7 +6,7 @@ const source=movie.slice(0,movie.indexOf(';(function()'))+movie.slice(movie.inde
 const queue=story.slice(story.indexOf(' function batchRecovery('),story.indexOf(' // ZIP32:'))
 async function exercise(mode){
  const jobs=[{id:'project',title:'test'}],j=jobs[0],urls=new Set(),seen=[],notes=[],parts=[],doc={scenes:[{dur:2},{dur:2},{dur:2}]}
- let failure=2,record,paused=false,bad=false,cancelDuringCheck=false
+ let failure=mode==="gap"?0:2,record,paused=false,bad=false,cancelDuringCheck=false
  const location={hash:'#workbench/story'},perScene={checked:true},batch={},status={}
  const window={MediaRecorder:{isTypeSupported:()=>true},recordStoryBatch:async b=>{
   try{
@@ -28,13 +28,25 @@ async function exercise(mode){
     seen.push(g.first)
     if(g.first===failure)throw Error('interrupted')
     const b=new Blob(['movie'+g.first],{type:'video/mp4'});parts.push(b);return b
-  }}},SVSJoin:{join:blobs=>new Blob(blobs,{type:'video/mp4'})}
+  }}},SVSJoin:{timing:b=>mode==='gap'&&b===parts[0]?{ok:false,reason:'वीडियो में 0.40 सेकंड का अंतर है'}:{ok:true},join:blobs=>new Blob(blobs,{type:'video/mp4'})}
  }
  vm.runInNewContext(source+'\n'+queue,ctx)
  await batch.onclick()
- assert.equal(j.error,'interrupted')
  assert.equal(j.parts,undefined) // no partial files in the completed ZIP
+ if(mode==='gap'){
+  assert.equal(urls.size,2)
+  assert.equal(j.checkpoints.size,2)
+  assert.match(notes.at(-1),/1 .*0.40 सेकंड का अंतर/)
+  await batch.onclick()
+  assert.deepEqual(seen,[1,2,3,1])
+  assert.equal(j.done,true)
+  assert.equal(j.checkpoints.size,0)
+  URL.revokeObjectURL(j.parts[0].url)
+  console.log('missing fragment excluded from recovery')
+  return
+ }
  assert.equal(urls.size,1)
+ assert.equal(j.error,'interrupted')
  const row={children:[],append(el){this.children.push(el)}}
  ctx.showRecovery(j,row)
  assert.equal(row.children[1].download,'project-partial-001.mp4')
@@ -56,7 +68,7 @@ async function exercise(mode){
  URL.revokeObjectURL(j.parts[0].url)
  console.log(mode,'passed')
 }
-;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
 // A cached editor can open before the last hashchange listener aborts the old task.
 async function routeOrder(){
  const code=story.slice(story.indexOf(' function openBatch('),story.indexOf(' function batchRecovery('))
