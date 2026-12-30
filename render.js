@@ -505,12 +505,15 @@
     const a=line?.wordActions;
     return line?.audioId&&a?.id===line.audioId&&a.text===line.text&&Array.isArray(a.keys)?a.keys:[];
   }
-  function markWord(line,i,mode){
-    if(!line?.audioId||!Number.isInteger(i)||!['L','R','nod','clear'].includes(mode))return false;
+  function markWord(line,i,mode,separate=false){
+    if(!line?.audioId||!Number.isInteger(i)||!['L','R','nod','shake','bow','clear','clearHead','clearHand'].includes(mode))return false;
     const rows=wordTrack(line)||estimateWords(line);
     if(!rows[i])return false;
-    const keys=wordActions(line).filter(k=>k&&k.i!==i);
-    if(mode!=='clear')keys.push({i,mode});
+    // Existing three-argument calls replace the entire cue as before.
+    const arm=m=>m==='L'||m==='R'||m==='clearHand';
+    const split=mode!=='clear'&&(separate||mode==='clearHand'||mode==='clearHead');
+    const keys=wordActions(line).filter(k=>k&&(k.i!==i||split&&arm(mode)!==arm(k.mode)));
+    if(!mode.startsWith('clear'))keys.push({i,mode});
     if(keys.length)line.wordActions={id:line.audioId,text:line.text,keys:keys.sort((a,b)=>a.i-b.i)};
     else delete line.wordActions;
     return true;
@@ -584,6 +587,37 @@
     if(indices.length)line.blinkWords={id:line.audioId,text:line.text,indices:indices.sort((a,b)=>a-b)};
     else delete line.blinkWords;
     return true;
+  }
+  // Add a damped head response after partner tracking. Never overwrite keyed axes.
+  function wordHead(line,L,t,J){
+    const cues=wordActions(line);
+    if(!cues.length||line.gestureStyle==='manual')return;
+    const p=t-line.start-(+L.lipOffset||0)/1000;
+    const envelope=ease(p/.13)*ease((line.dur-p)/.17);
+    if(!envelope)return;
+    const rows=wordTrack(line)||estimateWords(line);
+    let turn=0,dip=0,eyes=0;
+    for(const cue of cues){
+      if(!Number.isInteger(cue?.i)||!rows[cue.i])continue;
+      const w=rows[cue.i],x=p-w.t-Math.min(.16,w.d*.38);
+      if(x<-.34||x>.84)continue;
+      const pulse=(a,b,c)=>ease((x-a)/(b-a))*ease((c-x)/(c-b));
+      if(cue.mode==='shake'){
+        turn+=-12*pulse(-.19,0,.13)+10*pulse(.13,.25,.38)-4*pulse(.38,.49,.70);
+      }else if(cue.mode==='bow'){
+        dip=Math.max(dip,ease((x+.19)/.25)*ease((.82-x)/.47));
+        eyes=Math.max(eyes,ease((x+.26)/.16)*ease((.62-x)/.33));
+      }
+    }
+    const add=(k,delta,limit)=>{
+      if(delta&&!L.joints?.[k]?.length)J[k]=clamp((J[k]||0)+delta*envelope,-limit,limit);
+    };
+    if(!L.joints?.turn?.length){
+      add('turn',turn,45);
+      if(L.eyeAct!==false)add('gaze',-1.7*turn,95);
+    }
+    add('headPitch',11*dip,30);
+    if(L.eyeAct!==false)add('gazeY',-48*eyes,95);
   }
   function blinkPose(line,L,t,joints){
     if(!line?.blinkWords||L.eyeAct===false||L.joints?.blink?.length)return;
@@ -1669,6 +1703,7 @@
         if(spec.acc?.premium3dId){
           blinkPose(ts.line,L,t,joints);
           partnerLook(scene,L,t,view.yaw,joints);
+          wordHead(ts.line,L,t,joints);
         }
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];

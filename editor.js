@@ -669,6 +669,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
     const premium=!!getSpec(L)?.acc?.premium3dId;
+    const lipShapes={A:'बंद · म ब प',B:'हल्का खुला',H:'अ',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत · फ़ व',X:'आराम'};
     const groups=jointGroups(L),elephant=groups===Motion.elephantGroups;
     if(!groups[part])part=0;
     const group=groups[part].slice(),side=elephant?(part===2?'T':''):part===2?'R':part===3?'L':'';
@@ -792,6 +793,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
               <button type="button" data-line-jump style="min-height:44px;flex:auto">इस फ़्रेम पर जाएँ</button>
             </div>
             <small>स्लाइडर से रुककर चेहरा देखें। 25 fps पर 40 ms एक फ़्रेम है।</small>
+            <div data-frame-edit hidden>
+              <label>इस समय होंठ की मुद्रा · 40 ms<select data-frame-shape style="display:block;width:100%;min-height:44px">
+                ${Object.entries(lipShapes).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}
+              </select></label>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" data-frame-set style="min-height:44px;flex:auto">मुद्रा लगाएँ</button>
+                <button type="button" data-frame-clear style="min-height:44px;flex:auto">मुद्रा हटाएँ</button>
+              </div>
+              <small data-frame-status role="status"></small>
+            </div>
           </div>
           <div role="status" data-review-note></div>
           <button type="button" data-review-stop disabled style="min-height:44px;width:100%">प्रीव्यू रोकें</button>
@@ -807,13 +818,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button type="button" data-word-pauses style="min-height:44px">विराम से अंत मिलाएँ</button>
           <button data-word-reset style="min-height:44px">मूल समय लौटाएँ</button>
         </div>
-        ${groups===Motion.pawGroups||groups===Motion.hoofGroups?`<div>
-          <p>चुने हुए शब्द पर इशारा</p>
+        ${premium||groups===Motion.pawGroups||groups===Motion.hoofGroups?`<div>
+          <p data-gesture-caption role="status">चुने हुए शब्द पर इशारा</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button type="button" data-word-act="L" style="min-height:44px">बायाँ हाथ उठाएँ</button>
           <button type="button" data-word-act="R" style="min-height:44px">दायाँ हाथ उठाएँ</button>
-          <button type="button" data-word-act="nod" style="min-height:44px">सिर हिलाएँ</button>
-          <button type="button" data-word-act="clear" style="min-height:44px">इशारा हटाएँ</button>
+          ${premium?'<button type="button" data-word-act="clearHand" style="min-height:44px">हाथ का इशारा हटाएँ</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">':''}
+          <button type="button" data-word-act="nod" style="min-height:44px">${premium?'हाँ में सिर हिलाएँ':'सिर हिलाएँ'}</button>
+          ${premium?`<button type="button" data-word-act="shake" style="min-height:44px">ना में सिर हिलाएँ</button>
+          <button type="button" data-word-act="bow" style="min-height:44px">सिर झुकाएँ</button>
+          <button type="button" data-word-act="clearHead" style="min-height:44px">सिर का इशारा हटाएँ</button>`:
+          '<button type="button" data-word-act="clear" style="min-height:44px">इशारा हटाएँ</button>'}
           </div><small>हाथ का इशारा खाली हाथ से खड़े होकर बोलते समय दिखेगा। आपकी तय मुद्रा पहले लागू होगी।</small></div>`:''}
         ${(premium&&L.humanMotion&&L.autoGesture||['sheru_v1','tara_v1','moti_v1','kesar_v1','deepu_v1'].includes(getSpec(L)?.preset)&&
             (L.useRig||sc.charStyle==='volume'||(!sc.charStyle&&doc.charStyle==='volume')))&&L.eyeAct!==false?`
@@ -834,7 +849,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       </label>
       <p class="hint">समय चुनें और नीचे मुद्रा दबाएँ। पीली पट्टी उसकी अवधि दिखाती है। दो पट्टियाँ मिलने पर सबसे पास वाली मुद्रा दिखेगी। जबड़े की अलग सेटिंग को पहले रीसेट करें।</p>
       <div class="mv-head"><button data-nudge="-0.04">−40 ms</button><output data-sound-pos></output><button data-nudge="0.04">+40 ms</button></div>
-      <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries({A:'बंद · म ब प',B:'हल्का खुला',H:'अ',C:'ई',D:'आ',E:'ओ',F:'ऊ',G:'दाँत · फ़ व',X:'आराम',reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button type="button" style="min-height:44px" data-viseme="${v}">${name}</button>`).join('')}</div>
+      <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries({...lipShapes,reset:'यह बदलाव हटाएँ'}).map(([v,name])=>`<button type="button" style="min-height:44px" data-viseme="${v}">${name}</button>`).join('')}</div>
       <p class="hint">अपनी आवाज़ इस समय से चुने हुए पात्र की नई लाइन में लगेगी। अभ्यास मोड में बिना ऑडियो मुँह चलता है। मुँह के स्लाइडर को रीसेट करने से आवाज़ का नियंत्रण लौटता है।</p>
     </div>
     <div class="mv-head"><label>इस पात्र का रूप बदलें<select data-skin>${options(Object.fromEntries(Palace.list.map(a=>[a.key,a.name])),getSpec(L).atlas)}</select></label><button data-replace>सभी सीन में यही रूप लगाएँ</button></div>
@@ -853,6 +868,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const dirty=(f,rig=true)=>{if(playing)stop();before();if(rig){L.useRig=true;if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;}f();changed();refresh()};
     const wave=get('[data-speech-wave]'),choice=get('[data-wave-select]');
     const offset=()=> (+L.lipOffset||0)/1000;
+    const splitGestures=!!get('[data-word-act="clearHead"]');
+    const actionNames={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:splitGestures?'हाँ':'सिर',shake:'ना',bow:'सिर झुकाएँ'};
     const wordBox=get('[data-word-box]'),wordPick=get('[data-word-pick]'),wordNote=get('[data-word-note]');
     let wordLine,wordRows=[],wordStamp;
     const phraseBox=get('[data-phrase-box]'),phraseNext=get('[data-phrase-next]');
@@ -895,11 +912,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       wordRows=R.wordTrack(line)||R.estimateWords(line);
       wordBox.hidden=!wordRows.length;
       if(wordBox.hidden)return;
-      const actions=new Map(R.wordActions(line).filter(Boolean).map(k=>[k.i,k.mode]));
-      const labels={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:'सिर'};
+      const actions=new Map();
+      for(const k of R.wordActions(line))if(k&&Object.hasOwn(actionNames,k.mode))
+        actions.set(k.i,(actions.get(k.i)||'')+' · '+actionNames[k.mode]);
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
       const blinks=new Set(R.blinkWords(line));
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
@@ -1107,6 +1125,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       lineTime.value=String(u);
       lineTime.setAttribute('aria-valuetext',label);
       lineJump.disabled=!inside;
+      const edit=get('[data-frame-edit]');
+      edit.hidden=!inside||!!cancelReview||L.locked||!!getSpec(L)?.atlas&&!L.useRig;
+      if(edit.hidden)return;
+      const key=R.lipKeyAt(line,mouth);
+      const exact=key&&R.lipHold(key)===40&&Math.abs(key.t-mouth)<.00001;
+      const blocked=L.joints?.jaw?.length||L.lipPower===0;
+      get('[data-frame-set]').disabled=!!blocked||!!key&&!exact;
+      get('[data-frame-clear]').disabled=!exact;
+      get('[data-frame-status]').textContent=blocked?'पहले जबड़ा और मुँह की हरकत जाँचें।':
+        key&&!exact?'यहाँ पहले से मुद्रा है। बदलाव के लिए नीचे समय के नियंत्रण देखें।':
+        key?'अपनी मुद्रा · '+Array.from(get('[data-frame-shape]').options).find(o=>o.value===key.v)?.textContent:'आवाज़ के अनुसार';
     }
     async function reviewWord(rate,whole=false){
       const line=wordLine,index=+wordPick.value,row=wordRows[index];
@@ -1123,6 +1152,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         reviewStop.disabled=true;
         reviewNote.textContent=msg;
         reviewBox.hidden=!msg;
+        if(msg&&whole&&!lineTools.hidden&&wordLine===line&&review.isConnected)
+          lineFrame(line,+lineTime.value);
       }
       cancelReview=finish;
       const valid=()=>cancelReview===finish&&review.isConnected&&!el.hidden&&!wordBox.hidden&&
@@ -1158,6 +1189,23 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           }
           lineTime.oninput=()=>inspect(Math.round(+lineTime.value*1000));
           all('[data-line-step]').forEach(b=>b.onclick=()=>inspect(Math.round(+lineTime.value*1000)+Number(b.dataset.lineStep)));
+          // Edit the displayed mouth time without moving the main playhead.
+          // Keep longer keys and neighbouring frame centres intact.
+          function correct(clear){
+            if(!active()||cancelReview||L.locked||L.joints?.jaw?.length||L.lipPower===0||
+               get('[data-frame-edit]').hidden)return;
+            const u=+lineTime.value,at=u-offset();
+            if(at<0||at>=line.dur||R.talkState(sc,L,line.start+u).line!==line)return;
+            const key=R.lipKeyAt(line,at);
+            if(key&&(R.lipHold(key)!==40||Math.abs(key.t-at)>=.00001))return;
+            const shape=clear?'reset':get('[data-frame-shape]').value;
+            if(clear?!key:key?.v===shape)return;
+            before();
+            R.setLipKey(line,at,shape,40);
+            changed();update();lineFrame(line,u);
+          }
+          get('[data-frame-set]').onclick=()=>correct(false);
+          get('[data-frame-clear]').onclick=()=>correct(true);
           lineJump.onclick=()=>{
             if(!active())return;
             const pos=line.start+Number(lineTime.value);
@@ -1225,6 +1273,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         blinkButton.setAttribute('aria-pressed',String(on));
         blinkButton.textContent=manual?'पलक का मैनुअल नियंत्रण चालू है':on?'इस शब्द से पलक का इशारा हटाएँ':'शब्द के अंत पर पलक झपकाएँ';
       }
+      if(splitGestures&&!wordBox.hidden){
+        const i=+wordPick.value,keys=R.wordActions(wordLine).filter(k=>k?.i===i).map(k=>k.mode);
+        const hand=keys.find(k=>k==='L'||k==='R'),head=keys.find(k=>['nod','shake','bow'].includes(k));
+        get('[data-gesture-caption]').textContent='“'+wordRows[i]?.w+'” पर इशारा · '+([hand,head].filter(Boolean).map(k=>actionNames[k]).join(' + ')||'कोई नहीं');
+        all('[data-word-act]').forEach(b=>{
+          const m=b.dataset.wordAct;
+          b.disabled=!!L.locked||(m==='clearHand'&&!hand)||(m==='clearHead'&&!head);
+          if(!m.startsWith('clear'))b.setAttribute('aria-pressed',String(keys.includes(m)));
+        });
+      }
       const caption=get('[data-face-caption]');
       if(!caption||wordBox.hidden)return;
       const i=+wordPick.value,row=wordRows[i];
@@ -1252,7 +1310,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const line=wordLine,i=+wordPick.value,row=wordRows[i],mode=b.dataset.wordAct;
       if(!line||!row||L.locked||R.talkState(sc,L,t).line!==line)return;
       const at=line.start+offset()+row.t+Math.min(.16,row.d*.38);
-      if(mode!=='clear'&&line.gestureStyle==='manual'){wordNote.textContent='पहले संवाद के मैनुअल इशारे बंद करें।';return}
+      if(!mode.startsWith('clear')&&line.gestureStyle==='manual'){wordNote.textContent='पहले संवाद के मैनुअल इशारे बंद करें।';return}
       if(mode==='L'||mode==='R'){
         const act=R.cueAt(L,at-L.start)?.action||L.action||'idle';
         if(!['idle','talk'].includes(act)){wordNote.textContent='इस समय पात्र खड़ा नहीं है। सिर का इशारा चुनें।';return}
@@ -1260,9 +1318,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         if(state.grips?.[mode]||state.gripReach?.[mode]){wordNote.textContent='इस हाथ में सामान है। खाली हाथ चुनें।';return}
         if(['arm','bend','reach'].some(k=>L.joints?.[mode+k]?.length)){wordNote.textContent='इस हाथ की मुद्रा पहले से तय है।';return}
       }
-      if(mode==='nod'&&L.joints?.headPitch?.length){wordNote.textContent='सिर की मुद्रा पहले से तय है।';return}
+      if(!mode.startsWith('clear')&&(at<L.start||at>=L.start+L.dur||R.talkState(sc,L,at).line!==line)){
+        wordNote.textContent='इस समय पात्र या संवाद उपलब्ध नहीं है।';return;
+      }
+      if((mode==='shake'&&L.joints?.turn?.length)||(['nod','bow'].includes(mode)&&L.joints?.headPitch?.length)){wordNote.textContent='सिर की मुद्रा पहले से तय है।';return}
       dirty(()=>{
-        R.markWord(line,i,mode);
+        R.markWord(line,i,mode,splitGestures);
         t=R.clamp(at,L.start,L.start+L.dur-.001);
       },false);
     });
