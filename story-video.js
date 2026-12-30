@@ -124,9 +124,9 @@ function stageActor(x,stage,ratio,count,rig,P){
   // Include that factor here too, or smaller rigs take extra steps.
   const height=planted?P.box(rig).h:1;
   const period=stage.pace==='धीरे'?.55:stage.pace==='तेज़'?.32:planted?.42:.39;
-  const edge=Math.min(.19,end*.18);
+  const edge=Math.min(rig.acc?.premium3dId ? .34 : .19,end*.18);
   const steps=Math.max(2,Math.round((end-edge)/period));
-  const choices=planted?[['long',13.5,56],['normal',9.2,49],['short',6.8,49]]:
+  const choices=rig.acc?.premium3dId?[['long',13.5,56],['normal',9.2,49],['short',6.8,49]]:planted?[['long',13.5,56],['normal',9.2,49],['short',6.8,49]]:
     [aspect<1?['short',6.8,49]:['normal',9.2,49]];
   const distance=([,unit,angle])=>steps*height*scale*Math.sin(angle*Math.PI/180)*unit/(105*aspect);
   const choice=choices.find(m=>distance(m)<=.64)||choices[choices.length-1];
@@ -136,6 +136,10 @@ function stageActor(x,stage,ratio,count,rig,P){
   const point=(t,f)=>({t,x:start+dir*dist*f,y:.72,s:scale});
   const ramp=edge/(2*(end-edge));
   x.keys=[point(0,0),point(edge,ramp),point(end-edge,1-ramp),point(end,1)];
+  if(rig.acc?.premium3dId){
+   const sample=t=>t<edge?t*t/(2*edge):t>end-edge?end-edge-(end-t)**2/(2*edge):t-edge/2;
+   x.keys=[0,.25,.5,.75,1].flatMap(f=>[f*edge,end-f*edge]).sort((a,b)=>a-b).map(t=>point(t,sample(t)/(end-edge)));
+  }
   x.stepSync=true;x.stepStyle=style;x.action='walk';x.flip=false;x.walkDialogue=true;
   x.angles=[{t:0,yaw:dir*yaw}];
   if(end<x.dur){
@@ -320,7 +324,11 @@ function build(raw,ratio,bg,buf,api){
   people.forEach((x,i)=>{
    const k=x.keys[0];k.x=(i+1)/(people.length+1);k.s=Math.min(ratio==='9:16'?.42:.62,(ratio==='9:16'?.78:ratio==='1:1'?1.45:2.3)/people.length);
    x.flip=k.x>.5;
-   if(models.has(x.name)){x.useRig=true;x.yaw=people.length===1?5:22}
+   if(cast.find(c=>c.id===x.castId)?.rig?.acc?.premium3dId){
+    x.humanMotion=1;
+    x.gripMode={L:'auto',R:'auto'};
+   }
+   if(models.has(x.name)||x.humanMotion){x.useRig=true;x.yaw=people.length===1?5:22}
    if(!ids.has(x.castId)||!lines.some(l=>l.castId===x.castId)){
     x.expr=lines[0].expr;
     if(/चल|दौड़|पहुंच|पहुँच/.test(text)){x.action='walk';x.keys.push({...k,t:sc.dur});k.x+=x.flip?.13:-.13}
@@ -353,14 +361,17 @@ function build(raw,ratio,bg,buf,api){
   if(portrait){
    if(buf)sc.captionStyle={phrases:true};
    // Only restage newly generated stationary layers. Authored motion keeps its path.
-   const fixed=people.length&&people.length<=2&&people.every(l=>l.keys.length===1&&l.action==='idle'&&models.has(l.name)&&l.name!=='गोलू हाथी');
+   const fixed=people.length&&people.length<=2&&people.every(l=>l.keys.length===1&&l.action==='idle'&&(models.has(l.name)||cast.find(c=>c.id===l.castId)?.rig?.acc?.premium3dId)&&l.name!=='गोलू हाथी');
    if(fixed){
     people.forEach((l,i)=>{
      const wings=cast.find(c=>c.id===l.castId)?.rig.preset==='deepu_v1';
      const size=people.length===1?.52:.332;
      Object.assign(l.keys[0],{x:people.length===1?.5:i?.75:.25,y:.689,s:wings?size*.86:size});
     });
-    if(people.length===2&&lines.some(l=>l.castId))sc.cam={mode:'dialogue',portrait:true,zoom:2.1};
+    if(people.length===2&&lines.some(l=>l.castId)){
+     const humanFrame=people.some(l=>cast.find(c=>c.id===l.castId)?.rig?.acc?.premium3dId);
+     sc.cam={mode:'dialogue',portrait:true,zoom:humanFrame?2:2.1,...(humanFrame?{humanFrame:true,voiceFrame:!!buf}:{})};
+    }
     else sc.cam={mode:'in',zoom:1.055};
    }
   }
@@ -393,7 +404,17 @@ function build(raw,ratio,bg,buf,api){
     }
    }
   }
+  // Only pair newly built two-person conversations. Saved projects opt in.
+  if(people.length===2&&people.every(l=>l.humanMotion&&lines.some(q=>q.castId===l.castId))){
+   for(const actor of people)actor.partnerLook=true;
+  }
   const walker=people.find(l=>l.walkDialogue);
+  // New solo portrait walks only. Walk in front of the fountain rim at
+  // y=.876, leaving room for the feet above the caption. Ignore saved paths.
+  if(portrait&&walker&&people.length===1&&sc.layers.some(l=>l.kind==='bg'&&l.proc==='g_royal_garden')){
+   for(const k of walker.keys)k.y=.912;
+   if(sc.captionStyle?.phrases)sc.captionStyle.lowBand=true;
+  }
   // Hold the question accent on the spoken word, independent of the scenery.
   if(timed&&walker&&lines.length===1&&lines[0].castId===walker.castId){
    const question=R.wordTrack(lines[0])?.findIndex(word=>/^कैसे(?:[?!।,]|$)/u.test(word.w));
@@ -1146,6 +1167,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
      j.parts=parts.map((blob,n)=>({blob,url:URL.createObjectURL(blob),name:j.id.slice(0,10)+'-'+j.title.slice(0,45).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')+(parts.length>1?'-'+String(n+1).padStart(3,'0'):'')+'.mp4'}));
      recovery.clear();
      j.done=true;j.state=(result.joined?result.joined+' भाग जोड़कर एक MP4 तैयार':parts.length>1?parts.length+' अलग MP4 • '+result.splitReason:'MP4 तैयार')+(result.warnings?' • '+result.warnings+' सुझाव, एडिटर में जाँचें':'');
+     if(result.playback)j.state+=' • '+result.playback;
     }catch(e){j.error=e.message||'फिर प्रयास करें';j.state=''}
    }
   }finally{

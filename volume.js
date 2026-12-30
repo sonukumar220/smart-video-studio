@@ -38,7 +38,10 @@
     if(!path||!(path.total>0)||!Number.isFinite(path.total)||!Number.isFinite(path.at))return null;
     const size=path.style==='short'?6.8:path.style==='long'?13.5:9.2;
     const total=path.total/projection;
-    const steps=1+max(1,Math.round(total/size),Math.ceil(total/14.4));
+    // Limit lateral crossing at shallow views. The narrowest measured
+    // pair of resting shoes has 4.50 body units of free space.
+    const cap=path.lateral&&Number.isFinite(path.stepCap)?max(1,min(14.4,path.stepCap)):14.4;
+    const steps=1+max(1,Math.round(total/size),Math.ceil(total/cap));
     const length=total/(steps-1);
     const progress=max(0,min(1,path.at/path.total))*(steps-1);
     const i=min(steps-1,Math.floor(progress+.5)),side=i%2?-1:1;
@@ -384,7 +387,10 @@
         const twist=planted ? .105*planted.sign*load*cos(phase-.09) : 0;
         joint('Body',-(J.lean??(pose.lean*22+2.4*(planted?.envelope||0)))*rad,twist,
           (J.sway??(1.8*sin(cycle)+2.2*weight))*rad,.28*sin(cycle),1,1,-.48*weight);
-        if(skinned)joint('Neck',.018*sin(cycle),-.72*twist,-.026*weight);
+        // Absorb part of the vertical weight transfer at the neck, without
+        // changing the soles, arm pivots or the animator's head rotation.
+        const cushion=planted?min(.72,.34*crouch)*load:0;
+        if(skinned)joint('Neck',.018*sin(cycle),-.72*twist,-.026*weight,cushion);
         joint('Head',-(J.headPitch??(skinned?-11*sorrow+(1-sorrow)*(2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0)):(sad?-11:2.3*sin(cycle)+(act==='nod'?12*sin(6*t):0))))*rad,
           (J.turn??5*sin(cycle*.75))*rad,(J.tilt??(skinned?7*sorrow+2*(1-sorrow)*sin(cycle):sad?7:2*sin(cycle)))*rad);
         const [op,width,round=0]=mouth;
@@ -1066,6 +1072,6 @@
     eyes(0,hy+hr*.18+hop,(hz+hr*.88)*side,hr*.42,hr*.24);
     if(!elephant)lips(0,hy-hr*.5+hop,(hz+hr*(bird?1.33:1.19))*side,hr*.27);
   }
-  const API={draw};
+  const API={draw,plant};
   if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SVSVolume=API;
 })(this);

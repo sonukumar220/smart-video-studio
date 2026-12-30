@@ -165,6 +165,10 @@
       if(path){
         const out={stride:path.stride,travel:path.distance};
         const m=path.moving;
+        if(!m&&action==='walk'&&L.humanMotion&&spec.acc?.premium3dId&&L.stepStyle){
+          // A held position between two keyed moves must not restart the looping walk.
+          out.placement={hold:true};
+        }
         if(m&&action==='walk'&&['short','normal','long'].includes(L.stepStyle)){
           // Hold the step count stable through a head-on turn.
           const yaw=sampleView(L,m.from,Number.isFinite(+L.yaw)?+L.yaw:19).yaw;
@@ -172,6 +176,14 @@
           const backward=m.dir*facing*(L.flip?-1:1)<0;
           out.placement={style:L.stepStyle,total:m.length,at:clamp(path.distance-m.origin,0,m.length),
             projection:Math.max(.55,Math.abs(facing)),backward};
+          if(L.humanMotion&&spec.acc?.premium3dId&&Number.isFinite(L.armSwing))
+            out.placement.armSwing=clamp(L.armSwing,0,135)/100;
+          if(L.humanMotion&&spec.acc?.premium3dId&&m.dir&&!L.spin&&L.yawTo==null&&
+             Math.abs(facing)<.55&&!L.angles?.some(k=>k.t>m.from&&k.t<m.to&&k.yaw!==yaw)){
+            out.placement.lateral=m.dir*(L.flip?-1:1);
+            const lateral=(.55-facing*facing/.55)/Math.sqrt(1-facing*facing);
+            out.placement.stepCap=Math.min(14.4,3.8/(1.016*lateral));
+          }
         }
         return out;
       }
@@ -467,6 +479,59 @@
     else delete line.wordActions;
     return true;
   }
+  // Timed to the recording. Random seeks must give the same pose as playback.
+  // Both actors follow the same time base across speaker changes. Ease out
+  // near crossings, scene cuts and manual lines. Hand-keyed axes win.
+  function partnerLook(scene,L,t,yaw,J){
+    if(!L.partnerLook||!L.humanMotion||!L.autoGesture||L.eyeAct===false)return;
+    const line=activeLine(scene,t);
+    if(!line?.castId||['manual','classic'].includes(line.gestureStyle))return;
+    const others=scene.layers.filter(o=>o.kind==='char'&&o!==L&&o.castId&&o.castId!==L.castId&&!o.hidden);
+    const speaking=line.castId===L.castId;
+    if(!speaking&&L.listen===false)return;
+    const other=speaking?(others.length===1?others[0]:null):others.find(o=>o.castId===line.castId);
+    if(!other||!isActive(other,t)||!other.keys?.length||!L.keys?.length)return;
+    const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
+    const dir=Math.sign(dx)*(L.flip?-1:1);
+    const start=Math.max(other.start,L.start),end=Math.min(other.start+other.dur,L.start+L.dur);
+    const paired=q=>q&&(q.castId===L.castId||q.castId===other.castId)&&
+      (L.listen!==false||q.castId===L.castId)&&!['manual','classic'].includes(q.gestureStyle);
+    const a=paired(activeLine(scene,line.start-.001))?start:Math.max(start,line.start);
+    const b=paired(activeLine(scene,line.start+line.dur+.001))?end:Math.min(end,line.start+line.dur);
+    const weight=ease(Math.abs(dx)/.16)*ease((95-Math.abs(yaw))/26);
+    const aim=clamp(dir*51-yaw,-27,27);
+    const look=weight*ease((t-a)/.14)*ease((b-t)/.19);
+    const follow=weight*ease((t-a-.085)/.30)*ease((b-t)/.29);
+    const down=clamp(-(J.gazeY||0)/75,0,1);
+    if(!L.joints?.turn?.length)J.turn=lerp(J.turn||0,aim*.62+(J.turn||0)*.34,follow*(1-.42*down));
+    if(!L.joints?.gaze?.length){
+      const error=dir*61-yaw-(J.turn||0);
+      J.gaze=lerp(J.gaze||0,clamp(1.9*error,-65,65)+.15*(J.gaze||0),look*(1-.76*down));
+    }
+  }
+  function verticalLook(L,line,r,t,J){
+    if(!L.filmAct||!L.autoGesture||L.eyeAct===false||J.gazeY!=null)return;
+    if(!line){
+      if(!r||r.target!==L||L.listen===false)return;
+      const p=r.progress;
+      const aim=({sad:-68,cry:-78,shy:-56,scared:40,surprised:48,thinking:33})[r.mood];
+      if(aim)J.gazeY=aim*ease(p/.17)*ease((1-p)/.28);
+      return;
+    }
+    if(line.gestureStyle==='manual'||line.gestureStyle==='classic')return;
+    const p=t-line.start-(+L.lipOffset||0)/1000;
+    const d=line.dur,mood=lineExpr(line);
+    const pause=line.lip?.length?phrasing(line).pauses[0]:null;
+    const focus=(a,b)=>ease((p-a)/.16)*ease((b-p)/.21);
+    // A glance down during the apology, then eye contact before the reply.
+    if(['sad','shy','cry'].includes(mood)){
+      J.gazeY=-72*focus(.14,Math.min(d,pause?pause[1]-.08:1.65));
+    }else if(mood==='thinking'&&pause){
+      J.gazeY=62*focus(pause[0]-.095,pause[1]-.04);
+    }else if(['scared','surprised'].includes(mood)){
+      J.gazeY=48*focus(0,Math.min(.8,d));
+    }
+  }
   function dialoguePose(L,line,t,J,action){
     if(!line||line.gestureStyle==='manual'||!line.audioId)return;
     const p=t-line.start-(+L.lipOffset||0)/1000;
@@ -516,12 +581,61 @@
       }
     }
   }
-  function moveWord(l,i,t){
+  // Opt-in. Only shorten a trailing overhang when a recorded quiet run
+  // corroborates the boundary. Keep onset, manual timing and pose keys.
+  function pauseEnds(l){
+    const track=l?.lipDetail;
+    if(!l?.audioId||track?.id!==l.audioId||!Array.isArray(track.data)||
+      !Number.isFinite(track.dt)||track.dt<.005||track.dt>.04||
+      !Array.isArray(l.lip)||!l.lip.length||!Number.isFinite(l.dur)||
+      l.lip.some((cue,k)=>!Array.isArray(cue)||!Number.isFinite(cue[0])||
+        cue[0]<0||cue[0]>l.dur||k&&cue[0]<l.lip[k-1][0]))return null;
     const rows=wordTrack(l)||estimateWords(l);
-    if(!Number.isFinite(t)||!rows[i]||t<0||t>=l.dur)return null;
+    if(!rows.length)return null;
+    const copy=rows.map(r=>({...r})),changes=[];
+    let i=0;
+    for(let j=1;j<l.lip.length&&i<rows.length;j++){
+      const [at,v]=l.lip[j],until=l.lip[j+1]?.[0]??l.dur;
+      if(v!=='X'||!Number.isFinite(at)||!Number.isFinite(until)||until-at<.05999)continue;
+      while(i<rows.length&&rows[i].t+rows[i].d<=at+.005)i++;
+      const r=copy[i];
+      if(!r||r.manualEnd||at-r.t<.06||r.t+r.d-at>.065001||until<r.t+r.d-1e-6)continue;
+      let low=0,peak=0;
+      for(let n=Math.ceil(Math.max(r.t,at-.08)/track.dt);n*track.dt<at;n++)
+        peak=Math.max(peak,track.data[n]||0);
+      // A single analysis window may straddle the release. A second loud
+      // window or a missing sample is evidence against this boundary.
+      const first=Math.ceil(at/track.dt-1e-8);
+      for(let n=first;n*track.dt<Math.min(until,at+.1)-1e-8;n++){
+        const x=track.data[n];
+        if(!Number.isFinite(x)||x<0)break;
+        if(x>18){
+          if(n===first&&track.dt<=.02&&x<=45)continue;
+          break;
+        }
+        low+=track.dt;
+        if(low>=.03)break;
+      }
+      if(peak<35||low<.03)continue;
+      changes.push({i,from:r.t+r.d,to:at});
+      r.d=+(at-r.t).toFixed(8);
+    }
+    const sync={id:l.audioId,text:l.text,rows:copy};
+    return changes.length&&wordTrack({...l,wordSync:sync})?{sync,changes}:null;
+  }
+  function moveWord(l,i,t,edge='start'){
+    const rows=wordTrack(l)||estimateWords(l);
+    if(!Number.isInteger(i)||!Number.isFinite(t)||!rows[i]||t<0||t>l.dur+.000001)return null;
     const copy=rows.map(r=>({...r})),r=copy[i],prev=copy[i-1],end=r.t+r.d;
-    if(prev&&prev.t+prev.d>t)prev.d=t-prev.t;
-    r.d=end-t;r.t=t;
+    if(edge==='end'){
+      // Keep the following onset and any intervening pause intact.
+      if(t>(copy[i+1]?.t??l.dur)+1e-7)return null;
+      r.d=+(Math.min(t,l.dur)-r.t).toFixed(8);
+      r.manualEnd=true;
+    }else if(edge==='start'){
+      if(prev&&prev.t+prev.d>t){prev.d=t-prev.t;prev.manualEnd=true}
+      r.d=end-t;r.t=t;
+    }else return null;
     const wordSync={id:l.audioId,text:l.text,rows:copy};
     return wordTrack({...l,wordSync})?wordSync:null;
   }
@@ -581,7 +695,13 @@
       let sounds=[];
       // Word-by-word Hindi rules (schwa deletion, clusters, फ़/व lip-teeth, anusvara before labials).
       const rules=HV();
-      if(rules&&l.hindiRules!==false)for(const word of phrases[i].split(/\s+/u))for(const v of rules.visemes(word))sounds.push([v.shape,v.shape==='A'?Math.min(.42,v.w):v.w]);
+      if(rules&&l.hindiRules!==false)for(const word of phrases[i].split(/\s+/u)){
+        const segments=rules.visemes(word);
+        for(const v of segments){
+          const finalF=!timed&&v.shape==='G'&&v===segments.at(-1)&&/फ़[।,?!….”]*$/u.test(word);
+          sounds.push([v.shape,v.shape==='A'?Math.min(.42,v.w):v.w,finalF]);
+        }
+      }
       else for(const match of units){
         const u=match[0];
         const bilabial=/^[मबपभफ]/.test(u)&&!u.startsWith('फ़');
@@ -597,11 +717,13 @@
       const scale=seconds/sounds.reduce((sum,r)=>sum+r[1],0);
       if(!(scale>.045&&scale<.38))return;
       let index=0,pos=0;
-      for(const [shape,w] of sounds){
+      for(const [shape,w,finalF] of sounds){
         let left=w*scale;
         while(left>1e-7&&index<spans.length){
           const {a,b}=spans[index],n=Math.min(left,b-a-pos);
-          hints.push({a:a+pos,b:a+pos+n,shape});
+          const hint={a:a+pos,b:a+pos+n,shape};
+          if(finalF)hint.finalF=true;
+          hints.push(hint);
           pos+=n;left-=n;
           if(pos>=b-a-1e-7){index++;pos=0}
         }
@@ -647,13 +769,52 @@
       }
       prev.b=h.a+=move;next.a=h.b+=move
     }
+    // A terminal फ़ can extend beyond the voiced vowel. Only use a
+    // measured burst beside this word, never a later consonant or व.
+    if(track.data&&track.dt>=.005&&track.dt<=.03){
+      for(let i=1;i<list.length;i++){
+        const h=list[i],prev=list[i-1];
+        if(h.shape!=='G'||prev.shape==='A'||Math.abs(prev.b-h.a)>.001)continue;
+        let boundary=list[i+1]?.a??line.dur;
+        if(timed){
+          const k=timed.findIndex(r=>Math.abs(r.t+r.d-h.b)<.001&&r.t<=prev.a+.001);
+          if(k<0||!/फ़[।,?!….”]*$/u.test(timed[k].w.normalize('NFC')))continue;
+          boundary=timed[k+1]?.t??line.dur;
+        }else if(!h.finalF||boundary-h.b<.055)continue;
+        const limit=Math.min(h.b+.09,boundary-.015,line.dur);
+        const dt=track.dt,burst=j=>{
+          const [level,bright,noise]=track.bands[j]||[];
+          return level>=3&&bright>=55&&noise>=32&&track.data[j]>=6;
+        };
+        let start,end;
+        for(let j=Math.ceil((h.b-.055)/dt);j*dt<limit;j++){
+          if(!burst(j))continue;
+          if(!burst(j+1)||(j+1)*dt>=limit)continue;
+          start=j*dt;
+          while((j+1)*dt<limit&&burst(j+1))j++;
+          end=Math.min(limit,(j+.6)*dt);
+          break;
+        }
+        if(start==null||start-h.a<.045||start-h.a>.14)continue;
+        const a=start-.036;
+        if(a<=prev.a+.035||end-a<.05)continue;
+        prev.b=h.a=a;h.b=end;h.frication=true;
+      }
+    }
     alignedCache.set(track,{src,list})
     return list
   }
   function lipHints(line,L,detail){
     if(L.hindiLip===false)return null;
-    if(L.alignClosures===false&&wordTrack(line))detail=null;
+    if(L.alignClosures===false)detail=null;
     return alignedHints(line,detail);
+  }
+  function frictionTimes(line,L){
+    if(!line?.audioId||!line.lip?.length||!line.dur||L.smoothLip===false||
+       L.softLips===false||L.fineLip===false||L.alignClosures===false||
+       (L.lipMode||'auto')!=='auto'||line.lipDetail?.id!==line.audioId)return [];
+    return (lipHints(line,L,line.lipDetail)||[]).filter(h=>h.frication)
+      .map(h=>(h.a+h.b)/2).filter(t=>t>=0&&t<line.dur);
   }
   function closureTimes(line,L){
     if(!line?.audioId||!line.lip?.length||!line.dur||L.smoothLip===false||
@@ -740,6 +901,9 @@
       const raw=kit[PUP().visemeAt(cues,u)]||rest;
       // Sample short closures at the nearest visible frame even in fast Hindi.
       const h=hints?.find(k=>u>=k.a&&u<k.b);
+      // A weak unvoiced consonant can be labelled X by the amplitude
+      // gate. Keep only the confirmed noise interval, and no trailing vowel.
+      if(h?.frication&&L.softLips!==false&&features(u)?.[2]>=32)return kit.G;
       if(hints&&raw!==rest&&h?.shape!=='A'){
         const closure=hints.find(k=>k.shape==='A'&&k.b-k.a>=.015&&k.b-k.a<.05&&Math.abs(u-(k.a+k.b)/2)<.025);
         if(closure&&(!bands||features(u)?.[0]<72))return kit.A;
@@ -787,12 +951,12 @@
     }
     // Ease into and out of a timed lip seal. Do not create a vowel in
     // silence, move the closure, or override a hand-keyed shape.
-    if(timed&&L.softLips!==false&&pose[0]>.085){
+    if((timed||hints?.some(h=>h.frication&&at>=h.a-.025&&at<=h.b+.022))&&L.softLips!==false&&pose[0]>.085){
       let near=0,teeth=0;
       for(const h of hints){
         if(h.a>at+.068)break;
         if(h.b<at-.068)continue;
-        if(h.shape==='A'&&h.b-h.a>=.015){
+        if(timed&&h.shape==='A'&&h.b-h.a>=.015){
           const dist=Math.max(0,h.a-at,at-h.b);
           near=Math.max(near,1-ease(dist/.068));
         }
@@ -887,7 +1051,7 @@
     }
     return weights;
   }
-  function reactPose(joints,r){
+  function reactPose(joints,r,base=null){
     const p=r.progress;
     const w=ease(p/.24)*ease((1-p)/.29);
     const startled=['surprised','scared'].includes(r.mood);
@@ -895,6 +1059,11 @@
     if(startled)joints.jaw??=34*w;
     joints.tilt??=(lowered?-10:startled?7:5)*w;
     joints.lean??=(startled?-9:lowered?9:3+3*Math.sin(p*2*Math.PI))*w;
+    // Blend from the moving listener pose, not a zero-angle rest pose.
+    // Each frame is sampled independently, including after a timeline seek.
+    if(base)for(const key of ['tilt','lean']){
+      if(base[key]!=null)joints[key]+=base[key]*(1-w);
+    }
     if(!startled&&p>.22&&p<.54)joints.blink??=98*ease((p-.22)/.13)*ease((.54-p)/.16);
   }
   // A recording can contain a statement followed by a question. Restrict
@@ -1137,7 +1306,7 @@
     fs*=Math.min(1,max/Math.max(1,widest()),H*.135/((rows.length*1.35+.52)*fs));
     font();
     const h=(rows.length*1.35+.52)*fs,w=widest()+fs*.88;
-    const y=H*(style.top?.135:H>W?.807:.88);
+    const y=H*(style.top?.135:H>W?(style.lowBand?.90:.807):.88);
     if(style.box!==false){
       ctx.fillStyle='rgba(12,20,33,.87)';
       ctx.beginPath();
@@ -1204,11 +1373,34 @@
       const line=lines.find(l=>t>=l.start&&t<l.start+l.dur)||
         lines.filter(l=>t>=l.start+l.dur&&t<l.start+l.dur+.35).at(-1);
       const actor=line&&scene.layers.find(l=>l.kind==='char'&&l.castId===line.castId&&isActive(l,t)&&l.keys?.length);
-      if(actor&&(line!==lines[0]||t>=line.start+Math.min(1.12,line.dur*.32))){
+      // A short establishing shot over the first syllables hides labial
+      // closures. Start close if there is too little recorded lead-in.
+      // Evaluate current cues, never cache the cut across timing edits.
+      const speech=actor?.humanMotion&&cm.voiceFrame&&line.audioId&&line.lip?.length;
+      let intro=line?Math.min(1.12,line.dur*.32):0;
+      if(speech&&line===lines[0]){
+        const word=wordTrack(line)?.[0]?.t;
+        const cue=line.lip.find(k=>k[1]&&k[1]!=='X')?.[0];
+        const onset=Math.min(word??Infinity,cue??Infinity);
+        if(Number.isFinite(onset)){
+          const lead=onset+clamp((+actor.lipOffset||0)/1000,-1,1)-.16;
+          intro=lead<.55?0:Math.min(lead,intro);
+        }
+      }
+      // Show both actors across a long silent beat, never across speech.
+      // Remain on the speaker if there is no visible listener, the
+      // viseme offset is large, or the editor has keyed a mouth pose.
+      const u=line?t-line.start:0;
+      const twoShot=speech&&Math.abs(+actor.lipOffset||0)<=100&&
+        !line.lipKeys?.length&&line.gestureStyle!=='manual'&&
+        scene.layers.some(l=>l.kind==='char'&&l.castId!==actor.castId&&isActive(l,t))&&
+        phrasing(line).pauses.some(([a,b])=>b-a>=.96&&a>=.65&&line.dur-b>=.55&&
+          u>=a+.12&&u<b-.16&&!wordTrack(line)?.some(r=>r.t<b-.16&&r.t+r.d>a+.12));
+      if(actor&&!twoShot&&(line!==lines[0]||t>=line.start+intro)){
         const pos=interpKeys(actor.keys,t-actor.start);
         z=Math.min(Z+.045*ease((t-line.start)/line.dur),Math.max(1,.75/Math.max(.05,pos.s)),2.5);
         fx=pos.x+(pos.x<.5?.012:-.012);
-        fy=pos.y-.195/z;
+        fy=pos.y-(cm.humanFrame ? .236 : .195)/z;
       }
     }
     else if (mode === 'dialogue') { // hard cut to whoever speaks; wide between lines
@@ -1310,16 +1502,35 @@
         const view=sampleView(L,t-L.start,yaw);
         const joints=Motion().sample(L,t-L.start);
         const reaction=reactionAt(scene,t);
-        if(!ts.talking&&reaction?.target===L&&L.listen!==false&&action==='idle')reactPose(joints,reaction);
-        if(action==="idle"||action==="talk"){
+        // Carry the listening face across a step without overwriting the leg
+        // solver or authored keys. Head and gaze follow the conversation clock.
+        const trackFace=L.partnerLook&&L.humanMotion&&spec.acc?.premium3dId&&L.listen!==false&&
+          !ts.line&&L.eyeAct!==false&&L.autoGesture&&activeLine(scene,t)?.gestureStyle!=='manual';
+        const walkingListener=trackFace&&action==='walk';
+        const responding=!ts.talking&&reaction?.target===L&&L.listen!==false&&(action==='idle'||walkingListener);
+        const follow=responding&&L.humanMotion&&spec.acc?.premium3dId&&L.autoGesture;
+        if(responding&&!follow)reactPose(joints,reaction);
+        if(action==="idle"||action==="talk"||walkingListener){
           const automatic={...joints};
           expressiveJoints(scene,L,ts,t,view.yaw,automatic,
             ['tara_v1','kesar_v1','sheru_v1','moti_v1'].includes(spec.preset));
+          if(follow){
+            const pose={};
+            reactPose(pose,reaction,automatic);
+            for(const [key,value] of Object.entries(pose)){
+              if(joints[key]==null&&(key!=='blink'||L.eyeAct!==false))automatic[key]=value;
+            }
+          }
           // A walk may end halfway through a spoken line. Ease into its
           // gesture from the resting rig, preserving hand-keyed tracks.
           const blend=cue?ease((t-L.start-cue.t)/.38):1;
           for(const [joint,value] of Object.entries(automatic)){
             if(joints[joint]!=null)continue;
+            if(trackFace&&['turn','headPitch','tilt','browLift','gaze','blink'].includes(joint)){
+              joints[joint]=value;
+              continue;
+            }
+            if(walkingListener)continue;
             const rest=joint.endsWith('arm')?8:joint.endsWith('bend')?10:0;
             joints[joint]=lerp(rest,value,blend);
           }
@@ -1347,8 +1558,11 @@
             joints[key]=env*(performance[key]*.78+glance);
           }
         }
-        if(['tara_v1','sheru_v1','moti_v1','kesar_v1'].includes(spec.preset))
+        if(spec.acc?.premium3dId||['tara_v1','sheru_v1','moti_v1','kesar_v1'].includes(spec.preset))
           dialoguePose(L,ts.line,t,joints,action);
+        if(spec.acc?.premium3dId&&L.humanMotion&&activeLine(scene,t)?.gestureStyle!=='manual')
+          verticalLook(L,ts.line,reaction,t,joints);
+        if(spec.acc?.premium3dId)partnerLook(scene,L,t,view.yaw,joints);
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
         if(!ts.talking&&reaction?.target===L&&reaction.mood==='surprised'&&joints.jaw>0)mouth[2]=.72;
@@ -1361,7 +1575,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,W,H);
-        PUP().draw(ctx, spec, { travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { humanMotion:L.humanMotion,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -1476,6 +1690,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

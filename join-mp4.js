@@ -34,7 +34,11 @@ const SVSJoin = (() => {
       requirePart(def)
       const bytes=b=>Array.from(new Uint8Array(v.buffer,b.p,b.end-b.p))
       const edit=children(v,tr.p,tr.end).find(b=>b.name==='edts')
-      const signature=JSON.stringify([kind,scale,bytes(sd),bytes(def),edit&&bytes(edit)])
+      // Recorder track IDs are file-local. Only the ID in trex can
+      // differ; preserve all decoder settings, defaults and edit lists.
+      const defaultsBytes=bytes(def)
+      defaultsBytes.fill(0,4,8)
+      const signature=JSON.stringify([kind,scale,bytes(sd),defaultsBytes,edit&&bytes(edit)])
       list.set(id,{kind,scale,signature,dur:u32(v,def.p+12),size:u32(v,def.p+16),flags:u32(v,def.p+20),end:0})
     }
     requirePart([...list.values()].filter(t=>t.kind==='vide').length===1&&list.size<=2)
@@ -48,6 +52,7 @@ const SVSJoin = (() => {
       const h=one(v,traf,'tfhd').p,flags=u32(v,h),track=trks.get(u32(v,h+4))
       // Offset values must be relative to the moof. Never relocate absolute pointers.
       requirePart(track&&!(flags&1)&&!(flags&0x10000))
+      if(track.outputId!=null)v.setUint32(h+4,track.outputId)
       let q=h+8
       if(flags&2){requirePart(u32(v,q)===1);q+=4}
       const dur=flags&8?u32(v,q):track.dur
@@ -93,6 +98,21 @@ const SVSJoin = (() => {
   }
   async function join(parts,signal,step){
     requirePart(parts.length>=2)
+    return assemble(parts,signal,step,false)
+  }
+  // Use the same timing rules for resume and final assembly. A readable
+  // first frame alone cannot tell whether the audio ran past the video.
+  async function timing(blob,signal){
+    const state={fragmented:false}
+    try{return await assemble([blob],signal,null,state)}
+    catch(e){
+      signal?.throwIfAborted()
+      // Flat files use sample tables rather than moof runs and are
+      // checked by the player. Don't reuse a broken fragmented recording.
+      return state.fragmented?{ok:false,invalid:true}:null
+    }
+  }
+  async function assemble(parts,signal,step,inspect){
     const output=[]
     let reference,sequence=0,base=0
     for(const [j,part] of parts.entries()){
@@ -107,9 +127,24 @@ const SVSJoin = (() => {
         if(key==='ftyp'){requirePart(!ftyp&&!trks);ftyp=true;if(!j)output.push(section)}
         else if(key==='moov'){
           requirePart(ftyp&&!trks&&len<4194304)
-          trks=tracks(new DataView(await section.arrayBuffer()))
+          const header=new DataView(await section.arrayBuffer())
+          if(inspect)inspect.fragmented=children(header,8).some(b=>b.name==='mvex')
+          trks=tracks(header)
           if(!j){reference=trks;output.push(section)}
-          else requirePart(reference.size===trks.size&&[...trks].every(([id,t])=>reference.get(id)?.signature===t.signature),'भागों में वीडियो या ऑडियो का फ़ॉर्मैट अलग है')
+          else {
+            // A silent lead-in can cause audio to arrive before video
+            // in one clip and after it in the next. The output keeps
+            // the first moov. Relabel tfhd only, without moving payloads.
+            const mismatch='भागों में वीडियो या ऑडियो का फ़ॉर्मैट अलग है'
+            requirePart(reference.size===trks.size,mismatch)
+            const available=new Map(reference)
+            for(const t of trks.values()){
+              const check=[...available].find(([,r])=>r.signature===t.signature)
+              requirePart(check,mismatch)
+              t.outputId=check[0]
+              available.delete(t.outputId)
+            }
+          }
         }else if(key==='moof'){
           requirePart(trks&&len<4194304)
           const v=new DataView(await section.arrayBuffer())
@@ -126,12 +161,39 @@ const SVSJoin = (() => {
       }
       requirePart(!pending&&fragments&&[...trks.values()].every(t=>t.seen),'अधूरा भाग')
       const seconds=[...trks.values()].map(t=>t.end/t.scale)
-      requirePart(Math.max(...seconds)-Math.min(...seconds)<.35,'ऑडियो और वीडियो के समय में अंतर है')
+      const gap=Math.max(...seconds)-Math.min(...seconds)
+      if(inspect)return {gap,ok:gap<.35}
+      requirePart(gap<.35,'भाग '+(j+1)+' में ऑडियो और वीडियो के समय में अंतर है')
       base+=Math.max(...seconds)
     }
     signal?.throwIfAborted()
     return new Blob(output,{type:'video/mp4'})
   }
-  return {join}
+  // Read the actual sample entries. A recorder may accept video/mp4 and
+  // still choose VP9/Opus, which some stock phone players cannot display.
+  async function codecs(blob){
+    try{
+      for(let p=0,n=0;p+8<=blob.size&&n<128;n++){
+        const h=new DataView(await blob.slice(p,p+8).arrayBuffer()),len=u32(h,0)
+        if(len<8||p+len>blob.size)return null
+        if(type(h,4)==='moov'){
+          if(len>4194304)return null
+          const v=new DataView(await blob.slice(p,p+len).arrayBuffer()),out={}
+          for(const tr of children(v,8).filter(b=>b.name==='trak')){
+            const mdia=one(v,tr,'mdia'),kind=type(v,one(v,mdia,'hdlr').p+8)
+            if(kind!=='vide'&&kind!=='soun')continue
+            const sd=one(v,one(v,one(v,mdia,'minf'),'stbl'),'stsd')
+            const entries=children(v,sd.p+8,sd.end)
+            if(entries.length!==1||u32(v,sd.p+4)!==1||out[kind])return null
+            out[kind]=entries[0].name
+          }
+          return out.vide?out:null
+        }
+        p+=len
+      }
+    }catch{}
+    return null
+  }
+  return {join,codecs,timing}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=SVSJoin

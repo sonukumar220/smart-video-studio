@@ -32,6 +32,9 @@
   }
   const pawGroups=digitGroups(false),hoofGroups=digitGroups(true);
   const bounds=Object.fromEntries([...groups,...elephantGroups,...rabbitGroups,...pandaGroups,...pawGroups].flatMap(g=>g.slice(1)).map(([k,,lo,hi])=>[k,[lo,hi]]));
+  bounds.gazeY=[-100,100];
+  for(const side of ['L','R'])for(const finger of ['Thumb','Index','Middle','Ring','Little'])
+    bounds[side+'Adjust'+finger]=[-100,100];
   function sample(layer,t){
     const out={},tracks=layer.joints||{};
     for(const [k,[lo,hi]] of Object.entries(bounds)){
@@ -363,11 +366,16 @@
     const end=start+dt,at=sample(layer,start),joints={...layer.joints};
     const item=layer.grips[side],level=['cup','spoon','staff','torch','knife'].includes(item);
     const peak=max(.28,min(.60,Number.isFinite(accent)?accent:.43));
+    // The 3D hand has its own carrying orientation. Don't apply the
+    // illustrated palm's 25 degree offset or fold the bloom into the arm.
+    const wrapped=['hand','auto','level'].includes(layer.gripMode?.[side]);
+    const present=wrapped&&item==='flower';
+    const sideSign=side==='R'?1:-1;
     // Anticipate, lead with shoulder, follow with wrist, settle and return.
     for(const [joint,rest,high,delay] of [
-      ['arm',20,level?32:51,-.07],['reach',24,level?36:41,-.035],
-      ['bend',45,level?53:55,0],['wrist',0,level?0:32,.05],['twist',25,level?25:8,.075],
-      ...(item==='flower'&&!joints[side+'propPitch']?.length?[['propPitch',0,18,.10]]:[])
+      ['arm',20,level?32:present?34:51,-.07],['reach',24,level?36:41,-.035],
+      ['bend',45,level?53:55,0],['wrist',0,level?0:wrapped?-11:32,.05],['twist',wrapped?0:25,wrapped?-4*sideSign:level?25:8,.075],
+      ...(item==='flower'&&!joints[side+'propPitch']?.length?[['propPitch',0,present?-6:18,.10]]:[])
     ]){
       const k=side+joint,track=joints[k]||[];
       if(!Array.isArray(track)||track.some(p=>!p||!Number.isFinite(p.t)||p.t>start&&p.t<end)||

@@ -652,13 +652,24 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     for(const [key,value] of Object.entries({...gestures['सामान्य'],...gestures[name]}))
       Motion.set(L,key,time,value);
   }
-  function jointGroups(L){const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  function jointGroups(L){
+    if(getSpec(L)?.acc?.premium3dId){
+      const hands=Motion.groups.slice(1).map((g,i)=>{
+        if(i!==1&&i!==2)return g;
+        const side=i===1?'R':'L';
+        return [...g,...Object.entries({Thumb:'अंगूठा',Index:'तर्जनी',Middle:'मध्यमा',Ring:'अनामिका',Little:'छोटी उँगली'})
+          .map(([digit,label])=>[side+'Adjust'+digit,label,-100,100])];
+      });
+      return [[...Motion.groups[0].flatMap(x=>x[0]==='gaze'&&L.humanMotion?[[x[0],'नज़र बाएँ / दाएँ',-100,100],['gazeY','नज़र नीचे / ऊपर',-100,100]]:[x]),['browLift','भौंहें उठाएँ',-2,3]],...hands];
+    }
+    const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
+    const premium=!!getSpec(L)?.acc?.premium3dId;
     const groups=jointGroups(L),elephant=groups===Motion.elephantGroups;
     if(!groups[part])part=0;
-    const group=groups[part],side=elephant?(part===2?'T':''):part===2?'R':part===3?'L':'';
+    const group=groups[part].slice(),side=elephant?(part===2?'T':''):part===2?'R':part===3?'L':'';
     return `<div class="mv"><h4>मूवमेंट · ${esc(getName(L))}</h4>
     <div class="mv-head">
       <label>पात्र<select data-actor>${options(Object.fromEntries(movable(sc).map(l=>[l.id,getName(l)])),L.id)}</select></label>
@@ -666,9 +677,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label>भाव<select data-field="expr">${options(PU.EXPR,L.expr||'neutral')}</select></label>
       <label class="chk"><input type="checkbox" data-expressive ${L.autoGesture?"checked":""}> संवाद पर अपने-आप इशारे</label><label class="chk"><input type="checkbox" data-listen-react ${L.listen!==false?'checked':''}> सुनते समय प्रतिक्रिया</label>
       ${(getSpec(L)?.body==='child'||(L.useRig&&getSpec(L)?.kind==='human'))?`<label class="chk"><input type="checkbox" data-step-sync ${(L.stepSync??(getSpec(L)?.body==='child'))?'checked':''}> दूरी से कदम मिलाएँ</label>
-      ${['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(getSpec(L)?.preset)?`<label>चलते समय कदम<select data-step-style style="min-height:44px">${options({classic:'पुरानी चाल',short:'छोटे',normal:'सामान्य',long:'लंबे'},L.stepStyle||'classic')}</select></label>
+      ${['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(getSpec(L)?.preset)||getSpec(L)?.acc?.premium3dId?`<label>चलते समय कदम<select data-step-style style="min-height:44px">${options({classic:'पुरानी चाल',short:'छोटे',normal:'सामान्य',long:'लंबे'},L.stepStyle||'classic')}</select></label>
+      ${getSpec(L)?.acc?.premium3dId&&L.humanMotion&&L.stepSync&&L.stepStyle?`<label>खाली हाथ का झूलना
+        <select data-arm-swing style="min-height:44px" ${L.locked?'disabled':''}>${options({0:'बंद',50:'हल्का',100:'सामान्य',135:'ज़्यादा'},String(L.armSwing??100))}</select></label>
+        <small>हाथ में सामान या अपनी तय मुद्रा हो तो वह बनी रहेगी।</small>`:''}
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
-      ${(groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
+      ${premium&&L.humanMotion&&sc.layers.some(o=>o!==L&&o.kind==='char'&&o.castId&&!o.hidden)?`<label class="chk"><input type="checkbox" data-partner-look ${L.partnerLook?'checked':''} ${L.locked?'disabled':''}> बातचीत में साथी की ओर देखें</label><small>दो पात्रों के संवाद में पहले नज़र, फिर सिर मुड़ेगा। अपनी तय दिशा को प्राथमिकता मिलेगी।</small>`:''}
+      ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
       <label>इशारों की तीव्रता<select data-intensity>${options({'0.55':'हल्की','1':'सामान्य','1.35':'ज़्यादा'},String(L.gestureGain??1))}</select></label>
@@ -694,6 +709,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button type="button" data-grip-set style="min-height:44px">यहाँ बदलाव लगाएँ</button>
           <button type="button" data-grip-remove style="min-height:44px">यह निशान हटाएँ</button>
         </div>
+        ${premium?`<label>वस्तु का रुख · ${side==='R'?'दायाँ हाथ':'बायाँ हाथ'}
+          <select data-grip-mode="${side}" style="min-height:44px;max-width:100%">${options({auto:'वस्तु के अनुसार',hand:'हाथ के साथ घुमाएँ',level:'सीधा रखें',classic:'पुराना तरीका'},L.gripMode?.[side]||'classic')}</select>
+        </label><p class="hint">यह चुनाव इस हाथ के पूरे सीन पर लागू होगा। ऑटो में कप, लाठी और मशाल सीधे रहते हैं। झुकाव अलग से बदल सकते हैं।</p>`:''}
         <p data-grip-now class="hint"></p>
         <div class="mv-actions">${(L.gripTrack||[]).filter(k=>k&&side in k&&k.t>=0&&k.t<=L.dur).map(k=>
           `<button type="button" style="min-height:44px" data-grip-seek="${Number(k.t)}">◆ ${Number(k.t).toFixed(2)}s · ${esc(Motion.items[k[side]]||'सामान')}</button>`).join('')}</div>
@@ -704,8 +722,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button type="button" style="min-height:44px" data-fingers="close">मुट्ठी बाँधें</button>
           <button type="button" style="min-height:44px" data-fingers="auto">उँगलियाँ ऑटो</button>
         </div><p class="hint">पहले तीन बटन इस समय की मुद्रा जोड़ते हैं। ऑटो इस हाथ की उँगलियों के सभी कीफ़्रेम हटाता है।</p>`:''}
+        ${premium&&side?`<p class="hint">हर उँगली अलग बदलें। बाएँ खिसकाने से उँगली खुलेगी, दाएँ से मुड़ेगी। शून्य पर सामान्य पकड़ रहेगी।</p>
+          <div class="mv-actions">
+          <button type="button" data-digit="point" style="min-height:44px">तर्जनी से इशारा</button>
+          <button type="button" data-digit="soft" style="min-height:44px">हल्की पकड़</button>
+          <button type="button" data-digit="neutral" style="min-height:44px">सामान्य पकड़</button>
+          </div><small>इस समय की मुद्रा बदलें। बाकी कीफ़्रेम सुरक्षित रहेंगे।</small>`:''}
         ${group.slice(1).map(([k,label,a,b])=>`<label class="mv-adjust">${label}<output data-val="${k}"></output>
-          <input type="range" aria-label="${label}" data-joint="${k}" min="${a}" max="${b}" step="1"></label>`).join('')}
+          <input type="range" aria-label="${label}" data-joint="${k}" ${L.locked?'disabled':''} min="${a}" max="${b}" step="1"></label>`).join('')}
         <div class="mv-actions"><button data-reset>इस अंग को रीसेट करें</button><button data-clearframe>यह कीफ़्रेम हटाएँ</button></div>
         <div data-marks class="mv-actions"></div>
         <p class="hint">समय चुनकर स्लाइडर बदलें। हर बदलाव उसी समय पर सेव होगा। दायाँ और बायाँ पात्र के अपने हैं।</p>
@@ -719,7 +743,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <button data-lines>डबिंग और डायलॉग</button></div>
       <label class="chk"><input type="checkbox" data-hindi-lip ${L.hindiLip!==false?'checked':''}> हिंदी स्वर के अनुसार होंठ मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-fine-lip ${L.fineLip!==false?'checked':''}> आवाज़ की तीव्रता से होंठ मिलाएँ</label>
-      <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> शब्द के बीच होंठ बंद करने का समय आवाज़ से मिलाएँ</label>
+      <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> प, ब, म और अंतिम फ़ का समय आवाज़ से मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-soft-lips ${L.softLips!==false?'checked':''}> शब्द के साथ होंठ धीरे खोलें और बंद करें</label>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
@@ -727,6 +751,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       </select></label>
       <canvas data-speech-wave width="660" height="104" style="display:block;width:100%;height:64px;cursor:crosshair;border-radius:8px;touch-action:pan-y" tabindex="0" role="slider" aria-label="संवाद में समय" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
       <p class="hint" data-wave-tip></p>
+      <div data-friction-box hidden>
+        <p class="hint">नारंगी निशान पर फ़ बोलते समय निचले होंठ और दाँत की स्थिति जाँचें। ये अनुमान हैं।</p>
+        <button type="button" data-friction style="min-height:44px;width:100%">अगले फ़ पर जाएँ</button>
+      </div>
       <div data-closure-box hidden>
         <p class="hint" data-closure-note></p>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -740,6 +768,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button data-word-shift="-20" style="min-height:44px">20 ms पहले</button>
           <button data-word-shift="20" style="min-height:44px">20 ms बाद</button>
           <button data-word-place style="min-height:44px">यहाँ शुरू करें</button>
+          <button type="button" data-word-end="-20" style="min-height:44px">अंत −20 ms</button>
+          <button type="button" data-word-end="20" style="min-height:44px">अंत +20 ms</button>
+          <button type="button" data-word-end="" style="min-height:44px">यहाँ खत्म करें</button>
+          <button type="button" data-word-pauses style="min-height:44px">विराम से अंत मिलाएँ</button>
           <button data-word-reset style="min-height:44px">मूल समय लौटाएँ</button>
         </div>
         ${groups===Motion.pawGroups||groups===Motion.hoofGroups?`<div>
@@ -788,11 +820,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(wordBox.hidden)return;
       const actions=new Map(R.wordActions(line).filter(Boolean).map(k=>[k.i,k.mode]));
       const labels={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:'सिर'};
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:''),String(i))));
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
-      wordNote.textContent='समय अनुमानित है। शब्द चुनें, फिर तरंग पर उसकी शुरुआत चुनें। मूल समय लौटाने से पूरी लाइन के बदलाव हटेंगे।';
+      wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
       for(const b of wordBox.querySelectorAll('button'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
+      const pauses=R.pauseEnds(line),button=get('[data-word-pauses]');
+      button.disabled=!!L.locked||!pauses;
+      button.textContent=pauses?'विराम से अंत मिलाएँ · '+pauses.changes.length+' शब्द':'विराम के लिए बदलाव नहीं';
     }
     function waveDraw(line){
       showWords(line);
@@ -811,6 +846,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           p.fillStyle=x<=w*ratio?'#58e6cb':'#809abb';p.fillRect(x,h/2-peak*.45,2,Math.max(2,peak*.9));
         }
       }
+      const contacts=R.frictionTimes(line,L);
+      get('[data-friction-box]').hidden=!contacts.length;
       const marks=R.closureTimes(line,L);
       get('[data-closure-box]').hidden=!marks.length;
       if(marks.length){
@@ -828,6 +865,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         for(let i=0;i<wordRows.length;i++){
           p.fillStyle=i===+wordPick.value?'#fef08a':'#38bdf8';
           p.fillRect(wordRows[i].t*w/line.dur,0,3,i===+wordPick.value?h:17);
+        }
+        const selected=wordRows[+wordPick.value];
+        if(selected){
+          p.fillStyle='#4ade80';
+          p.fillRect((selected.t+selected.d)*w/line.dur-3,0,3,h);
+        }
+        p.fillStyle='#ff9047';
+        for(const mark of contacts){
+          const x=mark*w/line.dur;
+          p.fillRect(x-4,h/2-23,8,46);
+          p.fillRect(x-12,h/2-24,24,7);
         }
         p.fillStyle='#ff85ba';
         for(const at of marks)p.fillRect(at*w/line.dur-4,h/2-12,8,24);
@@ -908,6 +956,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       L.alignClosures=e.target.checked;
       if(L.alignClosures)L.smoothLip=L.fineLip=L.hindiLip=true;
     },false);
+    get('[data-friction]').onclick=()=>{
+      const line=R.talkState(sc,L,t).line,marks=R.frictionTimes(line,L);
+      if(!marks.length)return;
+      const at=t-line.start-offset();
+      const target=marks.find(u=>u>at+.005)??marks[0];
+      // The unvoiced ending can extend just past the estimated word.
+      let best=-1,gap=Infinity;
+      wordRows.forEach((r,i)=>{
+        const delta=Math.abs(target-r.t-r.d);
+        if(/फ़[।,?!….”]*$/u.test(r.w.normalize('NFC'))&&delta<gap){best=i;gap=delta}
+      });
+      if(best>=0&&gap<.15)wordPick.value=String(best);
+      voiceSeek(line,target/line.dur);
+    };
     all('[data-closure]').forEach(b=>b.onclick=()=>{
       const line=R.talkState(sc,L,t).line,marks=R.closureTimes(line,L);
       if(!marks.length)return;
@@ -944,23 +1006,34 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         t=R.clamp(at,L.start,L.start+L.dur-.001);
       },false);
     });
-    function setWord(delta){
+    function setWord(delta,edge='start'){
       const line=wordLine,i=+wordPick.value;
       if(!line||!wordRows[i]||L.locked||R.talkState(sc,L,t).line!==line)return;
-      const at=Math.round(1000*(delta==null?t-line.start-offset():wordRows[i].t+delta/1000))/1000;
-      const sync=R.moveWord(line,i,at);
+      const row=wordRows[i],base=row.t+(edge==='end'?row.d:0);
+      const at=Math.round(1000*(delta==null?t-line.start-offset():base+delta/1000))/1000;
+      const sync=R.moveWord(line,i,at,edge);
       if(!sync){wordNote.textContent='यह समय पड़ोसी शब्द से टकराता है। दूसरा समय चुनें।';return}
+      applyTiming(line,sync,edge==='end'?at-.002:at);
+    }
+    function applyTiming(line,sync,pos){
       dirty(()=>{
         if(line.wordBackup?.id!==line.audioId||line.wordBackup?.text!==line.text)
           line.wordBackup={id:line.audioId,text:line.text,sync:R.wordTrack(line)?line.wordSync:null,words:line.words};
         line.wordSync=sync;
         line.words=sync.rows.map(({w,t,d})=>({w,t,d}));
         L.hindiLip=true;L.smoothLip=true;
-        t=R.clamp(line.start+offset()+at,L.start,L.start+L.dur-.001);
+        t=R.clamp(line.start+offset()+pos,L.start,L.start+L.dur-.001);
       },false);
     }
     all('[data-word-shift]').forEach(b=>b.onclick=()=>setWord(+b.dataset.wordShift));
     get('[data-word-place]').onclick=()=>setWord(null);
+    all('[data-word-end]').forEach(b=>b.onclick=()=>setWord(b.dataset.wordEnd===''?null:+b.dataset.wordEnd,'end'));
+    get('[data-word-pauses]').onclick=()=>{
+      const line=wordLine;
+      if(!line||L.locked||R.talkState(sc,L,t).line!==line)return;
+      const batch=R.pauseEnds(line);
+      if(batch)applyTiming(line,batch.sync,wordRows[+wordPick.value]?.t??0);
+    };
     get('[data-word-reset]').onclick=()=>{
       const line=wordLine,backup=line?.wordBackup;
       if(!backup||L.locked||backup.id!==line.audioId||backup.text!==line.text)return;
@@ -1001,6 +1074,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         if(R.setLipKey(ln,at,v,ms)&&v!=='reset')L.lipHoldMs=ms;
       },v!=='reset');
     });
+    const partner=get('[data-partner-look]');
+    if(partner)partner.onchange=e=>dirty(()=>{
+      if(L.locked)return;
+      L.partnerLook=e.target.checked;
+      if(L.partnerLook){L.eyeAct=true;L.autoGesture=true}
+    },true);
     const steps=get('[data-step-sync]'),eyes=get('[data-eye-act]');
     if(steps)steps.onchange=e=>dirty(()=>{L.stepSync=e.target.checked;if(!L.stepSync)delete L.stepStyle},e.target.checked);
     const pace=get('[data-step-style]');
@@ -1008,6 +1087,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(e.target.value==='classic')delete L.stepStyle;
       else {L.stepStyle=e.target.value;L.stepSync=true}
     });
+    const armSwing=get('[data-arm-swing]');
+    if(armSwing)armSwing.onchange=()=>{
+      if(L.locked||![0,50,100,135].includes(+armSwing.value))return;
+      dirty(()=>{L.armSwing=+armSwing.value},false);
+    };
     if(eyes)eyes.onchange=e=>dirty(()=>{L.eyeAct=e.target.checked;if(L.eyeAct)L.autoGesture=true},e.target.checked);
     get('[data-smooth-lip]').onchange=e=>dirty(()=>L.smoothLip=e.target.checked,false);
     get('[data-intensity]').onchange=e=>dirty(()=>{L.gestureGain=+e.target.value;L.autoGesture=true});
@@ -1024,6 +1108,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     });
     if(get('[data-grip]')){
       for(const selector of ['[data-grip]','[data-grip-choice]','[data-grip-set]'])get(selector).disabled=!!L.locked;
+      const direction=get('[data-grip-mode]');
+      if(direction){
+        direction.disabled=!!L.locked;
+        direction.onchange=()=>{
+          const mode=direction.value;
+          if(L.locked||!['auto','hand','level','classic'].includes(mode))return;
+          dirty(()=>{L.gripMode={...L.gripMode,[side]:mode}});
+        };
+      }
       get('[data-grip]').onchange=e=>{
         if(L.locked)return;
         const item=e.target.value;
@@ -1048,6 +1141,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(result.error)return alert(result.error);
       dirty(()=>{L.joints=result.joints});
     };
+    all('[data-digit]').forEach(b=>b.onclick=()=>{
+      if(L.locked)return alert('पहले परत का लॉक खोलें।');
+      const mode=b.dataset.digit,held=R.gripState(L,local()).grips?.[side];
+      const amount=mode==='point'?(held?[0,-100,0,0,0]:[32,-100,65,69,72]):
+        mode==='soft'?(held?[-9,-18,-13,-8,-3]:[12,14,20,26,34]):[0,0,0,0,0];
+      dirty(()=>['Thumb','Index','Middle','Ring','Little'].forEach((n,i)=>pose(side+'Adjust'+n,amount[i])));
+    });
     all('[data-fingers]').forEach(b=>b.onclick=()=>{
       if(L.locked)return alert('पहले परत का लॉक खोलें।');
       const mode=b.dataset.fingers;
@@ -2744,7 +2844,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
     }
     await a.resume();
-    const dest=a.createMediaStreamDestination(),hasAudio=audioIds.size>0;
+    // Each separately recorded scene needs the same track layout to
+    // concatenate with its neighbours, even in a silent establishing shot.
+    const dest=a.createMediaStreamDestination();
+    const padAudio=!!report&&!audioIds.size&&sourceDoc.scenes.some(sc=>sceneTracks(sc).some(tr=>tr?.assetId));
+    const hasAudio=audioIds.size>0||padAudio;
     const stream=new MediaStream([...c.captureStream(fps).getVideoTracks(),...(hasAudio?dest.stream.getAudioTracks():[])]);
     const types=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4'];
     const mime=report?'video/mp4':types.find(tp=>MediaRecorder.isTypeSupported(tp))||'';
@@ -2763,6 +2867,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(document.hidden)throw Error('वीडियो रिकॉर्डिंग के लिए यह टैब खुला रखें।');
       // Draw the first frame before starting, then align audio to a short pre-roll.
       R.drawFrame(x,scenes,starts,0,drawOpt,mkCanvas);
+      if(padAudio){
+        const silence=a.createBufferSource();
+        silence.buffer=a.createBuffer(2,1024,a.sampleRate);
+        silence.loop=true;silence.connect(dest);silence.start();srcs.push(silence);
+      }
       const followAudio=hasAudio&&stills.length>0;
       const t0=a.currentTime+(followAudio ? .065 : .25);
       for(let i=0;i<scenes.length;i++)srcs.push(...await startSceneAudio(scenes[i],0,dest,1,t0+starts[i]));

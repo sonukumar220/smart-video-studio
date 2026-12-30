@@ -992,7 +992,24 @@
   // ---------- public: draw a character ----------
   // st: {x, y, h (px, layer height), flip, alpha, action, lt (local time), expr, vis (viseme letter or null), talking, seed}
   function draw(ctx, spec, st) {
-    if(spec?.acc?.premium3dId){const H=typeof module!=='undefined'&&module.exports?require('./premium-human-rig.js'):root.SVSPremiumHuman;if(!H)throw Error('3D human renderer missing');H.draw(ctx,+spec.acc.premium3dId,st);return;}
+    if(spec?.acc?.premium3dId){
+      const H=typeof module!=='undefined'&&module.exports?require('./premium-human-rig.js'):root.SVSPremiumHuman;
+      if(!H)throw Error('3D human renderer missing');
+      const lt=st.lt||0,seed=st.seed||1;
+      // Keep the idle blink centred on the existing cue. The lid closes
+      // faster than it reopens. Explicit and dialogue keys take precedence.
+      let blink=st.blink??(st.micro===false||st.eyeAct===false?1:blinkAt(lt,seed));
+      if(st.humanMotion&&st.blink==null&&st.micro!==false&&st.eyeAct!==false&&st.joints?.blink==null){
+        const per=2.8+hash(seed)*2;
+        const dt=lt+hash(seed+1)*per-.07;
+        const d=dt-Math.round(dt/per)*per;
+        const v=Math.min(1,Math.max(0,(Math.abs(d)-.016)/(d<0 ? .079 : .132)));
+        blink=v*v*(3-2*v);
+      }
+      const mouth=st.mouth??KIT.MOUTH[st.vis||(st.talking?procViseme(lt,seed):'X')];
+      H.draw(ctx,+spec.acc.premium3dId,{...st,blink,mouth});
+      return;
+    }
     const sp0 = spec.kind ? spec : normalize(spec), sty = st.style === 'volume' ? 'volume' : (sp0.style && STYLES[sp0.style]) ? sp0.style : (STYLES[st.style] ? st.style : '25d');
     FLAT = sty === 'desi2d'; const sp = Object.assign({}, sp0, { _flat: FLAT }), g = sp.kind === 'human' ? geo(sp) : { mul: sp.size || 1 };
     const k = st.h / 100 * g.mul;

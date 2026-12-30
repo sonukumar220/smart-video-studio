@@ -123,7 +123,62 @@ function progress(done,total,elapsed,rendered){
  const left=Math.max(0,total-done)
  return {pc:Math.min(100,Math.floor(100*done/total)),eta:rendered>0?Math.ceil(elapsed*left/rendered):null}
 }
-return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
+// Probe actual pixels, including later frames. A dark fade is valid, so only
+// classify a clip as black if every decoded sample is essentially black.
+function pictureCheck(blob,signal,expected){
+ return new Promise(resolve=>{
+  const v=document.createElement('video'),url=URL.createObjectURL(blob)
+  const canvas=document.createElement('canvas')
+  canvas.width=48;canvas.height=32
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  let settled=false,timer,targets=[],first=true
+  const samples=[]
+  const fail=()=>finish(false,'फ़्रेम नहीं खुला')
+  function finish(ok,reason=''){
+   if(settled)return
+   settled=true
+   clearTimeout(timer);signal?.removeEventListener('abort',fail)
+   v.onloadeddata=v.onseeked=v.onerror=null
+   v.removeAttribute('src');v.load();URL.revokeObjectURL(url)
+   resolve({ok,reason,samples})
+  }
+  function sample(){
+   if(settled)return
+   try{
+    if(!v.videoWidth||!v.videoHeight||!ctx)return fail()
+    if(first){
+     first=false
+     const duration=Number.isFinite(v.duration)&&v.duration>0?v.duration:expected
+     if(expected>0&&duration<expected-Math.max(.45,expected*.02))return finish(false,'वीडियो अधूरा है')
+     if(duration>.25){
+      const end=Math.max(.1,duration-.12)
+      const times=[duration*.25,duration*.5,duration*.8,end]
+      if(duration>12.12)times.push(12)
+      targets=times.sort((a,b)=>a-b).filter((t,i,a)=>t<=end&&(!i||t-a[i-1]>.06))
+     }
+    }
+    ctx.clearRect(0,0,48,32);ctx.drawImage(v,0,0,48,32)
+    const data=ctx.getImageData(0,0,48,32).data
+    let lit=0
+    for(let k=0;k<data.length;k+=4)if(Math.max(data[k],data[k+1],data[k+2])>14)lit++
+    samples.push({time:+v.currentTime.toFixed(3),dark:lit<3})
+    if(targets.length){
+     clearTimeout(timer);timer=setTimeout(fail,6000)
+     v.currentTime=targets.shift()
+    }else if(samples.every(f=>f.dark))finish(false,'जाँचे गए सभी फ़्रेम काले हैं')
+    else finish(true)
+   }catch{fail()}
+  }
+  v.playsInline=true;v.muted=true;v.preload='auto'
+  v.onloadeddata=()=>{v.onloadeddata=null;v.onseeked=sample;sample()}
+  v.onerror=fail
+  signal?.addEventListener('abort',fail,{once:true})
+  if(signal?.aborted)return fail()
+  timer=setTimeout(fail,9000)
+  v.src=url
+ })
+}
+return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
 })()
 ;(function(){
  const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t
@@ -133,30 +188,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
  function link(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent='डाउनलोड • '+name;el('filmParts').append(a)
  }
- // Test a real decoded frame before caching. Never discard the user's
- // recording if this browser cannot preview a fragmented MP4.
- function checkPicture(blob,signal){
-  return new Promise(resolve=>{
-   const v=document.createElement('video'),url=URL.createObjectURL(blob)
-   let settled=false
-   const cancel=()=>finish(false)
-   const timer=setTimeout(cancel,8000)
-   function finish(ok){
-    if(settled)return
-    settled=true
-    clearTimeout(timer);signal.removeEventListener('abort',cancel)
-    v.onloadeddata=v.onerror=null
-    v.removeAttribute('src');v.load();URL.revokeObjectURL(url)
-    resolve(ok)
-   }
-   v.playsInline=true;v.muted=true;v.preload='auto'
-   v.onloadeddata=()=>finish(v.videoWidth>0&&v.videoHeight>0)
-   v.onerror=cancel
-   signal.addEventListener('abort',cancel,{once:true})
-   if(signal.aborted)return cancel()
-   v.src=url
-  })
- }
+ const checkPicture=(...args)=>MovieTools.pictureCheck(...args)
  function dubbing(stats){
    el('filmDubStatus').textContent='आवाज़ें '+stats.ready+'/'+stats.total+' · रिकॉर्डिंग '+R.timecode(stats.seconds)
  }
@@ -213,7 +245,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
    lock(true);el('filmProgress').value=0
    const releaseScreen=id==='filmLocal'&&el('filmAwake')?.checked?keepScreen(signal):null
    try{const done=await fn(d,tell,stale,signal,owner,batch);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}
-    return {ok:!stale()&&done!==false,paused:stale(),joined:batch?.joined,splitReason:batch?.splitReason,warnings:batch?.warnings,error:el('filmNote').textContent}}
+    return {ok:!stale()&&done!==false,paused:stale(),joined:batch?.joined,splitReason:batch?.splitReason,warnings:batch?.warnings,playback:batch?.playback,error:el('filmNote').textContent}}
    catch(e){tell('त्रुटि • '+e.message);return {paused:stale(),error:e.message}}
    finally{releaseScreen?.();if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
   }
@@ -281,17 +313,23 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
   if(!await scan(d,tell,stale,res,batch)||stale())return false
   const separate=batch?batch.perScene:el('filmPerScene')?.checked
   const groups=MovieTools.chapters(d.scenes,separate?0:res==='4k'?30:65)
+  // Older recorders return a boolean instead of a per-frame report.
+  async function inspectClip(blob,duration){
+   const result=await checkPicture(blob,signal,duration)
+   if(typeof result==='boolean')return {ok:result,samples:[],reason:result?'':'फ़्रेम नहीं खुला'}
+   return result
+  }
   const rendered=[]
   let reused=0,notSaved=0
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
-  const key=(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
+  const key='studio64-verified-'+(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d)
   // Keep a verified in-tab checkpoint even if IndexedDB is blocked or full.
   let db=null
   try{db=await cache()}catch{}
   const recovery=batch?.recovery
   const prefix=key+(separate?'-scene-':'-')
-  const unverified=[]
+  const unverified=[],dark=[],formats=new Set()
   let done=0
   el('filmParts').replaceChildren()
   try{
@@ -299,14 +337,16 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('प्रोजेक्ट बदला। फिर शुरू करें।')
     const k=prefix+j
-    let blob=recovery?.get(k)
+    let blob=recovery?.get(k),proof
     if(!blob&&db){
      try{blob=await chunk(db,k)}catch{db.close();db=null}
     }
     if(stale())return
     if(blob?.size){
       tell('सेव भाग '+(j+1)+' की जाँच…')
-      const usable=await checkPicture(blob,signal)
+      proof=await inspectClip(blob,g.sec)
+      if(stale())return
+      const usable=proof.ok&&(await SVSJoin.timing?.(blob,signal))?.ok!==false
       if(stale())return
       if(usable)reused++
       else {recovery?.drop(k);blob=null}
@@ -325,13 +365,23 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
       if(JSON.stringify(d)!==source)throw Error('रेंडर के दौरान बदलाव हुआ। फिर शुरू करें।')
       if(!blob?.size||!blob.type.startsWith('video/mp4'))throw Error('MP4 नहीं बनी')
     }
-    tell('भाग '+(j+1)+' का पहला वीडियो फ़्रेम जाँच रहे हैं…')
-    const ok=!fresh||await checkPicture(blob,signal)
+    tell('भाग '+(j+1)+' के वीडियो फ़्रेम जाँच रहे हैं…')
+    if(fresh)proof=await inspectClip(blob,g.sec)
+    if(stale())return
+    const format=await SVSJoin.codecs?.(blob)
+    const timing=fresh&&proof.ok?await SVSJoin.timing?.(blob,signal):null
+    if(!format)formats.add('अज्ञात')
+    else if(!['avc1','avc3'].includes(format.vide)||(format.soun&&format.soun!=='mp4a')){
+      formats.add([format.vide,format.soun].filter(Boolean).join('/'))
+    }
+    const ok=proof.ok
+    if(ok&&proof.samples.some(f=>f.dark))dark.push(j+1)
     if(stale())return
     if(JSON.stringify(d)!==source)throw Error('जाँच के दौरान प्रोजेक्ट बदला। फिर शुरू करें।')
     const name='film-'+res+'-part-'+String(j+1).padStart(3,'0')+'.mp4'
     link(blob,name);rendered.push(blob);batch?.parts.push(blob)
-    if(!ok)unverified.push(j+1)
+    if(!ok)unverified.push((j+1)+' ('+proof.reason+')')
+    else if(timing?.ok===false)unverified.push((j+1)+' (वीडियो या ऑडियो का समय गलत है)')
     else {
       recovery?.keep(k,blob,j+1,g.first,g.last,prefix)
       if(fresh){
@@ -343,7 +393,7 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     done+=g.sec;update(0,g.last-g.first)
    }
    if(unverified.length){
-     tell('इन भागों का पहला फ़्रेम यहाँ नहीं खुला • '+unverified.join(', ')+'। डाउनलोड लिंक उपलब्ध हैं। मोबाइल के लिए 720p PC जॉब चुनें।')
+     tell('इन भागों की जाँच अधूरी है • '+unverified.join(', ')+'। फिर एक्सपोर्ट करें। सही भाग दोबारा इस्तेमाल हो सकेंगे।')
      return false
    }
    let message='तैयार भाग '+groups.length+' • पहले से सेव '+reused
@@ -352,7 +402,9 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     try{
      combined=await SVSJoin.join(rendered,signal,(n,total)=>tell('MP4 जोड़ रहे हैं • '+n+' / '+total))
      if(stale())return
-     if(!await checkPicture(combined,signal))throw Error('जुड़ी फ़ाइल का पहला फ़्रेम नहीं खुला')
+     const proof=await inspectClip(combined,total)
+     if(!proof.ok)throw Error('जुड़ी फ़ाइल में '+proof.reason)
+     if(proof.samples.some(f=>f.dark))message+=' • जुड़ी फ़ाइल में कुछ फ़्रेम काले मिले। प्लेबैक जाँचें।'
     }catch(e){
      if(stale())return
      combined=null
@@ -365,8 +417,16 @@ return {audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
     if(combined){
      link(combined,'film-'+res+'-full.mp4')
      if(batch){batch.joined=rendered.length;batch.parts.splice(0,batch.parts.length,combined)}
-     message+=' • पूरी MP4 का पहला फ़्रेम खुला।'
+     message+=' • जुड़ी MP4 के अलग-अलग समय पर फ़्रेम जाँचे।'
     }
+   }
+   const hints=[]
+   if(dark.length)hints.push('कुछ फ़्रेम काले मिले। भाग '+dark.join(', ')+' में फ़ेड और तस्वीर जाँचें।')
+   if(formats.size)hints.push('फ़ॉर्मैट '+[...formats].join(', ')+' है। फ़ोन पर तस्वीर या आवाज़ न चले तो 720p PC जॉब से H.264 वीडियो बनाएँ।')
+   if(hints.length){
+    const playback=hints.join(' • ')
+    if(batch)batch.playback=playback
+    message+=' • '+playback
    }
    if(notSaved)message+=' • स्थानीय स्टोरेज उपलब्ध नहीं या भरा है। '+notSaved+' भाग दोबारा शुरू करने के लिए सेव नहीं हुए। अभी डाउनलोड करें।'
    tell(message)
