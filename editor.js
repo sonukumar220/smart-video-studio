@@ -793,6 +793,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
               <button type="button" data-line-jump style="min-height:44px;flex:auto">इस फ़्रेम पर जाएँ</button>
             </div>
             <small>स्लाइडर से रुककर चेहरा देखें। 25 fps पर 40 ms एक फ़्रेम है।</small>
+            <div data-frame-replay hidden>
+              <button type="button" data-audition style="width:100%;min-height:44px">▶ यहाँ से पहले और बाद में सुनें · 0.5×</button>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" data-key-seek="-1" style="min-height:44px;flex:auto">पिछली मुद्रा</button>
+                <button type="button" data-key-seek="1" style="min-height:44px;flex:auto">अगली मुद्रा</button>
+              </div>
+            </div>
             <div data-frame-edit hidden>
               <label>इस समय होंठ की मुद्रा · 40 ms<select data-frame-shape style="display:block;width:100%;min-height:44px">
                 ${Object.entries(lipShapes).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}
@@ -819,6 +826,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button data-word-reset style="min-height:44px">मूल समय लौटाएँ</button>
         </div>
         ${premium||groups===Motion.pawGroups||groups===Motion.hoofGroups?`<div>
+          ${premium?['R','L'].map(side=>`<div data-prop-row="${side}" hidden>
+            <label><span data-prop-title></span>
+              <select data-prop-word="${side}" style="width:100%;min-height:44px">
+                <option value="0">मूल हरकत</option><option value="1">हल्का उठाएँ</option><option value="2">ऊपर उठाएँ</option>
+              </select>
+            </label>
+          </div>`).join(''):''}
           <p data-gesture-caption role="status">चुने हुए शब्द पर इशारा</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button type="button" data-word-act="L" style="min-height:44px">बायाँ हाथ उठाएँ</button>
@@ -915,6 +929,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const actions=new Map();
       for(const k of R.wordActions(line))if(k&&Object.hasOwn(actionNames,k.mode))
         actions.set(k.i,(actions.get(k.i)||'')+' · '+actionNames[k.mode]);
+      for(const k of R.propWords(line,L))if(Object.hasOwn(Motion.items,k.item))
+        actions.set(k.i,(actions.get(k.i)||'')+' · '+Motion.items[k.item]+' ↑');
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
       const blinks=new Set(R.blinkWords(line));
       wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
@@ -1115,6 +1131,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     }
     const lineTools=get('[data-line-tools]'),lineTime=get('[data-line-time]'),lineJump=get('[data-line-jump]');
     // The clock follows recorded audio. A delayed mouth may be on another word.
+    function adjacentKey(line,u,dir){
+      let best;
+      for(const k of Array.isArray(line.lipKeys)?line.lipKeys:[]){
+        if(k?.id!==line.audioId||!Number.isFinite(k.t)||k.t<0||k.t>=line.dur)continue;
+        const v=Math.round((k.t+offset())*1000)/1000;
+        if(v<+lineTime.min||v>+lineTime.max||(v-u)*dir<.0005||
+           R.talkState(sc,L,line.start+v).line!==line)continue;
+        if(best==null||(best-v)*dir>0)best=v;
+      }
+      return best;
+    }
     function lineFrame(line,u){
       reviewFrame(line.start+u);
       const at=v=>wordRows.find(r=>r.t<=v&&v<r.t+r.d)?.w||'विराम';
@@ -1125,6 +1152,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       lineTime.value=String(u);
       lineTime.setAttribute('aria-valuetext',label);
       lineJump.disabled=!inside;
+      get('[data-frame-replay]').hidden=!!cancelReview;
+      if(!cancelReview)for(const b of all('[data-key-seek]'))
+        b.disabled=adjacentKey(line,u,+b.dataset.keySeek)==null;
       const edit=get('[data-frame-edit]');
       edit.hidden=!inside||!!cancelReview||L.locked||!!getSpec(L)?.atlas&&!L.useRig;
       if(edit.hidden)return;
@@ -1137,7 +1167,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         key&&!exact?'यहाँ पहले से मुद्रा है। बदलाव के लिए नीचे समय के नियंत्रण देखें।':
         key?'अपनी मुद्रा · '+Array.from(get('[data-frame-shape]').options).find(o=>o.value===key.v)?.textContent:'आवाज़ के अनुसार';
     }
-    async function reviewWord(rate,whole=false){
+    async function reviewWord(rate,whole=false,center=null){
       const line=wordLine,index=+wordPick.value,row=wordRows[index];
       if(!line?.audioId||!row||R.talkState(sc,L,t).line!==line)return;
       if(playing)stop();
@@ -1171,14 +1201,19 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const buf=await S.audio(id,a);
         if(!valid())return finish();
         if(!buf)return finish('इस संवाद की रिकॉर्डिंग नहीं मिली।');
-        const from=Math.max(0,whole?0:row.t-.12,L.start-line.start);
-        const to=Math.min(buf.duration,line.dur,whole?Infinity:row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
+        let from=Math.max(0,whole?0:row.t-.12,L.start-line.start);
+        let to=Math.min(buf.duration,line.dur,whole?Infinity:row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
         if(!(from<to&&(whole||(from<row.t+row.d&&to>row.t))))return finish('चुना हुआ हिस्सा रिकॉर्डिंग या पात्र की अवधि से बाहर है।');
-        const title=whole?'पूरा संवाद':row.w;
+        const title=center!=null?'चुना हिस्सा':whole?'पूरा संवाद':row.w;
         if(whole){
           const lo=Math.ceil(from*1000),hi=Math.ceil(to*1000)-1;
           if(lo>hi)return finish('संवाद बहुत छोटा है।');
           lineTime.min=String(lo/1000);lineTime.max=String(hi/1000);
+          if(center!=null){
+            from=Math.max(from,center-.36);
+            to=Math.min(to,center+.36);
+            if(!(from<to))return finish('चुना समय रिकॉर्डिंग से बाहर है।');
+          }
           lineTools.hidden=false;
           const active=()=>!reviewBox.hidden&&!lineTools.hidden&&review.isConnected&&
             wordLine===line&&line.audioId===id&&scene()===sc&&sel===L.id&&!playing;
@@ -1187,6 +1222,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             cancelReview?.('प्रीव्यू रोका गया।');
             lineFrame(line,R.clamp(ms,lo,hi)/1000);
           }
+          get('[data-audition]').onclick=()=>{
+            if(active()&&!cancelReview)reviewWord(.5,true,+lineTime.value);
+          };
+          for(const b of all('[data-key-seek]'))b.onclick=()=>{
+            const v=adjacentKey(line,+lineTime.value,+b.dataset.keySeek);
+            if(v!=null)inspect(Math.round(v*1000));
+          };
           lineTime.oninput=()=>inspect(Math.round(+lineTime.value*1000));
           all('[data-line-step]').forEach(b=>b.onclick=()=>inspect(Math.round(+lineTime.value*1000)+Number(b.dataset.lineStep)));
           // Edit the displayed mouth time without moving the main playhead.
@@ -1233,7 +1275,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         gain.gain.linearRampToValueAtTime(1,start+ramp);
         gain.gain.setValueAtTime(1,end-ramp);
         gain.gain.linearRampToValueAtTime(0,end);
-        src.onended=()=>finish(valid()?('प्रीव्यू पूरा · '+title+' · '+rate+'×'):'');
+        src.onended=()=>{
+          if(!valid())return finish();
+          if(center!=null)lineTime.value=String(center);
+          finish('प्रीव्यू पूरा · '+title+' · '+rate+'×');
+        };
         src.start(start,from,to-from);
         reviewNote.textContent=title+' · '+rate+'×';
         const tick=()=>{
@@ -1266,6 +1312,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
       dirty(()=>{R.setBlinkWord(line,i,on);t=line.start+offset()+row.t},false);
     };
+    const propSelectors=Array.from(all('[data-prop-word]'));
+    for(const picker of propSelectors)picker.onchange=()=>{
+      const line=wordLine,i=+wordPick.value,side=picker.dataset.propWord,level=+picker.value;
+      if(!line||L.locked||R.talkState(sc,L,t).line!==line)return;
+      const target=R.propAtWord(line,L,i,side);
+      if(level&&(!target||R.talkState(sc,L,target.t).line!==line)){showWordFace();return}
+      dirty(()=>{
+        if(R.setPropWord(line,L,i,side,level)&&target)t=target.t;
+      },false);
+    };
     function showWordFace(){
       if(blinkButton&&!wordBox.hidden){
         const on=R.blinkWords(wordLine).includes(+wordPick.value),manual=!!L.joints?.blink?.length;
@@ -1275,6 +1331,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
       if(splitGestures&&!wordBox.hidden){
         const i=+wordPick.value,keys=R.wordActions(wordLine).filter(k=>k?.i===i).map(k=>k.mode);
+        for(const picker of propSelectors){
+          const side=picker.dataset.propWord,box=picker.closest('[data-prop-row]');
+          const target=R.propAtWord(wordLine,L,i,side);
+          const prior=R.propWords(wordLine,L).find(k=>k.i===i&&k.side===side);
+          box.hidden=!target&&!prior;
+          if(box.hidden)continue;
+          const stale=prior&&target?.item!==prior.item;
+          const item=Motion.items[prior?.item||target?.item];
+          const label=(side==='R'?'दायाँ':'बायाँ')+' हाथ · '+item+' · “'+wordRows[i].w+'”';
+          box.querySelector('[data-prop-title]').textContent=label+(stale?' · निष्क्रिय, पहले मूल हरकत चुनें':'');
+          picker.disabled=!!L.locked;
+          for(const o of picker.options)o.disabled=o.value!=='0'&&(!target||!!stale);
+          picker.value=String(prior?.level||0);
+        }
         const hand=keys.find(k=>k==='L'||k==='R'),head=keys.find(k=>['nod','shake','bow'].includes(k));
         get('[data-gesture-caption]').textContent='“'+wordRows[i]?.w+'” पर इशारा · '+([hand,head].filter(Boolean).map(k=>actionNames[k]).join(' + ')||'कोई नहीं');
         all('[data-word-act]').forEach(b=>{
@@ -3023,7 +3093,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-doclook]', 'onchange', n => { before(); doc.look = n.value; changed(); });
     on('[data-desibg]', 'onclick', () => { if (!SVSBg.pickDesi) return; before(); doc.scenes.forEach(s2 => { const b = s2.layers.find(l => l.kind === 'bg'); if (b && !b.assetId) b.proc = SVSBg.pickDesi((s2.location || '') + ' ' + (s2.text || '') + ' ' + (b.proc || '')); }); changed(); alert('✓ सभी सीन में देसी बैकग्राउंड'); });
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur,newDur=R.clamp(+n.value||1,1,600);if(R.projectLength(doc)-old+newDur>R.MAX_PROJECT_SECONDS&&newDur>old){n.value=old;return alert('कुल वीडियो अधिकतम 5 घंटे का हो सकता है।');}sc.dur=newDur; n.value=newDur; sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
-    on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; c.layers.forEach(l => l.id = S.uid()); doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });
+    on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; const ids=new Map();
+      for(const l of c.layers){const id=S.uid();ids.set(l.id,id);l.id=id}
+      for(const line of c.lines||[])if(Array.isArray(line.propWords?.keys))
+        for(const k of line.propWords.keys)if(k&&ids.has(k.layer))k.layer=ids.get(k.layer);
+      doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });
     on('[data-sl]', 'onclick', () => { if (si < 1) return; before(); [doc.scenes[si - 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si - 1]]; si--; changed(); });
     on('[data-sr]', 'onclick', () => { if (si >= doc.scenes.length - 1) return; before(); [doc.scenes[si + 1], doc.scenes[si]] = [doc.scenes[si], doc.scenes[si + 1]]; si++; changed(); });
     on('[data-sdel]', 'onclick', () => { if (doc.scenes.length < 2) return alert('कम से कम एक सीन चाहिए'); if (!confirm('यह सीन हटाएँ?')) return; before(); doc.scenes.splice(si, 1); goScene(si - 1 < 0 ? 0 : si - 1); changed(); el.hidden = true; });

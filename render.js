@@ -505,6 +505,69 @@
     const a=line?.wordActions;
     return line?.audioId&&a?.id===line.audioId&&a.text===line.text&&Array.isArray(a.keys)?a.keys:[];
   }
+  // Each hand can accent a different held object at the same spoken word.
+  // Bind to the layer, item and recording so cuts and re-dubs cannot misapply it.
+  function propWords(l,L){
+    const a=l?.propWords;
+    if(!l?.audioId||a?.id!==l.audioId||a.text!==l.text||!Array.isArray(a.keys))return [];
+    return a.keys.filter(k=>k&&k.layer===L.id&&Number.isInteger(k.i)&&k.i>=0&&
+      (k.side==='R'||k.side==='L')&&(k.level===1||k.level===2)&&typeof k.item==='string'&&k.item);
+  }
+  function propAtWord(l,L,i,side){
+    if(!l?.audioId||!L.id||!Number.isInteger(i)||!['L','R'].includes(side)||l.gestureStyle==='manual')return;
+    const row=(wordTrack(l)||estimateWords(l))[i];
+    if(!row)return;
+    const t=l.start+(+L.lipOffset||0)/1000+row.t+Math.min(.16,row.d*.38),lt=t-L.start;
+    if(!(lt>=0&&lt<L.dur))return;
+    const state=gripState(L,lt),item=state.grips?.[side];
+    if(!item||!Object.hasOwn(Motion().items,item)||state.gripReach?.[side])return;
+    return {item,t};
+  }
+  function setPropWord(l,L,i,side,level){
+    if(!l?.audioId||!L.id||L.locked||!Number.isInteger(i)||i<0||!['L','R'].includes(side)||![0,1,2].includes(level))return false;
+    const target=level&&propAtWord(l,L,i,side);
+    if(level&&!target)return false;
+    const a=l.propWords;
+    const src=a?.id===l.audioId&&a.text===l.text&&Array.isArray(a.keys)?a.keys:[];
+    const keys=src.filter(k=>k&&(k.i!==i||k.side!==side||k.layer!==L.id));
+    if(level)keys.push({i,side,item:target.item,level,layer:L.id});
+    else if(keys.length===src.length)return false;
+    if(keys.length)l.propWords={id:l.audioId,text:l.text,keys};
+    else delete l.propWords;
+    return true;
+  }
+  function propAccent(l,L,t,J){
+    if(!l?.propWords||l.gestureStyle==='manual')return;
+    const keys=propWords(l,L);
+    if(!keys.length)return;
+    const now=t-L.start,p=t-l.start-(+L.lipOffset||0)/1000;
+    const env=ease(Math.min(p,now)/.24)*ease(Math.min(l.dur-p,L.dur-now)/.29);
+    if(!env)return;
+    const rows=wordTrack(l)||estimateWords(l),state=gripState(L,now);
+    for(const side of ['L','R']){
+      const item=state.grips?.[side];
+      if(!item)continue;
+      // Let the shoulder lead. Crossfade back into the original track during a handoff.
+      let arm=0,reach=0,bend=0;
+      for(const k of keys){
+        if(k.side!==side||k.item!==item||!rows[k.i])continue;
+        const r=rows[k.i],x=p-r.t-Math.min(.16,r.d*.38);
+        if(x<-.55||x>.86||propAtWord(l,L,k.i,side)?.item!==item)continue;
+        const pulse=dt=>ease((x-dt+.44)/.44)*ease((.67+dt-x)/.54)*(k.level===2?1:.55);
+        arm=Math.max(arm,pulse(-.09));
+        reach=Math.max(reach,pulse(-.04));
+        bend=Math.max(bend,pulse(.035));
+      }
+      const take=state.gripReach?.[side]||0;
+      const weight=env*(1-take);
+      // Add bounded offsets, leaving wrist, finger curl, item pitch and saved poses intact.
+      for(const [name,v,base,contact,limit] of [['arm',arm*11,14,18,58],['reach',reach*15,22,46,62],['bend',bend*9,52,34,77]]){
+        if(!v||!weight)continue;
+        const key=side+name,rest=J[key]??lerp(base,contact,take);
+        J[key]=rest+weight*Math.min(v,Math.max(0,limit-rest));
+      }
+    }
+  }
   function markWord(line,i,mode,separate=false){
     if(!line?.audioId||!Number.isInteger(i)||!['L','R','nod','shake','bow','clear','clearHead','clearHand'].includes(mode))return false;
     const rows=wordTrack(line)||estimateWords(line);
@@ -1704,6 +1767,7 @@
           blinkPose(ts.line,L,t,joints);
           partnerLook(scene,L,t,view.yaw,joints);
           wordHead(ts.line,L,t,joints);
+          propAccent(ts.line,L,t,joints);
         }
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
@@ -1832,7 +1896,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
