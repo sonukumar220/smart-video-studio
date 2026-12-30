@@ -280,7 +280,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   if(batch){
    batch.warnings=issues.length
    const broken=issues.find(x=>/फ़ाइल नहीं खुली|रिकॉर्ड गायब|अवधि गलत|लोड नहीं हुआ/.test(x.msg))
-   if(broken)throw Error(broken.msg)
+   if(broken)throw Error((broken.i>=0?'सीन '+(broken.i+1)+' • ':'')+broken.msg)
    return true
   }
   return !issues.length||confirm(issues.length+' सुझाव हैं। फिर भी रेंडर करें?')

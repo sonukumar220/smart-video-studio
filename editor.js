@@ -3400,19 +3400,60 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     preview(i){stop();goScene(i);root.scrollIntoView({block:'start'});return play('scene')},
     async check(d,notify,paused){
       const issues=MovieTools.audit(d),ctx=ac()
+      const guard=()=>{if(d!==doc||paused())throw Error('जाँच रुकी')}
+      // Keep only small summaries, never a movie's worth of decoded buffers.
+      const summaries=new Map()
       if(d.musicPending)issues.push({i:0,panel:'audio',msg:'संगीत लोड नहीं हुआ। संगीत लगाएँ दबाएँ।'})
       for(const [i,s] of d.scenes.entries()){
-        if(d!==doc||paused())throw Error('जाँच रुकी')
+        guard()
         notify('ऑडियो जाँच • '+(i+1)+'/'+d.scenes.length)
+        const length=R.sceneLength(s)
+        const checkEnd=(start,duration,loop,flag,voice=true)=>{
+          if(start>=length||(!loop&&start+duration<=0)){
+            flag('ऑडियो सीन के बाहर है। शुरू होने का समय जाँचें।')
+          }else if(voice&&!loop&&start+duration>length+.08){
+            flag('सीन के अंत में '+(start+duration-length).toFixed(2)+' सेकंड की आवाज़ कटेगी')
+          }
+        }
+        for(const [kind,tr] of [['सीन की आवाज़',s.voice],['संगीत',s.music]]){
+          if(!tr?.assetId)continue
+          const flag=msg=>issues.push({i,line:-1,panel:'audio',msg:kind+' • '+msg})
+          const id=tr.assetId,voice=tr===s.voice
+          let info=summaries.get(id)
+          if(!info||(voice&&info.quiet===undefined)){
+            let buf
+            try{buf=await S.audio(id,ctx)}catch{}
+            guard()
+            if(!buf||!Number.isFinite(buf.duration)||buf.duration<=0){
+              flag('ऑडियो फ़ाइल नहीं खुली। ऑडियो पैनल में फिर जोड़ें।')
+              continue
+            }
+            info={duration:buf.duration,quiet:voice?MovieTools.silence(buf):undefined}
+            summaries.set(id,info)
+          }
+          if(voice&&info.quiet)flag(info.quiet)
+          // Background music is normally trimmed at the scene boundary.
+          checkEnd(Number(tr.offset)||0,info.duration,tr.loop,flag,voice)
+        }
         for(const [j,l] of (s.lines||[]).entries()){
           if(!l.audioId)continue
-          if(d!==doc||paused())throw Error('जाँच रुकी')
-          if(l.voiceSrc==='tts'&&lineKey(l)!==l.voiceKey)issues.push({i,line:j,panel:'lines',msg:'संवाद बदलने के बाद आवाज़ फिर बनाएँ'})
-          try{
-            const buf=await S.audio(l.audioId,ctx)
-            const msg=MovieTools.silence(buf)||MovieTools.faceCheck(s,l,R,d.ratio,LS.detail(buf,l.audioId))
-            if(msg||Math.abs(buf.duration-l.dur)>.35)issues.push({i,panel:'lines',line:j,msg:'संवाद '+(j+1)+' • '+(msg||'असली ऑडियो की अवधि अलग')})
-          }catch{issues.push({i,line:j,panel:'lines',msg:'ऑडियो फ़ाइल नहीं खुली'})}
+          guard()
+          const flag=msg=>issues.push({i,line:j,panel:'lines',msg:'संवाद '+(j+1)+' • '+msg})
+          if(l.voiceSrc==='tts'&&lineKey(l)!==l.voiceKey)flag('संवाद बदलने के बाद आवाज़ फिर बनाएँ')
+          let buf
+          try{buf=await S.audio(l.audioId,ctx)}catch{}
+          guard()
+          if(!buf||!Number.isFinite(buf.duration)||buf.duration<=0){flag('ऑडियो फ़ाइल नहीं खुली');continue}
+          checkEnd(Number(l.start)||0,buf.duration,false,flag)
+          if(Math.abs(buf.duration-l.dur)>.35)flag('असली ऑडियो की अवधि अलग')
+          const quiet=MovieTools.silence(buf)
+          if(quiet)flag(quiet)
+          if(l.castId&&l.lip?.length){
+            try{
+              const msg=MovieTools.faceCheck(s,l,R,d.ratio,LS.detail(buf,l.audioId))
+              if(msg)flag(msg)
+            }catch{flag('लिप-सिंक जाँच अधूरी है। होंठों का समय जाँचें।')}
+          }
         }
       }
       return issues
