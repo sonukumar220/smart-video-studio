@@ -534,7 +534,8 @@ const Editor = (() => {
 
   // ---------- playback with WebAudio ----------
   function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
-  function stopAudio() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; }
+  let cancelReview=null;
+  function stopAudio() { cancelReview?.(); sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; }
   async function startSceneAudio(sc, offset, dest, rate = speed, when) {
     const a = ac(), out = [];
     for (const tr of sceneTracks(sc)) {
@@ -765,6 +766,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       </div>
       <div data-word-box hidden>
         <label>शब्द का समय<select data-word-pick style="width:100%;min-height:44px"></select></label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-block:6px">
+          <button type="button" data-review-rate="1" style="min-height:44px;flex:auto">▶ शब्द सुनें</button>
+          <button type="button" data-review-rate="0.5" style="min-height:44px;flex:auto">▶ आधी गति</button>
+        </div>
+        <div data-review-box hidden>
+          <canvas data-word-review width="360" height="220" aria-label="शब्द के साथ चेहरे का प्रीव्यू" style="display:block;width:100%;max-width:360px;background:#213249;border-radius:10px"></canvas>
+          <div class="hint" data-review-clock></div>
+          <div role="status" data-review-note></div>
+          <button type="button" data-review-stop disabled style="min-height:44px;width:100%">प्रीव्यू रोकें</button>
+        </div>
+        <small>दोनों ओर 120 मिलीसेकंड तक की आवाज़ भी सुनें। आधी गति पर आवाज़ भारी लगेगी। वीडियो की गति वही रहेगी।</small>
         <div class="mv-head" style="display:flex;flex-wrap:wrap;gap:6px">
           <button data-word-shift="-20" style="min-height:44px">20 ms पहले</button>
           <button data-word-shift="20" style="min-height:44px">20 ms बाद</button>
@@ -815,6 +827,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     let wordLine,wordRows=[],wordStamp;
     function showWords(line){
       if(wordLine===line&&wordStamp===line?.wordSync)return;
+      cancelReview?.();
+      get('[data-review-box]').hidden=true;
       wordLine=line;wordStamp=line?.wordSync;
       wordRows=R.wordTrack(line)||R.estimateWords(line);
       wordBox.hidden=!wordRows.length;
@@ -825,7 +839,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
-      for(const b of wordBox.querySelectorAll('button'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
+      for(const b of wordBox.querySelectorAll('button:not([data-review-rate]):not([data-review-stop])'))b.disabled=!!L.locked||(!line.wordBackup&&b.hasAttribute('data-word-reset'));
       const pauses=R.pauseEnds(line),button=get('[data-word-pauses]');
       button.disabled=!!L.locked||!pauses;
       button.textContent=pauses?'विराम से अंत मिलाएँ · '+pauses.changes.length+' शब्द':'विराम के लिए बदलाव नहीं';
@@ -922,7 +936,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       get('[data-marks]').innerHTML=times.map(v=>`<button data-at="${v}">◆ ${v.toFixed(2)}s</button>`).join('');
       all('[data-at]').forEach(b=>b.onclick=()=>jump(+b.dataset.at));
     }
-    function jump(v){if(playing)stop();seek(L.start+v);update()}
+    function jump(v){
+      cancelReview?.();
+      get('[data-review-box]').hidden=true;
+      if(playing)stop();
+      seek(L.start+v);update();
+    }
     const pose=(k,v)=>{
       if(getSpec(L)?.atlas&&L.yaw==null)L.yaw=L.angles?.filter(k=>k.t<=local()).at(-1)?.yaw??0;
       Motion.set(L,k,local(),v);L.useRig=true;
@@ -985,7 +1004,94 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if((L.lipMode||'auto')!=='auto')return alert('आवाज़ का स्रोत “अपने डायलॉग” चुनें।');
       voiceSeek(line,.02);
     };
+    // Audition the original line in isolation. Its audio clock is the master.
+    // Only talkState/smoothMouth apply lipOffset, never the audio start.
+    const review=get('[data-word-review]'),reviewBox=get('[data-review-box]');
+    const reviewNote=get('[data-review-note]'),reviewClock=get('[data-review-clock]');
+    const reviewStop=get('[data-review-stop]');
+    function reviewFrame(at){
+      const spec=getSpec(L),human=!!spec?.acc?.premium3dId;
+      const small=['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1','golu_v1','chiku_v1'].includes(spec?.preset);
+      const scale=human ? 2.45 : small ? 1.85 : 1.56;
+      const top=human ? .09 : small ? -.46 : .14;
+      // Follow the performer. Preserve travel in body units so the walk,
+      // including its effect on the jaw and head, stays in phase with export.
+      const k=R.interpKeys(L.keys,at-L.start),ratio=scale/Math.max(.05,k.s);
+      const aspect=ctx.canvas.width/ctx.canvas.height*review.height/review.width;
+      const keys=L.keys.map(p=>({...p,x:.5+(p.x-k.x)*ratio*aspect,
+        y:top+scale+(p.y-k.y)*ratio,s:p.s*ratio}));
+      const face={...L,keys,fadeIn:0,fadeOut:0,hidden:false};
+      R.drawScene(review.getContext('2d'),{...sc,layers:[face],cam:null,fx:{},look:''},at,
+        {transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle});
+    }
+    async function reviewWord(rate){
+      const line=wordLine,index=+wordPick.value,row=wordRows[index];
+      if(!line?.audioId||!row||R.talkState(sc,L,t).line!==line)return;
+      if(playing)stop();
+      cancelReview?.();
+      const id=line.audioId,origin=t;
+      let src,frame;
+      function finish(msg=''){
+        if(cancelReview!==finish)return;
+        cancelReview=null;
+        cancelAnimationFrame(frame);
+        if(src){src.onended=null;try{src.stop()}catch{}src.disconnect()}
+        reviewStop.disabled=true;
+        reviewNote.textContent=msg;
+        reviewBox.hidden=!msg;
+      }
+      cancelReview=finish;
+      const valid=()=>cancelReview===finish&&review.isConnected&&!el.hidden&&!wordBox.hidden&&
+        curPanel==='motion'&&scene()===sc&&sel===L.id&&wordLine===line&&line.audioId===id&&
+        t===origin&&wordPick.value===String(index)&&!playing;
+      reviewBox.hidden=false;
+      review.scrollIntoView({block:"nearest",inline:"nearest"});
+      reviewNote.textContent='आवाज़ खुल रही है…';
+      reviewClock.textContent='';
+      reviewStop.disabled=false;
+      try{
+        const a=ac();
+        if(a.state==='suspended')await a.resume();
+        const buf=await S.audio(id,a);
+        if(!valid())return finish();
+        if(!buf)return finish('इस संवाद की रिकॉर्डिंग नहीं मिली।');
+        const from=Math.max(0,row.t-.12,L.start-line.start);
+        const to=Math.min(buf.duration,line.dur,row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
+        if(!(from<to&&from<row.t+row.d&&to>row.t))return finish('यह शब्द रिकॉर्डिंग या पात्र की अवधि से बाहर है।');
+        const paint=u=>{
+          reviewFrame(line.start+u);
+          reviewClock.textContent=u.toFixed(3)+' s · '+(u<row.t?'पहले':u<row.t+row.d?row.w:'बाद');
+        };
+        paint(from);
+        src=a.createBufferSource();
+        src.buffer=buf;
+        src.playbackRate.value=rate;
+        const gain=a.createGain();
+        src.connect(gain);gain.connect(a.destination);
+        const start=a.currentTime+.025,end=start+(to-from)/rate;
+        const ramp=Math.min(.004,(end-start)/4);
+        gain.gain.setValueAtTime(0,start);
+        gain.gain.linearRampToValueAtTime(1,start+ramp);
+        gain.gain.setValueAtTime(1,end-ramp);
+        gain.gain.linearRampToValueAtTime(0,end);
+        src.onended=()=>finish(valid()?('प्रीव्यू पूरा · '+row.w+' · '+rate+'×'):'');
+        src.start(start,from,to-from);
+        reviewNote.textContent=row.w+' · '+rate+'×';
+        const tick=()=>{
+          if(!valid())return finish();
+          try{
+            const u=from+Math.max(0,a.currentTime-start)*rate;
+            if(u<to){paint(u);frame=requestAnimationFrame(tick)}
+          }catch{finish('प्रीव्यू नहीं खुला।')}
+        };
+        frame=requestAnimationFrame(tick);
+      }catch{finish('आवाज़ नहीं चली। रिकॉर्डिंग जाँचें और फिर दबाएँ।')}
+    }
+    all('[data-review-rate]').forEach(b=>b.onclick=()=>reviewWord(+b.dataset.reviewRate));
+    reviewStop.onclick=()=>cancelReview?.('प्रीव्यू रोका गया।');
     wordPick.onchange=()=>{
+      cancelReview?.();
+      reviewBox.hidden=true;
       const row=wordRows[+wordPick.value];
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
@@ -1806,6 +1912,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
   }
 
   function panel(name, keep) {
+    cancelReview?.();
     if (['collection','director','motion'].includes(name) && playing) stop();
     const el = q('.ed-panel');
     if(!keep && innerWidth<900 && name!=='motion' && name!=='collection')
