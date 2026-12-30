@@ -346,7 +346,28 @@
           let a0 = 1e9, b0 = 1e9, a1 = -1, b1 = -1; for (const r of rigid[b]) { a0 = Math.min(a0, r[0]); b0 = Math.min(b0, r[1]); a1 = Math.max(a1, r[2]); b1 = Math.max(b1, r[3]); }
           a0 = Math.max(0, a0 - 1); b0 = Math.max(0, b0 - 1); a1 = Math.min(cw, a1 + 1); b1 = Math.min(chh, b1 + 1);
           const rc = mk(a1 - a0, b1 - b0), rx = rc.getContext('2d');
-          for (const r of rigid[b]) { const sx = Math.max(0, r[0] - 1), sy = Math.max(0, r[1] - 1), ex = Math.min(cw, r[2] + 1), ey = Math.min(chh, r[3] + 1); rx.drawImage(src, sx, sy, ex - sx, ey - sy, sx - a0, sy - b0, ex - sx, ey - sy); }
+          // A separate canvas copy per mesh cell can exhaust native renderers.
+          // Adjacent 1px borders deliberately overlap. Split the regular grid
+          // into four non-overlapping sets to retain every alpha blend.
+          if (Number.isInteger(g) && g >= 2 && rigid[b].length > 4) {
+            for (let group = 0; group < 4; group++) {
+              let used = false;
+              rx.beginPath();
+              for (const [x, y, u, v] of rigid[b]) {
+                if (((x / g & 1) + 2 * (y / g & 1)) !== group) continue;
+                rx.rect(x - a0 - 1, y - b0 - 1, u - x + 2, v - y + 2);
+                used = true;
+              }
+              if (!used) continue;
+              rx.save();
+              rx.clip();
+              rx.drawImage(src, -a0, -b0);
+              rx.restore();
+            }
+            rx.beginPath();
+          } else {
+            for (const r of rigid[b]) { const sx = Math.max(0, r[0] - 1), sy = Math.max(0, r[1] - 1), ex = Math.min(cw, r[2] + 1), ey = Math.min(chh, r[3] + 1); rx.drawImage(src, sx, sy, ex - sx, ey - sy, sx - a0, sy - b0, ex - sx, ey - sy); }
+          }
           out[b] = { cv: rc, x: x0 + a0, y: y0 + b0 };
         } return out; };
       const rigidCv = cutRigid(cv), cuts = cutCv.map(c => c ? { canvas: c, rigid: cutRigid(c) } : null);
@@ -469,9 +490,21 @@
     for (const [id, parent] of PARTS) { const part = rig.parts[id]; if (!part) continue; const pm = parent === 'body' ? body : M[parent] || body; M[id] = mul(pm, local(part.pivot, pose.p[id] || {}, id === 'torso' ? pose.root.sy : 1)); }
     return M;
   }
+  // Native drawCanvas replays recorded commands, so record one raster
+  // draw first. putImageData alone may be absent from the replay.
+  const copies = new WeakMap();
+  function recorded(canvas) {
+    let copy = copies.get(canvas);
+    if (!copy) {
+      copy = mk(canvas.width,canvas.height);
+      copy.getContext('2d').drawImage(canvas,0,0);
+      copies.set(canvas,copy);
+    }
+    return copy;
+  }
   function drawLayer(ctx, L, MB, src) {
     src = src || L; const SC = src.canvas;
-    for (const b in src.rigid) { const r = src.rigid[b], m = MB[b]; ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.drawImage(r.cv, r.x, r.y); ctx.restore(); }
+    for (const b in src.rigid) { const r = src.rigid[b], m = MB[b]; ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); if (NODE && ctx.drawCanvas) ctx.drawCanvas(recorded(r.cv), r.x, r.y); else ctx.drawImage(r.cv, r.x, r.y); ctx.restore(); }
     if (!L.tris.length) return;
     const P = new Float64Array(L.verts.length * 2).fill(NaN);
     const pos = q => { if (P[q * 2] === P[q * 2]) return; const v = L.verts[q]; let X = 0, Y = 0; for (const [b, wt] of v.w) { const m = MB[b]; X += wt * (m[0] * v.x + m[2] * v.y + m[4]); Y += wt * (m[1] * v.x + m[3] * v.y + m[5]); } P[q * 2] = X; P[q * 2 + 1] = Y; };
@@ -489,7 +522,11 @@
       ctx.transform(a, b, c, d, e, f);
       const sx = Math.min(s0.x, s1.x, s2.x) - L.x - 1, sy = Math.min(s0.y, s1.y, s2.y) - L.y - 1, sw = Math.max(s0.x, s1.x, s2.x) - L.x + 1 - sx, sh = Math.max(s0.y, s1.y, s2.y) - L.y + 1 - sy;
       const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(SC.width, sx + sw) - cx0, ch = Math.min(SC.height, sy + sh) - cy0;
-      if (cw > 0 && ch > 0) ctx.drawImage(SC, cx0, cy0, cw, ch, L.x + cx0, L.y + cy0, cw, ch);
+      if (cw > 0 && ch > 0) {
+        // Avoid retaining a full source snapshot for each small triangle.
+        if (NODE && ctx.drawCanvas) ctx.drawCanvas(recorded(SC), cx0, cy0, cw, ch, L.x + cx0, L.y + cy0, cw, ch);
+        else ctx.drawImage(SC, cx0, cy0, cw, ch, L.x + cx0, L.y + cy0, cw, ch);
+      }
       ctx.restore();
     }
   }
