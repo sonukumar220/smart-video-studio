@@ -5,12 +5,25 @@ const src=s.slice(s.indexOf(' const bookmarkKey='),s.indexOf(' const pack=',s.in
 let raw=null,allow=true,fail=false,unreadable=false
 const localStorage={getItem(){if(unreadable)throw Error();return raw},setItem(k,v){if(fail)throw Error();raw=v},removeItem(){raw=null}}
 function tab(jobs=[]){
- const ctx={document:{createElement:()=>({style:{}})},saved:{after(){}},jobs,localStorage,confirm:()=>allow,status:{},busy:false,
+ const ctx={list:{children:jobs.map(()=>({querySelector:()=>null}))},document:{createElement:()=>({style:{}})},saved:{after(){}},jobs,localStorage,confirm:()=>allow,status:{},busy:false,
  perScene:{checked:false},zipMode:{value:'0'},load:()=>['a','b','dub','empty','bad'].map(id=>({id,movieDub:id==='dub',title:'title '+id})),
  SVSStore:{async loadDoc(id){if(id==='bad')throw Error();return {scenes:id==='empty'?[]:[{}],ratio:'16:9'}}}}
- return vm.runInNewContext(src+';function draw(){listState()}draw();({keepList,recallList,forgetList,status,jobs,perScene,zipMode})',ctx)
+ return vm.runInNewContext(src+';function draw(){listState()}draw();({moveBatch,setBusy:v=>busy=v,keepList,recallList,forgetList,status,jobs,perScene,zipMode})',ctx)
 }
 ;(async()=>{
+ const a={id:'a',checkpoints:new Map([[1,'url']])},b={id:'b',done:true,parts:['kept']}
+ const order=tab([a,b])
+ order.moveBatch(a,-1);order.moveBatch(b,1);order.moveBatch({},1);order.moveBatch(b,-2)
+ order.setBusy(true);order.moveBatch(a,1);order.setBusy(false)
+ assert.deepEqual(order.jobs,[a,b])
+ order.moveBatch(b,-1)
+ assert.equal(order.jobs[0],b);assert.equal(order.jobs[1],a)
+ assert.equal(order.jobs[1].checkpoints.get(1),'url');assert.equal(order.jobs[0].parts[0],'kept')
+ order.keepList.onclick()
+ const restored=tab();await restored.recallList.onclick()
+ assert.deepEqual(restored.jobs.map(j=>j.id),['b','a'])
+ order.moveBatch(b,1);assert.deepEqual(order.jobs,[a,b])
+ raw=null
  const t=tab([{id:'b',raw:'private',title:'private',file:'file',parts:['url']},{id:'a'}])
  t.perScene.checked=true;t.zipMode.value='512';t.keepList.onclick()
  const original=raw

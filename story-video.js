@@ -1053,6 +1053,17 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   }catch{status.textContent='पिछली सूची नहीं खुली। अपनी सेव की हुई फ़ाइलें जाँचें।'}
   finally{busy=false;draw()}
  };
+ function moveBatch(job,delta){
+  if(busy||![-1,1].includes(delta))return;
+  const from=jobs.indexOf(job),to=from+delta;
+  if(from<0||to<0||to>=jobs.length)return;
+  jobs.splice(from,1);jobs.splice(to,0,job);
+  draw();
+  status.textContent='वीडियो अब '+(to+1)+' / '+jobs.length+' पर है। ZIP भी इसी क्रम में बनेगी। नया क्रम रखने के लिए बैच सूची सहेजें।';
+  const row=list.children[to];
+  const forward=row.querySelector('[data-move="'+delta+'"]');
+  (forward?.disabled?row.querySelector('[data-move="'+(-delta)+'"]'):forward)?.focus();
+ }
  const pack=document.createElement('button');pack.type='button';pack.textContent='तैयार MP4 एक ZIP में डाउनलोड करें';batch.after(pack);
  function openBatch(id){
   // A warm editor may emit movie-open inside the same hashchange. Wait until all abort handlers finish.
@@ -1159,7 +1170,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   const groups=[],single=[],encoder=new TextEncoder();
   let group=null;
   for(const [i,p] of items.entries()){
-   const name=encoder.encode((i+1)+'-'+p.name),bytes=p.blob.size+76+2*name.length;
+   const name=encoder.encode(String(i+1).padStart(String(items.length).length,'0')+'-'+p.name),bytes=p.blob.size+76+2*name.length;
    if(name.length>65535||bytes+22>limit){single.push(i+1);group=null;continue}
    if(!group||group.bytes+bytes>limit||group.items.length>=65534){
     group={items:[],bytes:22};groups.push(group)
@@ -1224,7 +1235,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
 
  function draw(){
   list.replaceChildren();
-  for(const job of jobs){
+  for(const [pos,job] of jobs.entries()){
    const row=document.createElement('li');
    row.style.margin='12px 0';
    row.textContent=job.title+' · '+job.count+' सीन · '+job.ratio+' · '+(job.track||job.file?.name||(job.demo?'नमूना':'कैप्शन'))+' · '+(job.error||job.state||'बाकी')+' ';
@@ -1234,6 +1245,17 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    showRecovery(job,row);
    for(const p of job.parts||[]){const a=document.createElement('a');a.style.cssText='display:block;color:#82e7ff;padding:8px';a.href=p.url;a.download=p.name;a.textContent='डाउनलोड • '+p.name;row.append(a)}
    if(!busy){
+    if(jobs.length>1){
+     for(const delta of [-1,1]){
+      const b=document.createElement('button'),up=delta<0;
+      b.type='button';b.dataset.move=String(delta);
+      b.textContent=up?'↑ ऊपर':'↓ नीचे';
+      b.setAttribute('aria-label','वीडियो '+(pos+1)+(up?' ऊपर':' नीचे')+' ले जाएँ');
+      b.style.cssText='min-height:44px;min-width:64px;margin:4px';
+      b.disabled=up?pos===0:pos===jobs.length-1;
+      b.onclick=()=>moveBatch(job,delta);row.append(b);
+     }
+    }
     const remove=document.createElement('button');remove.type='button';remove.textContent='सूची से हटाएँ';
     remove.onclick=()=>{if(!job.id&&!confirm('यह कहानी अभी सेव नहीं हुई। सूची से हटाएँ?'))return;
      if(job.checkpoints?.size&&!confirm('अधूरी फ़िल्म के डाउनलोड लिंक इस सूची से हटाएँ?'))return;

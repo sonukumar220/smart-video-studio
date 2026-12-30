@@ -40,6 +40,12 @@ assert [z.read(f) for f in z.namelist()]==[('part'+str(n)).encode() for n in ids
  }
  zipMode.value=0;draw();await pack.onclick()
  assert.equal(links.at(-1).download,'Smart-Videos.zip')
+ jobs.splice(0,jobs.length,{parts:[parts[2]]},{parts:[parts[0],parts[1],...Array(7).fill(parts[0])]})
+ draw();await pack.onclick()
+ execFileSync('python3',['-c',`import zipfile,io,sys
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+assert z.testzip() is None and z.namelist()==sorted(z.namelist())
+assert [z.read(f) for f in z.namelist()]==[b'part3',b'part1',b'part2']+[b'part1']*7`],{input:Buffer.from(await links.at(-1).href.arrayBuffer())})
  console.log('ZIP: size limits, cancellation, retry, Hindi names, CRC, byte equality and single archive passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
