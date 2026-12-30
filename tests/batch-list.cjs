@@ -28,6 +28,7 @@ function tab(jobs=[]){
  t.perScene.checked=true;t.zipMode.value='512';t.keepList.onclick()
  const original=raw
  assert.deepEqual(JSON.parse(raw),{ids:['b','a'],perScene:true,zip:'512'})
+ t.zipMode.value='128';t.keepList.onclick();const phone=tab();await phone.recallList.onclick();assert.equal(phone.zipMode.value,'128');raw=original
  const next=tab();await next.recallList.onclick()
  assert.deepEqual(next.jobs.map(j=>j.id),['b','a']);assert.equal(next.perScene.checked,true);assert.equal(next.zipMode.value,'512')
  assert.equal(next.jobs[0].title,'title b');assert(!next.jobs[0].done)

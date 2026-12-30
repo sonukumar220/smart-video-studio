@@ -46,6 +46,24 @@ assert [z.read(f) for f in z.namelist()]==[('part'+str(n)).encode() for n in ids
 z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
 assert z.testzip() is None and z.namelist()==sorted(z.namelist())
 assert [z.read(f) for f in z.namelist()]==[b'part3',b'part1',b'part2']+[b'part1']*7`],{input:Buffer.from(await links.at(-1).href.arrayBuffer())})
+ const big={name:'बड़ी.mp4',url:'blob:large',blob:{size:128000001}}
+ jobs.splice(0,jobs.length,{parts:[parts[0],big,parts[1],parts[2]]})
+ zipMode.value='128';draw()
+ assert.equal(pack.hidden,true)
+ const [info,first,direct,last]=zipList.children
+ assert.match(info.textContent,/4 MP4 में से 1/);assert.match(first.textContent,/MP4 1 •/)
+ assert.equal(direct.href,big.url);assert.equal(direct.download,'2-बड़ी.mp4')
+ assert.match(last.textContent,/MP4 3–4/)
+ for(const [button,nums] of [[first,[1]],[last,[3,4]]]){
+  await button.onclick()
+  execFileSync('python3',['-c',`import zipfile,io,sys
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+assert z.testzip() is None and z.namelist()==[str(i)+'-कहानी.mp4' for i in ${JSON.stringify(nums)}]`],{input:Buffer.from(await links.at(-1).href.arrayBuffer())})
+ }
+ jobs[0].parts=[big,big];draw()
+ assert.equal(zipList.children.length,3);assert.equal(zipList.children[2].download,'2-बड़ी.mp4')
+ zipMode.value='512';draw();assert.equal(pack.hidden,false);assert.equal(zipList.children.length,0)
+ assert.match(pack.textContent,/2 MP4 • 257 MB/)
  console.log('ZIP: size limits, cancellation, retry, Hindi names, CRC, byte equality and single archive passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

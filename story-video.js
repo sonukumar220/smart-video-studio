@@ -1018,7 +1018,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   if(raw===null)return null;
   const b=JSON.parse(raw);
   if(!Array.isArray(b?.ids)||!b.ids.length||!b.ids.every(id=>typeof id==='string'&&id.length)||
-     typeof b.perScene!=='boolean'||!['0','512','1024'].includes(b.zip))throw Error('invalid batch');
+     typeof b.perScene!=='boolean'||!['0','128','512','1024'].includes(b.zip))throw Error('invalid batch');
   return b;
  }
  function listState(){
@@ -1180,7 +1180,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  const zipMode=document.createElement('select'),zipLabel=document.createElement('label'),zipList=document.createElement('div'),cancelZip=document.createElement('button');
  zipLabel.style.cssText='display:block;margin:12px 0';
  zipLabel.append('ZIP का आकार ',zipMode);
- for(const [value,label] of [[0,'एक ZIP • बड़ी सूची अपने आप बाँटें'],[512,'फ़ोन • 512 MB'],[1024,'1 GB']]){
+ for(const [value,label] of [[0,'एक ZIP • बड़ी सूची अपने आप बाँटें'],[128,'फ़ोन • 128 MB'],[512,'फ़ोन • 512 MB'],[1024,'1 GB']]){
   const opt=document.createElement('option');opt.value=value;opt.textContent=label;zipMode.append(opt);
  }
  cancelZip.type='button';cancelZip.textContent='ZIP बनाना रोकें';cancelZip.hidden=true;
@@ -1195,7 +1195,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    const name=encoder.encode(String(i+1).padStart(String(items.length).length,'0')+'-'+p.name),bytes=p.blob.size+76+2*name.length;
    if(name.length>65535||bytes+22>limit){single.push(i+1);group=null;continue}
    if(!group||group.bytes+bytes>limit||group.items.length>=65534){
-    group={items:[],bytes:22};groups.push(group)
+    group={first:i+1,items:[],bytes:22};groups.push(group)
    }
    group.items.push({blob:p.blob,name});group.bytes+=bytes
   }
@@ -1207,17 +1207,36 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   const {groups,single}=planZip(all,+zipMode.value*1000000||4294967294);
   pack.hidden=groups.length!==1||!!single.length;pack.disabled=busy;
   pack.onclick=()=>downloadZip(groups[0],0,1);
+  if(!all.length)return;
+  const sizeLabel=n=>Math.ceil(n/1000000)+' MB';
+  if(!pack.hidden){
+   pack.textContent='एक ZIP डाउनलोड करें • '+all.length+' MP4 • '+sizeLabel(groups[0].bytes);
+   return;
+  }
   if(single.length){
    const info=document.createElement('p');
-   info.textContent='चुनी सीमा से बड़ी MP4 क्रमांक '+single.join(', ')+' को नीचे अलग डाउनलोड करें या बड़ी सीमा चुनें।';
+   info.textContent=all.length+' MP4 में से '+single.length+' चुनी सीमा में नहीं समातीं। इन्हें नीचे अलग डाउनलोड करें।';
    zipList.append(info)
   }
-  if(!pack.hidden||!all.length)return;
-  groups.forEach((group,i)=>{
-   const b=document.createElement('button');b.type='button';b.disabled=busy;
-   b.textContent='ZIP '+(i+1)+' / '+groups.length+' • '+group.items.length+' MP4 • '+Math.ceil(group.bytes/1000000)+' MB';
-   b.onclick=()=>downloadZip(group,i,groups.length);zipList.append(b)
-  })
+  // Keep direct downloads interleaved with the archives in queue order.
+  let i=0;
+  for(let n=1;n<=all.length;){
+   const group=groups[i];
+   if(group?.first===n){
+    const index=i++,last=n+group.items.length-1;
+    const b=document.createElement('button');b.type='button';b.disabled=busy;
+    b.style.cssText='display:block;min-height:44px;margin:6px 0;white-space:normal';
+    b.textContent='ZIP '+(index+1)+' / '+groups.length+' • MP4 '+n+(last===n?'':'–'+last)+' • '+sizeLabel(group.bytes);
+    b.onclick=()=>downloadZip(group,index,groups.length);zipList.append(b);
+    n=last+1;
+   }else{
+    const p=all[n-1],a=document.createElement('a');
+    a.href=p.url;a.download=String(n).padStart(String(all.length).length,'0')+'-'+p.name;
+    a.style.cssText='display:block;min-height:44px;padding:10px 0;color:#82e7ff;overflow-wrap:anywhere';
+    a.textContent='अलग MP4 '+n+' डाउनलोड करें • '+sizeLabel(p.blob.size)+' • '+p.name;
+    zipList.append(a);n++;
+   }
+  }
  }
  async function downloadZip(group,index,count){
   if(busy||!group)return;
