@@ -137,7 +137,7 @@
   function drawScene(t) { const c = $('#bc-scene'); renderScene(c.getContext('2d'), st.scene, st.sceneRigs, st.sceneBg, t); $('#bc-scene-t').textContent = t.toFixed(1) + ' / ' + st.scene.dur + ' सेकंड'; }
   async function loadSample() {
     say('नमूना सीन लोड हो रहा है…');
-    const [specs, scene] = await Promise.all([fetch('assets/user-chars/rigs.json').then(r => r.json()), fetch('assets/user-chars/sample-scene.json').then(r => r.json())]);
+    const [specs, scene] = await Promise.all([fetch('assets/user-chars/rigs.json').then(r => r.json()), fetch('assets/user-chars/sample-scene.json?v=feet2').then(r => r.json())]);
     st.savedRigs = specs; st.scene = scene; st.sceneRigs = await rigsFromSpecs(specs); st.sceneBg = await loadImg(scene.bg);
     $('#bc-bg').value = scene.bg; drawScene(0); renderCastList(); say('✅ 15 सेकंड का नमूना तैयार: 3 पात्र, बोलना + हाथ के इशारे, चलना, सिर हिलाना, पलक, हल्का कैमरा।');
     return true;
