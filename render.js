@@ -1036,13 +1036,48 @@
     if(!line&&reaction?.target===L)return reaction.mood;
     return cue?.expr||lineExpr(line)||L.expr||'neutral';
   }
+  // Facial accents follow the word index even after its timing is corrected.
+  // Keep these independent of hand gestures, jaw keys and listener reactions.
+  const faceMoods=['happy','sad','angry','surprised','thinking','neutral'];
+  function wordFaces(line){
+    const track=line?.wordFaces;
+    if(!line?.audioId||track?.id!==line.audioId||track.text!==line.text||!Array.isArray(track.keys))return [];
+    return track.keys.filter(k=>Number.isInteger(k?.i)&&k.i>=0&&faceMoods.includes(k.mood));
+  }
+  function setWordFace(line,i,mood){
+    if(!line?.audioId||!Number.isInteger(i)||!(wordTrack(line)||estimateWords(line))[i])return false;
+    if(mood!=='clear'&&!faceMoods.includes(mood))return false;
+    const keys=wordFaces(line).filter(k=>k.i!==i);
+    if(mood!=='clear')keys.push({i,mood});
+    if(keys.length)line.wordFaces={id:line.audioId,text:line.text,keys:keys.sort((a,b)=>a.i-b.i)};
+    else delete line.wordFaces;
+    return true;
+  }
+  // Centre the existing 200 ms blend on each word boundary. Sample within
+  // the active line so an accent never anticipates a different speaker.
+  function faceIntervals(line){
+    const keys=wordFaces(line);
+    if(!keys.length)return [];
+    const rows=wordTrack(line)||estimateWords(line);
+    return keys.filter(k=>rows[k.i]).map(k=>{
+      const r=rows[k.i];
+      return {start:r.t-.1,end:r.t+r.d-.1,mood:k.mood};
+    });
+  }
   // A short trailing window keeps keyed moods causal and seek-independent.
   // A cue can change while the previous expression is still settling.
   function faceWeights(scene,L,t){
     const weights={joy:0,sorrow:0,anger:0,surprise:0,thought:0};
+    let previous,intervals;
     for(let i=0;i<11;i++){
       const u=Math.max(L.start,t-.02*i),ts=talkState(scene,L,u);
-      const mood=actingFace(scene,L,u,ts,cueAt(L,u-L.start),reactionAt(scene,u));
+      let mood;
+      if(ts.line?.wordFaces&&L.eyeAct!==false){
+        if(previous!==ts.line){previous=ts.line;intervals=faceIntervals(previous)}
+        const at=u-previous.start-(+L.lipOffset||0)/1000;
+        mood=intervals.find(r=>at>=r.start&&at<r.end)?.mood;
+      }
+      mood??=actingFace(scene,L,u,ts,cueAt(L,u-L.start),reactionAt(scene,u));
       const k=['happy','love','laugh'].includes(mood)?'joy':
         ['sad','cry','shy'].includes(mood)?'sorrow':
         ['scared','surprised'].includes(mood)?'surprise':
@@ -1690,7 +1725,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,setWordFace,dialoguePose,editGrip,gripState,wordTrack,estimateWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

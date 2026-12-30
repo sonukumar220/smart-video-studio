@@ -664,6 +664,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       return [[...Motion.groups[0].flatMap(x=>x[0]==='gaze'&&L.humanMotion?[[x[0],'नज़र बाएँ / दाएँ',-100,100],['gazeY','नज़र नीचे / ऊपर',-100,100]]:[x]),['browLift','भौंहें उठाएँ',-2,3]],...hands];
     }
     const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  const faceLabels={happy:'खुशी',sad:'उदासी',angry:'गुस्सा',surprised:'हैरानी',thinking:'सोच',neutral:'सामान्य'};
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -795,6 +796,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <button type="button" data-word-act="nod" style="min-height:44px">सिर हिलाएँ</button>
           <button type="button" data-word-act="clear" style="min-height:44px">इशारा हटाएँ</button>
           </div><small>हाथ का इशारा खाली हाथ से खड़े होकर बोलते समय दिखेगा। आपकी तय मुद्रा पहले लागू होगी।</small></div>`:''}
+        ${(premium&&L.humanMotion&&L.autoGesture||['sheru_v1','tara_v1','moti_v1','kesar_v1','deepu_v1'].includes(getSpec(L)?.preset)&&
+            (L.useRig||sc.charStyle==='volume'||(!sc.charStyle&&doc.charStyle==='volume')))&&L.eyeAct!==false?`
+          <div role="group" aria-label="शब्द पर चेहरे का भाव">
+            <p data-face-caption role="status"></p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px">
+            ${Object.entries({...faceLabels,clear:'भाव हटाएँ'}).map(([id,name])=>`<button type="button" style="min-height:44px" data-word-face="${id}">${name}</button>`).join('')}
+            </div>
+            <small>भाव केवल चुने शब्द पर लगेगा। “भाव हटाएँ” से संवाद का पहले वाला भाव लौटेगा।</small>
+          </div>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
       <label>होंठ की मुद्रा कितनी देर रखें
@@ -835,7 +845,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(wordBox.hidden)return;
       const actions=new Map(R.wordActions(line).filter(Boolean).map(k=>[k.i,k.mode]));
       const labels={L:'बायाँ हाथ',R:'दायाँ हाथ',nod:'सिर'};
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:''),String(i))));
+      const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(labels[actions.get(i)]?' · '+labels[actions.get(i)]:'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
@@ -908,6 +919,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const vals=Motion.sample(L,local());
       const sound=R.talkState(sc,L,t);
       waveDraw(sound.line);
+      showWordFace();
       const activeKey=sound.manual&&R.lipKeyAt(sound.line,t-sound.line.start-offset());
       get('[data-sound-pos]').textContent=sound.line?.audioId?
         (t-sound.line.start-(+L.lipOffset||0)/1000).toFixed(2)+' s · '+(activeKey?'अपना · '+R.lipHold(activeKey)+' ms':'ऑटो'):'अपना डायलॉग चुनें';
@@ -1095,6 +1107,30 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const row=wordRows[+wordPick.value];
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
+    function showWordFace(){
+      const caption=get('[data-face-caption]');
+      if(!caption||wordBox.hidden)return;
+      const i=+wordPick.value,row=wordRows[i];
+      if(!row)return;
+      const mood=R.wordFaces(wordLine).find(k=>k.i===i)?.mood;
+      caption.textContent='“'+row.w+'” पर भाव · '+(faceLabels[mood]||'संवाद के अनुसार');
+      all('[data-word-face]').forEach(b=>{
+        const active=mood===b.dataset.wordFace;
+        b.disabled=!!L.locked||(!mood&&b.dataset.wordFace==='clear');
+        b.setAttribute('aria-pressed',String(active));
+        b.style.outline=active?'2px solid #58e6cb':'';
+      });
+    }
+    all('[data-word-face]').forEach(b=>b.onclick=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],mood=b.dataset.wordFace;
+      if(L.locked||!row||!line?.audioId||R.talkState(sc,L,t).line!==line)return;
+      const pos=line.start+offset()+row.t+row.d*.5;
+      if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){
+        wordNote.textContent='इस समय पात्र या संवाद उपलब्ध नहीं है।';return;
+      }
+      if(R.wordFaces(line).some(k=>k.i===i&&k.mood===mood))return;
+      dirty(()=>{if(R.setWordFace(line,i,mood))t=pos},false);
+    });
     all('[data-word-act]').forEach(b=>b.onclick=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],mode=b.dataset.wordAct;
       if(!line||!row||L.locked||R.talkState(sc,L,t).line!==line)return;
