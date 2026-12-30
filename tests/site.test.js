@@ -87,7 +87,7 @@ for (const style of Object.keys(C.QSTYLES)) for (const ratio of ['16:9', '9:16',
 }
 const d = C.buildDoc(sc, o, { PU, R });
 ok(d.cast.find(c => c.name === 'शेरू').rig.kind === 'dog', 'dog from name');
-ok(d.cast.find(c => c.name === 'दादा जी').rig.preset === 'desi_dada', 'desi preset for दादा');
+ok(Number.isInteger(d.cast.find(c => c.name === 'दादा जी').rig.gaonInk), 'painted village character for दादा');
 ok(d.cast.every(c => c.voice && c.voice.name), 'every cast has a voice');
 ok(d.scenes[0].layers.some(l => l.kind === 'text' && l.text === sc.title), 'title card on scene 1');
 ok(d.scenes[1].trans.type !== 'none' && d.scenes[0].trans.type === 'none', 'transitions between scenes');

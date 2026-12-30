@@ -2202,7 +2202,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>🎨 स्टाइल<select data-r="style"><option value="">प्रोजेक्ट जैसा (${PU.STYLES[doc.charStyle || '25d']})</option>${opt(PU.STYLES, r.style)}</select></label>
         <label>प्रकार<select data-r="kind">${opt(PU.KINDS, r.kind)}</select></label>
         <p class="hint">🧩 तैयार कैरेक्टर (एक टैप में पूरा रूप):</p>
-        <div class="presets">${Object.entries(PU.PRESETS).map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
+        <div class="presets">${Object.entries(PU.PRESETS).filter(([k, p]) => p.kind !== 'human').map(([k, p]) => `<button data-preset="${k}" class="${r.preset === k ? 'on' : ''}">${p.label}</button>`).join('')}</div>
         <div class="row"><button data-blib>📚 मेरी लाइब्रेरी में सेव</button></div>
         ${lib().length ? `<p class="hint">📚 मेरी लाइब्रेरी (हर प्रोजेक्ट में):</p><div class="presets">${lib().map((x, i) => `<button data-lib="${i}">${esc(x.name)}</button>`).join('')}</div>` : ''}
       </details>`;
