@@ -216,7 +216,33 @@ function pictureCheck(blob,signal,expected){
   v.src=url
  })
 }
-return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
+// Older recorders return a boolean instead of a per-frame report.
+async function inspectClip(blob,duration,expectAudio,signal,stale,checkPicture){
+ const result=await checkPicture(blob,signal,duration)
+ const proof=typeof result==='boolean'?{ok:result,samples:[],reason:result?'':'फ़्रेम नहीं खुला'}:result
+ if(!proof.ok||stale())return proof
+ const format=await SVSJoin.codecs?.(blob)
+ if(expectAudio&&!format?.soun){
+  const reason=format?'ऑडियो ट्रैक गायब है':'ऑडियो ट्रैक की पुष्टि नहीं हुई'
+  return {...proof,format,ok:false,reason}
+ }
+ return {...proof,format}
+}
+// First attempt and manual retry must meet the same playback and timing checks.
+async function joinChecked(parts,total,expectAudio,signal,stale,tell,checkPicture){
+ const blob=await SVSJoin.join(parts,signal,(n,count)=>tell('MP4 जोड़ रहे हैं • '+n+' / '+count))
+ if(stale())return
+ tell('जुड़ी MP4 के फ़्रेम और आवाज़ जाँच रहे हैं…')
+ const proof=await inspectClip(blob,total,expectAudio,signal,stale,checkPicture)
+ if(stale())return
+ if(!proof.ok)throw Error('जुड़ी फ़ाइल में '+proof.reason)
+ // Several tolerable chapter shortfalls can add up to a missing ending.
+ const timing=await SVSJoin.timing(blob,signal,total)
+ if(stale())return
+ if(!timing?.ok)throw Error('जुड़ी MP4 • '+(timing?.reason||'वीडियो और ऑडियो का समय सत्यापित नहीं हुआ'))
+ return {blob,dark:proof.samples.some(f=>f.dark)}
+}
+return {joinChecked,inspectClip,pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,progress}
 })()
 ;(function(){
  const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t
@@ -404,18 +430,6 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   const groups=MovieTools.chapters(d.scenes,separate?0:res==='4k'?30:65)
   // Match the editor's padded audio layout, including silent scenes in a voiced movie.
   const expectAudio=d.scenes.some(s=>s.voice?.assetId||s.music?.assetId||s.lines?.some(l=>l.audioId))
-  // Older recorders return a boolean instead of a per-frame report.
-  async function inspectClip(blob,duration){
-   const result=await checkPicture(blob,signal,duration)
-   const proof=typeof result==='boolean'?{ok:result,samples:[],reason:result?'':'फ़्रेम नहीं खुला'}:result
-   if(!proof.ok||stale())return proof
-   const format=await SVSJoin.codecs?.(blob)
-   if(expectAudio&&!format?.soun){
-    const reason=format?'ऑडियो ट्रैक गायब है':'ऑडियो ट्रैक की पुष्टि नहीं हुई'
-    return {...proof,format,ok:false,reason}
-   }
-   return {...proof,format}
-  }
   const rendered=[]
   let reused=0,notSaved=0,skipWrites=false
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
@@ -447,7 +461,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     if(stale())return
     if(blob?.size){
       tell('सेव भाग '+(j+1)+' की जाँच…')
-      proof=await inspectClip(blob,g.sec)
+      proof=await MovieTools.inspectClip(blob,g.sec,expectAudio,signal,stale,checkPicture)
       if(stale())return
       const usable=proof.ok&&(await SVSJoin.timing?.(blob,signal,g.sec))?.ok!==false
       if(stale())return
@@ -469,7 +483,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
       if(!blob?.size||!blob.type.startsWith('video/mp4'))throw Error('MP4 नहीं बनी')
     }
     tell('भाग '+(j+1)+' के वीडियो फ़्रेम जाँच रहे हैं…')
-    if(fresh)proof=await inspectClip(blob,g.sec)
+    if(fresh)proof=await MovieTools.inspectClip(blob,g.sec,expectAudio,signal,stale,checkPicture)
     if(stale())return
     const format=proof.format
     const timing=fresh&&proof.ok?await SVSJoin.timing?.(blob,signal,g.sec):null
@@ -508,23 +522,19 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
    if(rendered.length>1){
     let combined
     try{
-     combined=await SVSJoin.join(rendered,signal,(n,total)=>tell('MP4 जोड़ रहे हैं • '+n+' / '+total))
+     const result=await MovieTools.joinChecked(rendered,total,expectAudio,signal,stale,tell,checkPicture)
      if(stale())return
-     const proof=await inspectClip(combined,total)
-     if(!proof.ok)throw Error('जुड़ी फ़ाइल में '+proof.reason)
-     if(stale())return
-     // Each part can be just inside the stop tolerance while their sum
-     // misses the ending. Check the actual joined tracks before replacing
-     // verified individual downloads or adding the full file to the ZIP.
-     const timing=await SVSJoin.timing(combined,signal,total)
-     if(stale())return
-     if(!timing?.ok)throw Error('जुड़ी MP4 • '+(timing?.reason||'वीडियो और ऑडियो का समय सत्यापित नहीं हुआ'))
-     if(proof.samples.some(f=>f.dark))message+=' • जुड़ी फ़ाइल में कुछ फ़्रेम काले मिले। प्लेबैक जाँचें।'
+     combined=result.blob
+     if(result.dark)message+=' • जुड़ी फ़ाइल में कुछ फ़्रेम काले मिले। प्लेबैक जाँचें।'
     }catch(e){
      if(stale())return
      combined=null
      const reason=e.message||'भाग नहीं जुड़े'
-     if(batch)batch.splitReason=reason
+     if(batch){
+      batch.splitReason=reason
+      // Keep the original export contract even if the editor changes later.
+      batch.joinTarget={total,expectAudio}
+     }
      message+=' • '+reason+'। अलग भाग डाउनलोड करें।'
     }
     if(stale())return
