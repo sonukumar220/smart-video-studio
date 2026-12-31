@@ -31,5 +31,30 @@ assert.deepStrictEqual(G.speechMotion(2.4, [.6, .5, 0], true, 9), G.speechMotion
 // Website copy carries the same motion (gaon-studio) and cache-bust bumped.
 const studio = fs.readFileSync(path.join(__dirname, '..', 'gaon-studio.js'), 'utf8');
 ok(studio.includes('function speechMotion') && studio.includes('bm.sway'), 'website preview/export uses speechMotion');
-ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('gaon-studio.js?v=smooth1'), 'cache bust');
+ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('gaon-studio.js?v=gesture1'), 'cache bust');
+
+// Gesture variety beyond the two leads: every seed gets a varied, one-sided
+// (outward-only) arm gesture + head tilt while speaking; listener settles.
+for (const seed of [10, 12, 14, 18, 25, 40, 55]) {
+  let armMax = 0, tiltMax = 0; const seen = new Set();
+  for (let t = 0; t < 8; t += 1 / 25) {
+    const m = G.speechMotion(t, [.7, .5, 0], true, seed);
+    ok(m.arm >= 0 && m.arm <= .11, 'arm one-sided and bounded seed ' + seed);
+    armMax = Math.max(armMax, m.arm); tiltMax = Math.max(tiltMax, Math.abs(m.tilt));
+    seen.add(m.arm.toFixed(3));
+  }
+  ok(armMax > .07 && seen.size > 25, 'varied arm gesture seed ' + seed);
+  ok(tiltMax > .008, 'head tilt while speaking seed ' + seed);
+  let idle; for (let t = 0; t < 3; t += 1 / 25) idle = G.speechMotion(t, [0, .5, 0], false, seed + 200);
+  ok(idle.arm < .001 && Math.abs(idle.tilt) < .001, 'listener arm/tilt settled seed ' + seed);
+}
+// Different characters gesture differently (tempo/emphasis mix by seed).
+const seq = seed => Array.from({length: 50}, (_, i) => G.speechMotion(i / 25, [.7, .5, 0], true, seed + 300).arm.toFixed(3)).join(',');
+ok(seq(3) !== seq(5) && seq(5) !== seq(9), 'gesture pattern differs per character');
+// No jerk in arm either: speech onset eases the hand up.
+let p = G.speechMotion(0, [0, .5, 0], false, 77), armStep = 0;
+for (let t = 1 / 25; t < 2; t += 1 / 25) { const m = G.speechMotion(t, [1, .5, 0], true, 77); armStep = Math.max(armStep, Math.abs(m.arm - p.arm)); p = m; }
+ok(armStep < .02, 'arm eases in, no one-frame snap');
+// Browser copy carries the same arm/tilt gesture code as render-kit copy.
+ok(studio.includes('bm.arm') && studio.includes('bm.tilt'), 'website preview/export uses arm+tilt gesture');
 console.log(`✅ body-speech.test.js: ${n} जाँच पास`);

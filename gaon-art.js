@@ -100,8 +100,20 @@ function speechMotion(t,mouth,talking,seed){
  const env=smooth(s+'env',t,talking?1:0,.24);
  const phrase=Math.sin(t*1.7+s*.7),beat=Math.sin(t*2.6+s);
  const gesture=env*(.5+.5*Math.sin(t*1.9+s*1.3))**2;
- return {accent:a,env,gesture,
-  sway:.0015*Math.sin(t*1.2+s)+env*.005*phrase+.002*a*beat,
+ // Gesture variety for every painted character (not just the two leads):
+ // each seed gets its own tempo and emphasis mix, so one character talks
+ // with big hand beats, another with head tilts, another leaning in.
+ // arm is one-sided (>=0, outward/up only): rotating the painted arm slice
+ // inward would open a wedge hole beside the torso. All terms carry env,
+ // so listeners settle to the breathing idle and pauses ease out smoothly.
+ const f1=1.55+((s*7)%5)*.22,f2=1.05+((s*11)%4)*.19;
+ const wArm=.72+((s*13)%5)*.14,wHead=.7+((s*17)%5)*.15;
+ const wave=.5+.5*Math.sin(t*f1+s*1.7),wave2=.5+.5*Math.sin(t*f2+s*3.1);
+ const arm=Math.min(.11,env*wArm*(.018+.045*wave*wave+.026*wave2+.034*a));
+ const tilt=env*wHead*(.016*Math.sin(t*(f2+.45)+s*2.3)+.009*a*beat);
+ const lean=env*.007*Math.sin(t*f2+s*.9);
+ return {accent:a,env,gesture,arm,tilt,lean,
+  sway:.0015*Math.sin(t*1.2+s)+env*.005*phrase+.002*a*beat+lean,
   bob:-.8*Math.sin(t*1.3+s)-env*1.4*gesture,
   dx:env*3*phrase,
   nod:env*(.008*Math.sin(t*2.2+s)+.006*gesture),
@@ -140,10 +152,23 @@ function portrait(c,id,st){
    else{c.rect(boundary+(px-ppx),uu,rr-boundary,500-uu);c.rect(dx,500,rr-ll,bb-500)}
    c.clip();
   }
-  if(bm&&bm.nod&&![28,29,32,33].includes(pp)){
-   const neck=mmy+34;
-   c.save();c.beginPath();c.rect(dx,neck-8,rr-ll,bb-neck+8);c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
-   c.save();c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck);
+  if(bm&&![28,29,32,33].includes(pp)){
+   // Speaking gesture for every painted character: the gesture-side arm
+   // (raised forearm or hanging arm, side = facing dir) is cut as a polygon
+   // slice and rotated outward/up around the shoulder by bm.arm, tied to
+   // speech envelope+accent; head nods/tilts in the same transform family
+   // so eyes/mouth stay attached to the face. Listener: arm=0, exact art.
+   const neck=mmy+34,headRot=bm.nod+(bm.tilt||0),sgn=model[pp][12]||1,edgeX=sgn>0?rr:ll,off=px-ppx;
+   const armPts=[[ppx+sgn*60,mmy+40],[edgeX+sgn*6,mmy+40],[edgeX+sgn*6,mmy+335],[ppx+sgn*104,mmy+335],[ppx+sgn*97,mmy+232],[ppx+sgn*85,mmy+152]];
+   const armPath=begin=>{if(begin!==false)c.beginPath();armPts.forEach(([x,y],i)=>i?c.lineTo(x+off,y):c.moveTo(x+off,y));c.closePath()};
+   c.save();c.beginPath();c.rect(dx,neck-8,rr-ll,bb-neck+8);armPath(false);c.clip('evenodd');
+   c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
+   if(bm.arm>0.0005){
+    c.save();const pivX=ppx+sgn*82+off,pivY=mmy+95;
+    c.translate(pivX,pivY);c.rotate(-sgn*bm.arm);c.translate(-pivX,-pivY);
+    armPath();c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
+   }else{c.save();armPath();c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore()}
+   c.save();c.translate(px,neck);c.rotate(headRot);c.translate(-px,-neck);
    c.beginPath();c.rect(dx,uu,rr-ll,neck+8-uu);c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
   }else c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);
   c.restore();
@@ -151,7 +176,7 @@ function portrait(c,id,st){
  if(talkPose!==idlePose&&env>0&&env<1){drawPose(idlePose,1);drawPose(talkPose,env)}
  else drawPose(pose,1);
  // Head transform: eyes + mouth drawn inside it, anchored to the face.
- if(bm&&bm.nod&&![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck)}
+ if(bm&&![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod+(bm.tilt||0));c.translate(-px,-neck)}
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
    for(const [x,y,rx] of [[ex,ey,12],[fx,fy,pose<4?12:14]]){
