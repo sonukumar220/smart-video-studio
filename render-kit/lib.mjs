@@ -27,8 +27,13 @@ const log = (...a) => console.log('[svs]', ...a);
 const digest=(v)=>createHash('sha256').update(v).digest('hex');
 export function renderIdentity(jobFile,settings={},chunkSec){
   const hash=createHash('sha256').update(fs.readFileSync(jobFile)).update(JSON.stringify({settings,chunkSec:chunkSec||null}));
-  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','hindi-viseme.js','gaon-art.js',...['lead','cast','more','walk','family','royal','town','village','castle','magic','f70','f71','f72','f73','f74'].map(k=>'kp-'+k+'.webp'),'palace.js','premium-human-rig.js','render-kit/lib.mjs',...['mohan','gauri','ramesh','radha','chandan','kiran','dada','dadi','raja','rani','yuva','rajakumari','vaidya','doctor','teacher','craft','musician','sage','guard','mystic'].map(k=>'premium3d-'+k+'.glb')]){
+  for(const name of ['render.js','puppet.js','volume.js','kesar-rig.js','kesar-v1.glb','moti-v1.glb','tara-v1.glb','sheru-v1.glb','motion.js','photo.js','bg.js','bgdesi.js','bgmore.js','props.js','animals.js','lipsync.js','hindi-viseme.js','gaon-art.js','painted-cast.js',...['lead','cast','more','walk','family','royal','town','village','castle','magic','f70','f71','f72','f73','f74'].map(k=>'kp-'+k+'.webp'),'palace.js','premium-human-rig.js','render-kit/lib.mjs',...['mohan','gauri','ramesh','radha','chandan','kiran','dada','dadi','raja','rani','yuva','rajakumari','vaidya','doctor','teacher','craft','musician','sage','guard','mystic'].map(k=>'premium3d-'+k+'.glb')]){
     const f=path.join(ROOT,name);if(fs.existsSync(f))hash.update(name).update(fs.readFileSync(f));
+  }
+  const PA=require(path.join(ROOT,'painted-cast.js'));
+  const ids=JSON.parse(fs.readFileSync(jobFile,'utf8')).doc?.cast||[];
+  for(const name of new Set(ids.map(c=>PA.record(c.rig?.acc?.original10)?.file).filter(Boolean))){
+    const f='people-'+name+'.webp';hash.update(f).update(fs.readFileSync(path.join(ROOT,f)));
   }
   return hash.digest('hex');
 }
@@ -309,6 +314,13 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
     GA.install(PUP,sheets);
     if(gaonBg.length){const maps=[],home=await loadImage(fs.readFileSync(path.join(ROOT,'kp-home.webp')));for(const f of GA.BG_MAPS)maps.push(await loadImage(fs.readFileSync(path.join(ROOT,f))));const BG=require(path.join(ROOT,'bg.js'));for(const i of gaonBg)BG.SCENES['gaon_v1_'+i]=()=>[{d:0,draw:c=>GA.paintBg(c,i,BG.DW,BG.DH,maps,home)}];}
   }
+  // Load only sheets used in these chapters; reuse the exact browser painter.
+  const PA=require(path.join(ROOT,'painted-cast.js')),painted=new Map(),paintedSheets=new Map();
+  const paintedCast=new Set(doc.scenes.slice(Math.max(0,first-1),last+1).flatMap(sc=>(sc.layers||[]).map(L=>L.castId).filter(Boolean)));
+  for(const c of doc.cast){if(!paintedCast.has(c.id))continue;const id=c.rig?.acc?.original10,o=PA.record(id);if(!o)continue;
+    if(!paintedSheets.has(o.file))paintedSheets.set(o.file,await loadImage(fs.readFileSync(path.join(ROOT,'people-'+o.file+'.webp'))));
+    painted.set(id,{o,p:paintedSheets.get(o.file)});
+  }
   const castOf=L=>castMap.get(L.castId)||null;
   const getImg = L => imgs[L.kind === 'char' ? (castOf(L)?.assetId || L.assetId) : L.assetId] || null;
   const getSpec = L => { const c = castOf(L); return c && c.rig && !c.useImage ? c.rig : (c && !c.assetId ? PUP.autoSpec(c.name, c.look) : null); };
@@ -325,6 +337,12 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
   const done=new Promise((resolve,reject)=>{ff.once('error',reject);ff.once('close',c=>c===0?resolve():reject(Error('ffmpeg exit '+c)));});done.catch(()=>{});
   const write=async buf=>{if(pipeError)throw pipeError;if(!ff.stdin.write(buf))await Promise.race([once(ff.stdin,'drain'),done.then(()=>{throw Error('Encoder ended before all frames');})]);};
   const t0=Date.now(),N=ch.f1-ch.f0;
+  const beforePaintedDraw=PUP.draw;
+  if(painted.size)PUP.draw=function(c,spec,st){
+    const a=painted.get(spec?.acc?.original10);
+    if(a&&PA.drawWithPose(PUP,c,a.o,a.p,spec,st))return;
+    return beforePaintedDraw.call(PUP,c,spec,st);
+  };
   try{
     for(let f=ch.f0;f<ch.f1;f++){
       const T=f/fps;
@@ -337,7 +355,7 @@ export async function renderChunk(prepFile, chunkId, out, o = {}) {
     if(!validChunk(temp,ch,{...set,res:o.res||set.res},doc.ratio))throw Error('रेंडर हिस्से का फ़्रेम/रिज़ॉल्यूशन सत्यापन असफल: '+chunkId);
     fs.renameSync(temp,out);
   }catch(err){try{ff.stdin.destroy();ff.kill();}catch{}await done.catch(()=>{});throw err;}
-  finally{fs.rmSync(temp,{force:true});}
+  finally{PUP.draw=beforePaintedDraw;fs.rmSync(temp,{force:true});}
   log(`chunk ${chunkId} done: ${N} frames ${W}x${H} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
