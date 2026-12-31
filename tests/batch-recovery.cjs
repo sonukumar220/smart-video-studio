@@ -16,8 +16,9 @@ function clip(audio,seconds='2'){
 const muted=clip(false),withTrack=clip(true),short=clip(true,'1.5')
 async function exercise(mode){
  const jobs=[{id:'project',title:'test'}],j=jobs[0],urls=new Set(),seen=[],notes=[],parts=[],doc={scenes:[{dur:2},{dur:2},{dur:2}]}
+ const linked=[]
  let failure=mode==="gap"?0:2,record,paused=false,bad=false,cancelDuringCheck=false
- const testAudio=['line','music','voice','captions','cached','truncated','freshTail','unknown','joined'].includes(mode)
+ const testAudio=['line','music','voice','captions','cached','truncated','freshTail','unknown','joined','joinedTail','combinedShort','stopJoin'].includes(mode)
  if(testAudio){
   failure=0
   if(mode==='music')doc.scenes[1].music={assetId:'music'}
@@ -37,7 +38,7 @@ async function exercise(mode){
   getP:()=>({}),SVSStore:{loadDoc:()=>doc},setTimeout:fn=>fn(),
   document:{createElement:()=>({style:{}})},HTMLCanvasElement:{prototype:{captureStream:true}},
   el:id=>({value:id==='filmRes'?'720':'25',replaceChildren(){},closest:()=>({}),scrollIntoView(){}}),
-  R:{projectLength:()=>6,timecode:String},scan:()=>true,link(){},run:(id,fn)=>record=fn,
+  R:{projectLength:()=>6,timecode:String},scan:()=>true,link:(_,name)=>linked.push(name),run:(id,fn)=>record=fn,
   cache(){if(mode==='blocked')throw Error('private mode');return {close(){}}},
   chunk(db,k,value){if(mode==='unreadable'||value)throw Error('storage unavailable')},
   checkPicture:b=>{if(cancelDuringCheck){paused=true;return false}return !bad||b!==parts[0]},
@@ -45,16 +46,23 @@ async function exercise(mode){
     seen.push(g.first)
     if(g.first===failure)throw Error('interrupted')
     if(testAudio){
+      if(mode==='combinedShort')return clip(true,'1.84')
       if(mode==='unknown'&&seen.length===2)return new Blob(['?'],{type:'video/mp4'})
       if(mode==='freshTail'&&seen.length===2)return short
-      const missing=mode==='captions'||(g.first===2&&seen.length===2&&mode!=='joined')
+      const missing=mode==='captions'||(g.first===2&&seen.length===2&&!['joined','joinedTail','stopJoin'].includes(mode))
       return missing?muted:withTrack
     }
     const b=new Blob(['movie'+g.first],{type:'video/mp4'});parts.push(b);return b
   }}},SVSJoin:{timing:b=>mode==='gap'&&b===parts[0]?{ok:false,reason:'वीडियो में 0.40 सेकंड का अंतर है'}:{ok:true},join:blobs=>new Blob(blobs,{type:'video/mp4'})}
  }
  if(testAudio){
-  ctx.SVSJoin={...probe,join:async blobs=>mode==='joined'?muted:probe.join(blobs)}
+  ctx.SVSJoin={...probe,join:async blobs=>mode==='joined'?muted:mode==='joinedTail'?clip(true,'5.60'):probe.join(blobs)}
+  if(mode==='stopJoin'){
+   ctx.SVSJoin.timing=async(b,signal,sec)=>{
+    if(sec===6)paused=true
+    return probe.timing(b,signal,sec)
+   }
+  }
   if(mode==='cached'||mode==='truncated'){
    const damaged=mode==='cached'?muted:short
    ctx.chunk=(_db,key,value)=>value?undefined:key.endsWith('-1')?damaged:withTrack
@@ -68,7 +76,23 @@ async function exercise(mode){
    assert.deepEqual(seen,mode==='captions'?[1,2,3]:[2])
    assert.equal(j.parts.length,1)
    assert.equal(!!(await probe.codecs(j.parts[0].blob)).soun,mode!=='captions')
-  }else if(mode==='joined'){
+  }else if(mode==='stopJoin'){
+   assert.equal(j.done,undefined)
+   assert.equal(j.checkpoints.size,3)
+   assert.equal(j.parts,undefined)
+   assert.equal(linked.length,3)
+   paused=false
+   ctx.SVSJoin.timing=probe.timing
+   await batch.onclick()
+   assert.deepEqual(seen,[1,2,3])
+   assert.equal(j.done,true)
+   assert.equal(j.parts.length,1)
+   assert.equal(j.checkpoints.size,0)
+  }else if(['joined','joinedTail','combinedShort'].includes(mode)){
+   assert.equal(j.done,true)
+   assert.equal(linked.length,3,'incomplete full MP4 was offered')
+   assert.match(notes.at(-1),mode==='joined'?/ऑडियो ट्रैक/:/अंत में .* सेकंड कम/)
+   assert.deepEqual(seen,[1,2,3])
    assert.equal(j.parts.length,3)
    for(const p of j.parts)assert.ok((await probe.codecs(p.blob)).soun)
   }else{
@@ -120,7 +144,7 @@ async function exercise(mode){
  URL.revokeObjectURL(j.parts[0].url)
  console.log(mode,'passed')
 }
-;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap','line','music','voice','captions','cached','truncated','freshTail','unknown','joined'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{for(const mode of ['blocked','unreadable','quota','revision','corrupt','group','gap','line','music','voice','captions','cached','truncated','freshTail','unknown','joined','joinedTail','combinedShort','stopJoin'])await exercise(mode)})().catch(e=>{console.error(e);process.exitCode=1})
 // A cached editor can open before the last hashchange listener aborts the old task.
 async function routeOrder(){
  const code=story.slice(story.indexOf(' function openBatch('),story.indexOf(' function batchRecovery('))
@@ -136,3 +160,19 @@ async function routeOrder(){
  console.log('warm editor turn passed')
 }
 routeOrder().catch(e=>{console.error(e);process.exitCode=1})
+
+// Keep chapter boundaries and expected lengths on the renderer clock.
+function chapterClock(){
+ const R=require('../render.js')
+ const M=Function(movie.slice(0,movie.indexOf(';(function()'))+';return MovieTools')()
+ const scenes=Array.from({length:300},()=>({dur:.1}))
+ const before=JSON.stringify(scenes)
+ const groups=M.chapters(scenes,65)
+ assert.deepEqual(groups.map(g=>[g.first,g.last,g.sec]),[[1,130,65],[131,260,65],[261,300,20]])
+ assert.equal(groups.reduce((n,g)=>n+g.sec,0),R.projectLength({scenes}))
+ assert.equal(M.chapters(scenes,0).length,300)
+ assert.equal(JSON.stringify(scenes),before)
+ assert.throws(()=>M.chapters([{dur:0}]),/अवधि/)
+ console.log('Chapter duration matches short-scene playback')
+}
+chapterClock()

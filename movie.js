@@ -138,8 +138,10 @@ function chapters(scenes,limit=75){
  for(let i=0;i<scenes.length;i++){
   let g=out.at(-1),s=scenes[i]
   if(!Number.isFinite(s.dur)||s.dur<=0)throw Error('सीन '+(i+1)+' की अवधि गलत')
-  if(!g||g.sec+s.dur>limit||s.chapter!==g.chapter){g={first:i+1,sec:0,chapter:s.chapter};out.push(g)}
-  g.last=i+1;g.sec+=s.dur
+  // Match SVSRender.sceneLength's minimum, including imported short scenes.
+  const seconds=Math.max(.5,s.dur)
+  if(!g||g.sec+seconds>limit||s.chapter!==g.chapter){g={first:i+1,sec:0,chapter:s.chapter};out.push(g)}
+  g.last=i+1;g.sec+=seconds
  }
  return out
 }
@@ -372,7 +374,10 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   let db=null
   try{db=await cache()}catch{}
   const recovery=batch?.recovery
-  const prefix=key+(separate?'-scene-':'-')
+  // Old grouped exports can contain different scene ranges for the same
+  // part number. Leave unrelated checkpoints and per-scene exports intact.
+  const regrouped=!separate&&d.scenes.some(s=>s.dur<.5)
+  const prefix=key+(separate?'-scene-':regrouped?'-min500-':'-')
   const unverified=[],dark=[],formats=new Set()
   let done=0
   el('filmParts').replaceChildren()
@@ -448,6 +453,13 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
      if(stale())return
      const proof=await inspectClip(combined,total)
      if(!proof.ok)throw Error('जुड़ी फ़ाइल में '+proof.reason)
+     if(stale())return
+     // Each part can be just inside the stop tolerance while their sum
+     // misses the ending. Check the actual joined tracks before replacing
+     // verified individual downloads or adding the full file to the ZIP.
+     const timing=await SVSJoin.timing(combined,signal,total)
+     if(stale())return
+     if(!timing?.ok)throw Error('जुड़ी MP4 • '+(timing?.reason||'वीडियो और ऑडियो का समय सत्यापित नहीं हुआ'))
      if(proof.samples.some(f=>f.dark))message+=' • जुड़ी फ़ाइल में कुछ फ़्रेम काले मिले। प्लेबैक जाँचें।'
     }catch(e){
      if(stale())return
