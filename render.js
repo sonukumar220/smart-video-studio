@@ -37,7 +37,8 @@
     return out.sort((a, b) => a.t - b.t);
   }
 
-  const isActive = (L, t) => !L.hidden && t >= L.start && t <= L.start + L.dur;
+  const isActive = (L, t) => !L.hidden && t >= L.start &&
+    (L.kind==='prop' && L.openEnd ? t < L.start + L.dur - 1e-7 : t <= L.start + L.dur);
 
   // Built-in actions for characters without rigs. Returns offsets in canvas fractions.
   function actionFx(action, lt) {
@@ -732,13 +733,16 @@
     const edge=ease(Math.min(p,t-L.start)/.09)*ease(Math.min(line.dur-p,L.start+L.dur-t)/.13);
     if(!edge)return;
     const rows=wordTrack(line)||estimateWords(line);
+    // Only explicitly marked word envelopes can override a keyed eye.
+    // Never replace manual head motion, or change existing projects by default.
+    const fixed=k=>L.joints?.[k]?.length && !(L.wordEyePriority===true && (k==='gaze'||k==='gazeY'));
     const sums={};
     for(const {i,dir,target} of glanceWords(line)){
       const r=rows[i];
       if(!r||p<r.t-.12||p>r.t+r.d+.26)continue;
       const x=p-r.t,remaining=r.d-x;
       function aim(key,angle,w){
-        if(!w||L.joints?.[key]?.length)return;
+        if(!w||fixed(key))return;
         const total=sums[key]??={sum:0,w:0};
         total.sum+=w*angle;total.w+=w;
       }
@@ -759,20 +763,20 @@
         if(!weight||!Number.isFinite(dx+dy))continue;
         const horizontal=clamp(Math.atan2(dx,depth)*180/Math.PI-yaw,-65,65);
         const vertical=clamp(Math.atan2(dy,Math.hypot(dx,depth))*180/Math.PI,-38,38);
-        if(!L.joints?.gaze?.length){
+        if(!fixed('gaze')){
           const turn=clamp(horizontal*.42,-23,23);
           aim('turn',turn-(J.turn||0),follow*weight);
           const head=L.joints?.turn?.length?J.turn||0:lerp(J.turn||0,turn,follow);
           aim('gaze',clamp((horizontal-head)*1.65,-76,76),eye*weight);
         }
-        if(!L.joints?.gazeY?.length){
+        if(!fixed('gazeY')){
           aim('gazeY',vertical*(1.95-.48*follow),eye*weight);
           aim('headPitch',-vertical*.22-(J.headPitch||0),follow*weight);
         }
         continue;
       }
       const [axis,sign]=glanceAxes[dir];
-      if(L.joints?.[axis]?.length)continue;
+      if(fixed(axis))continue;
       const side=axis==='gaze',d=sign*(side&&L.flip?-1:1);
       aim(axis,d*(79-18*follow),eye);
       aim(side?'turn':'headPitch',d*(side?9:-6),follow);
@@ -1799,7 +1803,7 @@
       }
       if (L.kind === 'prop') { // vector prop from props.js — same drawing in editor, WebM and server MP4
         const st = propState(scene, L, t, W, H);
-        if (PROPS()) PROPS().draw(ctx, L.prop, st.x, st.y, st.h, { flip: L.flip, alpha: st.alpha, rot: (L.rot || 0) + st.rot * 57.3, t: t - L.start, anim: L.anim, H, seed: (L.id || '').length, col: L.col, text: L.text });
+        if (PROPS()) PROPS().draw(ctx, L.prop, st.x, st.y, st.h, { flip: L.flip, alpha: st.alpha, rot: (L.rot || 0) + st.rot * 57.3, t: t - L.start + (Number.isFinite(L.animOrigin)?L.animOrigin:0), anim: L.anim, H, seed: Number.isFinite(L.animSeed)?L.animSeed:(L.id || '').length, col: L.col, text: L.text });
         continue;
       }
       if (L.kind === 'photo') { // 📸 photo puppet: 2.5D depth, head turn/nod, breathing, blink, lip-sync (photo.js)

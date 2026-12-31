@@ -377,6 +377,30 @@ const Editor = (() => {
     return l.kind==='prop'&&l.follow&&R.followPos(scene(),l,t,1,1)?
       {dx:+l.follow.dx||0,dy:+l.follow.dy||0}:null;
   }
+  function passControls(actors,l) {
+    if(l.locked||l.hidden||l.dur<.42||!TL.passProp)return '';
+    const others=actors.filter(a=>!a.hidden&&a.id!==l.follow?.layer);
+    if(!others.length&&!l.follow)return '';
+    const lo=Math.ceil((l.start+Math.max(.21,l.fadeIn||0))*100-1e-7)/100;
+    const hi=Math.floor((l.start+l.dur-Math.max(.21,l.fadeOut||0))*100+1e-7)/100;
+    if(hi<lo)return '';
+    const at=t>=lo&&t<=hi?t:(lo+hi)/2;
+    return `<details style="margin:6px 0">
+      <summary style="padding:10px 0;cursor:pointer">बीच में सामान उठाएँ, दें या रखें</summary>
+      <label>सीन में समय (सेकंड)
+        <input type="number" data-pass-time min="${lo}" max="${hi}" step=".01" value="${at.toFixed(2)}" style="min-height:44px;width:100%;box-sizing:border-box">
+      </label>
+      <label>इस समय से
+        <select data-pass-to style="min-height:44px;width:100%">
+          ${l.follow?'<option value="">यहीं रख दें</option>':''}
+          ${others.map(a=>`<option value="${esc(a.id)}">${esc(getName(a))} के साथ</option>`).join('')}
+        </select>
+      </label>
+      <small>दो क्लिप बनेंगी। बाद वाली में सामान की जगह अलग से बदल सकेंगे।</small>
+      <button type="button" data-pass style="min-height:44px">समय पर लागू करें</button>
+      <small data-pass-error role="status"></small>
+    </details>`;
+  }
   function pinControls(sc,l){
     const actors=sc.layers.filter(a=>a.kind==='char'&&a.keys?.length&&
       (a.id===l.follow?.layer||(!a.hidden&&a.start<l.start+l.dur&&a.start+a.dur>l.start)));
@@ -396,6 +420,7 @@ const Editor = (() => {
           `<button type="button" style="min-width:44px;min-height:44px" aria-label="सामान ${name}" data-shift-x="${x}" data-shift-y="${y}" ${locked}>${sym}</button>`).join('')}
       </div><small>खींचें या तीर दबाएँ। दूरी पूरी क्लिप में बदलेगी। पुरानी जगह लौटने के लिए “अपना रास्ता” चुनें।</small>`:
       '<small>पहले सामान को सही जगह रखें, फिर पात्र चुनें। सामान पात्र की चाल के साथ चलेगा।</small>'}
+      ${passControls(actors,l)}
     </div>`;
   }
   function drawProps() {
@@ -433,6 +458,33 @@ const Editor = (() => {
       ${L.kind !== 'bg' ? `<button data-x="up">⬆️ आगे</button><button data-x="down">⬇️ पीछे</button><button data-x="key">🔑 कीफ़्रेम (${(L.keys || []).length})</button><button data-x="clearkeys">✖ कीफ़्रेम</button>` : ''}
       <label class="chk"><input type="checkbox" data-f="fadeIn" ${L.fadeIn ? 'checked' : ''}> फ़ेड इन</label><label class="chk"><input type="checkbox" data-f="fadeOut" ${L.fadeOut ? 'checked' : ''}> फ़ेड आउट</label>
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
+    const pass=el.querySelector('[data-pass]');
+    if(pass)el.querySelector('[data-pass-time]').oninput=e=>{
+      const clock=e.target;
+      el.querySelector('[data-pass-error]').textContent='';
+      if(playing||!clock.validity.valid||!Number.isFinite(clock.valueAsNumber))return;
+      t=clock.valueAsNumber;
+      draw();
+    };
+    if(pass)pass.onclick=()=>{
+      const clock=el.querySelector('[data-pass-time]'),to=el.querySelector('[data-pass-to]').value;
+      if(!clock.checkValidity()||!Number.isFinite(clock.valueAsNumber)){
+        el.querySelector('[data-pass-error]').textContent=`समय ${clock.min} से ${clock.max} सेकंड के बीच चुनें।`;
+        return;
+      }
+      const sc=scene(),index=sc.layers.indexOf(L);
+      if(index<0||sel!==L.id)return;
+      const parts=TL.passProp(sc,L,clock.valueAsNumber,to,S.uid);
+      if(!parts){
+        el.querySelector('[data-pass-error]').textContent='ऐसा समय चुनें जब पात्र और सामान दोनों दिखाई दें।';
+        return;
+      }
+      if(playing)stop();
+      before();
+      sc.layers.splice(index,1,...parts);
+      t=parts[1].start;sel=parts[1].id;
+      changed();
+    };
     const pin=el.querySelector('[data-prop-follow]');
     if(pin)pin.onchange=()=>{
       if(L.locked)return;
@@ -931,7 +983,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <select data-glance style="display:block;width:100%;min-height:44px">
             ${Object.entries(glanceLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
             ${glanceTargets(sc,L).map((o,i)=>`<option value="partner-${i}">${esc(getName(o))} की ओर</option>`).join('')}
-          </select></label><small data-glance-note></small>`:''}
+          </select></label><small data-glance-note></small>
+          ${L.joints?.gaze?.length||L.joints?.gazeY?.length||L.wordEyePriority===true?
+            `<label class="chk" style="min-height:44px"><input type="checkbox" data-eye-priority ${L.wordEyePriority===true?'checked':''} ${L.locked?'disabled':''}> इस क्लिप में शब्द के इशारे को मैनुअल नज़र पर प्राथमिकता दें</label>`:''}`:''}
         ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
@@ -1420,9 +1474,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     };
     const glance=get('[data-glance]');
     const targets=glanceTargets(sc,L);
+    const priority=get('[data-eye-priority]');
+    if(priority)priority.onchange=()=>{
+      if(L.locked)return;
+      if(playing)stop();
+      before();
+      if(priority.checked)L.wordEyePriority=true;else delete L.wordEyePriority;
+      changed();showWordFace();
+    };
     const fixedEye=dir=>dir==='auto'?false:dir.startsWith('partner-')?
       fixedEye('left')&&fixedEye('up'):(wordLine?.gestureStyle==='manual'||
-      L.joints?.[dir==='left'||dir==='right'?'gaze':'gazeY']?.length);
+      (L.wordEyePriority!==true&&L.joints?.[dir==='left'||dir==='right'?'gaze':'gazeY']?.length));
     if(glance)glance.onchange=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],dir=glance.value;
       if(!row||!line||L.locked||fixedEye(dir)||R.talkState(sc,L,t).line!==line)return;
@@ -1460,10 +1522,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const idx=targets.findIndex(o=>o.castId===cue?.target);
         const partner=cue?.dir==='partner';
         glance.value=partner?'partner-'+idx:cue?.dir||'auto';
-        get('[data-glance-note]').textContent=partner&&idx<0?'चुना पात्र उपलब्ध नहीं है। दूसरा पात्र चुनें या अपने आप पर लौटें।':
+        get('[data-glance-note]').textContent=wordLine?.gestureStyle==='manual'?'मैनुअल अभिनय में शब्द पर नज़र बंद है।':
+          partner&&idx<0?'चुना पात्र उपलब्ध नहीं है। दूसरा पात्र चुनें या अपने आप पर लौटें।':
           partner&&!fixedEye('left')&&!fixedEye('up')?'इस शब्द पर नज़र चुने पात्र के साथ चलेगी, जब वह सीन में दिखेगा।':
           fixedEye('left')||fixedEye('up')?
-          'मैनुअल नज़र वाली दिशा में शब्द का इशारा नहीं लगेगा।':'बाएँ और दाएँ स्क्रीन की ओर से हैं।';
+          'मैनुअल नज़र वाली दिशा में शब्द का इशारा नहीं लगेगा।':L.wordEyePriority===true?
+          'इशारे के बाद नज़र अपने कीफ़्रेम पर लौटेगी। सिर के कीफ़्रेम नहीं बदलेंगे।':'बाएँ और दाएँ स्क्रीन की ओर से हैं।';
       }
       if(blinkButton&&!wordBox.hidden){
         const on=R.blinkWords(wordLine).includes(+wordPick.value),manual=!!L.joints?.blink?.length;

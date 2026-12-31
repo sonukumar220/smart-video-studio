@@ -52,6 +52,43 @@
     shiftMotion(b,lt);
     return [a, b];
   }
+  // Make two independent, editable prop clips. Sampling before the change
+  // keeps the anchor still even when the new actor is already moving.
+  function passProp(scene,L,time,to,mkId) {
+    if (!L || L.kind!=='prop' || L.locked || L.hidden || !Number.isFinite(time)) return null;
+    const at=+time.toFixed(2), local=at-L.start, tail=L.dur-local;
+    if (local<=MIN+1e-7 || tail<=MIN+1e-7 || local<L.fadeIn || tail<L.fadeOut) return null;
+    const actor=to && scene.layers.find(a=>a.id===to && a.kind==='char' &&
+      !a.hidden && a.keys?.length && at>=a.start && at<a.start+a.dur);
+    if (to ? !actor || L.follow?.layer===to : !L.follow) return null;
+    const p=R.propState(scene,L,at,1,1);
+    const [first,next]=splitClip(L,at,mkId);
+    first.openEnd=true;
+    first.dur=+local.toFixed(8);
+    next.dur=+tail.toFixed(8);
+    // Keep the original control points up to the cut, including any
+    // nearby ones that the normal key insertion tolerance would replace.
+    const keys=L.keys||[],mid=R.interpKeys(keys,local);
+    const before=keys.filter(k=>k.t<local).map(k=>({...k})).sort((a,b)=>a.t-b.t);
+    const last=before[before.length-1];
+    if(last?.curve==='smooth' && keys.some(k=>k.t>local) && !keys.some(k=>k.t===local)){
+      // Preserve smooth easing exactly on the first section.
+      before.push({...keys.filter(k=>k.t>local).sort((a,b)=>a.t-b.t)[0]});
+    }else before.push({t:+local.toFixed(6),...mid});
+    first.keys=before;
+    next.keys=[{...mid,t:0},...keys.filter(k=>k.t>local+1e-7).map(k=>({...k,t:+(k.t-local).toFixed(6)}))]
+      .map(k=>({...k,x:p.x,y:p.y}));
+    // A new ID would normally reset the prop's cycle at the transfer.
+    next.animOrigin=(Number.isFinite(L.animOrigin)?L.animOrigin:0)+local;
+    next.animSeed=Number.isFinite(L.animSeed)?L.animSeed:(L.id||'').length;
+    next.action='none';
+    delete next.cues;
+    if(actor){
+      const k=R.interpKeys(actor.keys,at-actor.start);
+      next.follow={layer:to,dx:p.x-k.x,dy:p.y-k.y};
+    }else delete next.follow;
+    return [first,next];
+  }
   function tickStep(pps) { return pps >= 80 ? 1 : pps >= 30 ? 2 : pps >= 12 ? 5 : pps >= 5 ? 10 : 30; }
 
   // ---- DOM component ----
@@ -117,6 +154,6 @@
     return { render, setPlayhead, zoom(f) { pps = R.clamp(pps * f, 4, 200); render(); }, get pps() { return pps; } };
   }
 
-  const T = { moveClip, resizeClip, trimStart, splitClip, tickStep, create, snap };
+  const T = { moveClip, resizeClip, trimStart, splitClip, passProp, tickStep, create, snap };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SVSTimeline = T;
 })(this);
