@@ -222,7 +222,26 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
  const el=id=>document.getElementById(id),note=t=>el('filmNote').textContent=t
  const R=SVSRender,desk=el('filmDesk')
  let task=null,urls=[]
- function clear(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];el('filmParts').replaceChildren();el('filmIssues').replaceChildren()}
+ // One editor session, one project revision and export mode. Retain
+ // references to checked Blobs only, never a second copy of the movie.
+ const localParts=new Map()
+ let localPrefix=null
+ function resetDownloads(){
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
+  el('filmParts').replaceChildren()
+ }
+ function clear(){
+  localParts.clear();localPrefix=null
+  resetDownloads();el('filmIssues').replaceChildren()
+ }
+ function localRecovery(prefix){
+  if(localPrefix!==prefix){localParts.clear();localPrefix=prefix}
+  return {
+   get:key=>localParts.get(key),
+   keep:(key,blob)=>localParts.set(key,blob),
+   drop:key=>localParts.delete(key)
+  }
+ }
  function link(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent='डाउनलोड • '+name;el('filmParts').append(a)
  }
@@ -285,7 +304,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
    try{const done=await fn(d,tell,stale,signal,owner,batch);if(!stale()&&done!==false){summary(d);el('filmProgress').value=100}
     return {ok:!stale()&&done!==false,paused:stale(),joined:batch?.joined,splitReason:batch?.splitReason,warnings:batch?.warnings,playback:batch?.playback,error:el('filmNote').textContent}}
    catch(e){tell('त्रुटि • '+e.message);return {paused:stale(),error:e.message}}
-   finally{releaseScreen?.();if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। सेव हुए हिस्से रखने के लिए उसी प्रोजेक्ट और गुणवत्ता से फिर शुरू करें।')}lock(false);task=null}
+   finally{releaseScreen?.();if(signal.aborted&&current===owner&&d===Editor.doc){summary(d);tell(id==='filmVoice'?'डबिंग रुकी। जारी रखने के लिए बाकी आवाज़ें दबाएँ।':'रुका। इसी टैब में प्रोजेक्ट और सेटिंग बदले बिना फिर शुरू करें। जाँचे हुए भाग दोबारा इस्तेमाल होंगे।')}lock(false);task=null}
   }
   el(id).onclick=()=>execute(null)
   if(id==='filmLocal')window.recordStoryBatch=b=>b.owner===current?execute(b):null
@@ -407,14 +426,15 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   if(stale())return
   try{db=await cache(signal)}catch{}
   if(stale()){db?.close();return}
-  const recovery=batch?.recovery
   // Old grouped exports can contain different scene ranges for the same
   // part number. Leave unrelated checkpoints and per-scene exports intact.
   const regrouped=!separate&&d.scenes.some(s=>s.dur<.5)
   const prefix=key+(separate?'-scene-':regrouped?'-min500-':'-')
+  const recovery=batch?batch.recovery:localRecovery(prefix)
   const unverified=[],dark=[],formats=new Set()
   let done=0
-  el('filmParts').replaceChildren()
+  if(batch)el('filmParts').replaceChildren()
+  else resetDownloads()
   try{
    for(const [j,g] of groups.entries()){
     if(stale())return
@@ -484,7 +504,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
      tell('इन भागों की जाँच अधूरी है • '+unverified.join(', ')+'। फिर एक्सपोर्ट करें। सही भाग दोबारा इस्तेमाल हो सकेंगे।')
      return false
    }
-   let message='तैयार भाग '+groups.length+' • पहले से सेव '+reused
+   let message='तैयार भाग '+groups.length+' • पहले से जाँचे '+reused
    if(rendered.length>1){
     let combined
     try{
@@ -523,7 +543,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     if(batch)batch.playback=playback
     message+=' • '+playback
    }
-   if(notSaved)message+=' • स्थानीय स्टोरेज उपलब्ध नहीं या भरा है। '+notSaved+' भाग दोबारा शुरू करने के लिए सेव नहीं हुए। अभी डाउनलोड करें।'
+   if(notSaved)message+=' • '+notSaved+' भाग फ़ोन या कंप्यूटर पर सेव नहीं हुए। एडिटर बंद करने से पहले डाउनलोड करें।'
    tell(message)
   }finally{db?.close()}
  })
