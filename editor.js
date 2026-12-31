@@ -377,6 +377,31 @@ const Editor = (() => {
     return l.kind==='prop'&&l.follow&&R.followPos(scene(),l,t,1,1)?
       {dx:+l.follow.dx||0,dy:+l.follow.dy||0}:null;
   }
+  // Use the recording clock, independent of an actor's mouth animation delay.
+  function passWordPicker(lines,lo,hi) {
+    const cues=[];
+    for(const line of lines||[]){
+      if(!line?.audioId||!Number.isFinite(line.start)||!Number.isFinite(line.dur) ||
+         line.start+line.dur<lo||line.start>hi)continue;
+      const saved=R.wordTrack(line);
+      const rows=saved||(Array.isArray(line.lip)?R.estimateWords(line):[]);
+      for(const row of rows){
+        const at=+(line.start+row.t).toFixed(2);
+        if(!Number.isFinite(at)||at<lo||at>hi||!row.w.trim())continue;
+        const who=line.speaker?' · '+line.speaker:'';
+        cues.push({at,label:row.w+' · '+at.toFixed(2)+' s'+who+(saved?'':' · अनुमान')});
+      }
+    }
+    if(!cues.length)return '';
+    cues.sort((a,b)=>a.at-b.at);
+    return `<label style="display:block;min-width:0">संवाद का शब्द चुनें
+      <select data-pass-word style="width:100%;max-width:100%;min-width:0;min-height:44px;text-overflow:ellipsis">
+        <option value="">समय खुद भरें</option>
+        ${cues.map(c=>`<option value="${c.at.toFixed(2)}">${esc(c.label)}</option>`).join('')}
+      </select>
+    </label>
+    <small>शब्द की शुरुआत का समय नीचे आएगा। ज़रूरत हो तो बदलें।</small>`;
+  }
   function passControls(actors,l) {
     if(l.locked||l.hidden||l.dur<.42||!TL.passProp)return '';
     const others=actors.filter(a=>!a.hidden&&a.id!==l.follow?.layer);
@@ -387,6 +412,7 @@ const Editor = (() => {
     const at=t>=lo&&t<=hi?t:(lo+hi)/2;
     return `<details style="margin:6px 0">
       <summary style="padding:10px 0;cursor:pointer">बीच में सामान उठाएँ, दें या रखें</summary>
+      ${passWordPicker(scene().lines,lo,hi)}
       <label>सीन में समय (सेकंड)
         <input type="number" data-pass-time min="${lo}" max="${hi}" step=".01" value="${at.toFixed(2)}" style="min-height:44px;width:100%;box-sizing:border-box">
       </label>
@@ -459,13 +485,24 @@ const Editor = (() => {
       <label class="chk"><input type="checkbox" data-f="fadeIn" ${L.fadeIn ? 'checked' : ''}> फ़ेड इन</label><label class="chk"><input type="checkbox" data-f="fadeOut" ${L.fadeOut ? 'checked' : ''}> फ़ेड आउट</label>
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
     const pass=el.querySelector('[data-pass]');
-    if(pass)el.querySelector('[data-pass-time]').oninput=e=>{
-      const clock=e.target;
-      el.querySelector('[data-pass-error]').textContent='';
-      if(playing||!clock.validity.valid||!Number.isFinite(clock.valueAsNumber))return;
-      t=clock.valueAsNumber;
-      draw();
-    };
+    if(pass){
+      const clock=el.querySelector('[data-pass-time]'),words=el.querySelector('[data-pass-word]');
+      const preview=()=>{
+        el.querySelector('[data-pass-error]').textContent='';
+        if(playing||!clock.validity.valid||!Number.isFinite(clock.valueAsNumber))return;
+        t=clock.valueAsNumber;
+        draw();
+      };
+      clock.oninput=()=>{
+        if(words)words.value='';
+        preview();
+      };
+      if(words)words.onchange=()=>{
+        if(!words.value)return clock.focus();
+        clock.value=words.value;
+        preview();
+      };
+    }
     if(pass)pass.onclick=()=>{
       const clock=el.querySelector('[data-pass-time]'),to=el.querySelector('[data-pass-to]').value;
       if(!clock.checkValidity()||!Number.isFinite(clock.valueAsNumber)){
