@@ -248,12 +248,52 @@ function speechMotion(t,mouth,talking,seed){
   squash:1+.0015*Math.sin(t*1.3+s)+env*.002*Math.sin(t*2.6+s)};
 }
 
+// Painted action motion (walk / pickup / give) for EVERY gaonInk id. Pure in
+// cue-local time lt (+ optional cue length dur from render.js actDur), so
+// preview, WebM and MP4 match. All curves start/end at zero velocity: no
+// jerk/snap at cue boundaries. lean/bend/dx are toward the facing side
+// (caller multiplies by the art dir); bob/dx in native sheet units (~880
+// tall), arm is the extra one-sided arm-slice rotation in radians.
+const sstep=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+function actionMotion(lt,action,dur,seed){
+ const t=Math.max(0,lt||0),D=Number.isFinite(dur)&&dur>0?dur:null;
+ const o={bob:0,sway:0,lean:0,dx:0,squash:1,arm:0,bend:0,extend:0,amt:0};
+ if(action==='walk'){
+  // Step rhythm while layer keys move x: bob twice per sway cycle, gentle
+  // forward lean, arm swing. Ramps in/out over .35s when the cue length is
+  // known, so arriving/leaving never snaps.
+  const amp=sstep(t/.35)*(D?sstep((D-t)/.35):1),ph=t*2.15;
+  o.amt=amp;o.bob=-11*amp*(.5-.5*Math.cos(ph*Math.PI*2));
+  o.sway=.032*amp*Math.sin(ph*Math.PI);o.lean=.045*amp;
+  o.dx=5*amp*Math.sin(ph*Math.PI);
+  o.squash=1+.014*amp*Math.sin(ph*Math.PI*2);
+  o.arm=amp*(.10+.07*Math.sin(ph*Math.PI+((seed||0)%2)*Math.PI));
+ }else if(action==='pickup'){
+  // Bend down, brief hold at the bottom, rise back up (~1.6s; a shorter or
+  // slightly longer cue length stretches the same curve).
+  const d=D&&D<=2.6?Math.max(.8,D):1.6,p=Math.min(1,t/d);
+  const bend=sstep(p/.42)*(1-sstep((p-.62)/.38));
+  o.amt=bend;o.bend=.34*bend;o.bob=26*bend;o.dx=8*bend;
+  o.squash=1-.055*bend;o.arm=.30*bend;
+ }else if(action==='give'){
+  // Lean/extend toward the facing side with the arm slice rotated out;
+  // rises in .45s, holds (cue length up to 4s), eases back in the last .45s.
+  const d=D&&D<=4?Math.max(.9,D):1.8;
+  const ext=sstep(t/.45)*(1-sstep((t-(d-.45))/.45));
+  o.amt=ext;o.extend=ext;o.lean=.16*ext;o.dx=16*ext;o.bob=6*ext;
+  o.squash=1-.018*ext;o.arm=.34*ext;
+ }
+ return o;
+}
+
 function portrait(c,id,st){
  if(st.storyMotion&&(id===0||id===2))return villageLead(c,id,st);
- const t=st.lt||0,mo=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,speaks=!!st.talking&&mo[0]>.03,walking=id===1&&st.action==='walk';
- const bm=walking?null:speechMotion(t,mo,!!st.talking,st.seed||id+7);
+ const t=st.lt||0,mo=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,speaks=!!st.talking&&mo[0]>.03,act=st.action||'idle';
+ const bm=speechMotion(t,mo,!!st.talking,st.seed||id+7);
+ const am=actionMotion(t,act,st.actDur,st.seed||id+7);
+ bm.arm=Math.min(.42,(bm.arm||0)+am.arm);
  // Talk pose crossfades with the smoothed envelope — no one-frame arm snap.
- const idlePose=poses[id],talkPose=id===0?1:id===1?2:idlePose,env=bm?bm.env:0;
+ const idlePose=poses[id],talkPose=id===0?1:id===1?2:idlePose,env=bm.env;
  const pose=env>.5?talkPose:idlePose;
  const [sheet,l,u,r,b,px,mx0,my0,ex,ey,fx,fy,dir]=model[pose];
  const tm=model[talkPose],im=model[idlePose];
@@ -262,12 +302,18 @@ function portrait(c,id,st){
  const scale=st.h/(b-u)*([10,11].includes(id)?.76:1);
  c.scale(scale*(st.flip?-1:1),scale);
  if(!st.noShadow)oval(c,0,-5,147,16,'rgba(75,37,12,.26)');
- if(bm){c.rotate(bm.sway);c.translate(bm.dx,bm.bob);c.scale(1,bm.squash)}
- if(walking){
+ // id 1 keeps its walk-cycle sheet while silent; once talking, crossfade to
+ // the painted portrait walk so the lip-sync mouth stays on the face.
+ if(act==='walk'&&id===1&&env<.98){
    const k=Math.floor(t*9)%8,offset=[231,640,1048,1460][k%4];
-   c.scale(-1,1);c.drawImage(sheets[3],offset-175,k<4?12:482,350,439,-346,-864,692,864);
-   c.restore();return;
+   c.save();c.globalAlpha*=1-env;c.scale(-1,1);
+   c.drawImage(sheets[3],offset-175,k<4?12:482,350,439,-346,-864,692,864);c.restore();
+   if(env<=.02){c.restore();return}
+   c.globalAlpha*=env;
  }
+ // Whole-body action transform pivots at the feet (origin): bend/lean move
+ // head+mouth together, so the mouth never detaches from the face.
+ c.rotate(bm.sway+dir*(am.lean+am.bend));c.translate(bm.dx+dir*am.dx,bm.bob+am.bob);c.scale(1,bm.squash*am.squash);
  c.scale(dir,1);c.translate(-px,-b+5);
  const drawPose=(pp,alpha)=>{
   const [sh,ll,uu,rr,bb,ppx,mmx,mmy]=model[pp];
@@ -280,7 +326,7 @@ function portrait(c,id,st){
    else{c.rect(boundary+(px-ppx),uu,rr-boundary,500-uu);c.rect(dx,500,rr-ll,bb-500)}
    c.clip();
   }
-  if(bm&&![28,29,32,33].includes(pp)){
+  if(![28,29,32,33].includes(pp)){
    // Speaking gesture for every painted character: the gesture-side arm
    // (raised forearm or hanging arm, side = facing dir) is cut as a polygon
    // slice and rotated outward/up around the shoulder by bm.arm, tied to
@@ -304,7 +350,7 @@ function portrait(c,id,st){
  if(talkPose!==idlePose&&env>0&&env<1){drawPose(idlePose,1);drawPose(talkPose,env)}
  else drawPose(pose,1);
  // Head transform: eyes + mouth drawn inside it, anchored to the face.
- if(bm&&![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod+(bm.tilt||0));c.translate(-px,-neck)}
+ if(![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod+(bm.tilt||0));c.translate(-px,-neck)}
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
    for(const [x,y,rx] of [[ex,ey,12],[fx,fy,pose<4?12:14]]){
@@ -318,7 +364,7 @@ function portrait(c,id,st){
 P.draw=function(c,spec,st){
  const id=spec?.gaonInk;
  if(Number.isInteger(id)&&people[id]&&sheets[model[poses[id]][0]]&&sheets[3]&&st.style!=='volume'&&
- (['idle','talk','none','explain'].includes(st.action||'idle')||(st.action==='walk'&&id===1)))return portrait(c,id,st);
+ ['idle','talk','none','explain','walk','pickup','give'].includes(st.action||'idle'))return portrait(c,id,st);
  return originalDraw.call(P,c,spec,st);
 };
 

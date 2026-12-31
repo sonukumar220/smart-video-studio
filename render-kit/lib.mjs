@@ -79,7 +79,24 @@ function tts(text, v, out) {
 // 🟣 Smart Awaaz (smartawaaz.me API) — default engine; ⭐ expressive voices return WAV. Falls back to Edge-TTS.
 const SA_API = 'https://sonu-awaaz.vercel.app/api';
 const GEM = /^(Kore|Zephyr|Leda|Aoede|Callirrhoe|Autonoe|Despina|Erinome|Laomedeia|Achernar|Gacrux|Pulcherrima|Vindemiatrix|Sulafat|Puck|Charon|Fenrir|Orus|Enceladus|Iapetus|Umbriel|Algieba|Algenib|Rasalgethi|Alnilam|Schedar|Achird|Zubenelgenubi|Sadachbia|Sadaltager)$/;
+// Female expressive voices (same list/order as tts.js GEMINI 'F' rows).
+const GEM_FEMALE = /^(Kore|Zephyr|Leda|Aoede|Callirrhoe|Autonoe|Despina|Erinome|Laomedeia|Achernar|Gacrux|Pulcherrima|Vindemiatrix|Sulafat)$/;
+// 🇮🇳 Hindi guarantee: Devanagari text must NEVER go to a Gemini expressive
+// voice (it sometimes reads Hindi lines in English). Remap to the hi-IN
+// neural voice of the same gender via Smart /tts (Edge fallback), keeping
+// pitch/rate/volume. Non-Hindi text and non-Gemini voices pass through.
+export function hindiVoice(text, v) {
+  v = v || {};
+  if (!/[\u0900-\u097F]/.test(String(text || ''))) return v;
+  if (!(v.engine === 'gemini' || GEM.test(v.name || ''))) return v;
+  const out = { name: GEM_FEMALE.test(v.name || '') ? 'hi-IN-SwaraNeural' : 'hi-IN-MadhurNeural' };
+  if (v.pitch != null) out.pitch = v.pitch;
+  if (v.rate != null) out.rate = v.rate;
+  if (v.volume != null) out.volume = v.volume;
+  return out;
+}
 async function ttsSmart(text, v, out) {
+  v = hindiVoice(text, v);
   const g = v.engine === 'gemini' || GEM.test(v.name || ''), n = x => Math.round(parseFloat(x) || 0);
   const body = g ? { text, voice: GEM.test(v.name || '') ? v.name : 'Kore', style: v.style || '' } : { text, voice: v.name || 'hi-IN-MadhurNeural', rate: n(v.rate), pitch: n(v.pitch), volume: n(v.volume) };
   for (let i = 0; i < 3; i++) {
@@ -93,6 +110,7 @@ async function ttsSmart(text, v, out) {
   return null;
 }
 async function voiceFile(text, v, out, engine) {
+  v = hindiVoice(text, v);
   if (engine !== 'edge') { const f = await ttsSmart(text, v, out); if (f) return f; log('Smart Awaaz failed → Edge-TTS'); }
   const g = v.engine === 'gemini' || GEM.test(v.name || '');
   tts(text, g ? { name: 'hi-IN-MadhurNeural', rate: v.rate, pitch: v.pitch } : v, out); return out;
@@ -164,7 +182,7 @@ export async function prepare(jobFile, work, o = {}) {
       for (const ln of sc.lines) {
         const own = ln.audioId && files[ln.audioId]; // voice made in the browser (🎙️) or the user's MP3 for this line
         if (!own && (!(ln.text || '').trim() || !set.tts || wholeVoice)) continue;
-        const spoken=R.spoken(ln.text).trim(),voice=ln.castId?castVoice(ln.castId):(ln.voice||doc.narratorVoice||narrator);
+        const spoken=R.spoken(ln.text).trim(),voice=hindiVoice(spoken,ln.castId?castVoice(ln.castId):(ln.voice||doc.narratorVoice||narrator));
         let f=own||path.join(work,'voice','voice_'+digest(JSON.stringify([spoken,voice,set.ttsEngine||'smart'])).slice(0,32)+'.mp3');
         if(!own){
           const wv=f.replace(/\.mp3$/,'.wav');
@@ -203,7 +221,7 @@ export async function prepare(jobFile, work, o = {}) {
       let off=0; if(sc._music.loop){ musicDur[sc._music.file]??=dur(sc._music.file); if(musicDur[sc._music.file]>0)off=+(cumStart%musicDur[sc._music.file]).toFixed(3); }
       fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=start=${off}:end=${(off+sc.dur).toFixed(3)},asetpts=PTS-STARTPTS,volume=${sc._music.vol},afade=t=in:st=0:d=0.4,afade=t=out:st=${Math.max(0,sc.dur-0.4).toFixed(3)}:d=0.4[mus]`); musicLabel='[mus]'; n++; }
     if(musicLabel&&voiceLabels.length){ // duck music under dialogue
-      fl.push(`${voiceLabels.join('')}amix=inputs=${voiceLabels.length}:normalize=0:duration=first,asplit=2[voice][side]`);
+      fl.push(`${voiceLabels.join('')}amix=inputs=${voiceLabels.length}:normalize=0:duration=longest,asplit=2[voice][side]`);
       fl.push(`[mus][side]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350[duck]`);
       fl.push(`[0:a][voice][duck]amix=inputs=3:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
     } else {

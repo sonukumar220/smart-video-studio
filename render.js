@@ -74,6 +74,29 @@
     return { x: (k.x + fx.dx) * W, y: (k.y + fx.dy) * H, w, h, rot: fx.rot * (L.flip ? -1 : 1), alpha: fadeAlpha(L, t), s: k.s, base: k };
   }
 
+  // 🧺 Follow prop: L.follow = {layer:<char layer id>, dx, dy} pins the prop
+  // to that character's key position (+dx of W, +dy of H), so a jhola/bora/
+  // matka stays in the hand while the character's keys move (walk). The
+  // prop's own start/dur window decides when this segment is visible, so
+  // ground -> hand -> other hand is three prop layers with abutting windows.
+  // Size/alpha/rotation still come from the prop layer's own keys/fades.
+  // Returns pixel {x,y} or null (no/invalid follow, target layer missing).
+  function followPos(scene, L, t, W, H) {
+    const f = L && L.follow;
+    if (!scene || !f || typeof f.layer !== 'string') return null;
+    const target = (scene.layers || []).find(l => l.id === f.layer);
+    if (!target) return null;
+    const k = interpKeys(target.keys, t - (target.start || 0));
+    const dx = Number.isFinite(+f.dx) ? +f.dx : 0, dy = Number.isFinite(+f.dy) ? +f.dy : 0;
+    return { x: (k.x + dx) * W, y: (k.y + dy) * H };
+  }
+  // Prop layer state with follow applied (draw + hit-test + selection box).
+  function propState(scene, L, t, W, H) {
+    const pb = propBox(L), st = layerState(L, t, W, H, pb.w, false), fp = followPos(scene, L, t, W, H);
+    if (fp) { st.x = fp.x; st.y = fp.y; }
+    return st;
+  }
+
   // Axis-aligned box (bottom-centre anchor for images, centre for text)
   function layerBox(L, st, ctx, pbox) {
     if (pbox) { const w = st.h * pbox.w, h = st.h * pbox.h; return { x: st.x - w / 2, y: st.y - h, w, h }; }
@@ -1770,7 +1793,7 @@
         ctx.restore(); continue;
       }
       if (L.kind === 'prop') { // vector prop from props.js — same drawing in editor, WebM and server MP4
-        const pb = propBox(L), st = layerState(L, t, W, H, pb.w, false);
+        const st = propState(scene, L, t, W, H);
         if (PROPS()) PROPS().draw(ctx, L.prop, st.x, st.y, st.h, { flip: L.flip, alpha: st.alpha, rot: (L.rot || 0) + st.rot * 57.3, t: t - L.start, anim: L.anim, H, seed: (L.id || '').length, col: L.col, text: L.text });
         continue;
       }
@@ -1871,7 +1894,7 @@
         }
         const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
         const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,focus?.width||W,focus?.height||H);
-        PUP().draw(ctx, spec, { humanMotion:L.humanMotion,speechDetail:L.speechDetail,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        PUP().draw(ctx, spec, { humanMotion:L.humanMotion,speechDetail:L.speechDetail,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, actDur: Math.max(0, end - (cue?.t || 0)), lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -1899,7 +1922,7 @@
       const L = scene.layers.find(l => l.id === opt.selected);
       if (L && L.kind !== 'bg' && isActive(L, t)) {
         const sp = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
-        const img = L.kind === 'text' || sp || pr ? null : opt.getImg(L), st = layerState(L, t, W, H, pr ? pr.w : img ? img.width / img.height : 0.45, !!sp);
+        const img = L.kind === 'text' || sp || pr ? null : opt.getImg(L), st = pr ? propState(scene, L, t, W, H) : layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
         const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
         ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
       }
@@ -1913,7 +1936,7 @@
     for (let i = scene.layers.length - 1; i >= 0; i--) {
       const L = scene.layers[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
       const sp = L.kind === 'char' && getSpec ? getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
-      const img = L.kind === 'text' || sp || pr ? null : getImg(L), st = layerState(L, t, W, H, pr ? pr.w : img ? img.width / img.height : 0.45, !!sp);
+      const img = L.kind === 'text' || sp || pr ? null : getImg(L), st = pr ? propState(scene, L, t, W, H) : layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
       const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
       if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L;
     }
@@ -1986,7 +2009,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { glanceWords,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { glanceWords,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, followPos, propState, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
