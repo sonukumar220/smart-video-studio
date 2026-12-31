@@ -42,7 +42,7 @@
 <details id="cast3d">
 <summary>4,000 नए 3D लुक वाले पात्र <small>चित्र गैलरी खोलें · पारदर्शी PNG</small></summary>
 <div class="shelf">
-<p>चित्र बड़ा देखने के लिए उसे छुएँ। ये स्थिर चित्र हैं। घूमने और चलने वाले मॉडल नीचे स्टूडियो में मिलेंगे।</p>
+<p>चित्र बड़ा देखने के लिए उसे छुएँ। “3D में चलाएँ” से मिलते रंग और भूमिका वाला मॉडल खुलेगा। चेहरा और पोशाक अलग हो सकते हैं।</p>
 <div class="tools3">
 <label>पात्र खोजें<input id="search3" type="search" placeholder="नाम, श्रेणी या क्रमांक"></label>
 <label>श्रेणी<select id="group3"><option value="">सभी श्रेणियाँ</option></select></label>
@@ -53,13 +53,20 @@
 </div>
 <dialog id="view3"><b id="name3"></b><div id="large3"></div><button id="saveBig3" class="primary">पारदर्शी PNG</button> <button id="close3">बंद करें</button></dialog>
 </details>
-<script src="gallery-royal3d.js?v=4000a" defer></script>
+<script src="cast-motion.js?v=1" defer></script>
 
 <main>
 <section class="workspace" aria-label="3D पात्र पूर्वावलोकन">
 <div class="viewport-top"><div><span class="eyebrow">लाइव प्रीव्यू</span><h2 id="character-label">ग्रामीण पात्र</h2></div><label class="aspect">फ़्रेम <select id="aspect"><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></label></div>
-<div class="canvas-wrap" id="canvas-wrap"><canvas id="stage" width="1280" height="720" aria-label="तीन आयामी पात्र; खींचकर कैमरा घुमाएँ"></canvas><div class="canvas-hint">खींचें: कैमरा घुमाएँ · स्क्रोल / स्लाइडर: ज़ूम</div></div>
+<style>
+.canvas-hint{display:none!important}#character-label{scroll-margin-top:65px}
+#quickCast{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#quickCast button,#quickCast label{flex:auto;padding:9px;font-size:14px;text-align:center;cursor:pointer}
+#grid3 .animateCast{width:100%;margin-top:7px;padding:9px 2px;color:#082722;background:#65e1c7;font-weight:bold}
+</style><div class="canvas-wrap" id="canvas-wrap"><canvas id="stage" width="1280" height="720" aria-label="तीन आयामी पात्र; खींचकर कैमरा घुमाएँ"></canvas><div class="canvas-hint">खींचें: कैमरा घुमाएँ · स्क्रोल / स्लाइडर: ज़ूम</div></div>
 <div class="view-controls"><button data-view="front" type="button">सामने</button><button data-view="left" type="button">बायाँ</button><button data-view="back" type="button">पीछे</button><button data-view="right" type="button">दायाँ</button><button data-view="top" type="button">ऊपर</button><button data-view="threequarter" type="button">¾ कोण</button><button id="orbit" type="button" aria-pressed="false">↻ 360° देखें</button></div>
+<div id="quickCast"><button id="walkCast">चलें</button><button id="talkCast">बोलें</button><button id="bothCast" class="primary">चलते हुए बोलें</button><button id="sampleCast">🔊 हिंदी नमूना बजाएँ</button><button id="chooseCast">अपनी आवाज़ जोड़ें</button></div>
+<p class="muted">बिना ऑडियो के होंठ अभ्यास के लिए हिलते हैं। नमूना या अपनी फ़ाइल चुनने पर आवाज़ के साथ लिप-सिंक और WebM निर्यात मिलेगा।</p>
 <div class="camera-sliders"><label>कैमरा घूमाव <input id="camera-yaw" type="range" min="-180" max="180" step="1"><output id="camera-yaw-value"></output></label><label>ऊँचाई का कोण <input id="camera-pitch" type="range" min="-65" max="65" step="1"><output id="camera-pitch-value"></output></label><label>ज़ूम <input id="camera-zoom" type="range" min=".65" max="1.6" step=".05"><output id="camera-zoom-value"></output></label></div><div class="playback"><button id="play" class="primary" type="button">▶ एनिमेशन चलाएँ</button><label>गति <input id="speed" type="range" min=".25" max="2" value="1" step=".25"><output id="speed-value">1×</output></label><button id="reset-camera" type="button">कैमरा रीसेट</button></div>
 <section class="timeline-box" aria-label="मुद्रा और कैमरा एनिमेशन टाइमलाइन">
 <header><h3>कीफ़्रेम टाइमलाइन</h3><span id="keyframe-count">0/120</span></header>
@@ -93,5 +100,5 @@
 <script src="collection.js" defer></script>
 <script src="lipsync.js" defer></script>
 <script src="3d-export.js?v=opusqueue1" defer></script>
-<script src="3d-studio.js?v=look18" defer></script>
+<script src="studio-motion.js?v=1" defer></script>
 </body></html>
