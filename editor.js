@@ -794,6 +794,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             </div>
             <small>स्लाइडर से रुककर चेहरा देखें। 25 fps पर 40 ms एक फ़्रेम है।</small>
             <div data-frame-replay hidden>
+              <div data-auto-box hidden><button type="button" data-auto-review style="width:100%;min-height:44px">▶ इसी हिस्से का ऑटो लिप-सिंक · 0.5×</button></div>
               <button type="button" data-audition style="width:100%;min-height:44px">▶ यहाँ से पहले और बाद में सुनें · 0.5×</button>
               <div style="display:flex;flex-wrap:wrap;gap:6px">
                 <button type="button" data-key-seek="-1" style="min-height:44px;flex:auto">पिछली मुद्रा</button>
@@ -851,6 +852,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px">
             ${Object.entries({...faceLabels,clear:'भाव हटाएँ'}).map(([id,name])=>`<button type="button" style="min-height:44px" data-word-face="${id}">${name}</button>`).join('')}
             </div>
+            <div data-face-level hidden><label>भाव की तीव्रता
+              <select data-face-amount style="display:block;width:100%;min-height:44px">
+                <option value="25">हल्का · 25%</option><option value="50">मध्यम · 50%</option>
+                <option value="75">गहरा · 75%</option><option value="100">पूरा · 100%</option>
+              </select>
+            </label></div>
             <small>भाव केवल चुने शब्द पर लगेगा। “भाव हटाएँ” से संवाद का पहले वाला भाव लौटेगा।</small>
           </div>`:''}
         ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
@@ -1118,13 +1125,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const review=get('[data-word-review]'),reviewBox=get('[data-review-box]');
     const reviewNote=get('[data-review-note]'),reviewClock=get('[data-review-clock]');
     const reviewStop=get('[data-review-stop]');
-    function reviewFrame(at){
+    function reviewFrame(at,source=sc){
       const spec=getSpec(L),human=!!spec?.acc?.premium3dId;
       const small=['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1','golu_v1','chiku_v1'].includes(spec?.preset);
       const scale=human ? 2.45 : small ? 1.85 : 1.56;
       const top=human ? .09 : small ? -.46 : .14;
       const portrait={...L,keys:[{t:0,x:.5,y:top+scale,s:scale}],fadeIn:0,fadeOut:0};
-      R.drawScene(review.getContext('2d'),{...sc,cam:null,fx:{},look:''},at,{
+      R.drawScene(review.getContext('2d'),{...source,cam:null,fx:{},look:''},at,{
         transparent:true,getImg,getSpec,getName,subtitles:false,charStyle:doc.charStyle,
         actorPreview:{actor:L,portrait,width:ctx.canvas.width,height:ctx.canvas.height}
       });
@@ -1142,8 +1149,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
       return best;
     }
-    function lineFrame(line,u){
-      reviewFrame(line.start+u);
+    function lineFrame(line,u,source=sc){
+      reviewFrame(line.start+u,source);
       const at=v=>wordRows.find(r=>r.t<=v&&v<r.t+r.d)?.w||'विराम';
       const mouth=u-offset(),inside=R.talkState(sc,L,line.start+u).line===line;
       const label='आवाज़ '+u.toFixed(3)+' s · '+at(u);
@@ -1153,6 +1160,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       lineTime.setAttribute('aria-valuetext',label);
       lineJump.disabled=!inside;
       get('[data-frame-replay]').hidden=!!cancelReview;
+      if(!cancelReview){
+        const keys=Array.isArray(line.lipKeys)?line.lipKeys:[];
+        get('[data-auto-box]').hidden=!keys.some(k=>k?.id===line.audioId&&
+          Math.abs(k.t-mouth)<.36+R.lipHold(k)/2000);
+      }
       if(!cancelReview)for(const b of all('[data-key-seek]'))
         b.disabled=adjacentKey(line,u,+b.dataset.keySeek)==null;
       const edit=get('[data-frame-edit]');
@@ -1167,7 +1179,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         key&&!exact?'यहाँ पहले से मुद्रा है। बदलाव के लिए नीचे समय के नियंत्रण देखें।':
         key?'अपनी मुद्रा · '+Array.from(get('[data-frame-shape]').options).find(o=>o.value===key.v)?.textContent:'आवाज़ के अनुसार';
     }
-    async function reviewWord(rate,whole=false,center=null){
+    async function reviewWord(rate,whole=false,center=null,automatic=false){
       const line=wordLine,index=+wordPick.value,row=wordRows[index];
       if(!line?.audioId||!row||R.talkState(sc,L,t).line!==line)return;
       if(playing)stop();
@@ -1204,7 +1216,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         let from=Math.max(0,whole?0:row.t-.12,L.start-line.start);
         let to=Math.min(buf.duration,line.dur,whole?Infinity:row.t+row.d+.12,L.start+L.dur-line.start,R.sceneLength(sc)-line.start);
         if(!(from<to&&(whole||(from<row.t+row.d&&to>row.t))))return finish('चुना हुआ हिस्सा रिकॉर्डिंग या पात्र की अवधि से बाहर है।');
-        const title=center!=null?'चुना हिस्सा':whole?'पूरा संवाद':row.w;
+        // The original recording and line timings are shared. Never touch the saved keys.
+        const source=automatic?{...sc,lines:sc.lines.map(l=>l===line?{...l,lipKeys:[]}:l)}:sc;
+        const title=automatic?'ऑटो लिप-सिंक · सुधार सुरक्षित हैं':center!=null?'चुना हिस्सा':whole?'पूरा संवाद':row.w;
         if(whole){
           const lo=Math.ceil(from*1000),hi=Math.ceil(to*1000)-1;
           if(lo>hi)return finish('संवाद बहुत छोटा है।');
@@ -1222,6 +1236,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             cancelReview?.('प्रीव्यू रोका गया।');
             lineFrame(line,R.clamp(ms,lo,hi)/1000);
           }
+          get('[data-auto-review]').onclick=()=>{
+            if(active()&&!cancelReview)reviewWord(.5,true,+lineTime.value,true);
+          };
           get('[data-audition]').onclick=()=>{
             if(active()&&!cancelReview)reviewWord(.5,true,+lineTime.value);
           };
@@ -1259,7 +1276,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           };
         }
         const paint=u=>{
-          if(whole)return lineFrame(line,u);
+          if(whole)return lineFrame(line,u,source);
           reviewFrame(line.start+u);
           reviewClock.textContent=u.toFixed(3)+' s · '+(u<row.t?'पहले':u<row.t+row.d?row.w:'बाद');
         };
@@ -1357,7 +1374,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(!caption||wordBox.hidden)return;
       const i=+wordPick.value,row=wordRows[i];
       if(!row)return;
-      const mood=R.wordFaces(wordLine).find(k=>k.i===i)?.mood;
+      const face=R.wordFaces(wordLine).find(k=>k.i===i),mood=face?.mood;
+      const strength=get('[data-face-amount]');
+      get('[data-face-level]').hidden=!face;
+      strength.disabled=!!L.locked||!face;
+      strength.value=String(R.faceAmount(face));
       caption.textContent='“'+row.w+'” पर भाव · '+(faceLabels[mood]||'संवाद के अनुसार');
       all('[data-word-face]').forEach(b=>{
         const active=mood===b.dataset.wordFace;
@@ -1366,6 +1387,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         b.style.outline=active?'2px solid #58e6cb':'';
       });
     }
+    const amount=get('[data-face-amount]');
+    if(amount)amount.onchange=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],value=+amount.value;
+      const face=R.wordFaces(line).find(k=>k.i===i);
+      if(!face||!row||L.locked||value===R.faceAmount(face)||R.talkState(sc,L,t).line!==line)return;
+      const pos=line.start+offset()+row.t+row.d*.5;
+      if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){showWordFace();return}
+      dirty(()=>{if(R.setWordFace(line,i,face.mood,value))t=pos},false);
+    };
     all('[data-word-face]').forEach(b=>b.onclick=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],mood=b.dataset.wordFace;
       if(L.locked||!row||!line?.audioId||R.talkState(sc,L,t).line!==line)return;
@@ -1374,7 +1404,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         wordNote.textContent='इस समय पात्र या संवाद उपलब्ध नहीं है।';return;
       }
       if(R.wordFaces(line).some(k=>k.i===i&&k.mood===mood))return;
-      dirty(()=>{if(R.setWordFace(line,i,mood))t=pos},false);
+      dirty(()=>{if(R.setWordFace(line,i,mood,+amount.value))t=pos},false);
     });
     all('[data-word-act]').forEach(b=>b.onclick=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],mode=b.dataset.wordAct;
