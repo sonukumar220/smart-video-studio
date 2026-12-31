@@ -373,10 +373,36 @@ const Editor = (() => {
   }
   function goScene(i) { si = R.clamp(i, 0, doc.scenes.length - 1); t = 0; sel = null; if (playing && playMode === 'scene') stop(); draw(); tl.render(); drawTabs(); drawProps(); if (curPanel && ['layers','lines', 'audio', 'scene', 'fx', 'director','motion'].includes(curPanel) && !q('.ed-panel').hidden) panel(curPanel, true); }
 
+  function pinOffset(l){
+    return l.kind==='prop'&&l.follow&&R.followPos(scene(),l,t,1,1)?
+      {dx:+l.follow.dx||0,dy:+l.follow.dy||0}:null;
+  }
+  function pinControls(sc,l){
+    const actors=sc.layers.filter(a=>a.kind==='char'&&a.keys?.length&&
+      (a.id===l.follow?.layer||(!a.hidden&&a.start<l.start+l.dur&&a.start+a.dur>l.start)));
+    if(!actors.length&&!l.follow)return '';
+    const locked=l.locked?'disabled':'';
+    const missing=l.follow&&!actors.some(a=>a.id===l.follow.layer);
+    return `<div style="flex:1 0 100%;min-width:0;max-width:100%;overflow-wrap:anywhere">
+      <label>सामान किसके साथ चले?
+        <select data-prop-follow style="width:100%;min-height:44px" ${locked}>
+          <option value="">अपना रास्ता</option>
+          ${missing?'<option disabled selected value="missing">पुराना पात्र उपलब्ध नहीं</option>':''}
+          ${actors.map(a=>`<option value="${esc(a.id)}" ${a.id===l.follow?.layer?'selected':''}>${esc(getName(a))}</option>`).join('')}
+        </select>
+      </label>
+      ${pinOffset(l)?`<div style="display:flex;gap:4px;flex-wrap:wrap">
+        ${[['बाएँ','←',-1,0],['दाएँ','→',1,0],['ऊपर','↑',0,-1],['नीचे','↓',0,1]].map(([name,sym,x,y])=>
+          `<button type="button" style="min-width:44px;min-height:44px" aria-label="सामान ${name}" data-shift-x="${x}" data-shift-y="${y}" ${locked}>${sym}</button>`).join('')}
+      </div><small>खींचें या तीर दबाएँ। दूरी पूरी क्लिप में बदलेगी। पुरानी जगह लौटने के लिए “अपना रास्ता” चुनें।</small>`:
+      '<small>पहले सामान को सही जगह रखें, फिर पात्र चुनें। सामान पात्र की चाल के साथ चलेगा।</small>'}
+    </div>`;
+  }
   function drawProps() {
     const el = q('.ed-props'), L = sel && layer(sel);
     if (!L) { el.innerHTML = `<span class="hint">कैनवास पर किसी कैरेक्टर/टेक्स्ट को छूकर चुनें · खींचें = जगह, दो उँगली = छोटा/बड़ा${autoKey ? ' · 🔑 ऑटो-कीफ़्रेम चालू' : ''}</span>`; return; }
     const st = R.interpKeys(L.keys, t - L.start);
+    if(pinOffset(L))Object.assign(st,R.followPos(scene(),L,t,1,1));
     el.innerHTML = `<b>${esc(getName(L))}</b>
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
       ${L.kind === 'char' && getSpec(L) ? `
@@ -398,15 +424,41 @@ const Editor = (() => {
       ${L.kind === 'photo' && globalThis.SVSPhoto ? `<button data-x="pface">🙂 चेहरा सेट करें</button><select data-pm="cam">${Object.entries(SVSPhoto.CAMS).map(([k, v]) => `<option value="${k}" ${(L.motion?.cam || 'orbit') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <label>🌌 3D गहराई <input type="range" min="0" max="2" step="0.1" data-pm="depth" value="${L.motion?.depth ?? 1}"></label><label>🙂 सिर की हलचल <input type="range" min="0" max="2" step="0.1" data-pm="head" value="${L.motion?.head ?? 1}"></label>
         <label class="chk"><input type="checkbox" data-pm="breath" ${L.motion?.breath !== false ? 'checked' : ''}> साँस</label><label class="chk"><input type="checkbox" data-pm="blink" ${L.motion?.blink !== false ? 'checked' : ''}> पलक</label><button data-x="flip">↔️ पलटें</button>` : ''}
-      ${L.kind === 'prop' ? `<select data-f="anim">${Object.entries(PR ? PR.ANIMS : {}).map(([k, v]) => `<option value="${k}" ${(L.anim || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      ${L.kind === 'prop' ? `${pinControls(scene(),L)}<select data-f="anim">${Object.entries(PR ? PR.ANIMS : {}).map(([k, v]) => `<option value="${k}" ${(L.anim || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="action">${PROP_ACTIONS.map(([k, v]) => `<option value="${k}" ${(L.action || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <button data-x="flip">↔️ पलटें</button><button data-x="rotl">⟲</button><button data-x="rotr">⟳</button><button data-x="walk">➡️ खिसकाकर पार</button><button data-x="swap">🔄 बदलें</button>` : ''}
+        <button data-x="flip">↔️ पलटें</button><button data-x="rotl">⟲</button><button data-x="rotr">⟳</button><button data-x="walk" ${pinOffset(L)?'disabled':''}>➡️ खिसकाकर पार</button><button data-x="swap">🔄 बदलें</button>` : ''}
       ${L.kind === 'bg' ? `<button data-x="bgpick">🏞️ बैकग्राउंड बदलें</button><select data-f="tod">${TODS.map(([k, v]) => `<option value="${k}" ${(L.tod || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><select data-f="proc">${Object.entries(BGK.KINDS).map(([k, v]) => `<option value="${k}" ${L.proc === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
         <select data-f="cam"><option value="">🎥 कैमरा स्थिर</option><option value="lr" ${L.cam === 'lr' ? 'selected' : ''}>🎥 बाएँ → दाएँ</option><option value="rl" ${L.cam === 'rl' ? 'selected' : ''}>🎥 दाएँ → बाएँ</option></select>
         ${L.assetId ? '<button data-x="vecbg">🖌️ वेक्टर बैकग्राउंड (4K)</button>' : ''}<button data-x="genbg">✨ AI बैकग्राउंड</button><label class="chk"><input type="checkbox" data-f="kenburns" ${L.kenburns ? 'checked' : ''}> धीमा ज़ूम</label>` : ''}
       ${L.kind !== 'bg' ? `<button data-x="up">⬆️ आगे</button><button data-x="down">⬇️ पीछे</button><button data-x="key">🔑 कीफ़्रेम (${(L.keys || []).length})</button><button data-x="clearkeys">✖ कीफ़्रेम</button>` : ''}
       <label class="chk"><input type="checkbox" data-f="fadeIn" ${L.fadeIn ? 'checked' : ''}> फ़ेड इन</label><label class="chk"><input type="checkbox" data-f="fadeOut" ${L.fadeOut ? 'checked' : ''}> फ़ेड आउट</label>
       <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
+    const pin=el.querySelector('[data-prop-follow]');
+    if(pin)pin.onchange=()=>{
+      if(L.locked)return;
+      const actor=scene().layers.find(a=>a.kind==='char'&&a.id===pin.value);
+      if(pin.value&&!actor)return drawProps();
+      if(playing)stop();
+      before();
+      if(!actor)delete L.follow;
+      else{
+        const at=R.clamp(t,Math.max(L.start,actor.start),Math.min(L.start+L.dur,actor.start+actor.dur));
+        const p=R.propState(scene(),L,at,1,1),k=R.interpKeys(actor.keys,at-actor.start);
+        L.follow={layer:actor.id,dx:p.x-k.x,dy:p.y-k.y};
+        t=at;
+      }
+      changed();
+    };
+    el.querySelectorAll('[data-shift-x]').forEach(b=>b.onclick=()=>{
+      const off=pinOffset(L);
+      if(!off||L.locked)return;
+      if(playing)stop();
+      before();
+      L.follow.dx=off.dx+(+b.dataset.shiftX)*.01;
+      L.follow.dy=off.dy+(+b.dataset.shiftY)*.01;
+      changed();
+      el.querySelector('[data-shift-x="'+b.dataset.shiftX+'"][data-shift-y="'+b.dataset.shiftY+'"]')?.focus({preventScroll:true});
+    });
     el.querySelectorAll('[data-f]').forEach(f => f.onchange = () => {
       before(); const k = f.dataset.f;
       if (k==='yaw'||k==='yawTo') {delete L.angles;if(f.value==='')delete L[k];else L[k]=R.clamp(+f.value,-180,180);}
@@ -488,7 +540,7 @@ const Editor = (() => {
     const parts = a === 'cut' ? TL.splitClip(L, t, S.uid) : null;
     if (a === 'cut' && !parts) return alert('प्लेहेड को क्लिप के बीच में रखें');
     before();
-    if (a === 'dup') { const c = JSON.parse(JSON.stringify(L)); c.id = S.uid(); c.keys = (c.keys || []).map(k => ({ ...k, x: k.x + 0.05 })); sc.layers.splice(sc.layers.indexOf(L) + 1, 0, c); sel = c.id; }
+    if (a === 'dup') { const c = JSON.parse(JSON.stringify(L)); c.id = S.uid(); if(pinOffset(L))c.follow.dx=pinOffset(L).dx+.05; c.keys = (c.keys || []).map(k => ({ ...k, x: k.x + 0.05 })); sc.layers.splice(sc.layers.indexOf(L) + 1, 0, c); sel = c.id; }
     if (a === 'cut') { sc.layers.splice(sc.layers.indexOf(L), 1, ...parts); sel = parts[1].id; }
     if (a === 'smaller' || a === 'bigger') scaleSel(L, a === 'bigger' ? 1.1 : 0.9);
     if (a === 'del') { if (L.kind === 'bg' && sc.layers.filter(l => l.kind === 'bg').length < 2) { L.assetId = null; } else sc.layers.splice(sc.layers.indexOf(L), 1); sel = null; }
@@ -509,7 +561,7 @@ const Editor = (() => {
       if (pts.size === 1) {
         const p = pos(e), L = R.hitTest(ctx, scene(), t, p.x, p.y, getImg, getSpec);
         sel = L ? L.id : null; if(curPanel==='motion'&&L?.kind==='char')panel('motion',true);drawProps(); tl.render(); draw();
-        if (L) drag = { L, p0: p, keys0: JSON.parse(JSON.stringify(L.keys)), k0: R.interpKeys(L.keys, t - L.start), started: false };
+        if (L) drag = { L, p0: p, pin:pinOffset(L), zoom:L.kind==='text'?1:(R.camAt(scene(),t,cv.width,cv.height)?.z||1), keys0: JSON.parse(JSON.stringify(L.keys)), k0: R.interpKeys(L.keys, t - L.start), started: false };
       } else if (pts.size === 2 && drag) { const [a, b] = [...pts.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y); drag.s0 = R.interpKeys(drag.L.keys, t - drag.L.start).s; drag.keys0 = JSON.parse(JSON.stringify(drag.L.keys)); }
     };
     cv.onpointermove = e => {
@@ -521,13 +573,15 @@ const Editor = (() => {
         if (autoKey) L.keys = R.setKey(drag.keys0, lt, { ...R.interpKeys(drag.keys0, lt), s: R.clamp(drag.s0 * f, 0.01, 3) });
         else L.keys = drag.keys0.map(k => ({ ...k, s: R.clamp(k.s * f, 0.01, 3) }));
       } else {
-        const p = pos(e), dx = (p.x - drag.p0.x) / cv.width, dy = (p.y - drag.p0.y) / cv.height;
-        if (autoKey) L.keys = R.setKey(drag.keys0, lt, { x: drag.k0.x + dx, y: drag.k0.y + dy, s: drag.k0.s });
+        const p = pos(e), dx = (p.x - drag.p0.x) / (cv.width*drag.zoom), dy = (p.y - drag.p0.y) / (cv.height*drag.zoom);
+        if(drag.pin){
+          L.follow.dx=drag.pin.dx+dx;L.follow.dy=drag.pin.dy+dy;
+        }else if (autoKey) L.keys = R.setKey(drag.keys0, lt, { x: drag.k0.x + dx, y: drag.k0.y + dy, s: drag.k0.s });
         else L.keys = drag.keys0.map(k => ({ ...k, x: k.x + dx, y: k.y + dy }));
       }
       draw();
     };
-    const up = e => { pts.delete(e.pointerId); if (!pts.size) { if (drag?.started) changed(); drag = null; } else if (drag) { drag.p0 = [...pts.values()][0]; drag.keys0 = JSON.parse(JSON.stringify(drag.L.keys)); drag.k0 = R.interpKeys(drag.L.keys, t - drag.L.start); drag.d0 = 0; } };
+    const up = e => { pts.delete(e.pointerId); if (!pts.size) { if (drag?.started) changed(); drag = null; } else if (drag) { drag.p0 = [...pts.values()][0]; drag.keys0 = JSON.parse(JSON.stringify(drag.L.keys)); drag.k0 = R.interpKeys(drag.L.keys, t - drag.L.start); drag.pin=pinOffset(drag.L); drag.d0 = 0; } };
     cv.onpointerup = up; cv.onpointercancel = up;
     cv.onwheel = e => { const L = sel && layer(sel); if (!L || L.kind === 'bg') return; e.preventDefault(); before(); scaleSel(L, e.deltaY < 0 ? 1.06 : 0.94); changed(); };
   }
@@ -1734,6 +1788,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <button class="primary" data-cue>＋ एक्शन</button>
       ${list('cue',L.cues,L.start)}` : ''}
       <h4>चलने का रास्ता</h4>
+      ${pinOffset(L)?'<small>सामान पात्र से जुड़ा है। यहाँ X और Y उसके अपने रास्ते के हैं। मौजूदा जगह बदलने के लिए सामान को खींचें।</small>':''}
       ${field('x','बाएँ से %',pos.x*100,-100,200)} ${field('y','ऊपर से %',pos.y*100,-100,200)}
       ${field('size','आकार %',pos.s*100,1,300)}
       <select data-curve>${options(curves,L.keys?.find(k=>Math.abs(k.t-local)<.05)?.curve || 'linear')}</select>
@@ -2915,7 +2970,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       on('[data-pq]', 'oninput', n => { propQ = n.value; clearTimeout(n._t); n._t = setTimeout(() => { panel('props', true); const i2 = q('.ed-panel [data-pq]'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 250); });
       on('[data-pk]', 'onclick', n => { const k = n.dataset.pk; before(); const old = propSwap && layer(propSwap);
         if (old && old.kind === 'prop') { old.prop = k; old.name = (PR.LIB[k].e ? PR.LIB[k].e + ' ' : '') + PR.LIB[k].hi; sel = old.id; propSwap = null; changed(); el.hidden = true; curPanel = null; return; }
-        const L = PR.layer(k, { id: S.uid(), ratio: doc.ratio, start: +t.toFixed(2), dur: +(sc.dur - t).toFixed(2), x: 0.5, y: 0.95 }); sc.layers.push(L); sel = L.id; changed(); });
+        // Drop new items in the visible frame even during a close-up.
+        const cam=R.camAt(sc,t,cv.width,cv.height);
+        const x=cam?(.5*cv.width-cam.tx)/(cv.width*cam.z):.5;
+        const y=cam?(.84*cv.height-cam.ty)/(cv.height*cam.z):.95;
+        const L = PR.layer(k, { id: S.uid(), ratio: doc.ratio, start: +t.toFixed(2), dur: +(sc.dur - t).toFixed(2), x, y }); sc.layers.push(L); sel = L.id; changed(); });
     }
     // 🏞️ background picker
     if (name === 'bgpick') {
@@ -3196,6 +3255,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur,newDur=R.clamp(+n.value||1,1,600);if(R.projectLength(doc)-old+newDur>R.MAX_PROJECT_SECONDS&&newDur>old){n.value=old;return alert('कुल वीडियो अधिकतम 5 घंटे का हो सकता है।');}sc.dur=newDur; n.value=newDur; sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; const ids=new Map();
       for(const l of c.layers){const id=S.uid();ids.set(l.id,id);l.id=id}
+      for(const l of c.layers)if(l.kind==='prop'&&l.follow&&ids.has(l.follow.layer))
+        l.follow.layer=ids.get(l.follow.layer);
+      if(c.cam?.mode==='follow'&&ids.has(c.cam.target))c.cam.target=ids.get(c.cam.target);
       for(const line of c.lines||[])if(Array.isArray(line.propWords?.keys))
         for(const k of line.propWords.keys)if(k&&ids.has(k.layer))k.layer=ids.get(k.layer);
       doc.scenes.splice(si + 1, 0, c); goScene(si + 1); changed(); });

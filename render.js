@@ -1768,6 +1768,11 @@
     }
     ctx.restore(); return true;
   }
+  // Scene artwork is transformed by the camera. Overlay text stays in viewport space.
+  function screenBox(box,L,cam){
+    if(!cam||L.kind==='text')return box;
+    return {x:box.x*cam.z+cam.tx,y:box.y*cam.z+cam.ty,w:box.w*cam.z,h:box.h*cam.z};
+  }
   function drawScene(ctx, scene, t, opt) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     ctx.save(); ctx.clearRect(0, 0, W, H); if (!opt.transparent) {ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);}
@@ -1923,7 +1928,7 @@
       if (L && L.kind !== 'bg' && isActive(L, t)) {
         const sp = L.kind === 'char' && opt.getSpec ? opt.getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
         const img = L.kind === 'text' || sp || pr ? null : opt.getImg(L), st = pr ? propState(scene, L, t, W, H) : layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
-        const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
+        const b = screenBox(layerBox(L, st, ctx, pr || (sp && PUP().box(sp))),L,cam);
         ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
       }
     }
@@ -1933,11 +1938,13 @@
   // top-most hit at canvas point (px)
   function hitTest(ctx, scene, t, px, py, getImg, getSpec) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
-    for (let i = scene.layers.length - 1; i >= 0; i--) {
-      const L = scene.layers[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
+    const cam=camAt(scene,t,W,H);
+    const order=cam?[...scene.layers.filter(l=>l.kind!=='text'),...scene.layers.filter(l=>l.kind==='text')]:scene.layers;
+    for (let i = order.length - 1; i >= 0; i--) {
+      const L = order[i]; if (L.kind === 'bg' || L.locked || !isActive(L, t)) continue;
       const sp = L.kind === 'char' && getSpec ? getSpec(L) : null, pr = L.kind === 'prop' ? propBox(L) : null;
       const img = L.kind === 'text' || sp || pr ? null : getImg(L), st = pr ? propState(scene, L, t, W, H) : layerState(L, t, W, H, img ? img.width / img.height : 0.45, !!sp);
-      const b = layerBox(L, st, ctx, pr || (sp && PUP().box(sp)));
+      const b = screenBox(layerBox(L, st, ctx, pr || (sp && PUP().box(sp))),L,cam);
       if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return L;
     }
     return null;
