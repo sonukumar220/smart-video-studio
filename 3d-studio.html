@@ -10,6 +10,51 @@
 <body>
 <header class="topbar"><a class="back" href="index.html#home">← स्टूडियो</a><div><span class="eyebrow">SMART VIDEO STUDIO</span><h1>3D पात्र स्टूडियो <small>बीटा</small></h1></div><span class="badge">◆ वास्तविक 3D मॉडल</span></header>
 <nav aria-label="GLB मॉडल" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1200px;margin:12px auto;padding:0 16px"><a href="glb-studio.html?v=0e2e2b5#portrait" style="display:flex;align-items:center;gap:10px;border:1px solid #ca9442;background:#0d343e;color:#fff4d8;border-radius:12px;overflow:hidden;text-decoration:none;padding-right:14px"><img src="kesar-premium.webp" alt="" width="60" height="75" style="display:block"><span>केसर और जुगनू<br><small style="color:#ffd18a">प्रीमियम चित्र देखें →</small></span></a><a href="glb-studio.html?v=0e2e2b5" style="display:inline-block;padding:10px 14px;border:1px solid #596e95;border-radius:10px;background:#263650;color:#fff;text-decoration:none">🦊 असली GLB मॉडल आयात · 3D एनिमेशन बीटा →</a><a href="premium-3d-collection.html" style="display:inline-block;padding:10px 14px;border:1px solid #d9a84a;border-radius:10px;background:#224657;color:#fff4d8;text-decoration:none">2,000 पात्र रूप (20 मॉडल × 100 लुक) • 29 जोड़ →</a></nav>
+<style>
+#cast3d{max-width:1180px;margin:14px auto;background:#13192a;color:#f7f5ff;border:1px solid #635378;border-radius:18px;overflow:hidden;scroll-margin-top:10px}
+#cast3d summary{padding:17px;color:#ffe4a9;font-weight:bold;cursor:pointer;font-size:1.16rem;background:linear-gradient(100deg,#39294a,#19233b)}
+#cast3d summary small{color:#efdcff;margin-left:14px;font-weight:400;font-size:.9rem}
+#cast3d .shelf{padding:14px}
+#cast3d p{color:#c9cbe2;font-size:.95rem;margin:0 0 12px}
+#cast3d .tools3{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+#cast3d label{display:grid;gap:4px;font-size:.9rem;min-width:0;margin:0}
+#cast3d input,#cast3d select{padding:10px;color:white;border:1px solid #485578;background:#0d1323;border-radius:10px;width:100%;min-width:0;min-height:44px}
+#cast3d button{min-height:44px;padding:8px 12px;font-size:.9rem}
+#cast3d button[aria-pressed=true]{color:#ffe4a8;border-color:#dcb271;background:#352e33}
+#grid3{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+#grid3 article{display:flex;flex-direction:column;position:relative;border:1px solid #384458;background:#20283e;min-width:0;border-radius:14px;overflow:hidden;text-align:center}
+#grid3 button.art3{display:grid;place-items:center;padding:0;background:radial-gradient(ellipse at 50% 45%,#fff7dd,#f7cfad);aspect-ratio:2/3;width:100%;border:0;border-radius:0;cursor:zoom-in}
+#cast3d canvas{display:block;width:100%;height:100%;object-fit:contain}
+#grid3 button.heart3{position:absolute;right:5px;top:5px;min-height:34px;height:34px;width:34px;padding:0;border-radius:50%;font-size:20px;background:#21182ce5;color:white}
+#grid3 article b{padding:10px 4px 3px;font-size:1rem}
+#grid3 article small{color:#c0cae1;margin:0 3px 8px}
+#grid3 button.save3{margin:auto 8px 8px;padding:6px;background:#34425f;color:white;white-space:normal}
+#cast3d .nav3{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:15px}
+#cast3d #jump3{width:66px;text-align:center}
+#count3{display:block;color:#89e7d8;margin:12px 0}
+#cast3d dialog{background:#181d32;color:white;text-align:center;padding:14px;border:none;border-radius:18px;width:min(420px,94vw);max-height:95dvh}
+#cast3d dialog::backdrop{background:#04050bd9}
+#large3{background:radial-gradient(#fff8e0,#f7c4a0);height:min(60dvh,525px);border-radius:12px;margin:10px 0}
+@media(max-width:1200px){#cast3d{margin:12px 14px}}
+@media(max-width:860px){#grid3{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){#cast3d .tools3{grid-template-columns:1fr 1fr}#cast3d .tools3 label:first-child{grid-column:1/-1}#grid3{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#cast3d .shelf{padding:10px}#cast3d summary small{display:block;margin:5px 0 0 18px}#grid3 article b{font-size:.93rem}}
+</style>
+<details id="cast3d">
+<summary>4,000 नए 3D लुक वाले पात्र <small>चित्र गैलरी खोलें · पारदर्शी PNG</small></summary>
+<div class="shelf">
+<p>चित्र बड़ा देखने के लिए उसे छुएँ। ये स्थिर चित्र हैं। घूमने और चलने वाले मॉडल नीचे स्टूडियो में मिलेंगे।</p>
+<div class="tools3">
+<label>पात्र खोजें<input id="search3" type="search" placeholder="नाम, श्रेणी या क्रमांक"></label>
+<label>श्रेणी<select id="group3"><option value="">सभी श्रेणियाँ</option></select></label>
+<button id="stars3" aria-pressed="false">♡ मेरी पसंद</button>
+</div>
+<span id="count3" role="status"></span><div id="grid3"></div>
+<div class="nav3"><button id="prev3">‹ पिछला</button><input id="jump3" aria-label="चित्र पेज" type="number" min="1" value="1"><span id="pages3"></span><button id="next3">अगला ›</button></div>
+</div>
+<dialog id="view3"><b id="name3"></b><div id="large3"></div><button id="saveBig3" class="primary">पारदर्शी PNG</button> <button id="close3">बंद करें</button></dialog>
+</details>
+<script src="gallery-royal3d.js?v=4000a" defer></script>
+
 <main>
 <section class="workspace" aria-label="3D पात्र पूर्वावलोकन">
 <div class="viewport-top"><div><span class="eyebrow">लाइव प्रीव्यू</span><h2 id="character-label">ग्रामीण पात्र</h2></div><label class="aspect">फ़्रेम <select id="aspect"><option value="landscape">16:9</option><option value="portrait">9:16</option><option value="square">1:1</option></select></label></div>
