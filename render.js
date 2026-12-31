@@ -685,33 +685,34 @@
   // Word-local eye direction. Eyes lead the head, then settle before the
   // head returns. Blend nearby cues instead of adding their angles.
   const glanceAxes={left:['gaze',-1],right:['gaze',1],up:['gazeY',1],down:['gazeY',-1]};
+  // Bind to the cast, not to a layer index or a name that can be edited.
+  function validPartner(line,id){
+    return typeof id==='string'&&id.length>0&&id!==line.castId;
+  }
   function glanceWords(line){
     const a=line?.glanceWords;
     if(!line?.audioId||a?.id!==line.audioId||a.text!==line.text||!Array.isArray(a.keys))return [];
-    return a.keys.filter(k=>Number.isInteger(k?.i)&&k.i>=0&&typeof k.dir==='string'&&Object.hasOwn(glanceAxes,k.dir));
+    return a.keys.filter(k=>Number.isInteger(k?.i)&&k.i>=0&&typeof k.dir==='string'&&(Object.hasOwn(glanceAxes,k.dir)||k.dir==='partner'&&validPartner(line,k.target)));
   }
-  function setGlance(line,i,dir){
+  function setGlance(line,i,dir,target){
     if(!line?.audioId||!Number.isInteger(i)||i<0||!(wordTrack(line)||estimateWords(line))[i]||
-       typeof dir!=='string'||(dir!=='auto'&&!Object.hasOwn(glanceAxes,dir)))return false;
+       typeof dir!=='string'||(dir==='partner'?!validPartner(line,target):dir!=='auto'&&!Object.hasOwn(glanceAxes,dir)))return false;
     const keys=glanceWords(line).filter(k=>k.i!==i);
-    if(dir!=='auto')keys.push({i,dir});
+    if(dir!=='auto')keys.push(dir==='partner'?{i,dir,target}:{i,dir});
     if(keys.length)line.glanceWords={id:line.audioId,text:line.text,keys:keys.sort((a,b)=>a.i-b.i)};
     else delete line.glanceWords;
     return true;
   }
-  function glancePose(line,L,t,J){
+  function glancePose(scene,line,L,t,J,yaw,aspect){
     if(!line?.glanceWords||!L.humanMotion||L.eyeAct===false||line.gestureStyle==='manual')return;
     const p=t-line.start-(+L.lipOffset||0)/1000;
     const edge=ease(Math.min(p,t-L.start)/.09)*ease(Math.min(line.dur-p,L.start+L.dur-t)/.13);
     if(!edge)return;
     const rows=wordTrack(line)||estimateWords(line);
     const sums={};
-    for(const {i,dir} of glanceWords(line)){
+    for(const {i,dir,target} of glanceWords(line)){
       const r=rows[i];
       if(!r||p<r.t-.12||p>r.t+r.d+.26)continue;
-      const [axis,sign]=glanceAxes[dir];
-      if(L.joints?.[axis]?.length)continue;
-      const side=axis==='gaze',d=sign*(side&&L.flip?-1:1);
       const x=p-r.t,remaining=r.d-x;
       function aim(key,angle,w){
         if(!w||L.joints?.[key]?.length)return;
@@ -720,6 +721,36 @@
       }
       const eye=ease((x+.12)/.135)*ease((remaining+.11)/.17);
       const follow=ease((x+.025)/.22)*ease((remaining+.26)/.32);
+      if(dir==='partner'){
+        const other=scene.layers.find(o=>o.kind==='char'&&o.castId===target&&
+          o!==L&&isActive(o,t)&&o.keys?.length);
+        if(!other||!L.keys?.length)continue;
+        const a=interpKeys(L.keys,t-L.start),b=interpKeys(other.keys,t-other.start);
+        // Approximate eye level from bottom-anchored poses. Soften crossings,
+        // profile turns, entrances and exits without carrying state across seeks.
+        const dx=(b.x-a.x)*aspect*(L.flip?-1:1);
+        const dy=(a.y-.86*a.s)-(b.y-.86*b.s);
+        const depth=Math.max(.08,.35*a.s);
+        const weight=fadeAlpha(other,t)*ease((t-other.start)/.1)*
+          ease((other.start+other.dur-t)/.13)*ease((98-Math.abs(yaw))/28);
+        if(!weight||!Number.isFinite(dx+dy))continue;
+        const horizontal=clamp(Math.atan2(dx,depth)*180/Math.PI-yaw,-65,65);
+        const vertical=clamp(Math.atan2(dy,Math.hypot(dx,depth))*180/Math.PI,-38,38);
+        if(!L.joints?.gaze?.length){
+          const turn=clamp(horizontal*.42,-23,23);
+          aim('turn',turn-(J.turn||0),follow*weight);
+          const head=L.joints?.turn?.length?J.turn||0:lerp(J.turn||0,turn,follow);
+          aim('gaze',clamp((horizontal-head)*1.65,-76,76),eye*weight);
+        }
+        if(!L.joints?.gazeY?.length){
+          aim('gazeY',vertical*(1.95-.48*follow),eye*weight);
+          aim('headPitch',-vertical*.22-(J.headPitch||0),follow*weight);
+        }
+        continue;
+      }
+      const [axis,sign]=glanceAxes[dir];
+      if(L.joints?.[axis]?.length)continue;
+      const side=axis==='gaze',d=sign*(side&&L.flip?-1:1);
       aim(axis,d*(79-18*follow),eye);
       aim(side?'turn':'headPitch',d*(side?9:-6),follow);
     }
@@ -1825,7 +1856,7 @@
           blinkPose(ts.line,L,t,joints);
           partnerLook(scene,L,t,view.yaw,joints);
           wordHead(ts.line,L,t,joints);
-          glancePose(ts.line,L,t,joints);
+          glancePose(scene,ts.line,L,t,joints,view.yaw,W/H);
           propAccent(ts.line,L,t,joints);
         }
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);

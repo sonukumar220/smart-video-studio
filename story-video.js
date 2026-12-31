@@ -993,9 +993,11 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    R.setWordFace(lines[n],i,mood,n===1||i===3?75:100);
   }
   // The speaker glances down just before the lift, then looks back.
-  for(const [n,i,dir] of [[0,1,'left'],[0,7,'down'],[1,4,'right'],[2,3,'down']]){
+  for(const [n,i,dir] of [[0,1,'left'],[0,7,'down'],[2,3,'down']]){
    R.setGlance(lines[n],i,dir);
   }
+  R.setGlance(lines[1],4,'partner',tara.castId);
+  R.setGlance(lines[2],7,'partner',chandan.castId);
   R.markWord(lines[0],6,'shake',true);
   R.setPropWord(lines[0],carrier,7,'R',1);
   R.setPropWord(lines[2],tara,3,'R',1);

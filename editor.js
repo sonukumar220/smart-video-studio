@@ -666,6 +666,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
   const glanceLabels={auto:'अपने आप',left:'बाएँ',right:'दाएँ',up:'ऊपर',down:'नीचे'};
   const faceLabels={happy:'खुशी',sad:'उदासी',angry:'गुस्सा',surprised:'हैरानी',thinking:'सोच',neutral:'सामान्य'};
+  function glanceTargets(sc,L){
+    return [...new Map(sc.layers.filter(o=>o.kind==='char'&&!o.hidden&&o.castId&&
+      o.castId!==L.castId&&o.keys?.length&&o.start<L.start+L.dur&&o.start+o.dur>L.start)
+      .map(o=>[o.castId,o])).values()];
+  }
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -871,6 +876,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         ${premium&&L.humanMotion&&L.eyeAct!==false?`<label>इस शब्द पर नज़र
           <select data-glance style="display:block;width:100%;min-height:44px">
             ${Object.entries(glanceLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+            ${glanceTargets(sc,L).map((o,i)=>`<option value="partner-${i}">${esc(getName(o))} की ओर</option>`).join('')}
           </select></label><small data-glance-note></small>`:''}
         ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
         <p class="hint" data-word-note role="status"></p>
@@ -950,8 +956,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         actions.set(k.i,(actions.get(k.i)||'')+' · '+actionNames[k.mode]);
       for(const k of R.propWords(line,L))if(Object.hasOwn(Motion.items,k.item))
         actions.set(k.i,(actions.get(k.i)||'')+' · '+Motion.items[k.item]+' ↑');
-      for(const k of R.glanceWords(line))
-        actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+glanceLabels[k.dir]);
+      for(const k of R.glanceWords(line)){
+        const o=k.dir==='partner'&&glanceTargets(sc,L).find(o=>o.castId===k.target);
+        actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+(k.dir==='partner'?(o?getName(o)+' की ओर':'पात्र उपलब्ध नहीं'):glanceLabels[k.dir]));
+      }
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
       const blinks=new Set(R.blinkWords(line));
       wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
@@ -1357,14 +1365,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
     const glance=get('[data-glance]');
-    const fixedEye=dir=>dir!=='auto'&&(wordLine?.gestureStyle==='manual'||
+    const targets=glanceTargets(sc,L);
+    const fixedEye=dir=>dir==='auto'?false:dir.startsWith('partner-')?
+      fixedEye('left')&&fixedEye('up'):(wordLine?.gestureStyle==='manual'||
       L.joints?.[dir==='left'||dir==='right'?'gaze':'gazeY']?.length);
     if(glance)glance.onchange=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],dir=glance.value;
       if(!row||!line||L.locked||fixedEye(dir)||R.talkState(sc,L,t).line!==line)return;
       const pos=line.start+offset()+row.t+row.d*.5;
       if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){showWordFace();return}
-      dirty(()=>{if(R.setGlance(line,i,dir))t=pos},false);
+      const target=dir.startsWith('partner-')?targets[+dir.slice(8)]:null;
+      dirty(()=>{if(R.setGlance(line,i,target?'partner':dir,target?.castId))t=pos},false);
     };
     const blinkButton=get('[data-blink-word]');
     if(blinkButton)blinkButton.onclick=()=>{
@@ -1391,8 +1402,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(glance&&!wordBox.hidden){
         glance.disabled=!!L.locked;
         for(const option of glance.options)option.disabled=!!fixedEye(option.value);
-        glance.value=R.glanceWords(wordLine).find(k=>k.i===+wordPick.value)?.dir||'auto';
-        get('[data-glance-note]').textContent=fixedEye('left')||fixedEye('up')?
+        const cue=R.glanceWords(wordLine).find(k=>k.i===+wordPick.value);
+        const idx=targets.findIndex(o=>o.castId===cue?.target);
+        const partner=cue?.dir==='partner';
+        glance.value=partner?'partner-'+idx:cue?.dir||'auto';
+        get('[data-glance-note]').textContent=partner&&idx<0?'चुना पात्र उपलब्ध नहीं है। दूसरा पात्र चुनें या अपने आप पर लौटें।':
+          partner&&!fixedEye('left')&&!fixedEye('up')?'इस शब्द पर नज़र चुने पात्र के साथ चलेगी, जब वह सीन में दिखेगा।':
+          fixedEye('left')||fixedEye('up')?
           'मैनुअल नज़र वाली दिशा में शब्द का इशारा नहीं लगेगा।':'बाएँ और दाएँ स्क्रीन की ओर से हैं।';
       }
       if(blinkButton&&!wordBox.hidden){
