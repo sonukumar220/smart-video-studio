@@ -186,16 +186,27 @@ export async function prepare(jobFile, work, o = {}) {
   }
   R.validateProjectDuration(doc); // automatic reflow cannot silently exceed five hours
   // audio per scene → one AAC track. Compact mode uses lossless FLAC to limit disk use.
-  const list=[],audioParts=[];
+  const list=[],audioParts=[],musicDur={};let cumStart=0;
   for (let si = 0; si < doc.scenes.length; si++) {
     const sc = doc.scenes[si], out = path.join(work,`aud_${si}.${o.compact?'flac':'wav'}`), args = ['-v', 'error', '-y', '-f', 'lavfi', '-t', String(sc.dur), '-i', 'anullsrc=r=48000:cl=stereo'];
-    const fl = []; let n = 1;
-    sc._clips.forEach(c => { args.push('-i', c.file); fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${c.vol},adelay=${Math.round(c.at * 1000)}|${Math.round(c.at * 1000)}[a${n}]`); n++; });
-    if (sc._music) { if (sc._music.loop) args.push('-stream_loop', '-1'); args.push('-i', sc._music.file); fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${sc._music.vol}[a${n}]`); n++; }
-    const ins = ['[0:a]', ...Array.from({ length: n - 1 }, (_, i) => `[a${i + 1}]`)].join('');
-    fl.push(`${ins}amix=inputs=${n}:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
+    const fl = []; let n = 1; const voiceLabels=[];
+    sc._clips.forEach(c => { args.push('-i', c.file); fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${c.vol},adelay=${Math.round(c.at * 1000)}|${Math.round(c.at * 1000)}[a${n}]`); voiceLabels.push(`[a${n}]`); n++; });
+    let musicLabel=null;
+    if (sc._music) { if (sc._music.loop) args.push('-stream_loop', '-1'); args.push('-i', sc._music.file);
+      // Continuous bed: offset into the looped track by elapsed story time so music
+      // does not restart at every scene (Drive-style long-form), with soft edges.
+      let off=0; if(sc._music.loop){ musicDur[sc._music.file]??=dur(sc._music.file); if(musicDur[sc._music.file]>0)off=+(cumStart%musicDur[sc._music.file]).toFixed(3); }
+      fl.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=start=${off}:end=${(off+sc.dur).toFixed(3)},asetpts=PTS-STARTPTS,volume=${sc._music.vol},afade=t=in:st=0:d=0.4,afade=t=out:st=${Math.max(0,sc.dur-0.4).toFixed(3)}:d=0.4[mus]`); musicLabel='[mus]'; n++; }
+    if(musicLabel&&voiceLabels.length){ // duck music under dialogue
+      fl.push(`${voiceLabels.join('')}amix=inputs=${voiceLabels.length}:normalize=0:duration=first,asplit=2[voice][side]`);
+      fl.push(`[mus][side]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350[duck]`);
+      fl.push(`[0:a][voice][duck]amix=inputs=3:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
+    } else {
+      const ins = ['[0:a]', ...voiceLabels, ...(musicLabel?[musicLabel]:[])].join('');
+      fl.push(`${ins}amix=inputs=${1+voiceLabels.length+(musicLabel?1:0)}:normalize=0:duration=first,atrim=0:${sc.dur}[out]`);
+    }
     run('ffmpeg', [...args, '-filter_complex', fl.join(';'), '-map', '[out]', '-ac', '2', '-ar', '48000', out]);
-    list.push(`file '${path.resolve(out).replace(/'/g,"'\\''")}'`);audioParts.push(out);delete sc._clips;delete sc._music;
+    list.push(`file '${path.resolve(out).replace(/'/g,"'\\''")}'`);audioParts.push(out);delete sc._clips;delete sc._music;cumStart+=sc.dur;
   }
   fs.writeFileSync(path.join(work, 'aud.txt'), list.join('\n'));
   const audioTmp=path.join(work,'audio.partial.m4a');

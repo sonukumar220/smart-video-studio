@@ -203,7 +203,7 @@ const Quick = (() => {
       const c = l.castId && doc.cast.find(x => x.id === l.castId), voice = (c && (c.voice || c.rig?.voice)) || doc.narratorVoice || TT.NARRATOR;
       const r = await TT.synth(l.text, voice, Object.assign({}, topt, { expr: l.expr }));
       const id = await S.addAsset(r.blob, { name: (l.speaker || 'आवाज़') + ': ' + l.text.slice(0, 24), kind: 'audio' }), buf = await S.audio(id, ac());
-      l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = r.words || []; l.voiceSrc = 'tts'; l.voiceKey = JSON.stringify([TT.clean(l.text), TT.normVoice(voice), topt.engine === 'edge' ? 'e' : '']);
+      l.audioId = id; l.audioDur = +buf.duration.toFixed(3); l.words = r.words || []; l.voiceSrc = 'tts'; l.voiceKey = JSON.stringify([TT.clean(l.text), TT.normVoice(voice), l.expr||'', topt.engine === 'edge' ? 'e' : '']);
       try { l.lip = LS.fromAudioBuffer(buf); l.lipDetail = LS.detail(buf, id); } catch (e) { l.lip = null; }
     }
     doc.scenes.forEach(sc => TT.applyLineTiming(sc, { fit: true, LS }));

@@ -502,7 +502,7 @@ open.onclick=async()=>{
  const enter=j===1&&c.rig.gaonInk===1;const k={x:layout[j],y:ground,s:height};
  layers.push({id:uid(),kind:'char',name:c.name,castId:c.id,start:0,dur,action:'idle',flip:!!j,smoothLip:true,lipPower:1.28,keys:enter?[{...k,t:0,x:.875},{...k,t:1.05}]:[{...k,t:0}],cues:enter?[{t:0,action:'walk'},{t:1.05,action:'idle'}]:[]});
  });
- const scene={id:uid(),text:"",location:places[i],prompt:"",music:null,voice:null,name:places[i],dur,lines,layers,style:'village',fx:{},cam:{mode:'none',keys:[]}};
+ const scene={id:uid(),text:"",location:places[i],prompt:"",music:null,voice:null,name:places[i],dur,lines,layers,style:'village',fx:{},cam:{mode:'drift',zoom:1.08,keys:[]},trans:{type:'dissolve',dur:0.5}};
  SVSTTS.lipTracks(scene,SVSLip);
  await S.saveDoc(id,{v:1,ratio:'16:9',charStyle:'desi2d',cast,media:[],scenes:[scene],subtitles:false,autoFit:false});
  putP({id,title,type:'cartoon',charStyle:'desi2d',ratio:'16:9',minutes:dur/60,idea:'',status:'ड्राफ़्ट',created:new Date().toISOString(),script:null});
@@ -515,7 +515,7 @@ library.before(studio);
 studio.innerHTML='<style>#gaon textarea{width:100%;padding:12px;background:#082826;color:white;border:1px solid #508079;border-radius:10px;font:16px/1.55 sans-serif}#gaon .shot{background:#154540;padding:10px;margin:10px 0;border-radius:12px;display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px}#gaon video{width:100%}#gaon .get{display:block;background:#ffcd69;color:#152520;padding:12px;border-radius:10px;text-align:center;font-weight:bold}#gaon [hidden]{display:none!important}@media(max-width:600px){#gaon .shot{grid-template-columns:1fr}}</style>'+
  '<h2>कहानी से वीडियो</h2><p>हर पंक्ति एक सीन है। चाहें तो शुरू में [जगह] और पात्र का नाम लिखें। बिना नाम की पंक्ति कथावाचक पढ़ेगा।</p>'+
  '<textarea rows="4" aria-label="कहानी"></textarea><button class="plan">सीन और बैकग्राउंड चुनें ↓</button><div class="shots"></div>'+
- '<div class="options" hidden><label>आवाज़<select><option>हिंदी आवाज़ और सबटाइटल</option><option>सिर्फ़ सबटाइटल</option></select></label><p>नए संवाद की आवाज़ बनाने पर टेक्स्ट Smart Awaaz को भेजा जाएगा। वीडियो बनाते समय पेज खुला रखें।</p><button class="make">वीडियो बनाएँ · HD</button></div>'+
+ '<div class="options" hidden><label>आवाज़<select><option>हिंदी आवाज़ + संगीत (Drive जैसा)</option><option>हिंदी आवाज़ और सबटाइटल</option><option>सिर्फ़ सबटाइटल</option></select></label><p>नए संवाद की आवाज़ बनाने पर टेक्स्ट Smart Awaaz को भेजा जाएगा। वीडियो बनाते समय पेज खुला रखें।</p><button class="make">वीडियो बनाएँ · HD</button></div>'+
  '<p role="status"></p><canvas hidden width="1280" height="720"></canvas><video hidden controls playsinline></video><a hidden class="get">वीडियो डाउनलोड करें ↓</a>';
 const $=s=>studio.querySelector(s),script=$('textarea'),plan=$('.plan'),cards=$('.shots'),options=$('.options'),mode=$('select'),make=$('.make'),note=$('p[role]'),screen=$('canvas'),movie=$('video'),get=$('.get');
 script.value=dialogue.map((d,i)=>'['+places[[8,0,1][i]]+'] '+people[1-i%2].name+': '+d).join('\n');
@@ -649,7 +649,7 @@ make.onclick=async()=>{
  if(cancel){cancel();return}
  if(!window.MediaRecorder||!screen.captureStream){note.textContent='वीडियो के लिए Chrome में खोलें।';return}
  stop();clearMovie();
- const mute=mode.selectedIndex===1,locked=[...el.querySelectorAll('select,textarea,button')].filter(n=>n!==make&&!n.disabled);
+ const mute=mode.selectedIndex===2,subs=mode.selectedIndex>0,locked=[...el.querySelectorAll('select,textarea,button')].filter(n=>n!==make&&!n.disabled);
  locked.forEach(n=>n.disabled=true);make.textContent='■ रोकें';
  let aborted=false,rec,stream,dest,frame,finish,failed=false;
  const nodes=[],chunks=[],c=screen.getContext('2d');
@@ -674,19 +674,31 @@ make.onclick=async()=>{
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   const done=new Promise(resolve=>rec.onstop=resolve);
   rec.onerror=()=>{failed=true;finish?.()};
-  const render=(s,t)=>{sceneArt(c,s.bg,s.a,s.b,t,[s]);caption(c,s,t)};
-  render(timeline[0],0);rec.start(1000);
+  const prev=document.createElement('canvas');prev.width=1280;prev.height=720;
+  const render=(s,t,idx=0)=>{ // Drive-style: dissolve between scenes, captions only if chosen
+   if(idx>0&&t<0.5){const p=timeline[idx-1];sceneArt(prev.getContext('2d'),p.bg,p.a,p.b,p.duration+.42,[p]);}
+   sceneArt(c,s.bg,s.a,s.b,t,[s]);
+   if(idx>0&&t<0.5){c.save();c.globalAlpha=1-t/0.5;c.drawImage(prev,0,0);c.restore();}
+   if(subs)caption(c,s,t)};
+  render(timeline[0],0,0);rec.start(1000);
   const start=ac.currentTime+.1;
   for(const s of timeline)if(s.buf){
    const node=ac.createBufferSource();node.buffer=s.buf;node.connect(dest);node.connect(ac.destination);nodes.push(node);node.start(start+s.start+s.at);
   }
+  if(!mute)try{ // soft continuous music bed under dialogue
+   const mb=await ac.decodeAudioData(await (await fetch('marigold.mp3')).arrayBuffer());
+   const mn=ac.createBufferSource();mn.buffer=mb;mn.loop=true;
+   const g=ac.createGain();g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.07,start+.6);
+   g.gain.setValueAtTime(.07,start+Math.max(.6,total-.8));g.gain.linearRampToValueAtTime(0,start+total);
+   mn.connect(g);g.connect(dest);nodes.push(mn);mn.start(start);mn.stop(start+total+.1);
+  }catch{}
   await new Promise(resolve=>{
    finish=resolve;let i=0;
    function tick(){
     const t=Math.max(0,ac.currentTime-start);
     if(t>=total||aborted||failed)return resolve();
     while(i+1<timeline.length&&timeline[i+1].start<=t)i++;
-    const s=timeline[i];render(s,t-s.start);
+    const s=timeline[i];render(s,t-s.start,i);
     note.textContent='वीडियो बन रहा है · '+Math.floor(t/total*100)+'% · सीन '+(i+1)+' / '+timeline.length;
     frame=requestAnimationFrame(tick);
    }tick();

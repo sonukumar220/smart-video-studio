@@ -211,7 +211,7 @@ ${h ? 'अब तक की बात:\n' + h + '\n' : ''}यूज़र: ${Str
       sc.layers.forEach(L => { if (L.kind !== 'text') L.dur = sc.dur; });
       return sc;
     });
-    return { v: 1, ratio, cast, media: [], scenes, styleDefault: o.style === 'kids' ? 'kids' : 'village', charStyle: st.charStyle, subtitles: true, quick: { style: o.style } };
+    return { v: 1, ratio, cast, media: [], scenes, styleDefault: o.style === 'kids' ? 'kids' : 'village', charStyle: st.charStyle, subtitles: o.style==='kids', quick: { style: o.style } };
   }
   const docLength = doc => doc.scenes.reduce((a, s) => a + (+s.dur || 0), 0);
   function toRenderJob(doc, o = {}) {

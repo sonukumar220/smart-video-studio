@@ -22,4 +22,8 @@ ok(hs.settings.timing === 'editor' && hs.doc.scenes[0].dur === 15, 'handsync edi
 ok(hs.doc.scenes[0].lines.every((l, i) => l.start === i * 3.75 && l.dur === 3.75), 'handsync lines fill 15s');
 ok(read('core.js').includes('catch (e) {} h = h.trim()'), 'malformed hash guarded');
 ok(read('tts.js').includes('gripTrack') && read('render-kit/lib.mjs').includes('gripTrack'), 'grip track scales with scene');
+// Drive-style defaults: continuous ducked music, no burned captions by default in village story maker.
+ok(read('render-kit/lib.mjs').includes('sidechaincompress') && read('render-kit/lib.mjs').includes('cumStart'), 'continuous ducked music bed');
+ok(read('gaon-studio.js').includes('Drive जैसा') && read('gaon-studio.js').includes('if(subs)caption'), 'gaon story maker Drive default, captions optional');
+ok(read('core.js').includes("subtitles: o.style==='kids'"), 'village quick subtitles off by default');
 console.log(`✅ audit-fixes.test.js: ${n} जाँच पास`);

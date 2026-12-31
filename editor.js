@@ -2553,7 +2553,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <optgroup label="⭐ भावपूर्ण (Smart Awaaz, रोज़ की मुफ़्त सीमा)">${TT.GEMINI.map(([id, nm, gd, mood]) => `<option value="${id}" ${g && v.name === id ? 'selected' : ''}>⭐ ${nm} (${gd === 'F' ? 'महिला' : 'पुरुष'}, ${mood})</option>`).join('')}</optgroup>`;
   }
   function lineVoice(l) { const c = l.castId && doc.cast.find(x => x.id === l.castId); return (c && (c.voice || c.rig?.voice)) || doc.narratorVoice || TT.NARRATOR; }
-  const lineKey = l => JSON.stringify([TT.clean(l.text), TT.normVoice(lineVoice(l)), engine() === 'edge' ? 'e' : '']);
+  const lineKey = l => JSON.stringify([TT.clean(l.text), TT.normVoice(lineVoice(l)), l.expr||'', engine() === 'edge' ? 'e' : '']);
   // Export a single dialogue take as mono PCM so playback and lip analysis use the same samples.
   function takeWav(buf, from, to, normalize) {
     const rate = buf.sampleRate, start = Math.max(0,Math.round(from*rate));
