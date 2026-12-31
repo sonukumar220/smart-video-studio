@@ -331,18 +331,50 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
   link(new Blob([JSON.stringify(job)],{type:'application/json'}),'video.json')
   tell('रेंडर जॉब तैयार। इसे निजी रखें। चलाने के लिए PC पर Node और FFmpeg के साथ render-kit में npm install करें।')
  })
- async function cache(){
-  return new Promise((ok,no)=>{
+ async function cache(signal){
+  return storageWait(signal,8000,(finish,fail)=>{
    const r=indexedDB.open('svs_film_parts_v1',1)
    r.onupgradeneeded=()=>r.result.createObjectStore('chunks')
-   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+   r.onblocked=()=>fail(Error('स्टोरेज व्यस्त है'))
+   r.onerror=()=>fail(r.error)
+   // IDBOpenDBRequest has no cancel method. Close a late connection so
+   // another tab can upgrade or remove its database.
+   r.onsuccess=()=>{
+    const db=r.result
+    if(!finish(db))db.close()
+    else db.onversionchange=()=>db.close()
+   }
   })
  }
- function chunk(db,key,blob){
-  return new Promise((ok,no)=>{
+ function storageWait(signal,ms,start){
+  return new Promise((resolve,reject)=>{
+   let settled=false,stop,timer
+   function settle(fn,value){
+    if(settled)return false
+    settled=true
+    clearTimeout(timer)
+    signal?.removeEventListener('abort',pause)
+    fn(value)
+    return true
+   }
+   const fail=e=>settle(reject,e)
+   function interrupt(error){
+    if(fail(error))try{stop?.()}catch{} // already committed
+   }
+   const pause=()=>interrupt(signal.reason)
+   if(signal?.aborted)return pause()
+   signal?.addEventListener('abort',pause,{once:true})
+   timer=setTimeout(()=>interrupt(Object.assign(Error('स्टोरेज से समय पर जवाब नहीं मिला'),{name:'TimeoutError'})),ms)
+   try{stop=start(value=>settle(resolve,value),fail)}catch(e){fail(e)}
+  })
+ }
+ function chunk(db,key,blob,signal){
+  return storageWait(signal,blob?60000:15000,(finish,fail)=>{
    const tx=db.transaction('chunks',blob?'readwrite':'readonly'),s=tx.objectStore('chunks')
    const r=blob?s.put(blob,key):s.get(key)
-   tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(tx.error||Error('स्टोरेज खाली करें'))
+   tx.oncomplete=()=>finish(r.result)
+   tx.onabort=()=>fail(tx.error||Error('स्टोरेज खाली करें'))
+   return ()=>tx.abort()
   })
  }
  run('filmLocal',async(d,tell,stale,signal,id,batch)=>{
@@ -366,13 +398,15 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
    return {...proof,format}
   }
   const rendered=[]
-  let reused=0,notSaved=0
+  let reused=0,notSaved=0,skipWrites=false
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key='studio64-verified-'+(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d)
   // Keep a verified in-tab checkpoint even if IndexedDB is blocked or full.
   let db=null
-  try{db=await cache()}catch{}
+  if(stale())return
+  try{db=await cache(signal)}catch{}
+  if(stale()){db?.close();return}
   const recovery=batch?.recovery
   // Old grouped exports can contain different scene ranges for the same
   // part number. Leave unrelated checkpoints and per-scene exports intact.
@@ -388,7 +422,7 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     const k=prefix+j
     let blob=recovery?.get(k),proof
     if(!blob&&db){
-     try{blob=await chunk(db,k)}catch{db.close();db=null}
+     try{blob=await chunk(db,k,undefined,signal)}catch{db.close();db=null}
     }
     if(stale())return
     if(blob?.size){
@@ -434,8 +468,13 @@ return {pictureCheck,audit,faceCheck,silence,chapters,localPartWarnings,direct,p
     else {
       recovery?.keep(k,blob,j+1,g.first,g.last,prefix)
       if(fresh){
-       if(!db)notSaved++
-       else try{await chunk(db,k,blob)}catch{notSaved++}
+       if(!db||skipWrites)notSaved++
+       else try{await chunk(db,k,blob,signal)}catch(e){
+        notSaved++
+        // Avoid repeating a long write timeout, but keep reading any
+        // chapters saved before this export.
+        if(e?.name==='TimeoutError')skipWrites=true
+       }
       }
     }
     if(stale())return
