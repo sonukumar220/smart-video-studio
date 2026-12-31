@@ -113,11 +113,23 @@ const artReady=Promise.all(['lead','cast','more','walk','family','royal','town',
 window.SVSStoryArt={people,portrait,ready:artReady};
 const originalDraw=P.draw;
 function oval(c,x,y,w,h,fill){c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill()}
-function speech(c,x,y,m,fem){
- const a=Math.min(1,Math.max(0,m[0])),round=m[2]||0;
- if(a<.045)return;
- const w=(17+20*m[1])*(1-.32*round),h=3+24*a;
- c.save();c.translate(x,y+3+h*.42);
+// Low-pass smoothing: viseme/amplitude steps must never snap the body or
+// mouth in one frame (that read as jerks/shocks). State resets on scrub.
+const smoothState=new Map();
+function smooth(key,t,target,tau){
+ let s=smoothState.get(key);
+ if(!s||t<s.t||t-s.t>.5){s={t,v:target};smoothState.set(key,s);return target}
+ s.v+=(target-s.v)*(1-Math.exp(-(t-s.t)/tau));s.t=t;return s.v;
+}
+function speech(c,x,y,m,fem,t,seed){
+ // Mouth anchored by its TOP edge just under the moustache/lip line, drawn
+ // inside the head transform, so it moves with the head and never floats.
+ const a=smooth((seed||7)+'mo',t||0,Math.min(1,Math.max(0,m[0])),.05);
+ const wide=smooth((seed||7)+'mw',t||0,m[1]||0,.09);
+ const round=smooth((seed||7)+'mr',t||0,m[2]||0,.09);
+ if(a<.03)return;
+ const w=(13+13*wide)*(1-.3*round),h=2+15*a;
+ c.save();c.translate(x,y+2+h);
  oval(c,0,0,w+1,h+1,fem?'#ac3027':'#733225');oval(c,0,0,w,h,'#50181c');c.clip();
  oval(c,0,h*.88,w*.77,h*.56,'#e96661');
  if(round<.55){c.fillStyle='#fff6e5';c.fillRect(-w,-h,w*2,h*.54)}
@@ -134,7 +146,7 @@ function villageLead(c,id,st){
  const path=points=>{c.beginPath();for(const [x,y] of points)c.lineTo(x,y);c.closePath()};
  function pivot(x,y,a){c.translate(x,y);c.rotate(a);c.translate(-x,-y)}
  const mouth=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X;
- const beat=Math.sin(t*4.1+.26*Math.sin(t*2.7)),accent=speak?Math.min(1,mouth[0]*1.65):0;
+ const beat=Math.sin(t*2.4+.26*Math.sin(t*1.6)),accent=smooth('lead'+id+'a',t,speak?Math.min(1,mouth[0]*1.65):0,.16),env=smooth('lead'+id+'env',t,speak?1:0,.24);
  const place=st.placement;
  let swing=0,step=0,lift=0,stance=0,side=0;
  if(walk){
@@ -184,12 +196,12 @@ function villageLead(c,id,st){
   if(pendulum){
    c.fillStyle='#686b72';c.beginPath();c.moveTo(85,373);c.lineTo(124,373);c.lineTo(163,551);c.lineTo(94,588);c.closePath();c.fill();
   }
-  const angle=pendulum?.16*swing:female?(walk?.37+.17*swing:speak?.035+.17*beat-.065*accent:.36+.025*beat):.14*beat-.08*accent;
+  const angle=pendulum?.16*swing:female?(walk?.37+.17*swing:.36*(1-env)+env*(.035+.07*beat-.03*accent)+.012*beat):env*(.06*beat-.035*accent);
   pivot(pendulum?92:female?310:680,pendulum?386:female?366:346,angle);
   path(arm);c.clip();draw();c.restore();
  }
  c.save();
- const nod=speak?.04*Math.sin(t*5.3)+.035*accent:.014*Math.sin(t*2.45+(st.seed||0));
+ const nod=env*(.016*Math.sin(t*2.3)+.014*accent)+.007*Math.sin(t*1.6+(st.seed||0));
  pivot(px,neck,nod+(st.expr==='sad'?.065:st.expr==='surprised'?-.048:0));
  c.beginPath();c.rect(l,u,r-l,neck+5-u);c.clip();draw();
  const blink=P.blinkAt(t,st.seed||7);
@@ -199,7 +211,7 @@ function villageLead(c,id,st){
    c.strokeStyle='#42201c';c.lineWidth=3;c.beginPath();c.moveTo(x-14,y);c.quadraticCurveTo(x,y+7,x+14,y);c.stroke();
   }
  }
- if(speak)speech(c,mx,my,mouth,female);
+ speech(c,mx,my,speak?mouth:[0,mouth[1],mouth[2]],female,t,(st.seed||7)+id*31);
  c.restore();c.restore();
 }
 
@@ -208,27 +220,36 @@ function villageLead(c,id,st){
 // settle in pauses; listener keeps only a subtle breathing idle. Deterministic
 // in t so preview, WebM export and render-kit MP4 match frame for frame.
 function speechMotion(t,mouth,talking,seed){
- const a=talking?Math.min(1,Math.max(0,(mouth?.[0]||0)*1.7)):0;
- const s=seed||7,phrase=Math.sin(t*2.3+s*.7),beat=Math.sin(t*4.6+s);
- const gesture=a*Math.max(0,Math.sin(t*3.1+s*1.3))**2;
- return {accent:a,gesture,
-  sway:.0022*Math.sin(t*1.5+s)+a*(.011*phrase+.006*beat),
-  bob:-1.5*Math.sin(t*1.6+s)-a*(3.5+3*gesture),
-  dx:a*7*phrase,
-  nod:a*(.02*Math.sin(t*5.1+s)+.018*gesture),
-  squash:1+.003*Math.sin(t*1.6+s)+a*.006*Math.sin(t*4.6+s)};
+ // Smooth phrase-based motion only: amplitude and talk envelope are
+ // low-passed, frequencies/amplitudes lowered, no constant lift on speech
+ // start/stop, so the body eases in/out instead of jerking.
+ const s=seed||7;
+ const a=smooth(s+'a',t,talking?Math.min(1,Math.max(0,(mouth?.[0]||0)*1.7)):0,.16);
+ const env=smooth(s+'env',t,talking?1:0,.24);
+ const phrase=Math.sin(t*1.7+s*.7),beat=Math.sin(t*2.6+s);
+ const gesture=env*(.5+.5*Math.sin(t*1.9+s*1.3))**2;
+ return {accent:a,env,gesture,
+  sway:.0015*Math.sin(t*1.2+s)+env*.005*phrase+.002*a*beat,
+  bob:-.8*Math.sin(t*1.3+s)-env*1.4*gesture,
+  dx:env*3*phrase,
+  nod:env*(.008*Math.sin(t*2.2+s)+.006*gesture),
+  squash:1+.0015*Math.sin(t*1.3+s)+env*.002*Math.sin(t*2.6+s)};
 }
 
 function portrait(c,id,st){
  if(st.storyMotion&&(id===0||id===2))return villageLead(c,id,st);
  const t=st.lt||0,mo=st.mouth||P.KIT.MOUTH[st.vis]||P.KIT.MOUTH.X,speaks=!!st.talking&&mo[0]>.03,walking=id===1&&st.action==='walk';
- const pose=id===0&&speaks?1:id===1&&speaks?2:poses[id];
- const [sheet,l,u,r,b,px,mx,my,ex,ey,fx,fy,dir]=model[pose];
+ const bm=walking?null:speechMotion(t,mo,!!st.talking,st.seed||id+7);
+ // Talk pose crossfades with the smoothed envelope — no one-frame arm snap.
+ const idlePose=poses[id],talkPose=id===0?1:id===1?2:idlePose,env=bm?bm.env:0;
+ const pose=env>.5?talkPose:idlePose;
+ const [sheet,l,u,r,b,px,mx0,my0,ex,ey,fx,fy,dir]=model[pose];
+ const tm=model[talkPose],im=model[idlePose];
+ const mx=(im[6]+px-im[5])*(1-env)+(tm[6]+px-tm[5])*env,my=im[7]+(tm[7]-im[7])*env;
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);
  const scale=st.h/(b-u)*([10,11].includes(id)?.76:1);
  c.scale(scale*(st.flip?-1:1),scale);
  if(!st.noShadow)oval(c,0,-5,147,16,'rgba(75,37,12,.26)');
- const bm=walking?null:speechMotion(t,mo,!!st.talking,st.seed||id+7);
  if(bm){c.rotate(bm.sway);c.translate(bm.dx,bm.bob);c.scale(1,bm.squash)}
  if(walking){
    const k=Math.floor(t*9)%8,offset=[231,640,1048,1460][k%4];
@@ -236,29 +257,37 @@ function portrait(c,id,st){
    c.restore();return;
  }
  c.scale(dir,1);c.translate(-px,-b+5);
- // The princess and fairy gowns extend below their neighbours' hands.
- if([28,29,32,33].includes(pose)){
-  const boundary=sheet===8?445:431;
-  c.beginPath();
-  if(pose%2===0){c.rect(l,u,r-l,500-u);c.rect(l,500,370-l,b-500)}
-  else{c.rect(boundary,u,r-boundary,500-u);c.rect(l,500,r-l,b-500)}
-  c.clip();
- }
- if(bm&&bm.nod&&![28,29,32,33].includes(pose)){
-  const neck=my+34;
-  c.save();c.beginPath();c.rect(l,neck-8,r-l,b-neck+8);c.clip();c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);c.restore();
-  c.save();c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck);
-  c.beginPath();c.rect(l,u,r-l,neck+8-u);c.clip();c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);c.restore();
- }else c.drawImage(sheets[sheet],l,u,r-l,b-u,l,u,r-l,b-u);
+ const drawPose=(pp,alpha)=>{
+  const [sh,ll,uu,rr,bb,ppx,mmx,mmy]=model[pp];
+  const ox=ll-px+(ppx-px)*0,dx=ll+(px-ppx); // align foot pivots across poses
+  c.save();c.globalAlpha*=alpha;
+  if([28,29,32,33].includes(pp)){
+   const boundary=sh===8?445:431;
+   c.beginPath();
+   if(pp%2===0){c.rect(dx,uu,rr-ll,500-uu);c.rect(dx,500,370-ll,bb-500)}
+   else{c.rect(boundary+(px-ppx),uu,rr-boundary,500-uu);c.rect(dx,500,rr-ll,bb-500)}
+   c.clip();
+  }
+  if(bm&&bm.nod&&![28,29,32,33].includes(pp)){
+   const neck=mmy+34;
+   c.save();c.beginPath();c.rect(dx,neck-8,rr-ll,bb-neck+8);c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
+   c.save();c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck);
+   c.beginPath();c.rect(dx,uu,rr-ll,neck+8-uu);c.clip();c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);c.restore();
+  }else c.drawImage(sheets[sh],ll,uu,rr-ll,bb-uu,dx,uu,rr-ll,bb-uu);
+  c.restore();
+ };
+ if(talkPose!==idlePose&&env>0&&env<1){drawPose(idlePose,1);drawPose(talkPose,env)}
+ else drawPose(pose,1);
+ // Head transform: eyes + mouth drawn inside it, anchored to the face.
  if(bm&&bm.nod&&![28,29,32,33].includes(pose)){const neck=my+34;c.translate(px,neck);c.rotate(bm.nod);c.translate(-px,-neck)}
  const blink=P.blinkAt(t,st.seed||id+7);
  if(blink<.52){
-   for(const [x,y,rx] of [[ex,ey,pose<4?12:12],[fx,fy,pose<4?12:14]]){
+   for(const [x,y,rx] of [[ex,ey,12],[fx,fy,pose<4?12:14]]){
     oval(c,x,y,rx,10,id===20?'#d6ecff':'#f2ae76');c.strokeStyle='#48271b';c.lineWidth=2.6;c.beginPath();c.moveTo(x-rx,y);c.quadraticCurveTo(x,y+7,x+rx,y);c.stroke();
    }
  }
  if(pose===2){c.drawImage(sheets[0],1402,216,37,27,1037,216,37,27)}
- if(speaks)speech(c,mx,my,mo,people[id].rig.fem);
+ if(speaks||env>.02)speech(c,mx,my,speaks?mo:[0,mo[1],mo[2]],people[id].rig.fem,t,st.seed||id+7);
  c.restore();
 }
 P.draw=function(c,spec,st){
