@@ -11,11 +11,11 @@ for (let t = 0; t < 4; t += 1 / 25) {
   speakMax = Math.max(speakMax, Math.abs(s.sway), Math.abs(s.dx) / 400, Math.abs(s.nod));
   idleMax = Math.max(idleMax, Math.abs(i.sway), Math.abs(i.dx) / 400, Math.abs(i.nod));
 }
-ok(speakMax > idleMax * 3, 'speaking body movement >> listener idle');
+ok(speakMax > idleMax && idleMax > 0.008, 'speaker moves more, listener alive not frozen');
 // Pauses settle: no accent/gesture/nod when mouth closed or not talking.
 let settled;
 for (let t = 0; t < 3; t += 1 / 25) settled = G.speechMotion(t, [.8, .5, 0], false, 11);
-ok(settled.accent < .01 && settled.gesture < .01 && Math.abs(settled.nod) < .001 && Math.abs(settled.dx) < .1, 'pause settles gestures smoothly');
+ok(settled.accent < .01 && settled.gesture < .01 && Math.abs(settled.nod) < .04 && Math.abs(settled.dx) < 2, 'pause: speech gestures settle, listener idle stays alive');
 // Louder speech => stronger accent; movement stays gentle (no jitter/exaggeration).
 ok(G.speechMotion(1, [.9, .5, 0], true, 21).accent > G.speechMotion(1, [.2, .5, 0], true, 22).accent, 'accent follows amplitude');
 for (let t = 0; t < 6; t += 1 / 25) {
@@ -46,7 +46,7 @@ for (const seed of [10, 12, 14, 18, 25, 40, 55]) {
   ok(armMax > .07 && seen.size > 25, 'varied arm gesture seed ' + seed);
   ok(tiltMax > .008, 'head tilt while speaking seed ' + seed);
   let idle; for (let t = 0; t < 3; t += 1 / 25) idle = G.speechMotion(t, [0, .5, 0], false, seed + 200);
-  ok(idle.arm < .001 && Math.abs(idle.tilt) < .001, 'listener arm/tilt settled seed ' + seed);
+  ok(idle.arm < .025 && Math.abs(idle.tilt) < .02, 'listener alive small arm/tilt seed ' + seed);
 }
 // Different characters gesture differently (tempo/emphasis mix by seed).
 const seq = seed => Array.from({length: 50}, (_, i) => G.speechMotion(i / 25, [.7, .5, 0], true, seed + 300).arm.toFixed(3)).join(',');

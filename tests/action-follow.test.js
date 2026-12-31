@@ -22,17 +22,17 @@ for (const [action, dur] of [['walk', 3], ['pickup', 1.6], ['give', 1.8], ['give
 // Walk: bob/sway/lean/step rhythm while keys move x.
 let bobMin = 0, swayMax = 0, armMax = 0;
 for (let t = 0; t < 3; t += 1 / 60) { const m = G.actionMotion(t, 'walk', 3, 9); bobMin = Math.min(bobMin, m.bob); swayMax = Math.max(swayMax, Math.abs(m.sway)); armMax = Math.max(armMax, m.arm); ok(m.lean >= 0 && m.arm >= 0, 'walk lean/arm one-sided'); }
-ok(bobMin < -8 && swayMax > 0.025 && armMax > 0.12, 'walk bob+sway+arm swing visible');
+ok(bobMin < -3 && bobMin > -7 && swayMax > 0.01 && swayMax < 0.025 && armMax > 0.05 && armMax < 0.12, 'walk upright small bob/sway/arm, Drive-like');
 // Pickup: bends down and returns in ~1.6s even without a known cue length.
-ok(G.actionMotion(0.8, 'pickup').bend > 0.3, 'pickup bent at bottom ~0.8s');
+ok(G.actionMotion(0.8, 'pickup').bend > 0.1 && G.actionMotion(0.8, 'pickup').bend < 0.2, 'pickup slight bend only, not falling');
 ok(G.actionMotion(1.6, 'pickup').bend < 0.01 && G.actionMotion(2.5, 'pickup').amt === 0, 'pickup back up by 1.6s');
-ok(G.actionMotion(0.8, 'pickup').arm > 0.25, 'pickup arm slice rotates more');
+ok(G.actionMotion(0.8, 'pickup').arm > 0.15, 'pickup arm reaches');
 // Give: leans/extends toward facing side, arm out, then returns.
 const give = G.actionMotion(0.9, 'give', 1.8, 7);
-ok(give.lean > 0.13 && give.dx > 12 && give.arm > 0.3, 'give lean+extend+arm');
+ok(give.lean > 0.05 && give.lean < 0.12 && give.dx > 6 && give.arm > 0.18, 'give gentle lean+extend+arm');
 ok(G.actionMotion(3, 'give', 3, 7).amt < 0.01, 'long give cue holds then eases back at cue end');
 ok(G.actionMotion(1.5, 'give', 3, 7).amt > 0.9, 'long give cue holds the extend');
-assert.deepStrictEqual(G.actionMotion(1, 'idle', 2, 7), { bob: 0, sway: 0, lean: 0, dx: 0, squash: 1, arm: 0, bend: 0, extend: 0, amt: 0 }); n++;
+assert.deepStrictEqual(G.actionMotion(1, 'idle', 2, 7), { bob: 0, sway: 0, lean: 0, dx: 0, squash: 1, arm: 0, bend: 0, extend: 0, amt: 0, shadow: 1 }); n++;
 
 // ---- install(): walk/pickup/give accepted for ALL painted ids, mouth on face ----
 function mockCtx() {
@@ -102,5 +102,6 @@ ok(R.isActive(ground, 0.5) && !R.isActive(jhola, 0.5) && R.isActive(jhola, 2) &&
   const kore = { name: 'Kore' };
   ok(hindiVoice('Hello, how are you?', kore) === kore, 'Gemini voice allowed for non-Hindi text');
   ok(hindiVoice('', kore) === kore && hindiVoice(hi, null).name === undefined, 'empty text / no voice safe');
-  console.log(`✅ action-follow.test.js: ${n} जाँच पास`);
+  {let bobR=0,nodR=0,armR=0;for(let t=0;t<12;t+=1/30){const m=G.speechMotion(t,[0,0,0],false,11);bobR=Math.max(bobR,Math.abs(m.bob));nodR=Math.max(nodR,Math.abs(m.nod));armR=Math.max(armR,m.arm);}ok(bobR>1.5&&nodR>0.015&&armR>0.008,'listener alive: breathing+nod+hand shift, not frozen');}
+console.log(`✅ action-follow.test.js: ${n} जाँच पास`);
 })().catch(e => { console.error(e); process.exit(1); });

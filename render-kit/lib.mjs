@@ -109,7 +109,17 @@ async function ttsSmart(text, v, out) {
   }
   return null;
 }
+async function ttsSuper(text, v, out) {
+  const name = /^[MF][1-5]$/.test(v.name || '') ? v.name : 'M1';
+  try {
+    const r = await fetch(SA_API + '/supertonic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: name, lang: 'hi', speed: 1 }) });
+    if (r.ok) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 500) { const f = b.slice(0, 4).toString() === 'RIFF' ? out.replace(/\.mp3$/, '.wav') : out; fs.writeFileSync(f, b); return f; } }
+    log('supertonic route', r.status, '→ Smart Awaaz Hindi fallback');
+  } catch (e) { log('supertonic failed → Smart Awaaz Hindi fallback', e.message); }
+  return null;
+}
 async function voiceFile(text, v, out, engine) {
+  if (engine === 'supertonic' || v.engine === 'supertonic') { const f = await ttsSuper(text, v, out); if (f) return f; }
   v = hindiVoice(text, v);
   if (engine !== 'edge') { const f = await ttsSmart(text, v, out); if (f) return f; log('Smart Awaaz failed → Edge-TTS'); }
   const g = v.engine === 'gemini' || GEM.test(v.name || '');

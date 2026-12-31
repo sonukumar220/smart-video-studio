@@ -365,11 +365,12 @@
     <label>🎙️ आवाज़ इंजन
       <select id="s-eng">
         <option value="smart">🟣 Smart Awaaz (smartawaaz.me) — सुझाया, हर ब्राउज़र में</option>
+        <option value="supertonic">🟢 Smart Awaaz Supertonic (असीमित) — 10 हिंदी आवाज़ें M1–F5</option>
         <option value="edge">🔷 Edge-TTS सीधे / अपना Worker रिले</option>
         <option value="upload">📤 सिर्फ़ अपनी MP3 अपलोड</option>
       </select>
     </label>
-    <p class="hint">🟣 Smart Awaaz हमारी अपनी आवाज़ साइट है — Chrome/Android सब में बिना किसी सेटअप के चलती है, ⭐ भावपूर्ण आवाज़ें भी (रोज़ की मुफ़्त सीमा)। न चले तो अपने-आप Edge-TTS आज़माया जाता है।</p>
+    <p class="hint">🟣 Smart Awaaz हमारी अपनी आवाज़ साइट है — Chrome/Android सब में बिना किसी सेटअप के चलती है, ⭐ भावपूर्ण आवाज़ें भी (रोज़ की मुफ़्त सीमा)। न चले तो अपने-आप Edge-TTS आज़माया जाता है। 🟢 Supertonic चुनने पर पहले Supertonic आवाज़ बनती है; smartawaaz.me पर वह route live न हो तो अपने-आप Smart Awaaz हिंदी आवाज़ से बनती है (झूठा label नहीं)।</p>
     <label>🎙️ आवाज़ सर्वर (वैकल्पिक, मुफ़्त Cloudflare Worker URL) – <a href="https://github.com/sonukumar220/smart-video-studio/tree/main/worker" target="_blank" rel="noopener">कैसे बनाएँ ↗</a>
       <input id="s-tts" type="url" placeholder="https://smart-video-studio-api.<आपका-नाम>.workers.dev" autocomplete="off">
     </label>
@@ -429,7 +430,7 @@
 <script src="actor.js?v=desk1"></script>
 <script src="lipsync.js?v=speech50b"></script>
 <script src="hindi-viseme.js?v=hv1"></script>
-<script src="tts.js?v=drive1"></script>
+<script src="tts.js?v=supertonic1"></script>
 <script src="photo.js?v=photo1"></script>
 <script src="palace.js?v=pot1"></script>
 <script src="render.js?v=partner81-look80-blend79-lift78-head77-eyes76-phrase75-face74-grip52studio67eyes68look69mouth72-follow1"></script>
@@ -452,7 +453,7 @@
 <script src="potter.js?v=body3"></script>
 <script src="courtyard.js?v=speech4"></script>
 <script src="ready-takes.js?v=words32"></script>
-<script src="gaon-studio.js?v=gesture1-action1"></script>
+<script src="gaon-studio.js?v=gesture1-action1-alive1"></script>
 <script src="painted-cast.js?v=shared1"></script>
 <script src="story-video.js?v=partner81-royal80-chitra21-2000shared1captions2"></script>
 </body>

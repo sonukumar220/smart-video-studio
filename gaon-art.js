@@ -112,12 +112,20 @@ function speechMotion(t,mouth,talking,seed){
  const arm=Math.min(.11,env*wArm*(.018+.045*wave*wave+.026*wave2+.034*a));
  const tilt=env*wHead*(.016*Math.sin(t*(f2+.45)+s*2.3)+.009*a*beat);
  const lean=env*.007*Math.sin(t*f2+s*.9);
- return {accent:a,env,gesture,arm,tilt,lean,
-  sway:.0015*Math.sin(t*1.2+s)+env*.005*phrase+.002*a*beat+lean,
-  bob:-.8*Math.sin(t*1.3+s)-env*1.4*gesture,
-  dx:env*3*phrase,
-  nod:env*(.008*Math.sin(t*2.2+s)+.006*gesture),
-  squash:1+.0015*Math.sin(t*1.3+s)+env*.002*Math.sin(t*2.6+s)};
+ // Listener alive-idle (Drive style): never a frozen statue. Breathing,
+ // small head nods/tilts toward the speaker, occasional tiny hand shift.
+ // All terms scale with (1-env) so speaking motion takes over smoothly;
+ // blinking is drawn separately (blinkAt) for speaker and listener alike.
+ const li=1-env,breath=Math.sin(t*1.45+s);
+ const nodPulse=Math.pow(Math.max(0,Math.sin(t*.55+s*1.9)),8);
+ const handShift=.02*Math.pow(.5+.5*Math.sin(t*.5+s*3.1),3);
+ return {accent:a,env,gesture,arm:Math.max(arm,li*handShift),
+  tilt:tilt+li*.011*Math.sin(t*.7+s*2.1),lean,
+  sway:.0042*li*Math.sin(t*.9+s)+env*.005*phrase+.002*a*beat+lean,
+  bob:-2.4*li*breath-.8*env*Math.sin(t*1.3+s)-env*1.4*gesture,
+  dx:env*3*phrase+li*1.6*Math.sin(t*.6+s),
+  nod:env*(.008*Math.sin(t*2.2+s)+.006*gesture)+li*(.012*Math.sin(t*.85+s*2)+.02*nodPulse),
+  squash:1+.005*li*breath+.0015*env*Math.sin(t*1.3+s)+env*.002*Math.sin(t*2.6+s)};
 }
 
 // Painted action motion (walk / pickup / give) for EVERY gaonInk id. Pure in
@@ -129,31 +137,32 @@ function speechMotion(t,mouth,talking,seed){
 const sstep=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 function actionMotion(lt,action,dur,seed){
  const t=Math.max(0,lt||0),D=Number.isFinite(dur)&&dur>0?dur:null;
- const o={bob:0,sway:0,lean:0,dx:0,squash:1,arm:0,bend:0,extend:0,amt:0};
+ const o={bob:0,sway:0,lean:0,dx:0,squash:1,arm:0,bend:0,extend:0,amt:0,shadow:1};
  if(action==='walk'){
   // Step rhythm while layer keys move x: bob twice per sway cycle, gentle
   // forward lean, arm swing. Ramps in/out over .35s when the cue length is
   // known, so arriving/leaving never snaps.
-  const amp=sstep(t/.35)*(D?sstep((D-t)/.35):1),ph=t*2.15;
-  o.amt=amp;o.bob=-11*amp*(.5-.5*Math.cos(ph*Math.PI*2));
-  o.sway=.032*amp*Math.sin(ph*Math.PI);o.lean=.045*amp;
-  o.dx=5*amp*Math.sin(ph*Math.PI);
-  o.squash=1+.014*amp*Math.sin(ph*Math.PI*2);
-  o.arm=amp*(.10+.07*Math.sin(ph*Math.PI+((seed||0)%2)*Math.PI));
+  const amp=sstep(t/.35)*(D?sstep((D-t)/.35):1),ph=t*1.7;
+  o.amt=amp;o.bob=-5*amp*(.5-.5*Math.cos(ph*Math.PI*2));
+  o.sway=.016*amp*Math.sin(ph*Math.PI);o.lean=.022*amp;
+  o.dx=2.5*amp*Math.sin(ph*Math.PI);
+  o.squash=1+.006*amp*Math.sin(ph*Math.PI*2);
+  o.arm=amp*(.045+.035*Math.sin(ph*Math.PI+((seed||0)%2)*Math.PI));
+  o.shadow=1+.05*amp*Math.sin(ph*Math.PI*2);
  }else if(action==='pickup'){
   // Bend down, brief hold at the bottom, rise back up (~1.6s; a shorter or
   // slightly longer cue length stretches the same curve).
   const d=D&&D<=2.6?Math.max(.8,D):1.6,p=Math.min(1,t/d);
   const bend=sstep(p/.42)*(1-sstep((p-.62)/.38));
-  o.amt=bend;o.bend=.34*bend;o.bob=26*bend;o.dx=8*bend;
-  o.squash=1-.055*bend;o.arm=.30*bend;
+  o.amt=bend;o.bend=.13*bend;o.bob=9*bend;o.dx=14*bend;
+  o.squash=1-.02*bend;o.arm=.24*bend;
  }else if(action==='give'){
   // Lean/extend toward the facing side with the arm slice rotated out;
   // rises in .45s, holds (cue length up to 4s), eases back in the last .45s.
   const d=D&&D<=4?Math.max(.9,D):1.8;
   const ext=sstep(t/.45)*(1-sstep((t-(d-.45))/.45));
-  o.amt=ext;o.extend=ext;o.lean=.16*ext;o.dx=16*ext;o.bob=6*ext;
-  o.squash=1-.018*ext;o.arm=.34*ext;
+  o.amt=ext;o.extend=ext;o.lean=.08*ext;o.dx=10*ext;o.bob=3*ext;
+  o.squash=1-.01*ext;o.arm=.26*ext;
  }
  return o;
 }
@@ -173,7 +182,7 @@ function portrait(c,id,st){
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.globalAlpha*=st.alpha??1;c.translate(st.x,st.y);
  const scale=st.h/(b-u)*([10,11].includes(id)?.76:1);
  c.scale(scale*(st.flip?-1:1),scale);
- if(!st.noShadow)oval(c,0,-5,147,16,'rgba(75,37,12,.26)');
+ if(!st.noShadow)oval(c,0,-5,147*(am.shadow||1),16,'rgba(75,37,12,.26)');
  // id 1 keeps its walk-cycle sheet while silent; once talking, crossfade to
  // the painted portrait walk so the lip-sync mouth stays on the face.
  if(act==='walk'&&id===1&&env<.98){

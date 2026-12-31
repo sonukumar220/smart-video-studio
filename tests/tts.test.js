@@ -131,5 +131,14 @@ const realFetch = global.fetch; let n = 0; const ok = (c, m) => { assert(c, m); 
     if (live) ok(live.bytes.length > 5000 && live.words.length > 3, 'LIVE Edge-TTS Hindi: ' + live.dur + 's, ' + live.words.length + ' words');
     }
   }
+  // 🟢 Supertonic engine: real route attempt + honest fallback label
+  ok(T.SUPERTONIC.length === 10 && T.ENGINES.some(e => e[0] === 'supertonic') && T.voiceLabel({engine:'supertonic',name:'F5'}).includes('Supertonic'), 'supertonic voices/engine/label');
+  const swav = Buffer.alloc(44 + 48000); swav.write('RIFF',0); swav.writeUInt16LE(1,22); swav.writeUInt32LE(48000,24); swav.writeUInt16LE(16,34);
+  let superUrl=''; const fetchSuper = async (url,opt) => { superUrl=url; const b=JSON.parse(opt.body); ok(b.voice==='F5'&&b.lang==='hi','supertonic body voice/lang'); return { ok:true, arrayBuffer: async () => swav.buffer.slice(swav.byteOffset,swav.byteOffset+swav.length) }; };
+  const sr = await T.synth('नमस्कार दोस्तों।', {engine:'supertonic',name:'F5'}, {engine:'supertonic', fetch:fetchSuper, direct:false});
+  ok(superUrl.endsWith('/supertonic') && sr.engine==='supertonic' && sr.type==='audio/wav', 'supertonic synth route+engine');
+  const fetch404 = async (url) => url.endsWith('/supertonic') ? {ok:false,status:404,text:async()=>'no'} : {ok:true,arrayBuffer:async()=>Buffer.alloc(6000,1).buffer};
+  const fr = await T.synth('नमस्कार दोस्तों।', {engine:'supertonic',name:'M1'}, {engine:'supertonic', fetch:fetch404, direct:false, retries:1});
+  ok(fr.engine==='smart', 'supertonic route missing → honest smart fallback, not faked');
   console.log('tts tests passed:', n);
 })().catch(e => { console.error(e); process.exit(1); });

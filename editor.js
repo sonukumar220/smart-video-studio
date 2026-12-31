@@ -2495,7 +2495,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <p class="hint" data-aist></p></details>
       <details class="box" data-dk="voice"><summary><b>🔊 आवाज़</b> <span class="hint">${esc(TT.voiceLabel ? TT.voiceLabel(v) : v.name)}</span></summary>
         <div class="presets">${Object.entries(TT.PRESETS).map(([k, p]) => `<button data-vp="${k}">${p.label}</button>`).join('')}</div>
-        <label>🔊 आवाज़ (${{ smart: '🟣 Smart Awaaz', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3' }[engine()]}) <button data-vsample>🔈 नमूना सुनें</button><select data-v="name">${voiceOptions(v)}</select></label>
+        <label>🔊 आवाज़ (${{ smart: '🟣 Smart Awaaz', supertonic: '🟢 Supertonic', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3' }[engine()]}) <button data-vsample>🔈 नमूना सुनें</button><select data-v="name">${voiceOptions(v)}</select></label>
         ${TT.isGemini(v) ? `<label>⭐ अंदाज़<select data-v="style">${TT.STYLES.map(([k, l]) => `<option value="${esc(k)}" ${(v.style || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         <label>पिच ${v.pitch}<input type="range" min="-60" max="70" step="5" data-v="pitch" value="${parseInt(v.pitch) || 0}"></label><label>रफ़्तार ${v.rate}<input type="range" min="-40" max="40" step="5" data-v="rate" value="${parseInt(v.rate) || 0}"></label>
       </details>
@@ -2609,7 +2609,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     sc.lines = sc.lines || [];
     const opts = id => `<option value="">🎙️ कथावाचक</option>` + doc.cast.map(c => `<option value="${c.id}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
     const nv = doc.narratorVoice || TT.NARRATOR, voiced = sc.lines.filter(l => l.audioId).length;
-    return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
+    return `<h4>🗣️ डायलॉग व आवाज़ — ${esc(sc.name)}</h4><p class="hint">हर लाइन किसने बोली → उसी कैरेक्टर का मुँह हिलेगा (लिप-सिंक), नीचे सबटाइटल आएगा। <b>🎙️ आवाज़ बनाएँ</b> दबाते ही हर लाइन उसी कैरेक्टर की हिंदी आवाज़ (${{ smart: '🟣 Smart Awaaz — smartawaaz.me, मुफ़्त, हर ब्राउज़र में', supertonic: '🟢 Smart Awaaz Supertonic — असीमित हिंदी आवाज़', edge: '🔷 Edge-TTS', upload: '📤 अपनी MP3 (इंजन ⚙️ सेटिंग में बदलें)' }[engine()]}) में यहीं फ़ोन में बनती है, और सीन की लंबाई आवाज़ के हिसाब से अपने-आप ठीक होती है।</p>
       <details class="box"><summary>📝 कहानी पेस्ट करें · बिना AI नए सीन बनाएँ</summary>
         <p class="hint">हर पंक्ति में नाम और डायलॉग लिखें। बिना नाम की पंक्ति कथावाचक बोलेगा। खाली लाइन से अगला सीन शुरू होगा। पुराने सीन बने रहेंगे।</p>
         <div>${Object.keys(COL?.examples||{}).map(k=>`<button data-example="${esc(k)}">${esc(k)}</button>`).join('')}</div>

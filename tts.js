@@ -27,7 +27,10 @@
 
   // ---------- 🟣 Smart Awaaz (smartawaaz.me — Sonu's own voice site; CORS open, works in every browser) ----------
   const SA_API = 'https://sonu-awaaz.vercel.app/api';
-  const ENGINES = [['smart', '🟣 Smart Awaaz (smartawaaz.me) — हर ब्राउज़र में'], ['edge', '🔷 Edge-TTS सीधे / अपना Worker रिले'], ['upload', '📤 सिर्फ़ अपनी MP3 अपलोड']];
+  const ENGINES = [['smart', '🟣 Smart Awaaz (smartawaaz.me) — हर ब्राउज़र में'], ['supertonic', '🟢 Smart Awaaz Supertonic (असीमित, 10 हिंदी आवाज़ें)'], ['edge', '🔷 Edge-TTS सीधे / अपना Worker रिले'], ['upload', '📤 सिर्फ़ अपनी MP3 अपलोड']];
+  // 🟢 Supertonic 3 voices (smartawaaz.me Supertonic tab / offline skill). Server route: SA_API/supertonic.
+  const SUPERTONIC = [['M1','वीर','M'],['M2','करण','M'],['M3','मोहन','M'],['M4','राघव','M'],['M5','देव','M'],['F1','सिया','F'],['F2','नेहा','F'],['F3','मीरा','F'],['F4','रिया','F'],['F5','तारा','F']];
+  const isSupertonic = v => !!v && (v.engine === 'supertonic' || SUPERTONIC.some(x => x[0] === v.name));
   // ⭐ भावपूर्ण (expressive) voices: smartawaaz.me /api/gemini → audio/wav. [id, Hindi name, M/F, mood]
   const GEMINI = [['Kore', 'कोमल', 'F', 'मज़बूत, भरोसेमंद'], ['Zephyr', 'ज़ोया', 'F', 'चमकदार'], ['Leda', 'लता', 'F', 'युवा'], ['Aoede', 'आरती', 'F', 'हल्की, सुकूनभरी'],
     ['Callirrhoe', 'काव्या', 'F', 'सहज'], ['Autonoe', 'अनु', 'F', 'साफ़'], ['Despina', 'दीपा', 'F', 'मधुर'], ['Erinome', 'ऋतु', 'F', 'स्पष्ट'], ['Laomedeia', 'लावण्या', 'F', 'उत्साही'],
@@ -54,6 +57,7 @@
   const sign = (v, unit, lim) => { const n = Math.max(-lim, Math.min(lim, Math.round(parseFloat(v) || 0))); return (n >= 0 ? '+' : '') + n + unit; };
   function normVoice(v) {
     v = v || NARRATOR;
+    if (isSupertonic(v)) return { engine: 'supertonic', name: SUPERTONIC.some(x => x[0] === v.name) ? v.name : 'M1', pitch: sign(v.pitch, 'Hz', 100), rate: sign(v.rate, '%', 100), volume: sign(v.volume, '%', 100) };
     if (isGemini(v)) return { engine: 'gemini', name: GEMINI.some(g => g[0] === v.name) ? v.name : 'Kore', style: String(v.style || '').slice(0, 200), pitch: sign(v.pitch, 'Hz', 100), rate: sign(v.rate, '%', 100), volume: sign(v.volume, '%', 100) };
     return { name: /^[a-z]{2}-[A-Z]{2}-\w+Neural$/.test(v.name || '') ? v.name : 'hi-IN-MadhurNeural', pitch: sign(v.pitch, 'Hz', 100), rate: sign(v.rate, '%', 100), volume: sign(v.volume, '%', 100) };
   }
@@ -166,6 +170,19 @@
     let t = lead; return ws.map((w, i) => { const d = span * (wt[i] + 0.6) / tot; const r = { t: +(base + t).toFixed(3), d: +(d * 0.92).toFixed(3), w }; t += d; return r; });
   }
   const saErr = (st, body) => new Error(st === 429 ? 'Smart Awaaz की आज की मुफ़्त सीमा पूरी (बाद में या दूसरी आवाज़ से कोशिश करें)' : 'Smart Awaaz सर्वर ' + st + (body ? ': ' + String(body).slice(0, 80) : ''));
+  // 🟢 Supertonic: POST SA_API/supertonic {text, voice:'M1'..'F5', lang:'hi', speed} → wav/mp3.
+  // If that route is not live yet the caller falls back to Smart Awaaz Hindi and reports the real engine.
+  async function synthSuper(text, voice, opt = {}) {
+    const f = opt.fetch || (typeof fetch !== 'undefined' ? fetch : null); if (!f) throw new Error('fetch नहीं मिला');
+    const v = normVoice(voice), api = (opt.saApi || SA_API).replace(/\/+$/, '');
+    const speed = Math.max(.7, Math.min(1.4, 1 + num(v.rate) / 100));
+    let r; try { r = await f(api + '/supertonic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: v.name, lang: 'hi', speed }) }); }
+    catch (e) { throw new Error('Supertonic से जुड़ नहीं पाए'); }
+    if (!r.ok) throw new Error('Supertonic सर्वर ' + r.status);
+    const u8 = new Uint8Array(await r.arrayBuffer()); if (u8.length < 200) throw new Error('Supertonic से आवाज़ खाली आई');
+    const wav = wavInfo(u8), d = wav ? wav.dur : mp3Dur(u8.length);
+    return { bytes: [u8], words: estimateWords(text, d), wav: !!wav, dur: d, estimated: true };
+  }
   // smartawaaz.me → POST /api/tts {text, voice, rate, pitch, volume} → audio/mpeg; ⭐ POST /api/gemini {text, voice, style} → audio/wav
   async function synthSA(text, voice, opt = {}) {
     const f = opt.fetch || (typeof fetch !== 'undefined' ? fetch : null); if (!f) throw new Error('fetch नहीं मिला');
@@ -202,7 +219,8 @@
     for (const p of parts) {
       let r = null;
       const tries = [];
-      if (engine === 'smart') tries.push(['smart', () => synthSA(p, v, opt)]);
+      if (engine === 'supertonic' || v.engine === 'supertonic') tries.push(['supertonic', () => synthSuper(p, v.engine === 'supertonic' ? v : { engine: 'supertonic', name: 'M1' }, opt)]);
+      if (engine === 'smart' || engine === 'supertonic') tries.push(['smart', () => synthSA(p, v.engine === 'supertonic' ? { name: /^F/.test(v.name) ? 'hi-IN-SwaraNeural' : 'hi-IN-MadhurNeural', pitch: v.pitch, rate: v.rate, volume: v.volume } : v, opt)]);
       if (!(g && all.length && isWav)) { // can't mix WAV + MP3 parts in one clip
         if (opt.workerUrl) tries.push(['edge', () => synthWorker(opt.workerUrl, p, edgeVoice)]);
         if (opt.direct !== false && (engine === 'edge' || opt.fallback !== false)) tries.push(['edge', () => synthWS(p, edgeVoice, opt)]);
@@ -267,9 +285,9 @@
     const w = line && line.words; if (!w || !w.length) return -1; const lt = t - line.start; let i = -1;
     for (let k = 0; k < w.length; k++) if (lt >= w[k].t) i = k; return i;
   }
-  const voiceLabel = v => { v = v || {}; if (isGemini(v)) { const g = GEMINI.find(x => x[0] === v.name) || GEMINI[0]; const st = STYLES.find(x => x[0] === (v.style || '')); return `⭐ ${g[1]} (भावपूर्ण${st && st[0] ? ', ' + st[1] : ''})`; }
+  const voiceLabel = v => { v = v || {}; if (isSupertonic(v)) { const g = SUPERTONIC.find(x => x[0] === v.name) || SUPERTONIC[0]; return `🟢 ${g[1]} (Supertonic ${g[0]})`; } if (isGemini(v)) { const g = GEMINI.find(x => x[0] === v.name) || GEMINI[0]; const st = STYLES.find(x => x[0] === (v.style || '')); return `⭐ ${g[1]} (भावपूर्ण${st && st[0] ? ', ' + st[1] : ''})`; }
     const n = v.name || 'hi-IN-MadhurNeural'; const f = VOICES.find(x => x[0] === n); return (f ? f[1] : n) + ' · पिच ' + (v.pitch || '+0Hz') + ' · रफ़्तार ' + (v.rate || '+0%'); };
 
-  const T = { MOOD_STYLE, MOOD_PROSODY, untag, VOICES, PRESETS, NARRATOR, SA_API, ENGINES, GEMINI, STYLES, isGemini, synthSA, saVoices, estimateWords, wavInfo, joinWav, synthWorker, normVoice, ssml, chunks, secMsGec, wsUrl, parseBinary, parseText, wordsFromMeta, configMsg, ssmlMsg, synth, synthWS, layoutLines, applyLineTiming, lipTracks, stretchScene, wordAt, mp3Dur, voiceLabel, clean };
+  const T = { MOOD_STYLE, MOOD_PROSODY, untag, VOICES, PRESETS, NARRATOR, SA_API, ENGINES, GEMINI, STYLES, SUPERTONIC, isGemini, isSupertonic, synthSA, synthSuper, saVoices, estimateWords, wavInfo, joinWav, synthWorker, normVoice, ssml, chunks, secMsGec, wsUrl, parseBinary, parseText, wordsFromMeta, configMsg, ssmlMsg, synth, synthWS, layoutLines, applyLineTiming, lipTracks, stretchScene, wordAt, mp3Dur, voiceLabel, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else root.SVSTTS = T;
 })(typeof window !== 'undefined' ? window : this);
