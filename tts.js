@@ -27,8 +27,8 @@
 
   // ---------- 🟣 Smart Awaaz (smartawaaz.me — Sonu's own voice site; CORS open, works in every browser) ----------
   const SA_API = 'https://sonu-awaaz.vercel.app/api';
-  const ENGINES = [['smart', '🟣 Smart Awaaz (smartawaaz.me) — हर ब्राउज़र में'], ['supertonic', '🟢 Smart Awaaz Supertonic (असीमित, 10 हिंदी आवाज़ें)'], ['edge', '🔷 Edge-TTS सीधे / अपना Worker रिले'], ['upload', '📤 सिर्फ़ अपनी MP3 अपलोड']];
-  // 🟢 Supertonic 3 voices (smartawaaz.me Supertonic tab / offline skill). Server route: SA_API/supertonic.
+  const ENGINES = [['smart', '🟣 Smart Awaaz (smartawaaz.me) — हर ब्राउज़र में'], ['supertonic', '🟢 Supertonic (असीमित, 10 हिंदी आवाज़ें, फ़ोन में बनती है · पहली बार ~400 MB)'], ['edge', '🔷 Edge-TTS सीधे / अपना Worker रिले'], ['upload', '📤 सिर्फ़ अपनी MP3 अपलोड']];
+  // 🟢 Supertonic 3 voices — in-browser ONNX (supertonic-browser.js), no server route exists.
   const SUPERTONIC = [['M1','वीर','M'],['M2','करण','M'],['M3','मोहन','M'],['M4','राघव','M'],['M5','देव','M'],['F1','सिया','F'],['F2','नेहा','F'],['F3','मीरा','F'],['F4','रिया','F'],['F5','तारा','F']];
   const isSupertonic = v => !!v && (v.engine === 'supertonic' || SUPERTONIC.some(x => x[0] === v.name));
   // ⭐ भावपूर्ण (expressive) voices: smartawaaz.me /api/gemini → audio/wav. [id, Hindi name, M/F, mood]
@@ -170,18 +170,15 @@
     let t = lead; return ws.map((w, i) => { const d = span * (wt[i] + 0.6) / tot; const r = { t: +(base + t).toFixed(3), d: +(d * 0.92).toFixed(3), w }; t += d; return r; });
   }
   const saErr = (st, body) => new Error(st === 429 ? 'Smart Awaaz की आज की मुफ़्त सीमा पूरी (बाद में या दूसरी आवाज़ से कोशिश करें)' : 'Smart Awaaz सर्वर ' + st + (body ? ': ' + String(body).slice(0, 80) : ''));
-  // 🟢 Supertonic: POST SA_API/supertonic {text, voice:'M1'..'F5', lang:'hi', speed} → wav/mp3.
-  // If that route is not live yet the caller falls back to Smart Awaaz Hindi and reports the real engine.
+  // 🟢 Supertonic 3 runs IN THE BROWSER (ONNX, model from HuggingFace, cached) — same route as smartawaaz.me Supertonic tab.
+  // There is NO server route: sonu-awaaz.vercel.app/api/supertonic is 404 and smartawaaz.me is static GitHub Pages.
   async function synthSuper(text, voice, opt = {}) {
-    const f = opt.fetch || (typeof fetch !== 'undefined' ? fetch : null); if (!f) throw new Error('fetch नहीं मिला');
-    const v = normVoice(voice), api = (opt.saApi || SA_API).replace(/\/+$/, '');
-    const speed = Math.max(.7, Math.min(1.4, 1 + num(v.rate) / 100));
-    let r; try { r = await f(api + '/supertonic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: v.name, lang: 'hi', speed }) }); }
-    catch (e) { throw new Error('Supertonic से जुड़ नहीं पाए'); }
-    if (!r.ok) throw new Error('Supertonic सर्वर ' + r.status);
-    const u8 = new Uint8Array(await r.arrayBuffer()); if (u8.length < 200) throw new Error('Supertonic से आवाज़ खाली आई');
-    const wav = wavInfo(u8), d = wav ? wav.dur : mp3Dur(u8.length);
-    return { bytes: [u8], words: estimateWords(text, d), wav: !!wav, dur: d, estimated: true };
+    if (typeof window === 'undefined' || typeof document === 'undefined') throw new Error('Supertonic browser mein chalta hai — website kholkar banayein');
+    const v = normVoice(voice), speed = Math.max(.7, Math.min(1.4, 1.05 + num(v.rate) / 100));
+    const mod = await import(opt.superModule || './supertonic-browser.js?v=super1');
+    const r = await mod.synthSupertonic(text, v.name, speed, opt.onProgress);
+    if (!r.wav || r.wav.length < 1000) throw new Error('Supertonic se awaaz khali aayi');
+    return { bytes: [r.wav], words: estimateWords(text, r.dur), wav: true, dur: r.dur, estimated: true };
   }
   // smartawaaz.me → POST /api/tts {text, voice, rate, pitch, volume} → audio/mpeg; ⭐ POST /api/gemini {text, voice, style} → audio/wav
   async function synthSA(text, voice, opt = {}) {
@@ -210,7 +207,7 @@
   async function synth(text, voice, opt = {}) {
     const engine = opt.engine || 'smart', tg = untag(text), mood = opt.expr || tg.expr; text = tg.text;
     if (mood && MOOD_STYLE[mood] && isGemini(voice) && !(voice.style || '').trim()) voice = Object.assign({}, voice, { style: MOOD_STYLE[mood] });
-    else if(mood&&MOOD_PROSODY[mood]&&!isGemini(voice)){const m=MOOD_PROSODY[mood],b=normVoice(voice);voice={name:b.name,pitch:sign(num(b.pitch)+(m.pitch||0),'Hz',100),rate:sign(num(b.rate)+(m.rate||0),'%',100),volume:sign(num(b.volume)+(m.volume||0),'%',100)};}
+    else if(mood&&MOOD_PROSODY[mood]&&!isGemini(voice)){const m=MOOD_PROSODY[mood],b=normVoice(voice);voice=b.engine==='supertonic'?{engine:'supertonic',name:b.name,pitch:b.pitch,rate:sign(num(b.rate)+(m.rate||0),'%',100),volume:b.volume}:{name:b.name,pitch:sign(num(b.pitch)+(m.pitch||0),'Hz',100),rate:sign(num(b.rate)+(m.rate||0),'%',100),volume:sign(num(b.volume)+(m.volume||0),'%',100)};}
     if (engine === 'upload') throw new Error('आवाज़ इंजन "📤 अपनी MP3" चुना है — 📤 से MP3 डालें या ⚙️ सेटिंग में Smart Awaaz चुनें');
     const v = normVoice(voice), g = v.engine === 'gemini';
     const parts = chunks(text, g ? 2500 : 900); if (!parts.length) throw new Error('टेक्स्ट खाली है');
@@ -220,7 +217,7 @@
       let r = null;
       const tries = [];
       if (engine === 'supertonic' || v.engine === 'supertonic') tries.push(['supertonic', () => synthSuper(p, v.engine === 'supertonic' ? v : { engine: 'supertonic', name: 'M1' }, opt)]);
-      if (engine === 'smart' || engine === 'supertonic') tries.push(['smart', () => synthSA(p, v.engine === 'supertonic' ? { name: /^F/.test(v.name) ? 'hi-IN-SwaraNeural' : 'hi-IN-MadhurNeural', pitch: v.pitch, rate: v.rate, volume: v.volume } : v, opt)]);
+      if ((engine === 'smart' || engine === 'supertonic') && !isWav) tries.push(['smart', () => synthSA(p, v.engine === 'supertonic' ? { name: /^F/.test(v.name) ? 'hi-IN-SwaraNeural' : 'hi-IN-MadhurNeural', pitch: v.pitch, rate: v.rate, volume: v.volume } : v, opt)]);
       if (!(g && all.length && isWav)) { // can't mix WAV + MP3 parts in one clip
         if (opt.workerUrl) tries.push(['edge', () => synthWorker(opt.workerUrl, p, edgeVoice)]);
         if (opt.direct !== false && (engine === 'edge' || opt.fallback !== false)) tries.push(['edge', () => synthWS(p, edgeVoice, opt)]);
