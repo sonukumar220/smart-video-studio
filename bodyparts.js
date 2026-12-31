@@ -426,7 +426,7 @@
       P(pose, 'head').rot += 2.6 * Math.sin(t * 3.3 + seed) * lift + f * 1.5 * beat;
       P(pose, 'head').dy += 0.004 * H * Math.max(0, Math.sin(t * 6.6 + seed)) * lift;
       P(pose, 'torso').rot = f * 1.0 * beat * lift;
-      pose.mouth = mouthAt(t, seed) * lift;
+      pose.mouth = mouthAt(t, seed) * lift; pose.vis = hash(Math.floor(t * 6.2 + seed) * 7.7 + seed);
     } else if (name === 'nod') {
       const n = Math.max(0, Math.sin(t * TAU * 1.4)); P(pose, 'head').rot += f * 4 * n; P(pose, 'head').dy += 0.008 * H * n; P(pose, 'head').sy = 1 - 0.02 * n;
     } else if (name === 'turn') {
@@ -446,7 +446,7 @@
   function addPose(a, b, k = 1) { // a += b*k (rotations/offsets add, scales multiply toward)
     a.root.dx += b.root.dx * k; a.root.dy += b.root.dy * k; a.root.rot += b.root.rot * k; a.root.sy *= 1 + (b.root.sy - 1) * k;
     for (const id in b.p) { const A = P(a, id), B = b.p[id]; A.rot += (B.rot || 0) * k; A.dx += (B.dx || 0) * k; A.dy += (B.dy || 0) * k; A.sx *= 1 + ((B.sx ?? 1) - 1) * k; A.sy *= 1 + ((B.sy ?? 1) - 1) * k; }
-    a.mouth += b.mouth * k; a.blink = Math.max(a.blink, b.blink * (k > 0.5 ? 1 : 0)); return a;
+    a.mouth += b.mouth * k; if (b.vis != null) a.vis = b.vis; a.blink = Math.max(a.blink, b.blink * (k > 0.5 ? 1 : 0)); return a;
   }
   // keys: { part: [{t, rot, dx, dy}] } — smooth interpolation, added on top of the preset
   function sampleKeys(keys, t) {
@@ -549,7 +549,8 @@
   function drawFace(ctx, rig, pose) {
     const F = rig.face, ink = F.ink || '#2a1c16';
     if (F.mouth && pose.mouth > 0.06) {
-      const [mx, my, mw] = F.mouth, k = pose.mouth, hh = mw * (0.12 + 0.42 * k), ww = mw * (0.55 + 0.25 * k);
+      const [mx, my, mw] = F.mouth, k = pose.mouth, vw = pose.vis == null ? 0.5 : pose.vis; // vis 0=गोल (ओ/उ) .. 1=चौड़ा (आ/ई)
+      const hh = mw * (0.12 + 0.42 * k) * (1.25 - 0.5 * vw), ww = mw * (0.42 + 0.5 * vw) * (0.8 + 0.3 * k);
       ctx.save(); ctx.beginPath(); ctx.ellipse(mx, my + hh * 0.35, ww / 2, hh / 2, 0, 0, TAU);
       ctx.fillStyle = F.mouthCol || '#6b1f1f'; ctx.fill();
       ctx.clip(); ctx.fillStyle = F.tongue || '#d9666f'; ctx.beginPath(); ctx.ellipse(mx, my + hh * 0.75, ww * 0.34, hh * 0.38, 0, 0, TAU); ctx.fill();
