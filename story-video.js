@@ -990,7 +990,18 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   R.setBlinkWord(lines[2],0,true);
   R.setBlinkWord(lines[0],2,true);
   for(const [n,i,mood] of [[0,2,'surprised'],[0,3,'surprised'],[0,8,'surprised'],[0,9,'surprised'],[1,5,'thinking'],[1,7,'neutral'],[2,0,'happy'],[2,3,'thinking'],[2,5,'thinking'],[2,7,'surprised']]){
-   R.setWordFace(lines[n],i,mood);
+   R.setWordFace(lines[n],i,mood,n===1||i===3?75:100);
+  }
+  // The speaker glances down just before the lift, then looks back.
+  for(const [n,i,dir] of [[0,1,'left'],[0,7,'down'],[1,4,'right'],[2,3,'down']]){
+   R.setGlance(lines[n],i,dir);
+  }
+  R.markWord(lines[0],6,'shake',true);
+  R.setPropWord(lines[0],carrier,7,'R',1);
+  R.setPropWord(lines[2],tara,3,'R',1);
+  if(tara.autoGesture){
+   R.markWord(lines[2],5,'nod',true);
+   R.markWord(lines[2],5,'L',true);
   }
   for(const [t,v] of [[0,0],[1.73,0],[2.06,5],[2.38,0],[4.91,0],[5.55,7],[6.23,1]])M.set(carrier,'tilt',t,v);
  }

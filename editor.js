@@ -664,6 +664,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       return [[...Motion.groups[0].flatMap(x=>x[0]==='gaze'&&L.humanMotion?[[x[0],'नज़र बाएँ / दाएँ',-100,100],['gazeY','नज़र नीचे / ऊपर',-100,100]]:[x]),['browLift','भौंहें उठाएँ',-2,3]],...hands];
     }
     const k=getSpec(L)?.preset;return k==='moti_v1'?Motion.hoofGroups:(k==='tara_v1'||k==='sheru_v1'||k==='kesar_v1')?Motion.pawGroups:k==='chiku_v1'?Motion.rabbitGroups:k==='golu_v1'?Motion.elephantGroups:Motion.groups}
+  const glanceLabels={auto:'अपने आप',left:'बाएँ',right:'दाएँ',up:'ऊपर',down:'नीचे'};
   const faceLabels={happy:'खुशी',sad:'उदासी',angry:'गुस्सा',surprised:'हैरानी',thinking:'सोच',neutral:'सामान्य'};
   function motionView(sc){
     const L=motionLayer(sc);
@@ -809,6 +810,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
                 <button type="button" data-frame-set style="min-height:44px;flex:auto">मुद्रा लगाएँ</button>
                 <button type="button" data-frame-clear style="min-height:44px;flex:auto">मुद्रा हटाएँ</button>
               </div>
+              <div data-lip-shift-box hidden>
+                <small>चुनी मुद्रा का समय बदलें · 40 ms</small>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" data-lip-shift="-40" style="flex:auto;min-height:44px">एक फ़्रेम पहले</button>
+                  <button type="button" data-lip-shift="40" style="flex:auto;min-height:44px">एक फ़्रेम बाद</button>
+                </div>
+              </div>
               <small data-frame-status role="status"></small>
             </div>
           </div>
@@ -860,6 +868,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             </label></div>
             <small>भाव केवल चुने शब्द पर लगेगा। “भाव हटाएँ” से संवाद का पहले वाला भाव लौटेगा।</small>
           </div>`:''}
+        ${premium&&L.humanMotion&&L.eyeAct!==false?`<label>इस शब्द पर नज़र
+          <select data-glance style="display:block;width:100%;min-height:44px">
+            ${Object.entries(glanceLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+          </select></label><small data-glance-note></small>`:''}
         ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
         <p class="hint" data-word-note role="status"></p>
       </div>
@@ -938,6 +950,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         actions.set(k.i,(actions.get(k.i)||'')+' · '+actionNames[k.mode]);
       for(const k of R.propWords(line,L))if(Object.hasOwn(Motion.items,k.item))
         actions.set(k.i,(actions.get(k.i)||'')+' · '+Motion.items[k.item]+' ↑');
+      for(const k of R.glanceWords(line))
+        actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+glanceLabels[k.dir]);
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
       const blinks=new Set(R.blinkWords(line));
       wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
@@ -1149,6 +1163,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       }
       return best;
     }
+    // Move only isolated single-frame edits. A longer or off-grid neighbour
+    // can overlap the new window even when its centre is outside that window.
+    function nudgeTarget(line,u,ms){
+      if(![-40,40].includes(ms)||L.locked||L.joints?.jaw?.length||L.lipPower===0)return;
+      const at=u-offset(),key=R.lipKeyAt(line,at);
+      if(!key||R.lipHold(key)!==40||Math.abs(key.t-at)>=.00001)return;
+      const next=(Math.round(u*1000)+ms)/1000;
+      const dest=Math.round((next-offset())*1000)/1000;
+      if(next<+lineTime.min||next>+lineTime.max||dest<0||dest>=line.dur||
+         R.talkState(sc,L,line.start+next).line!==line)return;
+      if(line.lipKeys.some(k=>k!==key&&k?.id===line.audioId&&
+        Math.abs(k.t-dest)<(R.lipHold(k)+40)/2000-1e-8))return;
+      return {key,next,dest};
+    }
     function lineFrame(line,u,source=sc){
       reviewFrame(line.start+u,source);
       const at=v=>wordRows.find(r=>r.t<=v&&v<r.t+r.d)?.w||'विराम';
@@ -1175,6 +1203,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const blocked=L.joints?.jaw?.length||L.lipPower===0;
       get('[data-frame-set]').disabled=!!blocked||!!key&&!exact;
       get('[data-frame-clear]').disabled=!exact;
+      get('[data-lip-shift-box]').hidden=!exact||!!blocked;
+      if(exact)for(const b of all('[data-lip-shift]'))b.disabled=!nudgeTarget(line,u,+b.dataset.lipShift);
       get('[data-frame-status]').textContent=blocked?'पहले जबड़ा और मुँह की हरकत जाँचें।':
         key&&!exact?'यहाँ पहले से मुद्रा है। बदलाव के लिए नीचे समय के नियंत्रण देखें।':
         key?'अपनी मुद्रा · '+Array.from(get('[data-frame-shape]').options).find(o=>o.value===key.v)?.textContent:'आवाज़ के अनुसार';
@@ -1263,6 +1293,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             R.setLipKey(line,at,shape,40);
             changed();update();lineFrame(line,u);
           }
+          for(const b of all('[data-lip-shift]'))b.onclick=()=>{
+            if(!active()||cancelReview||get('[data-frame-edit]').hidden)return;
+            const move=nudgeTarget(line,+lineTime.value,+b.dataset.lipShift);
+            if(!move)return;
+            before();
+            line.lipKeys=line.lipKeys.map(k=>k===move.key?{...k,t:move.dest}:k);
+            changed();update();lineFrame(line,move.next);
+          };
           get('[data-frame-set]').onclick=()=>correct(false);
           get('[data-frame-clear]').onclick=()=>correct(true);
           lineJump.onclick=()=>{
@@ -1318,6 +1356,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const row=wordRows[+wordPick.value];
       if(row&&wordLine)voiceSeek(wordLine,row.t/wordLine.dur);
     };
+    const glance=get('[data-glance]');
+    const fixedEye=dir=>dir!=='auto'&&(wordLine?.gestureStyle==='manual'||
+      L.joints?.[dir==='left'||dir==='right'?'gaze':'gazeY']?.length);
+    if(glance)glance.onchange=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],dir=glance.value;
+      if(!row||!line||L.locked||fixedEye(dir)||R.talkState(sc,L,t).line!==line)return;
+      const pos=line.start+offset()+row.t+row.d*.5;
+      if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){showWordFace();return}
+      dirty(()=>{if(R.setGlance(line,i,dir))t=pos},false);
+    };
     const blinkButton=get('[data-blink-word]');
     if(blinkButton)blinkButton.onclick=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i];
@@ -1340,6 +1388,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       },false);
     };
     function showWordFace(){
+      if(glance&&!wordBox.hidden){
+        glance.disabled=!!L.locked;
+        for(const option of glance.options)option.disabled=!!fixedEye(option.value);
+        glance.value=R.glanceWords(wordLine).find(k=>k.i===+wordPick.value)?.dir||'auto';
+        get('[data-glance-note]').textContent=fixedEye('left')||fixedEye('up')?
+          'मैनुअल नज़र वाली दिशा में शब्द का इशारा नहीं लगेगा।':'बाएँ और दाएँ स्क्रीन की ओर से हैं।';
+      }
       if(blinkButton&&!wordBox.hidden){
         const on=R.blinkWords(wordLine).includes(+wordPick.value),manual=!!L.joints?.blink?.length;
         blinkButton.disabled=!!L.locked||manual;
