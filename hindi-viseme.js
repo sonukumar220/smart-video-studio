@@ -92,7 +92,8 @@
     const out = [], add = (t, s) => { if (!out.length || out[out.length - 1][1] !== s) out.push([+t.toFixed(3), s]); };
     rows.forEach((r, i) => {
       const prev = rows[i - 1];
-      if (!prev || r.t - (prev.t + prev.d) > .09) add(Math.max(0, r.t - .03), 'X');
+      if (!prev) add(Math.max(0, r.t - .03), 'X');
+      else if (r.t - (prev.t + prev.d) > .09) { add(prev.t + prev.d, 'X'); } // the mouth closes as soon as a word ends, not just before the next one
       const vs = visemes(r.w), sum = vs.reduce((a, v) => a + v.w, 0) || 1;
       let t = r.t;
       vs.forEach(v => { add(t, v.shape); t += r.d * v.w / sum; });

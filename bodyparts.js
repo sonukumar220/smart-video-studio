@@ -460,6 +460,44 @@
     }
     return pose;
   }
+  // Hindi lip-sync: cues = [[t, shape], …] from hindi-viseme.js cues() (Rhubarb letters A–H, X) → mouth opening + width.
+  // A (प/ब/म) and X (pause) close the lips; each change eases over ~70 ms so the mouth never snaps.
+  const VIS = { X: [0, .5], A: [0, .5], B: [.28, .55], C: [.5, .95], D: [1, .8], E: [.72, .1], F: [.46, 0], G: [.2, .7], H: [.42, .5] };
+  function mouthFromCues(cues, t) {
+    let i = -1; for (let k = 0; k < cues.length; k++) { if (cues[k][0] <= t) i = k; else break; }
+    if (i < 0) return { mouth: 0, vis: .5 };
+    const cur = VIS[cues[i][1]] || VIS.X, prev = VIS[i > 0 ? cues[i - 1][1] : 'X'] || VIS.X, e = ss(0, 1, (t - cues[i][0]) / 0.07);
+    return { mouth: lerp(prev[0], cur[0], e), vis: lerp(prev[1], cur[1], e) };
+  }
+  // ---- props held in the hand (drawn in the hand bone's space, so they follow the arm) ----
+  function drawProp(ctx, rig, kind, side, M, pose, o) {
+    const J = rig.J, m = M['hand' + side]; if (!m) return;
+    const w = J['wrist' + side], h = J['hand' + side], g = [(w[0] + h[0]) / 2, (w[1] + h[1]) / 2], U = rig.H * (o.size || 1);
+    ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.translate(g[0], g[1]);
+    const ang = Math.atan2(m[1], m[0]); ctx.rotate(-ang + (o.tilt || 0) * D2R); // prop stays upright while the wrist turns
+    const skin = (rig.face && rig.face.skin) || '#e9b68a', ink = (rig.face && rig.face.ink) || '#2a1c16';
+    const body = (fn) => { ctx.beginPath(); fn(); ctx.fill(); ctx.lineWidth = Math.max(1.5, U * .004); ctx.strokeStyle = ink; ctx.stroke(); };
+    if (kind === 'lota' || !kind) {
+      const hh = U * .075, ww = U * .052;
+      ctx.fillStyle = '#c9972b';
+      body(() => { ctx.moveTo(-ww * .55, -hh); ctx.lineTo(ww * .55, -hh); ctx.quadraticCurveTo(ww * .62, -hh * .6, ww, -hh * .1); ctx.quadraticCurveTo(ww * 1.1, hh * .7, ww * .55, hh); ctx.lineTo(-ww * .55, hh); ctx.quadraticCurveTo(-ww * 1.1, hh * .7, -ww, -hh * .1); ctx.quadraticCurveTo(-ww * .62, -hh * .6, -ww * .55, -hh); });
+      ctx.fillStyle = '#e8c35a'; ctx.beginPath(); ctx.ellipse(-ww * .35, hh * .1, ww * .14, hh * .5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#a9781c'; ctx.beginPath(); ctx.ellipse(0, -hh, ww * .55, hh * .13, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    } else if (kind === 'pot') {
+      const hh = U * .06, ww = U * .06; ctx.fillStyle = '#b5532f';
+      body(() => { ctx.ellipse(0, 0, ww, hh, 0, 0, TAU); }); ctx.fillStyle = '#8f3d20'; ctx.fillRect(-ww * .6, -hh * 1.12, ww * 1.2, hh * .3);
+    } else if (kind === 'book') {
+      ctx.fillStyle = '#a63a2e'; body(() => { ctx.rect(-U * .03, -U * .045, U * .06, U * .09); });
+    } else { ctx.fillStyle = '#7a8f3a'; body(() => { ctx.arc(0, 0, U * .04, 0, TAU); }); }
+    // fingers wrap around the front of the prop, thumb over the top
+    ctx.fillStyle = skin; ctx.lineWidth = Math.max(1.5, U * .004); ctx.strokeStyle = ink;
+    const fw = U * .02, fl = U * .034;
+    for (let k = 0; k < 4; k++) { const y = (k - 1.5) * fw * 1.05; ctx.beginPath(); ctx.rect(-U * .018, y - fw * .5, fl, fw); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(-U * .012, -U * .036, U * .014, U * .02, .5, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function heldAt(holds, ci, t) { return (holds || []).filter(h => h.char === ci && t >= h.t0 && t < h.t1); }
+
   // track: [{t0,t1,act,from?,to?}] ; returns { pose, x } (x = screen x fraction when walking)
   function poseAt(rig, ch, t) {
     const track = ch.track || [{ t0: 0, t1: 1e9, act: ch.act || 'idle' }], fade = 0.35;
@@ -476,6 +514,7 @@
     if (wsum < 1) addPose(pose, presetPose(rig, 'idle', t, { seed: ch.seed || 1, facing: ch.facing }), 1 - wsum);
     else if (wsum > 1) { /* overlapping fades: normalise */ const s = blank(); addPose(s, pose, 1 / wsum); s.blink = pose.blink; pose = s; }
     addPose(pose, sampleKeys(ch.keys, t), 1);
+    if (ch.cues && ch.cues.length) { const m = mouthFromCues(ch.cues, t); pose.mouth = m.mouth; pose.vis = m.vis; }
     pose.mouth = clamp(pose.mouth, 0, 1);
     return { pose, x };
   }
@@ -544,6 +583,11 @@
       if (L.cuts) L.cuts.forEach((c, si) => { if (!c || lift[si] < 0.02) return; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * lift[si]; drawLayer(ctx, L, MB, c); ctx.globalAlpha = ga; });
       if (L.id === 'body' && rig.face) { const m = M.head; ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); drawFace(ctx, rig, pose); ctx.restore(); }
     }
+    if (o.held && o.held.length) {
+      const run = (c) => { for (const h of o.held) drawProp(c, rig, h.kind, h.hand, M, pose, h); };
+      if (o.heldQueue && ctx.getTransform) { const tm = ctx.getTransform(); o.heldQueue.push(() => { ctx.save(); ctx.setTransform(tm); run(ctx); ctx.restore(); }); } // props go on top of every character
+      else run(ctx);
+    }
     ctx.restore();
   }
   function drawFace(ctx, rig, pose) {
@@ -584,12 +628,14 @@
     ctx.translate(W / 2, H * cam.y); ctx.scale(cam.z, cam.z); ctx.translate(-W * cam.x, -H * cam.y);
     if (bg) { const sc = Math.max(W / bg.width, H / bg.height) * 1.02; ctx.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); }
     const list = scene.chars.map((c, i) => ({ c, i })).sort((a, b) => (a.c.y - b.c.y) || (a.i - b.i));
-    for (const { c } of list) {
+    const heldQueue = [];
+    for (const { c, i } of list) {
       const rig = rigs[c.rig]; if (!rig) continue;
       const { pose, x } = poseAt(rig, c, t);
       if (x < -0.3 || x > 1.3) continue;
-      draw(ctx, rig, pose, { x: x * W, y: c.y * H, height: c.height * H, facing: c.facing });
+      draw(ctx, rig, pose, { x: x * W, y: c.y * H, height: c.height * H, facing: c.facing, held: heldAt(scene.holds, i, t), heldQueue });
     }
+    heldQueue.forEach(f => f());
     ctx.restore();
   }
 
@@ -606,6 +652,6 @@
     rig.name = spec.name; rig.id = spec.id; return rig;
   }
 
-  const API = { setCanvas, camAt, renderScene, key, findChars, guessJoints, buildRig, partMap, presetPose, poseAt, sampleKeys, draw, blinkAt, mouthAt, cropKeyed, rigFromSpec, imageData, PARTS, PART_LABEL, JOINT_LABEL, PRESETS };
+  const API = { setCanvas, camAt, renderScene, mouthFromCues, heldAt, drawProp, key, findChars, guessJoints, buildRig, partMap, presetPose, poseAt, sampleKeys, draw, blinkAt, mouthAt, cropKeyed, rigFromSpec, imageData, PARTS, PART_LABEL, JOINT_LABEL, PRESETS };
   if (NODE) module.exports = API; else root.SVSBodyParts = API;
 })(typeof window !== 'undefined' ? window : globalThis);

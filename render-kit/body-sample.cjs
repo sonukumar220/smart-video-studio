@@ -9,8 +9,9 @@ B.setCanvas(createCanvas);
 async function main() {
   const out = process.argv[2] || 'body-sample.mp4', fi = process.argv.indexOf('--frames');
   const stills = fi > 0 ? process.argv[fi + 1].split(',').map(Number) : null;
+  const sceneArg = process.argv.find(a => a.startsWith('--scene='));
   const specs = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/user-chars/rigs.json'), 'utf8'));
-  const scene = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/user-chars/sample-scene.json'), 'utf8'));
+  const scene = JSON.parse(fs.readFileSync(sceneArg ? sceneArg.slice(8) : path.join(ROOT, 'assets/user-chars/sample-scene.json'), 'utf8'));
   const imgs = {}, rigs = {};
   for (const sp of specs) { const src = path.join(ROOT, sp.sheet); imgs[src] = imgs[src] || await loadImage(fs.readFileSync(src)); rigs[sp.id] = B.rigFromSpec(imgs[src], sp); }
   const bg = await loadImage(fs.readFileSync(path.join(ROOT, scene.bg)));
@@ -25,6 +26,8 @@ async function main() {
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
   }
   ff.stdin.end(); await new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg ' + c)) : r()));
+  if (scene.audio) { const tmp = out + '.tmp.mp4'; fs.renameSync(out, tmp); const sd = sceneArg ? path.dirname(sceneArg.slice(8)) : __dirname;
+    require('child_process').execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-i', path.join(sd, scene.audio), '-c:v', 'copy', '-c:a', 'aac', '-shortest', out]); fs.unlinkSync(tmp); }
   console.log('ok', out, n, 'frames');
 }
 main().catch(e => { console.error(e); process.exit(1); });
