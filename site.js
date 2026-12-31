@@ -124,12 +124,12 @@ const Site = (() => {
     const styles = Object.entries(C.QSTYLES);
     el.innerHTML = `
     <header class="l-nav"><a class="l-brand" href="#landing"><span aria-hidden="true">🎬</span> Smart Video Studio</a>
-      <nav aria-label="लैंडिंग मेनू"><button data-scroll="l-tools">टूल</button><button data-go="templates">टेम्पलेट</button><button data-scroll="l-faq">सवाल</button><button data-go="help">मदद</button></nav>
+      <nav aria-label="लैंडिंग मेनू"><button data-scroll="l-tools">टूल</button><button data-go="templates">टेम्पलेट</button><a href="pricing.html">💎 Pro कीमत</a><button data-scroll="l-faq">सवाल</button><button data-go="help">मदद</button></nav>
       <a class="l-open" href="#home">स्टूडियो खोलें →</a></header>
     <section class="l-hero">
       <div class="l-copy"><span class="badge">⚡ एक लाइन से हिंदी कार्टून</span>
         <h2>अपनी कहानी, अपने देसी कैरेक्टर — <em>मिनटों में कार्टून वीडियो</em></h2>
-        <p>आइडिया लिखें; AI स्क्रिप्ट लिखेगा, कैरेक्टर बोलेंगे, कैमरा चलेगा। फ़ोन में प्रीव्यू, फिर 1080p/4K MP4 — मुफ़्त और बिना वॉटरमार्क।</p>
+        <p>आइडिया लिखें; AI स्क्रिप्ट लिखेगा, कैरेक्टर बोलेंगे, कैमरा चलेगा। फ़ोन में प्रीव्यू, फिर 1080p/4K MP4 — मुफ़्त और बिना वॉटरमार्क। YouTube चैनल के लिए रोज़ हिंदी कहानी वीडियो बनाइए; ज़्यादा AI क्रेडिट चाहिए तो <a href="pricing.html">Pro प्लान ₹699/महीना से</a> है।</p>
         <div class="l-cta"><a class="btn-main" href="#quick">⚡ क्विक वीडियो बनाएँ</a><a class="btn-ghost" href="#home">🎬 पूरा स्टूडियो</a></div>
         <ul class="l-chips" aria-label="स्टाइल">${styles.map(([k, s]) => `<li><a href="#quick/${k}">${s.icon} ${esc(s.label)}</a></li>`).join('')}</ul></div>
       <div class="l-stage">${cvs('hero', 960, 540, 'हमारे तीन देसी कैरेक्टर बात करते हुए — चलता नमूना')}</div>
@@ -158,10 +158,10 @@ const Site = (() => {
     <section class="l-sec"><h2>🧰 और मुफ़्त टूल</h2>
       <div class="l-tags">${[['⚡ क्विक पपेट स्टूडियो', '#quick'], ['🎬 एनीमेशन स्टूडियो', '#new'], ['🖼️ 4K फ़ोटो-रियल इमेज', '#tool/img4k'], ['🖼️ AI इमेज', '#tool/image'], ['🎙️ हिंदी आवाज़', '#tool/voice'], ['📖 कहानी लेखक', '#tool/story'], ['🔎 SEO लेखक', '#tool/seo'], ['🖌️ थंबनेल मेकर', '#tool/thumb'], ['🎨 टेम्पलेट', '#templates'], ['📘 गाइड', '#guide']].map(([t, h]) => `<a href="${h}">${t}</a>`).join('')}</div></section>
     <section id="l-faq" class="l-sec"><h2>❓ अक्सर पूछे जाने वाले सवाल</h2><div class="faq">${faqHTML(FAQ)}</div></section>
-    <section class="l-final"><h2>पहला कार्टून आज ही बनाएँ</h2><p>कोई अकाउंट नहीं, कोई कार्ड नहीं। बस आइडिया लिखें।</p><a class="btn-main" href="#quick">⚡ शुरू करें</a></section>
+    <section class="l-final"><h2>पहला कार्टून आज ही बनाएँ</h2><p>कोई अकाउंट नहीं, कोई कार्ड नहीं। बस आइडिया लिखें — मुफ़्त में रोज़ 10 AI क्रेडिट। रोज़ YouTube वीडियो के लिए ज़्यादा क्रेडिट चाहिए तो Pro देखें।</p><a class="btn-main" href="#quick">⚡ शुरू करें</a> <a class="btn-ghost" href="pricing.html">💎 Pro कीमत देखें</a></section>
     <footer class="l-foot"><div><b>स्टूडियो</b><a href="#quick">क्विक पपेट</a><a href="#new">एनीमेशन</a><a href="#templates">टेम्पलेट</a></div>
       <div><b>टूल</b><a href="#tool/seo">SEO लेखक</a><a href="#tool/story">कहानी लेखक</a><a href="#tool/thumb">थंबनेल</a></div>
-      <div><b>मदद</b><a href="#guide">कैसे चलाएँ</a><a href="#help">रिपोर्ट भेजें</a><a href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a></div>
+      <div><b>मदद</b><a href="pricing.html">💎 Pro कीमत</a><a href="#guide">कैसे चलाएँ</a><a href="#help">रिपोर्ट भेजें</a><a href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a></div>
       <p>© 2026 Smart Video Studio · आवाज़: <a href="https://smartawaaz.me/" target="_blank" rel="noopener">smartawaaz.me</a></p></footer>`;
     if(globalThis.SVSCollection) el.querySelectorAll('[data-set-preview]').forEach(canvas=>{
       const [key,role]=[['heavens',10],['hermitage',14],['cavern',15],['lotus',13]][+canvas.dataset.setPreview];
