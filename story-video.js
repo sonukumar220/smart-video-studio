@@ -1286,11 +1286,17 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   retryZip.textContent='डाउनलोड शुरू नहीं हुआ? '+a.download+' फिर डाउनलोड करें';
   retryZip.hidden=false;
  }
- // Blobs are immutable. Cache only fully read entries by identity, so a
- // cancelled or failed scan can resume without hashing earlier MP4s again.
- const checkedZip=new WeakMap();
- let stopped=false;
- cancelZip.onclick=()=>{stopped=true;cancelZip.disabled=true};
+ // Resume only on the same immutable Blob, never by file name or queue
+ // index. Store the raw running CRC and byte count, not a second video.
+ const checkedZip=new WeakMap(),zipProgress=new WeakMap();
+ let stopped=false,zipReader=null;
+ function stopZipReader(){
+  const reader=zipReader;zipReader=null;
+  // cancel() closes pending reads immediately, but underlying storage
+  // cleanup can take arbitrarily long. Do not block a retry on it.
+  if(reader)reader.cancel().catch(()=>{});
+ }
+ cancelZip.onclick=()=>{stopped=true;cancelZip.disabled=true;stopZipReader()};
  zipMode.onchange=()=>{if(!busy)draw()};
  function planZip(items,limit){
   const groups=[],single=[],encoder=new TextEncoder();
@@ -1370,7 +1376,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   try{
    const {items,bytes}=group,out=[],dir=[];
    let consumed=0,last=performance.now();
-   const check=()=>{if(stopped)throw Error('ZIP रोकी गई। फिर उसी ZIP को दबाएँ। इस टैब में जाँची हुई MP4 दोबारा नहीं पढ़ी जाएँगी।')};
+   const check=()=>{if(stopped)throw Error('ZIP रोकी गई। फिर उसी ZIP को दबाएँ। इसी टैब में फिर शुरू करने पर पूरी जाँची गई MP4 दोबारा नहीं पढ़ी जाएँगी।')};
    const table=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v});
    let offset=0,size=0;
    for(const [i,p] of items.entries()){
@@ -1378,14 +1384,20 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
     check();const name=p.name;
     let crc=checkedZip.get(p.blob);
     if(crc===undefined){
-     const reader=p.blob.stream().getReader();
-     let scanned=0;crc=-1;
+     const resume=zipProgress.get(p.blob);
+     let scanned=resume?.scanned??0,reader;
+     crc=resume?.crc??-1;
+     consumed+=scanned;
      try{
+      const rest=scanned?p.blob.slice(scanned):p.blob;
+      reader=rest.stream().getReader();
+      zipReader=reader;
+      check();
       while(true){
        const {value,done}=await reader.read();check();if(done)break;
-       scanned+=value.byteLength;
-       if(scanned>p.blob.size)throw Error('MP4 का आकार बदल गया।');
+       if(scanned+value.byteLength>p.blob.size)throw Error('MP4 का आकार बदल गया।');
        for(let j=0;j<value.length;j++)crc=table[(crc^value[j])&255]^(crc>>>8);
+       scanned+=value.byteLength;
        consumed+=value.byteLength;
        if(performance.now()-last>90){
         status.textContent='ZIP '+(index+1)+' / '+count+' • '+Math.floor(100*consumed/bytes)+'%';
@@ -1393,12 +1405,21 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
        }
       }
       if(scanned!==p.blob.size)throw Error('MP4 अधूरी पढ़ी गई।');
+      zipProgress.delete(p.blob);
       checkedZip.set(p.blob,crc);
      }catch(e){
-      try{await reader.cancel()}catch{}
+      stopZipReader();
+      // A partial checksum is never eligible for a ZIP header. Require
+      // a clean end-of-stream before committing a complete checksum.
+      if(scanned>=1048576&&scanned<p.blob.size)zipProgress.set(p.blob,{scanned,crc});
+      const saved=zipProgress.get(p.blob);
+      if(saved){
+       const mb=Math.floor(saved.scanned/1048576);
+       throw Error((stopped?'ZIP रोकी गई। ':'जाँच अधूरी है। ')+'MP4 '+(group.first+i)+' के '+mb+' MiB जाँचे गए। इसी टैब में वही ZIP दबाएँ। जाँच वहीं से आगे बढ़ेगी।')
+      }
       check();
       throw Error('MP4 '+(group.first+i)+' की जाँच अधूरी है। इसी ZIP को फिर दबाएँ। पहले जाँचे वीडियो सुरक्षित हैं।')
-     }finally{reader.releaseLock()}
+     }finally{zipReader=null;reader?.releaseLock()}
     }else {
      consumed+=p.blob.size;
      if(i===0||performance.now()-last>90){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();check()}

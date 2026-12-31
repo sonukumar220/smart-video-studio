@@ -58,6 +58,52 @@ assert [z.read(n) for n in z.namelist()]==[b'first',b'second']`],{input:Buffer.f
  zipMode.value='128';draw();assert(!link());assert.equal(active.size,0)
  await partialList.children[1].onclick()
  job.checkpoints.clear();draw();assert(!link());assert.equal(active.size,0)
+ // Simulate a phone's stalled read, including a source that does not
+ // resolve its cancel promise. Retrying must resume inside this MP4.
+ const chunk=1024*1024
+ const original=Buffer.alloc(3*chunk+77)
+ for(let i=0;i<original.length;i++)original[i]=(i*13+(i>>>16))&255
+ const slow=new Blob([original])
+ let started,closed=0
+ const waiting=new Promise(resolve=>started=resolve)
+ slow.stream=()=>new ReadableStream({
+  start(c){c.enqueue(original.subarray(0,chunk+17))},
+  pull(){started()},
+  cancel(){closed++;return new Promise(()=>{})}
+ })
+ job.parts=[item(slow)];draw()
+ const pending=pack.onclick()
+ await waiting
+ await new Promise(resolve=>setTimeout(resolve,5))
+ cancelZip.onclick()
+ let timer
+ try{
+  await Promise.race([pending,new Promise((_,no)=>timer=setTimeout(()=>no(Error('ZIP stop blocked on reader')),700))])
+ }finally{clearTimeout(timer)}
+ assert.equal(closed,1);assert.ok(cancelZip.hidden);assert.match(status.textContent,/रोकी/)
+ assert.equal(active.size,0)
+ const starts=[]
+ slow.stream=()=>{throw Error('restarted from zero')}
+ slow.slice=(offset,...args)=>{
+  starts.push(offset)
+  const part=Blob.prototype.slice.call(slow,offset,...args)
+  if(starts.length===1)part.stream=()=>new ReadableStream({start(c){c.enqueue(original.subarray(offset,offset+180));c.close()}})
+  return part
+ }
+ job.parts.unshift(item(one));draw()
+ await pack.onclick();assert.match(status.textContent,/अधूर/);assert.equal(active.size,0)
+ await pack.onclick()
+ assert.deepEqual(starts,[chunk+17,chunk+17+180])
+ assert.equal(active.size,1)
+ const zip=Buffer.from(await active.get(link().href).arrayBuffer())
+ execFileSync('python3',['-c',`import zipfile,io,sys
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+assert z.testzip() is None
+assert z.read(z.namelist()[0])==b'first'
+assert len(z.read(z.namelist()[1]))==3145805`],{input:zip})
+ const start=zip.indexOf(original.subarray(0,64))
+ assert.ok(start>0);assert.ok(zip.subarray(start,start+original.length).equals(original))
+ console.log('Stalled cancel, same-file resume after reorder and short read, CRC and payload passed')
  console.log('ZIP short read, retry, cancel, manual download, reorder, replacement and partial cleanup passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
