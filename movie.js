@@ -1,4 +1,17 @@
 const MovieTools=(()=>{
+// Build coverage without reordering the editor's layer stack.
+function speakerLayer(x){
+ return !x.hidden&&(x.kind==='char'||(x.kind==='photo'&&x.assetId))
+}
+function covers(layers,id,start,stop){
+ let through=start
+ for(const x of layers){
+  if(x.castId!==id||!(x.dur>0)||!(x.start<=through+.05))continue
+  through=Math.max(through,+x.start + +x.dur)
+  if(through>start&&through>=stop-.1)return true
+ }
+ return false
+}
 function audit(d){
  const out=[],cast=new Map((d.cast||[]).map(c=>[c.id,c])),names=new Map()
  function add(i,msg,panel='lines',line=-1){out.push({i,msg,panel,line})}
@@ -24,16 +37,21 @@ function audit(d){
    if(![k.t,k.x,k.y,k.s].every(Number.isFinite)||k.t<0||k.t>s.dur||k.t-prev<.18||k.s<1||k.s>2.5||Math.min(k.x,k.y)<0||Math.max(k.x,k.y)>1)add(i,'कैमरा कट या फ़ोकस जाँचें','director')
    prev=k.t
   }
+  const speakers=layers.filter(speakerLayer).sort((x,y)=>x.start-y.start)
+  // Keep original indices for the issue links, even after moving a line.
+  const timeline=Array.from(ls.entries()).sort(([,x],[,y])=>(+x.start||0)-(+y.start||0))
   let end=0
-  for(const [j,l] of ls.entries()){
+  for(const [j,l] of timeline){
    const flag=m=>add(i,'संवाद '+(j+1)+' • '+m,'lines',j)
    const t=(l.text||'').trim(),a=+l.start,b=+l.dur,len=+l.audioDur||b
    if(!t||!/[ऀ-ॿ]/.test(t))flag('हिंदी पाठ जाँचें')
    if(!l.audioId&&!s.voice?.assetId)flag('आवाज़ बाकी')
    if(!Number.isFinite(a+b)||!(b>0)||a<0||a+Math.max(len,b)>s.dur+.08)flag('समय सीन से बाहर')
-   if(a<end-.08)flag('आवाज़ें एक साथ')
-   if(a-end>2.5)flag('लंबा विराम')
-   end=Math.max(end,a+len)
+   if(Number.isFinite(a+b)&&a>=0&&b>0&&Number.isFinite(a+len)&&len>0){
+    if(a<end-.08)flag('आवाज़ें एक साथ')
+    if(a-end>2.5)flag('लंबा विराम')
+    end=Math.max(end,a+len)
+   }
    if(l.sub===false||t.length>115||t.length/b>22)flag('कैप्शन की लंबाई या समय')
    if(l.audioId){
     const rate=t.split(/\s+/).length*60/len
@@ -44,7 +62,7 @@ function audit(d){
    if(l.castId){
     const c=cast.get(l.castId)
     if(!c||l.speaker&&c.name.trim()!==l.speaker.trim())flag('वक्ता और पात्र अलग')
-    if(!actors.some(x=>x.castId===l.castId&&x.start<=a+.05&&x.start+x.dur>=a+b-.1))flag('वक्ता दिखाई नहीं दे रहा')
+    if(!covers(speakers,l.castId,a,a+b))flag('वक्ता दिखाई नहीं दे रहा')
    }
   }
   if(ls.length&&s.dur-end>3)add(i,'अंत में लंबा विराम')
@@ -52,16 +70,32 @@ function audit(d){
  return out
 }
 function faceCheck(sc,line,R,ratio,track){
- const L=sc.layers.find(x=>x.kind==='char'&&!x.hidden&&x.castId===line.castId)
- if(!L||!line.castId||!line.lip?.length||!track?.data?.length)return ''
+ const layers=sc.layers.filter(x=>speakerLayer(x)&&x.castId===line.castId)
+ if(!layers.length||!line.castId||!line.lip?.length||!track?.data?.length)return ''
  const w=ratio==='9:16'?540:960,h=ratio==='16:9'?540:960
  let quiet=0,leak=0,voiced=0,flat=0,miss=0,n=0
+ // Sample the actor present at each cut. Photo animation uses a separate
+ // renderer, so don't apply puppet jaw thresholds to it.
+ function at(t){
+  let cam,photo=false,active=false
+  for(const L of layers){
+   if(!R.isActive(L,t))continue
+   active=true
+   if(L.kind==='photo'){photo=true;continue}
+   cam??=R.camAt(sc,t,w,h)||{tx:0,ty:0,z:1}
+   const state=R.layerState(L,t,w,h,.5,true)
+   const x=state.x*cam.z+cam.tx,y=(state.y-.82*state.h)*cam.z+cam.ty
+   if(x>=0&&x<=w&&y>=0&&y<=h)return L
+  }
+  return photo?'photo':active?'outside':null
+ }
  for(let k=0;k<track.data.length;k+=3){
   const t=line.start+k*track.dt
   if(t>=line.start+line.dur||t>=sc.dur)break
-  const state=R.layerState(L,t,w,h,.5,true),cam=R.camAt(sc,t,w,h)||{tx:0,ty:0,z:1}
-  const x=state.x*cam.z+cam.tx,y=(state.y-.82*state.h)*cam.z+cam.ty
-  n++;if(x<0||x>w||y<0||y>h||!R.isActive(L,t))miss++
+  const L=at(t)
+  if(!L||L==='photo')continue
+  n++
+  if(L==='outside'){miss++;continue}
   const ts=R.talkState(sc,L,t),gap=R.smoothMouth(sc,L,t,ts)[0]*(L.lipPower??1)
   if(track.data[k]<4){quiet++;if(gap>.11)leak++}
   if(track.data[k]>60){voiced++;if(gap<.025)flat++}
@@ -71,12 +105,14 @@ function faceCheck(sc,line,R,ratio,track){
  if(quiet>=5&&leak/quiet>.34)msgs.push('विराम में होंठ खुल रहे हैं')
  if(voiced>=6&&flat/voiced>.48)msgs.push('तेज़ आवाज़ पर भी होंठ बंद हैं')
  if(line.lipDetail&&line.lipDetail.id!==line.audioId)msgs.push('पुरानी रिकॉर्डिंग का लिप डेटा')
- if(L.hindiLip!==false&&L.smoothLip!==false&&track.bands?.length){
+ if(track.bands?.length&&layers.some(x=>x.kind==='char'&&x.hindiLip!==false&&x.smoothLip!==false)){
    const failed=[]
    for(const h of R.alignedHints(line,track)){
      if(h.shape!=='A'||h.b-h.a<.025)continue
      const u=(h.a+h.b)/2,t=line.start+u
-     if((track.bands[Math.round(u/track.dt)]?.[0]??0)<15||!R.isActive(L,t))continue
+     if(t>=sc.dur||u>=line.dur||(track.bands[Math.round(u/track.dt)]?.[0]??0)<15)continue
+     const L=at(t)
+     if(L?.kind!=='char'||L.hindiLip===false||L.smoothLip===false)continue
      const ts=R.talkState(sc,L,t)
      if(ts.line===line&&R.smoothMouth(sc,L,t,ts)[0]*(L.lipPower??1)>.12)failed.push(u.toFixed(2))
    }
