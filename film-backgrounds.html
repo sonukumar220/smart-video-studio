@@ -42,14 +42,14 @@ function show(){
  by('page').textContent=(page+1)+' / '+pages;by('prev').disabled=!page;by('next').disabled=page+1>=pages;
  for(const item of rows.slice(page*limit,(page+1)*limit)){
   const card=document.createElement('article');card.innerHTML='<button><img loading="lazy" alt=""></button><h2></h2><div class="row"><small></small><a download>डाउनलोड ↓</a></div>';
-  const get=t=>card.querySelector(t);get('img').src=/^[a-z0-9-]+\.webp$/.test(item.preview?.file||'')?item.preview.file:item.file;get('button').setAttribute('aria-label',item.name+' खोलें');get('button').onclick=()=>openImage(item);
+  const get=t=>card.querySelector(t);get('img').src=/^[a-z0-9-]+\.(?:webp|png)$/.test(item.preview?.file||'')?item.preview.file:item.file;get('button').setAttribute('aria-label',item.name+' खोलें');get('button').onclick=()=>openImage(item);
   get('h2').textContent=item.name;get('small').textContent=item.theme;get('a').href=item.file;get('a').setAttribute('aria-label',item.name+' डाउनलोड');grid.append(card)
  }
 }
 q.oninput=theme.onchange=()=>{page=0;show()};
 for(const [id,step] of [['prev',-1],['next',1]])by(id).onclick=()=>{page+=step;show();q.focus()};
 fetch('premium-catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(c=>{
- data=c.assets.filter(x=>x.collection==='film-5000'&&/^[a-z0-9-]+\.webp$/.test(x.file));
+ data=c.assets.filter(x=>x.collection==='film-5000'&&/^[a-z0-9-]+\.(?:webp|png)$/.test(x.file));
  for(const name of new Set(data.map(x=>x.theme)))theme.add(new Option(name,name));show()
 }).catch(()=>{by('count').textContent='चित्र सूची नहीं खुली। पेज दोबारा खोलें।'});
 </script></body></html>

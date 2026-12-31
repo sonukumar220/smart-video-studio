@@ -2236,7 +2236,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!r.ok)throw Error('चित्र सूची नहीं मिली');return r.json();
   }).then(x=>{if(!Array.isArray(x.assets))throw Error('चित्र सूची गलत है');return x.assets;}).catch(e=>{premiumCatalogPromise=null;throw e;}));
   function premiumSheet(file,preview=false) {
-    if(!/^[a-z0-9-]+\.webp$/.test(file))return Promise.reject(Error('चित्र नाम गलत है'));
+    if(!/^[a-z0-9-]+\.(?:webp|png)$/.test(file))return Promise.reject(Error('चित्र नाम गलत है'));
     const cache=preview?premiumThumbs:premiumImages,limit=preview?8:3;
     if(cache.has(file)){const p=cache.get(file);cache.delete(file);cache.set(file,p);return p;}
     const p=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('चित्र नहीं खुला'));im.src=file;});
@@ -2299,7 +2299,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(!holder)return;let entries;
     try{entries=await premiumCatalog();}catch(e){if(holder.isConnected)status.textContent='❌ '+e.message;return;}
     if(!holder.isConnected||curPanel!==(bgOnly?'bgpick':'premium'))return;
-    entries=entries.filter(x=>x&&/^[a-z0-9-]+$/.test(x.id)&&typeof x.name==='string'&&typeof x.category==='string'&&['character','animal','prop','background'].includes(x.kind)&&/^[a-z0-9-]+\.webp$/.test(x.file));
+    entries=entries.filter(x=>x&&/^[a-z0-9-]+$/.test(x.id)&&typeof x.name==='string'&&typeof x.category==='string'&&['character','animal','prop','background'].includes(x.kind)&&/^[a-z0-9-]+\.(?:webp|png)$/.test(x.file));
     if(bgOnly)entries=entries.filter(x=>x.kind==='background');
     else entries=entries.concat([...nativeDrawers.keys()]);
     for(const name of [...new Set(entries.map(x=>x.category))])cat.add(new Option(name+' ('+entries.filter(x=>x.category===name).length+')',name));
