@@ -1480,6 +1480,18 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    if(job.id){
     const link=document.createElement('a');link.href='#p/'+job.id+'/editor';link.textContent='एडिटर खोलें';link.style.color='#82e7ff';row.append(link);
    }
+   if(pickMode.checked){
+    const ready=readyMP4(job),[label,box]=pickControl(ready?'एक MP4 के लिए चुनें':'MP4 अभी तैयार नहीं है');
+    box.setAttribute('aria-label','वीडियो '+(pos+1)+' • '+job.title+' • एक MP4 के लिए चुनें');
+    box.disabled=busy||!ready;
+    box.checked=!!ready&&picked.has(job);
+    box.onchange=()=>{
+     if(busy||!pickMode.checked||!readyMP4(job))return;
+     if(box.checked)picked.add(job);else picked.delete(job);
+     drawCollection();
+    };
+    row.append(label);
+   }
    showRecovery(job,row);
    if(job.retry){
     const b=document.createElement('button'),active=joining?.job===job;
@@ -1522,29 +1534,62 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  cancelList.textContent='सूची जोड़ना रोकें';
  collectionLink.download='Smart-Collection.mp4';
  collectionLink.style.cssText='color:#82e7ff;padding:12px 4px;line-height:2.8;overflow-wrap:anywhere';
- zipLabel.before(joinList,cancelList,collectionLink);
- let collection=null,collectionCtl=null;
- function canCombine(){
-  return jobs.length>=2&&jobs.every(j=>j.done&&!j.retry&&j.parts?.length===1&&j.parts[0].blob?.size>0&&
-   Number.isFinite(j.exportTarget?.total)&&j.exportTarget.total>0);
+ function pickControl(text){
+  const label=document.createElement('label'),box=document.createElement('input');
+  label.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px;white-space:normal';
+  box.type='checkbox';box.style.cssText='width:22px;height:22px;flex:none;margin:0';
+  label.append(box,text);return [label,box];
+ }
+ const [pickLabel,pickMode]=pickControl('केवल चुने हुए वीडियो जोड़ें');
+ const pickSummary=document.createElement('div');
+ pickSummary.setAttribute('aria-live','polite');
+ zipLabel.before(pickLabel,pickSummary,joinList,cancelList,collectionLink);
+ let collection=null,collectionCtl=null,picked=new WeakSet();
+ function readyMP4(j){
+  return j.done&&!j.retry&&j.parts?.length===1&&j.parts[0].blob?.size>0&&
+   Number.isFinite(j.exportTarget?.total)&&j.exportTarget.total>0;
+ }
+ pickMode.onchange=()=>{
+  if(busy)return;
+  picked=new WeakSet(pickMode.checked?jobs.filter(readyMP4):[]);
+  draw();
+ };
+ function selection(){
+  return pickMode.checked?jobs.filter(j=>picked.has(j)&&readyMP4(j)):jobs;
+ }
+ function canCombine(group){
+  return group.length>=2&&group.every(readyMP4);
  }
  function sameQueue(rows){
-  return rows.length===jobs.length&&canCombine()&&rows.every(({job,blob},i)=>job===jobs[i]&&job.parts[0].blob===blob);
+  const group=selection();
+  return rows.length===group.length&&canCombine(group)&&rows.every(({job,blob},i)=>job===group[i]&&job.parts[0].blob===blob);
  }
  function drawCollection(){
+  const group=selection();
+  pickMode.disabled=busy;
+  pickSummary.hidden=!pickMode.checked;
+  if(pickMode.checked){
+   const seconds=Math.round(group.reduce((s,j)=>s+j.exportTarget.total,0));
+   const mib=group.reduce((s,j)=>s+j.parts[0].blob.size,0)/1048576;
+   pickSummary.textContent=group.length+' / '+jobs.length+' चुने • '+seconds+' सेकंड • '+mib.toFixed(1)+' MiB। '+
+    (group.length<2?'कम से कम दो तैयार वीडियो चुनें। ':'सूची के क्रम में जुड़ेंगे। ')+'ZIP का चयन नहीं बदलेगा।';
+  }
+  joinList.textContent=pickMode.checked?'चुने हुए वीडियो की एक MP4 बनाएँ':'सूची की एक MP4 बनाएँ';
   if(collection&&!sameQueue(collection.rows)){
+   if(!busy)status.textContent='सूची या चयन बदला है। एक MP4 फिर बनाएँ।';
    URL.revokeObjectURL(collection.url);collection=null;collectionLink.removeAttribute('href');
   }
   collectionLink.hidden=!collection;
   cancelList.hidden=!collectionCtl;cancelList.disabled=!!collectionCtl?.signal.aborted;
-  joinList.disabled=busy||!!collection||!canCombine();
+  joinList.disabled=busy||!!collection||!canCombine(group);
  }
  cancelList.onclick=()=>{cancelList.disabled=true;collectionCtl?.abort()};
  joinList.onclick=async()=>{
-  if(busy||collection||!canCombine())return;
-  const rows=jobs.map(job=>({job,blob:job.parts[0].blob}));
-  const total=jobs.reduce((s,j)=>s+j.exportTarget.total,0);
-  const expectAudio=jobs.some(j=>j.exportTarget.expectAudio);
+  const group=selection();
+  if(busy||collection||!canCombine(group))return;
+  const rows=group.map(job=>({job,blob:job.parts[0].blob}));
+  const total=group.reduce((s,j)=>s+j.exportTarget.total,0);
+  const expectAudio=group.some(j=>j.exportTarget.expectAudio);
   const ctl=collectionCtl=new AbortController();
   const stale=()=>ctl.signal.aborted||!sameQueue(rows);
   const tell=msg=>{status.textContent=msg};
@@ -1555,7 +1600,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    const url=URL.createObjectURL(result.blob);
    collection={rows,url};
    collectionLink.href=url;
-   collectionLink.textContent='पूरी सूची डाउनलोड करें • '+rows.length+' वीडियो • '+(result.blob.size/1048576).toFixed(1)+' MiB • MP4';
+   collectionLink.textContent='जुड़ी MP4 डाउनलोड करें • '+rows.length+' वीडियो • '+(result.blob.size/1048576).toFixed(1)+' MiB • MP4';
    tell('सूची के क्रम में MP4 तैयार है। टैब बंद करने से पहले डाउनलोड करें।'+(result.dark?' कुछ फ़्रेम गहरे हैं, जाँच लें।':''));
   }catch(e){
    if(!stale())tell((e.message||'सूची नहीं जुड़ी।')+' अलग MP4 और ZIP सुरक्षित हैं।');

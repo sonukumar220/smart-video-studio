@@ -77,6 +77,25 @@ async function hashes(blob,t){
  assert.deepEqual(await hashes(live.get(link().href),'v'),(await hashes(clips[1],'v')).concat(await hashes(clips[0],'v')))
  jobs.push({id:'pending',checkpoints:new Map()});ctx.draw()
  assert.ok(combine.disabled);assert.equal(link(),undefined)
+ // Export a subset while a pending project and an incompatible ready clip stay in the queue.
+ const picker=controls.find(x=>x.children.includes('केवल चुने हुए वीडियो जोड़ें')).children[0]
+ const toggle=(box,value)=>{box.checked=value;box.onchange()}
+ const boxes=()=>ctx.list.children.map(row=>row.children.find(x=>x.children?.[0]?.type==='checkbox').children[0])
+ const pending=jobs[2]
+ jobs.splice(1,0,{id:'other',done:true,parts:[{blob:fixture('green',false),name:'other.mp4'}],exportTarget:{total:2}})
+ toggle(picker,true)
+ assert.deepEqual(boxes().map(b=>b.checked),[true,true,true,false]);assert.ok(boxes()[3].disabled)
+ toggle(boxes()[1],false);toggle(boxes()[2],false);assert.ok(combine.disabled)
+ toggle(boxes()[2],true);assert.equal(combine.disabled,false)
+ const selected=combine.onclick()
+ assert.ok(picker.disabled&&boxes().every(b=>b.disabled))
+ await selected
+ const selectedURL=link().href
+ for(const t of ['a','v'])assert.deepEqual(await hashes(live.get(selectedURL),t),(await hashes(clips[1],t)).concat(await hashes(clips[0],t)))
+ assert.equal(jobs[3],pending);assert.equal(renders,2)
+ toggle(boxes()[0],false);assert.ok(!live.has(selectedURL));assert.equal(link(),undefined)
+ toggle(picker,false);assert.ok(combine.disabled)
+ jobs.splice(1,1)
  jobs.pop();const old=jobs[0].parts
  jobs[0].parts=[...old,...old];ctx.draw();assert.ok(combine.disabled)
  jobs[0].parts=[{blob:fixture('green',false),name:'a.mp4'}];ctx.draw()
