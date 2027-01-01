@@ -11,6 +11,15 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
 
+  // A cut through an eased segment keeps the corresponding interval of
+  // the original easing function on either side instead of braking twice.
+  function keyEase(key,u){
+    if(!key.easeSpan)return ease(u);
+    const a=key.easeSpan[0],b=key.easeSpan[1];
+    if(!(a>=0&&b<=1&&b>a))return ease(u);
+    const range=ease(b)-ease(a);
+    return range>1e-12?(ease(lerp(a,b,u))-ease(a))/range:u;
+  }
   // Linear tween between keyframes. keys: [{t,x,y,s}] with t relative to clip start.
   function interpKeys(keys, t) {
     if (!keys || !keys.length) return { x: 0.5, y: 0.9, s: 0.5 };
@@ -22,7 +31,7 @@
       const a = k[i], b = k[i + 1];
       if (t >= a.t && t <= b.t) {
         const raw = b.t === a.t ? 1 : (t - a.t) / (b.t - a.t);
-        const f = a.curve === 'smooth' ? ease(raw) : a.curve === 'hold' && raw < 1 ? 0 : raw;
+        const f = a.curve === 'smooth' ? keyEase(a,raw) : a.curve === 'hold' && t < b.t - 1e-9 ? 0 : raw;
         return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), s: lerp(a.s, b.s, f) };
       }
     }
@@ -37,8 +46,8 @@
     return out.sort((a, b) => a.t - b.t);
   }
 
-  const isActive = (L, t) => !L.hidden && t >= L.start &&
-    (L.kind==='prop' && L.openEnd ? t < L.start + L.dur - 1e-7 : t <= L.start + L.dur);
+  const isActive = (L, t) => !L.hidden && t >= L.start - (L.kind==='char'&&L.trackRoot?1e-7:0) &&
+    ((L.kind==='prop'||L.kind==='char') && L.openEnd ? t < L.start + L.dur - 1e-7 : t <= L.start + L.dur);
 
   // Built-in actions for characters without rigs. Returns offsets in canvas fractions.
   function actionFx(action, lt) {
@@ -75,6 +84,53 @@
     return { x: (k.x + fx.dx) * W, y: (k.y + fx.dy) * H, w, h, rot: fx.rot * (L.flip ? -1 : 1), alpha: fadeAlpha(L, t), s: k.s, base: k };
   }
 
+  // Only an explicit cut joins clips. Two instances of the same cast member
+  // are independent. In an empty gap keep the last position until re-entry.
+  function trackAt(scene,id,t) {
+    const layers=scene.layers||[],target=layers.find(l=>l.id===id);
+    if(!target?.trackRoot||target.kind!=='char'||isActive(target,t))return target;
+    let prev,next;
+    for(const a of layers){
+      if(a.kind!=='char'||a.trackRoot!==target.trackRoot||a.hidden||!a.keys?.length)continue;
+      if(isActive(a,t))return a;
+      if(a.start<=t&&(!prev||a.start>prev.start))prev=a;
+      if(a.start>t&&(!next||a.start<next.start))next=a;
+    }
+    return prev||next||target;
+  }
+  // Reassemble adjacent walks only while their endpoints still meet.
+  // No saved copy of the path: dragging a clip immediately breaks the join.
+  function motionPath(scene,L) {
+    if(!L.trackRoot||!L.keys?.length)return L;
+    const parts=scene.layers.filter(a=>a.kind==='char'&&a.trackRoot===L.trackRoot&&
+      !a.hidden&&a.keys?.length).sort((a,b)=>a.start-b.start);
+    let i=parts.indexOf(L),j=i;
+    if(i<0)return L;
+    const joined=(a,b)=>{
+      if(Math.abs(a.start+a.dur-b.start)>1e-6||a.castId!==b.castId||a.flip!==b.flip||
+        a.stepStyle!==b.stepStyle||a.stepSync!==b.stepSync||a.action!==b.action||
+        a.spin||b.spin||a.yawTo!=null||b.yawTo!=null)return false;
+      if((cueAt(a,a.dur-1e-6)?.action||a.action)!==(cueAt(b,0)?.action||b.action))return false;
+      const p=interpKeys(a.keys,a.dur),q=interpKeys(b.keys,0);
+      return Math.hypot(p.x-q.x,p.y-q.y,p.s-q.s)<1e-6;
+    };
+    while(i>0&&joined(parts[i-1],parts[i]))i--;
+    while(j+1<parts.length&&joined(parts[j],parts[j+1]))j++;
+    if(i===j)return L;
+    const first=parts[i],keys=[],cues=[];
+    for(const a of parts.slice(i,j+1)){
+      const offset=a.start-first.start;
+      // trimCues adds a local zero-time copy of the ongoing action.
+      for(const c of a.cues||[])if((a===first||c.t>1e-7)&&c.t<a.dur)
+        cues.push({...c,t:offset+c.t});
+      for(const k of a.keys)if(k.t>=0&&k.t<a.dur)keys.push({...k,t:k.t+offset});
+      if(!a.keys.some(k=>k.t===0))keys.push({t:offset,...interpKeys(a.keys,0)});
+      if(a===parts[j])
+        keys.push({t:offset+a.dur,...interpKeys(a.keys,a.dur)});
+    }
+    return {...first,keys,cues,armSwing:L.armSwing,dur:parts[j].start+parts[j].dur-first.start};
+  }
+
   // 🧺 Follow prop: L.follow = {layer:<char layer id>, dx, dy} pins the prop
   // to that character's key position (+dx of W, +dy of H), so a jhola/bora/
   // matka stays in the hand while the character's keys move (walk). The
@@ -85,7 +141,7 @@
   function followPos(scene, L, t, W, H) {
     const f = L && L.follow;
     if (!scene || !f || typeof f.layer !== 'string') return null;
-    const target = (scene.layers || []).find(l => l.id === f.layer);
+    const target = trackAt(scene,f.layer,t);
     if (!target) return null;
     const k = interpKeys(target.keys, t - (target.start || 0));
     const dx = Number.isFinite(+f.dx) ? +f.dx : 0, dy = Number.isFinite(+f.dy) ? +f.dy : 0;
@@ -1661,11 +1717,13 @@
     let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
     if(mode==='follow'){
       const actors=scene.layers.filter(l=>l.kind==='char'&&isActive(l,t)&&l.keys?.length);
-      const actor=actors.find(l=>l.id===cm.target)||actors.find(l=>l.action==='walk'||l.action==='run')||actors[0];
+      const tracked=cm.target&&trackAt(scene,cm.target,t);
+      const actor=actors.find(l=>l===tracked)||actors.find(l=>l.action==='walk'||l.action==='run')||actors[0];
       if(actor){
         const local=t-actor.start,pos=interpKeys(actor.keys,local);
         // Symmetric look-ahead keeps seeking, offline rendering and playback identical.
-        const ahead=interpKeys(actor.keys,local+.42),behind=interpKeys(actor.keys,local-.42);
+        const path=motionPath(scene,actor),u=t-path.start;
+        const ahead=interpKeys(path.keys,u+.42),behind=interpKeys(path.keys,u-.42);
         z=Math.min(Z,Math.max(1,.82/Math.max(.05,pos.s)));
         fx=pos.x+clamp((ahead.x-behind.x)*.62,-.06,.06);
         // Leave room below the shoes for captions in newly staged takes.
@@ -1901,9 +1959,11 @@
           if(img)Palace().draw(ctx,img,spec.atlas,st.x,st.y,st.h,angle,L.flip,st.alpha,!opt.transparent,{mouth:ts.talking||joints.jaw!=null?mouth:null,blink:PUP().blinkAt(t,3)});
           continue;
         }
-        const at=t-L.start, end=(L.cues||[]).find(k=>k.t>at)?.t??L.dur;
-        const {stride,travel,placement}=walkState(L,spec,action,at,cue?.t||0,end,focus?.width||W,focus?.height||H);
-        PUP().draw(ctx, spec, { humanMotion:L.humanMotion,speechDetail:L.speechDetail,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, actDur: Math.max(0, end - (cue?.t || 0)), lt: t - L.start - (cue?.t || 0) + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
+        const path=(action==='walk'||action==='run')?motionPath(scene,L):L;
+        const phaseTime=t-path.start,begin=cueAt(path,phaseTime)?.t||0;
+        const end=(path.cues||[]).find(k=>k.t>phaseTime+1e-7)?.t??path.dur;
+        const {stride,travel,placement}=walkState(path,spec,action,phaseTime,begin,end,focus?.width||W,focus?.height||H);
+        PUP().draw(ctx, spec, { humanMotion:L.humanMotion,speechDetail:L.speechDetail,gripMode:L.gripMode,travel,placement,lipTeeth:joints.jaw!=null?0:ts.manual&&vis==='G'?1:art.teeth||0,faceWeights:(spec.acc?.premium3dId&&L.humanMotion)||['sheru_v1','tara_v1','kesar_v1','moti_v1','deepu_v1'].includes(spec.preset)?faceWeights(scene,L,t):null,trunkSpeech:spec.preset==='golu_v1'?trunkSpeech(scene,L,t,ts):0,portraitMood:reaction?.target===L||ts.line?.endMood?actingFace(scene,L,t,ts,cue,reaction):null,eyeAct:L.autoGesture&&L.eyeAct!==false,stride,yaw:view.yaw,pitch:view.pitch,joints,mouth,...gripState(L,t-L.start),portrait:spec.atlas?opt.getImg(L):null, x: st.x, y: st.y, h: st.h, flip: L.flip, alpha: st.alpha, action: act, actDur: Math.max(0, end - begin), lt: phaseTime - begin + (L.phase || 0), expr: actingFace(scene,L,t,ts,cue,reaction), micro: opt.micro !== false && L.micro !== false, talking: ts.talking, vis: ts.talking ? ts.vis : 'X', seed: PUP().strHash(L.castId || L.id) % 97 + 1, style:L.useRig?'volume':style });
         continue;
       }
       const img = L.kind === 'text' ? null : opt.getImg(L);
@@ -2020,7 +2080,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { glanceWords,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, followPos, propState, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { glanceWords,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, trackAt, followPos, propState, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);

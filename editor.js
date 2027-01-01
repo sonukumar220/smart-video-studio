@@ -427,9 +427,18 @@ const Editor = (() => {
       <small data-pass-error role="status"></small>
     </details>`;
   }
+  function trackChoices(actors){
+    const seen=new Set();
+    return actors.filter(a=>{
+      const id=a.trackRoot||a.id;
+      if(seen.has(id))return false;
+      seen.add(id);
+      return true;
+    }).map(a=>a.trackRoot?{...a,id:a.trackRoot}:a);
+  }
   function pinControls(sc,l){
-    const actors=sc.layers.filter(a=>a.kind==='char'&&a.keys?.length&&
-      (a.id===l.follow?.layer||(!a.hidden&&a.start<l.start+l.dur&&a.start+a.dur>l.start)));
+    const actors=trackChoices(sc.layers.filter(a=>a.kind==='char'&&a.keys?.length&&
+      ((a.trackRoot||a.id)===l.follow?.layer||(!a.hidden&&a.start<l.start+l.dur&&a.start+a.dur>l.start))));
     if(!actors.length&&!l.follow)return '';
     const locked=l.locked?'disabled':'';
     const missing=l.follow&&!actors.some(a=>a.id===l.follow.layer);
@@ -455,6 +464,7 @@ const Editor = (() => {
     const st = R.interpKeys(L.keys, t - L.start);
     if(pinOffset(L))Object.assign(st,R.followPos(scene(),L,t,1,1));
     el.innerHTML = `<b>${esc(getName(L))}</b>
+      ${L.kind==='char'&&L.trackRoot?'<small>कट के बाद भी कैमरा और साथ जुड़ा सामान इसी पात्र के साथ चलेंगे।</small>':''}
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
       ${L.kind === 'char' && getSpec(L) ? `
         ${getSpec(L).kind==='human'?'<button data-x="motion">मूवमेंट</button>':''}
@@ -525,7 +535,7 @@ const Editor = (() => {
     const pin=el.querySelector('[data-prop-follow]');
     if(pin)pin.onchange=()=>{
       if(L.locked)return;
-      const actor=scene().layers.find(a=>a.kind==='char'&&a.id===pin.value);
+      const actor=pin.value&&R.trackAt(scene(),pin.value,R.clamp(t,L.start,L.start+L.dur));
       if(pin.value&&!actor)return drawProps();
       if(playing)stop();
       before();
@@ -533,7 +543,7 @@ const Editor = (() => {
       else{
         const at=R.clamp(t,Math.max(L.start,actor.start),Math.min(L.start+L.dur,actor.start+actor.dur));
         const p=R.propState(scene(),L,at,1,1),k=R.interpKeys(actor.keys,at-actor.start);
-        L.follow={layer:actor.id,dx:p.x-k.x,dy:p.y-k.y};
+        L.follow={layer:actor.trackRoot||actor.id,dx:p.x-k.x,dy:p.y-k.y};
         t=at;
       }
       changed();
@@ -626,12 +636,22 @@ const Editor = (() => {
     }
     if (!L) return alert('पहले कोई चीज़ चुनें (कैनवास या टाइमलाइन पर छूकर)');
     if (a === 'dup' && L.kind === 'bg') return alert('बैकग्राउंड डुप्लिकेट नहीं होता — सीन डुप्लिकेट करें (⚙️ सीन)');
+    if(a==='cut'&&L.kind==='char'&&L.locked)return alert('पहले पात्र का लॉक खोलें।');
     const parts = a === 'cut' ? TL.splitClip(L, t, S.uid) : null;
     if (a === 'cut' && !parts) return alert('प्लेहेड को क्लिप के बीच में रखें');
     before();
-    if (a === 'dup') { const c = JSON.parse(JSON.stringify(L)); c.id = S.uid(); if(pinOffset(L))c.follow.dx=pinOffset(L).dx+.05; c.keys = (c.keys || []).map(k => ({ ...k, x: k.x + 0.05 })); sc.layers.splice(sc.layers.indexOf(L) + 1, 0, c); sel = c.id; }
-    if (a === 'cut') { sc.layers.splice(sc.layers.indexOf(L), 1, ...parts); sel = parts[1].id; }
+    if (a === 'dup') { const c = JSON.parse(JSON.stringify(L)); c.id = S.uid(); if(c.kind==='char'){delete c.trackRoot;delete c.openEnd;} if(pinOffset(L))c.follow.dx=pinOffset(L).dx+.05; c.keys = (c.keys || []).map(k => ({ ...k, x: k.x + 0.05 })); sc.layers.splice(sc.layers.indexOf(L) + 1, 0, c); sel = c.id; }
+    if (a === 'cut') { TL.applyCut(sc,L,parts); sel = parts[1].id; t=parts[1].start; }
     if (a === 'smaller' || a === 'bigger') scaleSel(L, a === 'bigger' ? 1.1 : 0.9);
+    if(a==='del'&&L.kind==='char'&&L.trackRoot===L.id){
+      const rest=sc.layers.filter(x=>x.kind==='char'&&x!==L&&x.trackRoot===L.id);
+      if(rest.length){
+        const id=rest[0].id;
+        for(const x of rest)x.trackRoot=id;
+        for(const x of sc.layers)if(x.kind==='prop'&&x.follow?.layer===L.id)x.follow.layer=id;
+        if(sc.cam?.target===L.id)sc.cam.target=id;
+      }
+    }
     if (a === 'del') { if (L.kind === 'bg' && sc.layers.filter(l => l.kind === 'bg').length < 2) { L.assetId = null; } else sc.layers.splice(sc.layers.indexOf(L), 1); sel = null; }
     changed();
   }
@@ -2550,7 +2570,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       scene: () => `<h4>⚙️ सीन सेटिंग</h4><label>नाम<input data-s="name" value="${esc(sc.name)}"></label>
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${sc.layers.filter(l=>l.kind==='char').map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
+        ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${trackChoices(sc.layers.filter(l=>l.kind==='char')).map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
         <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams value="${+sc.cam?.shake || 0}"></label>
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -3356,6 +3376,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur,newDur=R.clamp(+n.value||1,1,600);if(R.projectLength(doc)-old+newDur>R.MAX_PROJECT_SECONDS&&newDur>old){n.value=old;return alert('कुल वीडियो अधिकतम 5 घंटे का हो सकता है।');}sc.dur=newDur; n.value=newDur; sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; const ids=new Map();
       for(const l of c.layers){const id=S.uid();ids.set(l.id,id);l.id=id}
+      for(const l of c.layers)if(l.kind==='char'&&ids.has(l.trackRoot))l.trackRoot=ids.get(l.trackRoot);
       for(const l of c.layers)if(l.kind==='prop'&&l.follow&&ids.has(l.follow.layer))
         l.follow.layer=ids.get(l.follow.layer);
       if(c.cam?.mode==='follow'&&ids.has(c.cam.target))c.cam.target=ids.get(c.cam.target);
