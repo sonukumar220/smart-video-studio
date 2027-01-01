@@ -1214,13 +1214,14 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    row.append(a)
   }
  }
- batch.onclick=async()=>{
+ batch.onclick=()=>runBatch(jobs);
+ async function runBatch(scope,rangeLabel='',returnTo=box){
   if(busy)return;
   if(!window.MediaRecorder?.isTypeSupported('video/mp4')||!HTMLCanvasElement.prototype.captureStream||!window.recordStoryBatch){
    status.textContent='MP4 के लिए नया Chrome खोलें। आप प्रोजेक्ट अलग से सेव कर सकते हैं।';return;
   }
-  const todo=jobs.filter(j=>!j.done);if(!todo.length)return;
-  if(!confirm(todo.length+' वीडियो क्रम से बनेंगे। बिना रिकॉर्डिंग के केवल कैप्शन होंगे। सुझावों के साथ भी एक्सपोर्ट होगा। टैब खुला रखें। हर वीडियो के संगत भाग अपने आप जुड़ेंगे। जारी रखें?'))return;
+  const todo=scope.filter(j=>!j.done);if(!todo.length)return;
+  if(!confirm(rangeLabel+todo.length+' वीडियो क्रम से बनेंगे। बिना रिकॉर्डिंग के केवल कैप्शन होंगे। सुझावों के साथ भी एक्सपोर्ट होगा। टैब खुला रखें। हर वीडियो के संगत भाग अपने आप जुड़ेंगे। जारी रखें?'))return;
   busy=running=true;halt=false;buttons.forEach(b=>b.disabled=true);
   let dest=location.hash;
   try{
@@ -1258,11 +1259,14 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
    }
   }finally{
    running=busy=false;buttons.forEach(b=>b.disabled=false);draw();
-   const split=jobs.filter(j=>j.retry).length;
-   status.textContent=jobs.filter(j=>j.done).length+' / '+jobs.length+' वीडियो का रेंडर पूरा। '+(split?split+' वीडियो अलग भागों में हैं। MP4 फिर जोड़ें या अलग डाउनलोड करें। ':'')+(jobs.every(j=>j.done)?'टैब बंद करने से पहले डाउनलोड करें।':'बाकी के लिए फिर एक्सपोर्ट दबाएँ।');
-   if(location.hash===dest){go('workbench/story');setTimeout(()=>box.scrollIntoView({block:'start'}),120)}
+   const split=scope.filter(j=>j.retry).length,done=scope.filter(j=>j.done).length;
+   const next=rangeLabel
+    ?(done===scope.length?'इन वीडियो को चुनने के लिए “यह क्रम चुनें” दबाएँ।':'इन्हीं नंबरों का बाकी काम पूरा करने के लिए “बाकी MP4 बनाएँ” फिर दबाएँ।')
+    :(done===scope.length?'टैब बंद करने से पहले डाउनलोड करें।':'बाकी के लिए फिर एक्सपोर्ट दबाएँ।');
+   status.textContent=rangeLabel+done+' / '+scope.length+' वीडियो का रेंडर पूरा। '+(split?split+' वीडियो अलग भागों में हैं। MP4 फिर जोड़ें या अलग डाउनलोड करें। ':'')+next;
+   if(location.hash===dest){go('workbench/story');setTimeout(()=>returnTo.scrollIntoView({block:'start'}),120)}
   }
- };
+ }
  // Keep the exported Blobs downloadable until a verified replacement exists.
  let joining=null;
  async function retryJoin(job){
@@ -1542,18 +1546,20 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   box.type='checkbox';box.style.cssText='width:22px;height:22px;flex:none;margin:0';
   label.append(box,text);return [label,box];
  }
- const [pickLabel,pickMode]=pickControl('केवल चुने हुए वीडियो जोड़ें');
+ const [pickLabel,pickMode]=pickControl('नंबर से MP4 बनाएँ या तैयार वीडियो चुनें');
  const pickSummary=document.createElement('div');
  const pickedZipList=document.createElement('div');
  pickedZipList.style.cssText='overflow-wrap:anywhere;max-width:100%';
  pickSummary.setAttribute('aria-live','polite');
  const rangeBar=document.createElement('div'),rangeNote=document.createElement('div');
  const pickAll=document.createElement('button'),pickNone=document.createElement('button'),applyRange=document.createElement('button');
+ const renderRange=document.createElement('button');
  const rangeFrom=document.createElement('input'),rangeTo=document.createElement('input');
- for(const b of [pickAll,pickNone,applyRange]){
+ for(const b of [pickAll,pickNone,applyRange,renderRange]){
   b.type='button';b.style.cssText='min-height:44px;margin:4px 6px 4px 0;max-width:100%;white-space:normal';
  }
  pickAll.textContent='सभी तैयार चुनें';pickNone.textContent='चयन हटाएँ';applyRange.textContent='यह क्रम चुनें';
+ renderRange.textContent='बाकी MP4 बनाएँ • 720p';
  for(const input of [rangeFrom,rangeTo]){
   input.type='number';input.inputMode='numeric';input.min='1';input.step='1';
   input.style.cssText='width:5em;max-width:35%;min-height:44px;font-size:16px;margin:4px;box-sizing:border-box';
@@ -1563,7 +1569,8 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  rangeNote.setAttribute('role','status');
  const bounds=document.createElement('div');
  bounds.append('सूची में नंबर ',rangeFrom,' से ',rangeTo,' तक ',applyRange);
- rangeBar.append(pickAll,pickNone,bounds,rangeNote);
+ rangeBar.append(pickAll,pickNone,bounds,renderRange,rangeNote,
+  'सिर्फ़ इन नंबरों के अधूरे वीडियो बनेंगे। एक वीडियो के लिए दोनों जगह वही नंबर डालें। MP4 या ZIP में शामिल करने के लिए रेंडर के बाद “यह क्रम चुनें” दबाएँ।');
  zipLabel.before(pickLabel,rangeBar,pickSummary,joinList,cancelList,collectionLink,pickedZipList);
  let collection=null,collectionCtl=null,picked=new WeakSet();
  function readyMP4(j){
@@ -1579,14 +1586,27 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  }
  pickAll.onclick=()=>selectReady(jobs);
  pickNone.onclick=()=>selectReady([]);
- applyRange.onclick=()=>{
+ function readRange(){
   if(busy||!pickMode.checked||!jobs.length)return;
   const start=Number(rangeFrom.value),end=Number(rangeTo.value);
   if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>jobs.length){
    rangeNote.textContent='1 से '+jobs.length+' तक के नंबर छोटे से बड़े क्रम में डालें। पिछला चयन सुरक्षित है।';
    return;
   }
-  selectReady(jobs.slice(start-1,end));
+  return {start,end,rows:jobs.slice(start-1,end)};
+ }
+ applyRange.onclick=()=>{
+  const range=readRange();
+  if(range)selectReady(range.rows);
+ };
+ renderRange.onclick=()=>{
+  const range=readRange();if(!range)return;
+  const {start,end,rows}=range;
+  if(rows.every(j=>j.done)){
+   rangeNote.textContent='इन नंबरों का रेंडर पूरा है। '+(rows.some(j=>j.retry)?'अलग भागों के लिए “MP4 फिर जोड़ें” दबाएँ।':'तैयार MP4 के लिए “यह क्रम चुनें” दबाएँ।');
+   return;
+  }
+  return runBatch(rows,'सूची में '+(start===end?'नंबर '+start:start+' से '+end+' तक')+' • ',rangeBar);
  };
  pickMode.onchange=()=>{
   if(busy)return;
@@ -1611,7 +1631,7 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
   rangeNote.textContent='';
   rangeFrom.max=rangeTo.max=String(Math.max(1,jobs.length));
   rangeTo.placeholder=jobs.length?String(jobs.length):'';
-  for(const el of [pickAll,pickNone,rangeFrom,rangeTo,applyRange])el.disabled=busy||!jobs.length;
+  for(const el of [pickAll,pickNone,rangeFrom,rangeTo,applyRange,renderRange])el.disabled=busy||!jobs.length;
   pickNone.disabled=busy||!group.length;
   pickSummary.hidden=!pickMode.checked;
   pickedZipList.replaceChildren();

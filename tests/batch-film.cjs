@@ -11,6 +11,7 @@ class Element{
  constructor(){this.style={};this.children=[];this.dataset={}}
  before(...nodes){controls.push(...nodes)} after(...nodes){controls.push(...nodes)}
  append(...nodes){this.children.push(...nodes)} replaceChildren(){this.children=[]}
+ scrollIntoView(){this.scrolled=true}
  click(){this.onclick?.()} setAttribute(){} removeAttribute(key){delete this[key]}
 }
 function fixture(color,audio=true,seconds=2){
@@ -78,7 +79,7 @@ async function hashes(blob,t){
  jobs.push({id:'pending',checkpoints:new Map()});ctx.draw()
  assert.ok(combine.disabled);assert.equal(link(),undefined)
  // Export a subset while a pending project and an incompatible ready clip stay in the queue.
- const picker=controls.find(x=>x.children.includes('केवल चुने हुए वीडियो जोड़ें')).children[0]
+ const picker=controls.find(x=>x.children.includes('नंबर से MP4 बनाएँ या तैयार वीडियो चुनें')).children[0]
  const toggle=(box,value)=>{box.checked=value;box.onchange()}
  const boxes=()=>ctx.list.children.map(row=>row.children.find(x=>x.children?.[0]?.type==='checkbox').children[0])
  const pending=jobs[2]
@@ -154,5 +155,60 @@ async function hashes(blob,t){
   assert.deepEqual(await hashes(live.get(link().href),t),a.concat(b,b,a))
  }
  assert.equal(renders,2)
- console.log('Combined MP4: packet equality, order, stop, retry, incomplete queue, incompatible inputs, preserved ZIP passed')
+ // Render by position without consuming pending work elsewhere or changing the ZIP selection.
+ const renderRange=vm.runInNewContext('renderRange',ctx)
+ jobs[0]={id:'outside',title:'outside'}
+ jobs[46]={id:'retry',title:'retry'}
+ pending.title='pending'
+ ctx.draw()
+ pickRange(46,50)
+ const selectedBefore=checked(),savedParts=jobs[45].parts
+ await combine.onclick()
+ const existing=link().href
+ const recorded=[],prompts=[],recordBatch=ctx.window.recordStoryBatch
+ let fail=true,consent=false
+ ctx.confirm=msg=>{prompts.push(msg);return consent}
+ ctx.Editor.film.record=()=>{renders++;return clips[0]}
+ ctx.window.recordStoryBatch=async b=>{
+  recorded.push(b.owner)
+  if(b.owner==='retry'&&fail){fail=false;return {ok:false,error:'failed'}}
+  return recordBatch(b)
+ }
+ rangeTo.value='51';await renderRange.onclick()
+ assert.match(rangeNote.textContent,/1.*50/);assert.equal(prompts.length,0)
+ rangeTo.value='50';await renderRange.onclick()
+ assert.match(prompts[0],/46.*50.*2 वीडियो/);assert.deepEqual(recorded,[])
+ consent=true
+ const first=renderRange.onclick()
+ assert.ok(renderRange.disabled);await renderRange.onclick();await first
+ assert.ok(rangeBar.scrolled)
+ assert.deepEqual(recorded,['retry','pending']);assert.equal(jobs[46].error,'failed')
+ assert.match(status.textContent,/46.*50.*4 \/ 5/);assert.ok(pending.done)
+ assert.deepEqual(checked(),selectedBefore);assert.equal(link().href,existing)
+ await renderRange.onclick()
+ assert.match(prompts[2],/46.*50.*1 वीडियो/);assert.match(status.textContent,/5 \/ 5/)
+ assert.equal(jobs[45].parts,savedParts);assert.equal(jobs[0].done,undefined)
+ assert.deepEqual(checked(),selectedBefore);assert.equal(link().href,existing)
+ await renderRange.onclick()
+ assert.equal(prompts.length,3);assert.match(rangeNote.textContent,/रेंडर पूरा/)
+ assert.deepEqual(recorded,['retry','pending','retry']);assert.equal(renders,4)
+ pickRange(46,50);await combine.onclick()
+ for(const t of ['a','v']){
+  const a=await hashes(clips[1],t),b=await hashes(clips[0],t)
+  assert.deepEqual(await hashes(live.get(link().href),t),a.concat(b,b,b,a))
+ }
+ await selectedButtons()[0].onclick()
+ const result=Buffer.from(await live.get(retrySelected().href).arrayBuffer())
+ run('python3',['-c','import sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert not z.testzip() and z.namelist()==["1-46.mp4","2-retry-retry.mp4","3-pending-pending.mp4","4-49.mp4","5-50.mp4"]'],{input:result})
+ // One position can be paused and resumed without altering the joined download.
+ const five=link().href
+ rangeFrom.value=rangeTo.value='1'
+ ctx.window.recordStoryBatch=async b=>({paused:true})
+ await renderRange.onclick()
+ assert.equal(jobs[0].state,'रुका');assert.ok(!jobs[0].done);assert.ok(!renderRange.disabled)
+ ctx.window.recordStoryBatch=recordBatch
+ await renderRange.onclick()
+ assert.match(prompts.at(-1),/नंबर 1 .*1 वीडियो/)
+ assert.ok(jobs[0].done);assert.equal(renders,5);assert.equal(link().href,five)
+ console.log('Combined MP4: packet equality, order, stop, retry, incomplete queue, incompatible inputs, preserved ZIP, scoped retries and single-job resume passed')
 })().catch(e=>{console.error(e);process.exitCode=1})
