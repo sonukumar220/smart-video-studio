@@ -1766,14 +1766,42 @@
   }
 
   // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
-  const CAMS = { follow:'🚶 पात्र के साथ चलें', track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
+  const CAMS = { follow:'🚶 पात्र के साथ चलें', track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', ensemble: '👥 पूरे समूह को फ़्रेम में रखें', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
   // ---- transitions between scenes (drawn in canvas → same in editor and server MP4)
   const TRANS = { none: '— सीधा कट', fade: '⚫ काले से फ़ेड', dissolve: '🌫️ डिज़ॉल्व', wipe: '➡️ वाइप', slide: '⏩ स्लाइड', zoom: '🔍 ज़ूम', whip: '💨 व्हिप पैन', circle: '⭕ गोल (आइरिस)' };
   const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+  // One stable shot across entrances and cuts. Linear, smooth and held
+  // position keys never leave the envelope of their endpoints. Use the
+  // canvas aspect ratio: scales are fractions of height, x is in widths.
+  function groupFrame(scene,W,H,limit){
+    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    for(const l of scene.layers){
+      if(l.kind!=='char'||l.hidden||!l.keys?.length||l.dur<=0||
+         l.start>=scene.dur||l.start+l.dur<=0)continue;
+      const first=Math.max(0,-l.start),last=Math.min(l.dur,scene.dur-l.start);
+      const include=k=>{
+        if(!Number.isFinite(k.x)||!Number.isFinite(k.y)||!(k.s>0))return;
+        const side=.38*k.s*H/W;
+        left=Math.min(left,k.x-side); right=Math.max(right,k.x+side);
+        top=Math.min(top,k.y-1.16*k.s); bottom=Math.max(bottom,k.y+.06*k.s);
+      };
+      for(const k of l.keys)if(k.t>=first&&k.t<=last)include(k);
+      if(l.keys.length>1){
+        include(interpKeys(l.keys,first)); include(interpKeys(l.keys,last));
+      }else include(l.keys[0]);
+    }
+    if(left===Infinity)return null;
+    // Keep framing inside the source image even for off-stage walks.
+    const z=Math.max(1,Math.min(limit,.94/(right-left),.84/(bottom-top)));
+    return {z,x:(left+right)/2,y:(top+bottom)/2+.025/z};
+  }
   function camAt(scene, t, W, H, getSpec) {
     const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
     let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
-    if(mode==='follow'){
+    if(mode==='ensemble'){
+      const box=groupFrame(scene,W,H,Z);
+      if(box){z=box.z;fx=box.x;fy=box.y;}
+    }else if(mode==='follow'){
       const actors=scene.layers.filter(l=>l.kind==='char'&&isActive(l,t)&&l.keys?.length);
       const tracked=cm.target&&trackAt(scene,cm.target,t);
       const actor=actors.find(l=>l===tracked)||actors.find(l=>l.action==='walk'||l.action==='run')||actors[0];
@@ -1844,12 +1872,12 @@
       if (ln && L) { const k = Math.min(ease((t - ln.start + 0.35) / 0.45), ease((ln.start + ln.dur + 0.35 - t) / 0.45)); const st = interpKeys(L.keys, t - L.start); z = 1 + (Z - 1) * k; fx = 0.5 + (st.x - 0.5) * k; fy = 0.5 + (Math.max(0.3, st.y - st.s * 0.55) - 0.5) * k; }
     }
     const reaction=reactionAt(scene,t);
-    if(reaction?.cut){
+    if(reaction?.cut&&mode!=='ensemble'){
       const l=reaction.target,k=interpKeys(l.keys,t-l.start);
       z=clamp(1.42/Math.max(.1,k.s),1.25,2.46)+.035*ease(reaction.progress);
       fx=k.x;fy=k.y-.65*k.s;
     }
-    const shake = mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
+    const shake = mode === 'ensemble' ? 0 : mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
     if (shake > 0) { z = Math.max(z, 1 + 0.04 * shake + 0.02); }
     if (z <= 1.0001) return null;
     let tx = clamp(W / 2 - fx * W * z, W - W * z, 0), ty = clamp(H / 2 - fy * H * z, H - H * z, 0);

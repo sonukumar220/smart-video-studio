@@ -7,6 +7,7 @@ const Editor = (() => {
   let pid = null, doc = null, si = 0, t = 0, sel = null, root = null, cv = null, ctx = null, tl = null;
   let playing = false, playMode = 'scene', speed = 1, autoKey = false, hist = new S.History(), saveTimer = null, lastSnap = 0;
   let actx = null, sources = [], playStartWall = 0, playStartT = 0, projOffset = 0;
+  const displaySeconds = value => +Number(value).toFixed(3);
   const SPEEDS = [0.5, 1, 1.5, 2];
   // 🔍 background search words (Hindi + Hinglish + English) by key fragment
   const BG_WORDS = { village: 'गाँव गांव gaon village dehat', teashop: 'चाय ढाबा tea dhaba shop', haunted: 'भूत हवेली डरावना horror ghost bhoot', night: 'रात अँधेरा अंधेरा night raat dark', forest: 'जंगल वन पेड़ jungle forest', jungle: 'जंगल वन पेड़ jungle forest',
@@ -157,8 +158,8 @@ const Editor = (() => {
     if(immediate===true){saveTimer=null;void persist();}
     else saveTimer=setTimeout(persist,700);
   }
-  function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
-  function redo() { const s = hist.redo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion')panel('motion',true); } }
+  function undo() { const s = hist.undo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion'||curPanel==='scene')panel(curPanel,true); } }
+  function redo() { const s = hist.redo(JSON.stringify(doc)); if (s) { doc = JSON.parse(s); si = Math.min(si, doc.scenes.length - 1); changed(); if(curPanel==='motion'||curPanel==='scene')panel(curPanel,true); } }
 
   // ---------- drawing ----------
   function castOf(L) { return L.castId ? doc.cast.find(c => c.id === L.castId) : null; }
@@ -508,7 +509,7 @@ const Editor = (() => {
         ${L.assetId ? '<button data-x="vecbg">🖌️ वेक्टर बैकग्राउंड (4K)</button>' : ''}<button data-x="genbg">✨ AI बैकग्राउंड</button><label class="chk"><input type="checkbox" data-f="kenburns" ${L.kenburns ? 'checked' : ''}> धीमा ज़ूम</label>` : ''}
       ${L.kind !== 'bg' ? `<button data-x="up">⬆️ आगे</button><button data-x="down">⬇️ पीछे</button><button data-x="key">🔑 कीफ़्रेम (${(L.keys || []).length})</button><button data-x="clearkeys">✖ कीफ़्रेम</button>` : ''}
       <label class="chk"><input type="checkbox" data-f="fadeIn" ${L.fadeIn ? 'checked' : ''}> फ़ेड इन</label><label class="chk"><input type="checkbox" data-f="fadeOut" ${L.fadeOut ? 'checked' : ''}> फ़ेड आउट</label>
-      <span class="hint">शुरू ${L.start}s · ${L.dur}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
+      <span class="hint">शुरू ${displaySeconds(L.start)}s · ${displaySeconds(L.dur)}s${L.kind !== 'bg' ? ` · x ${st.x.toFixed(2)} y ${st.y.toFixed(2)} आकार ${st.s.toFixed(2)}` : ''}</span>`;
     const pass=el.querySelector('[data-pass]');
     if(pass){
       const clock=el.querySelector('[data-pass-time]'),words=el.querySelector('[data-pass-word]');
@@ -1954,7 +1955,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <div>${field('time','समय (सेकंड)',t,0,R.sceneLength(sc))} <button data-go>यहाँ देखें</button>
       <button data-watch>▶ सीन देखें</button></div>
       ${L ? `<div class="box"><label>परत <select data-target>${options(Object.fromEntries(layers.map(l=>[l.id,getName(l)])),L.id)}</select></label>
-      <p class="hint">${L.start}s – ${(L.start+L.dur).toFixed(2)}s · ${L.locked ? '🔒 पहले टाइमलाइन में लॉक खोलें' : 'समय बदलें और नया पॉइंट लगाएँ। उसी समय दोबारा लगाने पर पॉइंट बदलेगा।'}</p>
+      <p class="hint">${displaySeconds(L.start)}s – ${(L.start+L.dur).toFixed(2)}s · ${L.locked ? '🔒 पहले टाइमलाइन में लॉक खोलें' : 'समय बदलें और नया पॉइंट लगाएँ। उसी समय दोबारा लगाने पर पॉइंट बदलेगा।'}</p>
       ${['char','img'].includes(L.kind) ? `<h4>एक्शन और भाव</h4>
       <select data-act>${options(acts,cue?.action || L.action)}</select>
       ${rig ? `<select data-mood>${options({'':'डायलॉग के अनुसार',...PU.EXPR},cue?.expr || '')}</select>` : ''}
@@ -2620,11 +2621,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <button data-illus>✨ इलस्ट्रेशन बनाएँ</button> <button data-illusoff>↩️ वेक्टर पर वापस</button><p class="hint" data-ist></p>`,
       videogen: () => `<h4>🎥 वीडियो AI</h4><p class="hint">AI से असली वीडियो क्लिप बनाना अगले स्टेप में आएगा (मुफ़्त सर्वर ढूँढ़ रहे हैं)। अभी के लिए: बैकग्राउंड पर "धीमा ज़ूम", कैरेक्टर के एक्शन (चलना, बोलना, कूदना) और कीफ़्रेम से हलचल बनाएँ।</p>`,
       scene: () => `<h4>⚙️ सीन सेटिंग</h4><label>नाम<input data-s="name" value="${esc(sc.name)}"></label>
-        <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.5" data-s="dur" value="${sc.dur}"></label>
+        <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.001" data-s="dur" value="${displaySeconds(sc.dur)}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        ${sc.cam?.mode==='ensemble'?'<small>कैमरा पूरे सीन में पात्रों के रास्ते देखकर एक स्थिर फ़्रेम रखेगा। झटका बंद रहेगा। ज़ूम की सीमा नीचे चुनें। क्लोज़-अप के लिए डायलॉग मोड चुनें।</small>':''}
         ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${trackChoices(sc.layers.filter(l=>l.kind==='char')).map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
-        <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams value="${+sc.cam?.shake || 0}"></label>
+        <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams ${sc.cam?.mode==='ensemble'?'disabled':''} value="${+sc.cam?.shake || 0}"></label>
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>ट्रांज़िशन समय ${(+sc.trans?.dur || 0.6).toFixed(1)} s <input type="range" min="0.2" max="2" step="0.1" data-trd value="${+sc.trans?.dur || 0.6}"></label>
         <button data-trall>🎞️ यही ट्रांज़िशन सभी सीन में</button> <button data-dlg>🎬 सभी सीन: डायलॉग मोड कैमरा</button>
@@ -2634,7 +2636,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>सीन का टेक्स्ट / डायलॉग<textarea data-s="text" rows="4">${esc(sc.text)}</textarea></label>
         <button data-g="bg">✨ AI बैकग्राउंड</button> <button data-sdup>⧉ सीन डुप्लिकेट</button> <button data-sl>◀ खिसकाएँ</button> <button data-sr>खिसकाएँ ▶</button> <button data-sdel>🗑️ सीन हटाएँ</button>
         <button data-rebuild>♻️ स्क्रिप्ट से सारे सीन फिर बनाएँ</button>`,
-      frames: () => {const win=R.sceneWindow(doc.scenes.length,si,18);return `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-projectnav"><button data-frame-page="-1" ${win.page===0?'disabled':''}>‹ पिछला</button><span>पेज ${win.page+1}/${win.pages}</span><button data-frame-page="1" ${win.page>=win.pages-1?'disabled':''}>अगला ›</button></div><div class="ed-grid">`+doc.scenes.slice(win.first,win.last).map((sc,i)=>`<div class="mi fr" data-i="${win.first+i}"><canvas width="160" height="${isV()?284:isSq()?160:90}"></canvas><small>${win.first+i+1}. ${esc(sc.name)} · ${sc.dur}s</small></div>`).join('')+'</div>';},
+      frames: () => {const win=R.sceneWindow(doc.scenes.length,si,18);return `<h4>🎞️ सीन सूची (${doc.scenes.length})</h4><div class="ed-projectnav"><button data-frame-page="-1" ${win.page===0?'disabled':''}>‹ पिछला</button><span>पेज ${win.page+1}/${win.pages}</span><button data-frame-page="1" ${win.page>=win.pages-1?'disabled':''}>अगला ›</button></div><div class="ed-grid">`+doc.scenes.slice(win.first,win.last).map((sc,i)=>`<div class="mi fr" data-i="${win.first+i}"><canvas width="160" height="${isV()?284:isSq()?160:90}"></canvas><small>${win.first+i+1}. ${esc(sc.name)} · ${displaySeconds(sc.dur)}s</small></div>`).join('')+'</div>';},
       history: () => `<h4>🕘 हिस्ट्री</h4><button data-a2="undo">↶ अनडू</button> <button data-a2="redo">↷ रीडू</button><p class="hint">सेव किए वर्ज़न (हर 2 मिनट ऑटो + 💾 दबाने पर):</p><div data-vers>लोड…</div>`,
       download: () => `<h4>⬇️ डाउनलोड</h4>
         <div class="box"><b>🎬 किस हिस्से का वीडियो चाहिए?</b><p class="hint">पूरा प्रोजेक्ट ${R.timecode(R.projectLength(doc))} · ${doc.scenes.length} सीन। लंबे वीडियो के लिए सीन के हिस्से बनाना और MP4 स्थानीय रूप से पूरा करना बेहतर है।</p>
