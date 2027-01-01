@@ -1793,7 +1793,7 @@
   }
 
   // ---- per-scene camera: none | in (slow zoom in) | out | punch (quick zoom at start) | speaker (follows who talks) | pan (slide L→R)
-  const CAMS = { follow:'🚶 पात्र के साथ चलें', track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', ensemble: '👥 पूरे समूह को फ़्रेम में रखें', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
+  const CAMS = { speechClose:'🎙️ संवाद का क्लोज़-अप', follow:'🚶 पात्र के साथ चलें', track: '🎯 अपने कीफ़्रेम', none: '— कोई नहीं (वाइड शॉट)', ensemble: '👥 पूरे समूह को फ़्रेम में रखें', medium: '🧍 मीडियम शॉट (कैरेक्टर पास)', in: '🔍 धीरे ज़ूम-इन (पुश)', out: '🔭 ज़ूम-आउट (पुल बैक)', punch: '⚡ झटके से ज़ूम (ड्रामा)', speaker: '🗣️ बोलने वाले पर ज़ूम (क्लोज़-अप)', dialogue: '🎬 डायलॉग मोड (बोलने वाले पर कट)', pan: '↔️ पैन (बाएँ→दाएँ)', panr: '↔️ पैन (दाएँ→बाएँ)', drift: '🌊 हल्का बहाव (ड्रिफ़्ट)', shake: '📳 झटका / भूकंप' };
   // ---- transitions between scenes (drawn in canvas → same in editor and server MP4)
   const TRANS = { none: '— सीधा कट', fade: '⚫ काले से फ़ेड', dissolve: '🌫️ डिज़ॉल्व', wipe: '➡️ वाइप', slide: '⏩ स्लाइड', zoom: '🔍 ज़ूम', whip: '💨 व्हिप पैन', circle: '⭕ गोल (आइरिस)' };
   const ease = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
@@ -1864,7 +1864,27 @@
   function camAt(scene, t, W, H, getSpec) {
     const cm = scene.cam || {}, mode = cm.mode || 'none', Z = clamp(+cm.zoom || 1.3, 1, 2.5), d = Math.max(0.1, scene.dur || 1), p = t / d;
     let z = 1, fx = cm.x ?? 0.5, fy = cm.y ?? 0.55;
-    if(mode==='ensemble'){
+    if(mode==='speechClose'){
+      // Fit from the current pose every time, including after a split or seek.
+      // Do not lead the next speaker or leave early on a trailing syllable.
+      const line=activeLine(scene,t),reaction=reactionAt(scene,t);
+      const actor=reaction?.cut ? reaction.target : line?.castId&&scene.layers.find(l=>
+        l.kind==='char'&&l.castId===line.castId&&isActive(l,t)&&l.keys?.length);
+      if(actor?.keys?.length&&W>0&&H>0){
+        const {x,y,s}=interpKeys(actor.keys,t-actor.start);
+        if([x,y,s].every(Number.isFinite)&&s>0){
+          // Dimensions are fractions of actor height. Allow more horizontal
+          // room on vertical canvases when a gesture is important.
+          const hands=cm.speechShot==='hands';
+          const bust=cm.speechShot==='bust';
+          const size=hands ? .85 : bust ? 1.08 : 1.45;
+          const span=hands ? 1.12 : bust ? .52 : .38;
+          z=clamp(Math.min(size,.94*W/(H*span))/s,1,4.5);
+          fx=x;
+          fy=y-s*(hands ? .59 : bust ? .76 : .79);
+        }
+      }
+    }else if(mode==='ensemble'){
       const box=groupFrame(scene,W,H,Z);
       if(box){z=box.z;fx=box.x;fy=box.y;}
     }else if(mode==='follow'){
@@ -1938,12 +1958,12 @@
       if (ln && L) { const k = Math.min(ease((t - ln.start + 0.35) / 0.45), ease((ln.start + ln.dur + 0.35 - t) / 0.45)); const st = interpKeys(L.keys, t - L.start); z = 1 + (Z - 1) * k; fx = 0.5 + (st.x - 0.5) * k; fy = 0.5 + (Math.max(0.3, st.y - st.s * 0.55) - 0.5) * k; }
     }
     const reaction=reactionAt(scene,t);
-    if(reaction?.cut&&mode!=='ensemble'){
+    if(reaction?.cut&&mode!=='ensemble'&&mode!=='speechClose'){
       const l=reaction.target,k=interpKeys(l.keys,t-l.start);
       z=clamp(1.42/Math.max(.1,k.s),1.25,2.46)+.035*ease(reaction.progress);
       fx=k.x;fy=k.y-.65*k.s;
     }
-    const shake = mode === 'ensemble' ? 0 : mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
+    const shake = mode === 'ensemble' || mode === 'speechClose' ? 0 : mode === 'shake' ? (cm.shake ?? 0.6) : (+cm.shake || 0);
     if (shake > 0) { z = Math.max(z, 1 + 0.04 * shake + 0.02); }
     if (z <= 1.0001) return null;
     let tx = clamp(W / 2 - fx * W * z, W - W * z, 0), ty = clamp(H / 2 - fy * H * z, H - H * z, 0);

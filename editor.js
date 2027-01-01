@@ -2674,8 +2674,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         ${sc.cam?.mode==='ensemble'?'<small>कैमरा पूरे सीन में पात्रों के रास्ते देखकर एक स्थिर फ़्रेम रखेगा। झटका बंद रहेगा। ज़ूम की सीमा नीचे चुनें। क्लोज़-अप के लिए डायलॉग मोड चुनें।</small>':''}
         ${sc.cam?.mode==='ensemble'?`<label class="chk"><input type="checkbox" data-frame-props ${sc.cam.frameProps?'checked':''}> हाथ और वस्तुओं के लिए जगह रखें</label><small>चलते पात्र के साथ थैला या दूसरी वस्तु भी दिखाने के लिए कैमरा ज़रूरत के अनुसार ज़ूम घटाएगा।</small>`:''}
         ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${trackChoices(sc.layers.filter(l=>l.kind==='char')).map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
+        ${sc.cam?.mode==='speechClose'?`<label>संवाद का फ़्रेम<select data-speech-shot style="min-height:44px">
+          <option value="face">चेहरा और होंठ</option>
+          <option value="bust" ${sc.cam.speechShot==='bust'?'selected':''}>चेहरा और कंधे</option>
+          <option value="hands" ${sc.cam.speechShot==='hands'?'selected':''}>हाथों के लिए ज़्यादा जगह</option>
+        </select></label><small>बोलने वाले का फ़्रेम अपने आप बदलेगा। सुनने वाले पर कट चुना है तो उसकी प्रतिक्रिया भी दिखेगी। संवाद के बाहर पूरा सीन दिखेगा।</small>`:`
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
-        <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams ${sc.cam?.mode==='ensemble'?'disabled':''} value="${+sc.cam?.shake || 0}"></label>
+        <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams ${sc.cam?.mode==='ensemble'?'disabled':''} value="${+sc.cam?.shake || 0}"></label>`}
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>ट्रांज़िशन समय ${(+sc.trans?.dur || 0.6).toFixed(1)} s <input type="range" min="0.2" max="2" step="0.1" data-trd value="${+sc.trans?.dur || 0.6}"></label>
         <button data-trall>🎞️ यही ट्रांज़िशन सभी सीन में</button> <button data-dlg>🎬 सभी सीन: डायलॉग मोड कैमरा</button>
@@ -3465,6 +3470,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       list.forEach(s2 => { const bg = s2.layers.find(l => l.kind === 'bg'); if (bg && bg.illus) { bg.assetId = null; bg.illus = false; } s2.layers.forEach(l => { if (l.kind === 'char') l.hidden = false; }); }); changed(); el.querySelector('[data-ist]').textContent = '✓ वेक्टर पर वापस'; });
     // scene settings
     on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); panel('scene',true); });
+    on('[data-speech-shot]', 'onchange', n => { before(); sc.cam.speechShot=n.value; changed(); });
     on('[data-frame-props]', 'onchange', n => { before(); sc.cam.frameProps=n.checked; changed(); });
     on('[data-follow-target]','onchange',n=>{before();sc.cam.target=n.value;changed()});
     on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
