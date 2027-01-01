@@ -1773,22 +1773,61 @@
   // One stable shot across entrances and cuts. Linear, smooth and held
   // position keys never leave the envelope of their endpoints. Use the
   // canvas aspect ratio: scales are fractions of height, x is in widths.
+  function visitPath(layer,start,end,include){
+    const keys=layer.keys;
+    if(!keys?.length||end<start)return;
+    if(keys.length===1){include(keys[0]);return;}
+    const a=start-layer.start,b=end-layer.start;
+    for(const k of keys)if(k.t>=a&&k.t<=b)include(k);
+    include(interpKeys(keys,a));include(interpKeys(keys,b));
+  }
   function groupFrame(scene,W,H,limit){
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    const protect=scene.cam?.frameProps===true;
+    const add=(x,y,side,up,down)=>{
+      if(![x,y,side,up,down].every(Number.isFinite))return;
+      left=Math.min(left,x-side);right=Math.max(right,x+side);
+      top=Math.min(top,y-up);bottom=Math.max(bottom,y+down);
+    };
     for(const l of scene.layers){
-      if(l.kind!=='char'||l.hidden||!l.keys?.length||l.dur<=0||
-         l.start>=scene.dur||l.start+l.dur<=0)continue;
-      const first=Math.max(0,-l.start),last=Math.min(l.dur,scene.dur-l.start);
-      const include=k=>{
-        if(!Number.isFinite(k.x)||!Number.isFinite(k.y)||!(k.s>0))return;
-        const side=.38*k.s*H/W;
-        left=Math.min(left,k.x-side); right=Math.max(right,k.x+side);
-        top=Math.min(top,k.y-1.16*k.s); bottom=Math.max(bottom,k.y+.06*k.s);
-      };
-      for(const k of l.keys)if(k.t>=first&&k.t<=last)include(k);
-      if(l.keys.length>1){
-        include(interpKeys(l.keys,first)); include(interpKeys(l.keys,last));
-      }else include(l.keys[0]);
+      if(l.hidden||!l.keys?.length||l.dur<=0||l.start>=scene.dur||l.start+l.dur<=0)continue;
+      const start=Math.max(0,l.start),end=Math.min(scene.dur,l.start+l.dur);
+      if(l.kind==='char'){
+        visitPath(l,start,end,k=>{
+          if(k.s>0)add(k.x,k.y,(protect ? .48 : .38)*k.s*H/W,(protect?1.27:1.16)*k.s,.06*k.s);
+        });
+      }else if(protect&&l.kind==='prop'){
+        // Position and size may be keyed independently on different tracks.
+        // Bound the largest size along the carrier path, including clip cuts.
+        let scale=0;
+        visitPath(l,start,end,k=>{if(Number.isFinite(k.s))scale=Math.max(scale,k.s)});
+        const box=propBox(l),half=box.w/2,high=box.h+.08;
+        const anim=(!l.anim||l.anim==='auto')?PROPS()?.LIB[l.prop]?.anim:l.anim;
+        const spin=anim==='spin',rotated=!!l.rot||spin||['walk','run'].includes(l.action)||l.cues?.length;
+        const extent=spin ? .5+Math.hypot(half,Math.max(.5,high-.5)):Math.hypot(half,high);
+        const size=scale*1.04;
+        const side=(rotated?extent:half+.05*high+.04)*size*H/W;
+        const up=(rotated?extent:high)*size,down=(rotated?extent:.08+.06*box.w)*size;
+        const anchor=l.follow?.layer&&scene.layers.find(a=>a.id===l.follow.layer);
+        if(!anchor){
+          const lift=(l.action==='jump'||l.cues?.length) ? .12 : l.action==='run' ? .03 : l.action==='walk' ? .018 : 0;
+          visitPath(l,start,end,k=>add(k.x,k.y,side+.004,up+lift,down));
+          continue;
+        }
+        const dx=Number.isFinite(+l.follow.dx)?+l.follow.dx:0;
+        const dy=Number.isFinite(+l.follow.dy)?+l.follow.dy:0;
+        const carry=k=>add(k.x+dx,k.y+dy,side,up,down);
+        if(anchor.trackRoot&&anchor.kind==='char'){
+          for(const part of scene.layers)if(part.kind==='char'&&!part.hidden&&part.trackRoot===anchor.trackRoot)
+            visitPath(part,Math.max(start,part.start),Math.min(end,part.start+part.dur),carry);
+          // trackAt holds an endpoint over gaps or beyond the last slice.
+          for(const t of [start,end]){
+            const pos=followPos(scene,l,t,1,1);
+            if(pos)add(pos.x,pos.y,side,up,down);
+          }
+        }else if(anchor.keys?.length)visitPath(anchor,start,end,carry);
+        else carry(interpKeys([],0));
+      }
     }
     if(left===Infinity)return null;
     // Keep framing inside the source image even for off-stage walks.

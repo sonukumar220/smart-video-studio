@@ -2624,6 +2624,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <label>लंबाई (सेकंड)<input type="number" min="1" max="600" step="0.001" data-s="dur" value="${displaySeconds(sc.dur)}"></label>
         <label>🎥 कैमरा<select data-cam>${Object.entries(R.CAMS).map(([k, v]) => `<option value="${k}" ${(sc.cam?.mode || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         ${sc.cam?.mode==='ensemble'?'<small>कैमरा पूरे सीन में पात्रों के रास्ते देखकर एक स्थिर फ़्रेम रखेगा। झटका बंद रहेगा। ज़ूम की सीमा नीचे चुनें। क्लोज़-अप के लिए डायलॉग मोड चुनें।</small>':''}
+        ${sc.cam?.mode==='ensemble'?`<label class="chk"><input type="checkbox" data-frame-props ${sc.cam.frameProps?'checked':''}> हाथ और वस्तुओं के लिए जगह रखें</label><small>चलते पात्र के साथ थैला या दूसरी वस्तु भी दिखाने के लिए कैमरा ज़रूरत के अनुसार ज़ूम घटाएगा।</small>`:''}
         ${sc.cam?.mode==='follow'?`<label>किसके साथ चलें<select data-follow-target style="min-height:44px"><option value="">चलता पात्र अपने आप चुनें</option>${trackChoices(sc.layers.filter(l=>l.kind==='char')).map(l=>`<option value="${esc(l.id)}" ${l.id===sc.cam.target?'selected':''}>${esc(getName(l))}</option>`).join('')}</select></label><small>पात्र को पूरा दिखाने के लिए ज़ूम अपने आप सीमित रहेगा।</small>`:''}
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
         <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams ${sc.cam?.mode==='ensemble'?'disabled':''} value="${+sc.cam?.shake || 0}"></label>
@@ -3416,6 +3417,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       list.forEach(s2 => { const bg = s2.layers.find(l => l.kind === 'bg'); if (bg && bg.illus) { bg.assetId = null; bg.illus = false; } s2.layers.forEach(l => { if (l.kind === 'char') l.hidden = false; }); }); changed(); el.querySelector('[data-ist]').textContent = '✓ वेक्टर पर वापस'; });
     // scene settings
     on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); panel('scene',true); });
+    on('[data-frame-props]', 'onchange', n => { before(); sc.cam.frameProps=n.checked; changed(); });
     on('[data-follow-target]','onchange',n=>{before();sc.cam.target=n.value;changed()});
     on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
     on('[data-cams]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'none', zoom: 1.3 }), shake: +n.value }; changed(); panel('scene', true); });
