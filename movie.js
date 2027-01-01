@@ -435,6 +435,7 @@ return {joinChecked,inspectClip,pictureCheck,audit,faceCheck,silence,chapters,lo
   const source=JSON.stringify(d),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))
   const key='studio64-verified-'+(res==='720'?'svs-mobile-avc35-'+el('filmFPS').value+'-':'svs-movie-aa66985-r2-')+id+'-'+res+'-'+Array.from(new Uint8Array(hash)).join('.')
   const total=R.projectLength(d)
+  if(batch)batch.exportTarget={total,expectAudio}
   // Keep a verified in-tab checkpoint even if IndexedDB is blocked or full.
   let db=null
   if(stale())return

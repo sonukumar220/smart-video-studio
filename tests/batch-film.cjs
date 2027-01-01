@@ -1,0 +1,89 @@
+// Offline integration: real queue, chapter verification, MP4 muxer and ZIP.
+// Synthetic H.264/AAC recordings, stubbed DOM and pixel probe. Node 20+, FFmpeg, Python.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+const {execFileSync:run}=require('node:child_process'),probe=require('../join-mp4.js')
+const read=f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')
+const story=read('story-video'),movie=read('movie')
+const core=movie.slice(0,movie.indexOf(';(function()'))
+const record=movie.slice(movie.indexOf(" run('filmLocal'"),movie.lastIndexOf('})()'))
+const queue=story.slice(story.indexOf(' function batchRecovery('),story.indexOf(' function enqueue(raw'))
+class Element{
+ constructor(){this.style={};this.children=[];this.dataset={}}
+ before(...nodes){controls.push(...nodes)} after(...nodes){controls.push(...nodes)}
+ append(...nodes){this.children.push(...nodes)} replaceChildren(){this.children=[]}
+ click(){this.onclick?.()} setAttribute(){} removeAttribute(key){delete this[key]}
+}
+function fixture(color,audio=true,seconds=2){
+ return new Blob([run('ffmpeg',['-v','error','-f','lavfi','-i','color=c='+color+':s=128x96:r=25',
+  ...(audio?['-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-c:a','aac']:[]),
+  '-t',String(seconds),'-c:v','libx264','-profile:v','baseline','-movflags','+frag_keyframe+empty_moov+default_base_moof','-f','mp4','-'])],{type:'video/mp4'})
+}
+const clips=[fixture('red'),fixture('blue')],controls=[],live=new Map(),jobs=['red','blue'].map(id=>({title:id,id}))
+const batch={},pack=new Element(),status={},location={hash:'#workbench/story'}
+const doc={scenes:[{dur:2,voice:{assetId:'local'}}]}
+let action,serial=0,renders=0,mode='ok'
+const ctx={AbortController,TextEncoder,Blob,crypto,performance,document:{createElement:()=>new Element()},
+ list:new Element(),files:{},add:{},stop:{},saved:{},listState(){},batch,jobs,location,pack,status,
+ perScene:{checked:true},busy:false,running:false,halt:false,buttons:[],box:{scrollIntoView(){}},setTimeout:fn=>fn(),
+ el:key=>({value:key==='filmRes'?'720':'25',closest:()=>({}),replaceChildren(){},scrollIntoView(){}}),
+ URL:{createObjectURL:b=>{const url='blob:'+serial++;live.set(url,b);return url},revokeObjectURL:url=>live.delete(url)},
+ confirm:()=>true,getP:()=>({}),SVSStore:{loadDoc:()=>doc},openBatch:id=>location.hash='#p/'+id+'/editor',go:p=>location.hash='#'+p,
+ HTMLCanvasElement:{prototype:{captureStream:true}},window:{MediaRecorder:{isTypeSupported:()=>true},recordStoryBatch:async b=>{
+  const ok=await action(doc,()=>{},()=>false,new AbortController().signal,b.owner,b)
+  return {ok:ok!==false}
+ }},
+ cache(){throw Error('no storage')},R:{projectLength:()=>2,timecode:String},scan:()=>true,link(){},run:(id,f)=>action=f,
+ Editor:{film:{record:()=>clips[renders++]}},checkPicture:()=>({ok:mode!=='black',samples:[],reason:'black'}),
+ SVSJoin:{...probe,join:(parts,signal,step)=>{
+  if(mode==='wait')return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)))
+  if(mode==='short')return fixture('red',true,3)
+  if(mode==='silent')return fixture('red',false,4)
+  return probe.join(parts,signal,step)
+ }}
+}
+vm.runInNewContext(core+'\n'+record+'\n'+queue+'\nMovieTools.pictureCheck=checkPicture;draw()',ctx)
+const combine=controls.find(x=>x.textContent?.includes('सूची की एक MP4'))
+assert.ok(combine,'No combined MP4 control for the queue')
+const link=()=>controls.find(x=>!x.hidden&&x.download==='Smart-Collection.mp4')
+async function hashes(blob,t){
+ return run('ffprobe',['-v','error','-select_streams',t,'-show_entries','packet=data_hash','-show_data_hash','sha256','-of','csv=p=0','-'],{input:Buffer.from(await blob.arrayBuffer())}).toString().trim().split('\n')
+}
+;(async()=>{
+ assert.ok(combine.disabled)
+ await batch.onclick()
+ assert.equal(renders,2);assert.equal(combine.disabled,false)
+ await pack.onclick()
+ const original=[...live.keys()];assert.equal(original.length,3)
+ for(mode of ['black','silent','short','wait']){
+  const pending=combine.onclick()
+  if(mode==='wait')controls.find(x=>!x.hidden&&x.textContent==='सूची जोड़ना रोकें').onclick()
+  await pending
+  assert.match(status.textContent,({black:/black/,silent:/ऑडियो ट्रैक/,short:/अंत में/,wait:/रोका/})[mode])
+  assert.deepEqual([...live.keys()],original);assert.equal(link(),undefined)
+ }
+ mode='ok'
+ await combine.onclick()
+ const url=link().href,full=live.get(url)
+ assert.equal(live.size,4)
+ assert.ok(original.every(k=>live.has(k)))
+ for(const t of ['a','v']){
+  const h=await hashes(full,t)
+  assert.ok(h.length>0)
+  assert.deepEqual(h,(await hashes(clips[0],t)).concat(await hashes(clips[1],t)))
+ }
+ run('ffmpeg',['-v','error','-xerror','-i','-','-f','null','-'],{input:Buffer.from(await full.arrayBuffer())})
+ jobs.reverse();ctx.draw();assert.equal(link(),undefined);assert.ok(!live.has(url))
+ await combine.onclick()
+ assert.deepEqual(await hashes(live.get(link().href),'v'),(await hashes(clips[1],'v')).concat(await hashes(clips[0],'v')))
+ jobs.push({id:'pending',checkpoints:new Map()});ctx.draw()
+ assert.ok(combine.disabled);assert.equal(link(),undefined)
+ jobs.pop();const old=jobs[0].parts
+ jobs[0].parts=[...old,...old];ctx.draw();assert.ok(combine.disabled)
+ jobs[0].parts=[{blob:fixture('green',false),name:'a.mp4'}];ctx.draw()
+ await combine.onclick();assert.equal(link(),undefined);assert.match(status.textContent,/फ़ॉर्मैट/)
+ jobs[0].parts=old;ctx.draw();await combine.onclick();await pack.onclick()
+ const archive=[...live.values()].find(x=>x.type==='application/zip')
+ run('python3',['-c','import sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert not z.testzip() and len(z.namelist())==2 and z.namelist()[0].startswith("1-blue")'],{input:Buffer.from(await archive.arrayBuffer())})
+ assert.equal(renders,2);assert.ok(link())
+ console.log('Combined MP4: packet equality, order, stop, retry, incomplete queue, incompatible inputs, preserved ZIP passed')
+})().catch(e=>{console.error(e);process.exitCode=1})
