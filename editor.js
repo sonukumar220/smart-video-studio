@@ -1072,8 +1072,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
                 <option value="25">हल्का · 25%</option><option value="50">मध्यम · 50%</option>
                 <option value="75">गहरा · 75%</option><option value="100">पूरा · 100%</option>
               </select>
-            </label></div>
-            <small>भाव केवल चुने शब्द पर लगेगा। “भाव हटाएँ” से संवाद का पहले वाला भाव लौटेगा।</small>
+            </label>
+            <label class="chk" style="min-height:44px"><input type="checkbox" data-face-hold> अगले भाव तक बनाए रखें</label>
+            </div>
+            <small>भाव चुनकर उसे अगले भाव या संवाद के अंत तक रख सकते हैं। बीच में भाव बदलने के लिए दूसरा शब्द चुनें।</small>
           </div>`:''}
         ${premium&&L.humanMotion&&L.eyeAct!==false?`<label>इस शब्द पर नज़र
           <select data-glance style="display:block;width:100%;min-height:44px">
@@ -1164,9 +1166,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         const o=k.dir==='partner'&&glanceTargets(sc,L).find(o=>o.castId===k.target);
         actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+(k.dir==='partner'?(o?getName(o)+' की ओर':'पात्र उपलब्ध नहीं'):glanceLabels[k.dir]));
       }
-      const faces=new Map(R.wordFaces(line).map(k=>[k.i,k.mood]));
+      const faces=new Map(R.wordFaces(line).map(k=>[k.i,k]));
+      let held=null;
+      const faceNote=i=>{
+        const key=faces.get(i);
+        if(key)held=key.hold===true?key:null;
+        return key?' · '+faceLabels[key.mood]+(held?' →':''):held?' · ↳ '+faceLabels[held.mood]:'';
+      };
       const blinks=new Set(R.blinkWords(line));
-      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+(faces.has(i)?' · '+faceLabels[faces.get(i)]:'')+(blinks.has(i)?' · पलक':''),String(i))));
+      wordPick.replaceChildren(...wordRows.map((r,i)=>new Option((i+1)+' · '+r.w+'  '+r.t.toFixed(3)+'–'+(r.t+r.d).toFixed(3)+' s'+(actions.get(i)||'')+faceNote(i)+(blinks.has(i)?' · पलक':''),String(i))));
       const now=t-line.start-offset();
       wordPick.value=String(Math.max(0,wordRows.reduce((j,r,i)=>r.t<=now+.001?i:j,0)));
       wordNote.textContent='शब्द चुनें। पीली रेखा शुरुआत और हरी रेखा अंत है। तरंग पर समय चुनकर शुरुआत या अंत तय करें। मूल समय लौटाने से पूरी लाइन का समय वापस आएगा।';
@@ -1659,12 +1667,17 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(!caption||wordBox.hidden)return;
       const i=+wordPick.value,row=wordRows[i];
       if(!row)return;
-      const face=R.wordFaces(wordLine).find(k=>k.i===i),mood=face?.mood;
+      const keys=R.wordFaces(wordLine),face=keys.find(k=>k.i===i),mood=face?.mood;
+      const prev=keys.reduce((p,k)=>k.i<i&&(!p||p.i<k.i)?k:p,null);
+      const inherited=prev?.hold===true&&!face;
+      const hold=get('[data-face-hold]');
+      hold.checked=face?.hold===true;
+      hold.disabled=!!L.locked||!face;
       const strength=get('[data-face-amount]');
       get('[data-face-level]').hidden=!face;
       strength.disabled=!!L.locked||!face;
       strength.value=String(R.faceAmount(face));
-      caption.textContent='“'+row.w+'” पर भाव · '+(faceLabels[mood]||'संवाद के अनुसार');
+      caption.textContent='“'+row.w+'” पर भाव · '+(faceLabels[mood]||(inherited?faceLabels[prev.mood]+' · “'+wordRows[prev.i].w+'” से जारी':'संवाद के अनुसार'));
       all('[data-word-face]').forEach(b=>{
         const active=mood===b.dataset.wordFace;
         b.disabled=!!L.locked||(!mood&&b.dataset.wordFace==='clear');
@@ -1672,6 +1685,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         b.style.outline=active?'2px solid #58e6cb':'';
       });
     }
+    const hold=get('[data-face-hold]');
+    if(hold)hold.onchange=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],value=hold.checked;
+      const face=R.wordFaces(line).find(k=>k.i===i);
+      if(!face||!row||L.locked||R.talkState(sc,L,t).line!==line){showWordFace();return}
+      const pos=line.start+offset()+row.t+row.d*.5;
+      if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){showWordFace();return}
+      dirty(()=>{if(R.setWordFace(line,i,face.mood,R.faceAmount(face),value))t=pos},false);
+    };
     const amount=get('[data-face-amount]');
     if(amount)amount.onchange=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i],value=+amount.value;

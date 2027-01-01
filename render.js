@@ -1429,12 +1429,17 @@
   function faceAmount(key){
     return [25,50,75].includes(key?.amount)?key.amount:100;
   }
-  function setWordFace(line,i,mood,amount=100){
+  function setWordFace(line,i,mood,amount=100,hold){
+    if(hold!==undefined&&typeof hold!=="boolean")return false;
     if(![25,50,75,100].includes(amount))return false;
     if(!line?.audioId||!Number.isInteger(i)||!(wordTrack(line)||estimateWords(line))[i])return false;
     if(mood!=='clear'&&!faceMoods.includes(mood))return false;
-    const keys=wordFaces(line).filter(k=>k.i!==i);
-    if(mood!=='clear')keys.push(amount===100?{i,mood}:{i,mood,amount});
+    const existing=wordFaces(line),keys=existing.filter(k=>k.i!==i);
+    if(mood!=='clear'){
+      const key=amount===100?{i,mood}:{i,mood,amount};
+      if(hold??(existing.find(k=>k.i===i)?.hold===true))key.hold=true;
+      keys.push(key);
+    }
     if(keys.length)line.wordFaces={id:line.audioId,text:line.text,keys:keys.sort((a,b)=>a.i-b.i)};
     else delete line.wordFaces;
     return true;
@@ -1445,9 +1450,13 @@
     const keys=wordFaces(line);
     if(!keys.length)return [];
     const rows=wordTrack(line)||estimateWords(line);
-    return keys.filter(k=>rows[k.i]).map(k=>{
+    return keys.filter(k=>rows[k.i]).sort((a,b)=>a.i-b.i).map((k,index,valid)=>{
       const r=rows[k.i];
-      return {start:r.t-.1,end:r.t+r.d-.1,mood:k.mood,mix:faceAmount(k)/100};
+      // Stay through pauses, stopping at the next explicit cue. A new
+      // cue always replaces the hold, even when it lasts a single word.
+      const next=valid[index+1];
+      const end=k.hold===true?(next?rows[next.i].t-.1:line.dur):r.t+r.d-.1;
+      return {start:r.t-.1,end,mood:k.mood,mix:faceAmount(k)/100};
     });
   }
   // A short trailing window keeps keyed moods causal and seek-independent.
