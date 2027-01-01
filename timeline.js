@@ -18,7 +18,7 @@
   }
   function shiftMotion(L,d){
     // Keep neighbouring control points outside the visible range to preserve easing at a cut.
-    const shift=keys=>keys.map(a=>({...a,t:+(a.t-d).toFixed(4)}));
+    const shift=keys=>keys.map(a=>({...a,t:+(a.t-d).toFixed(8)}));
     if(L.joints)for(const [k,keys] of Object.entries(L.joints))L.joints[k]=shift(keys);
     if(L.angles)L.angles=shift(L.angles);
     // Grip events are layer-local too. Keep previous and following events
@@ -82,7 +82,7 @@
     if(L.kind==='char')for(const line of scene.lines||[]){
       for(const key of R.propWords(line,L)){
         const event=R.propAtWord(line,L,key.i,key.side);
-        if(event&&event.t>=next.start)key.layer=next.id;
+        if(event&&event.t>=next.start-1e-7)key.layer=next.id;
       }
     }
     scene.layers.splice(index,1,...parts);

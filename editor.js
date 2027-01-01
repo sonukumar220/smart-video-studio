@@ -479,7 +479,7 @@ const Editor = (() => {
     const st = R.interpKeys(L.keys, t - L.start);
     if(pinOffset(L))Object.assign(st,R.followPos(scene(),L,t,1,1));
     el.innerHTML = `<b>${esc(getName(L))}</b>
-      ${L.kind==='char'&&L.trackRoot?'<small>कट के बाद भी कैमरा और साथ जुड़ा सामान इसी पात्र के साथ चलेंगे।</small>':''}
+      ${L.kind==='char'&&L.trackRoot?'<small>कट के बाद भी कैमरा और साथ जुड़ा सामान इसी पात्र के साथ चलेंगे। दोनों हिस्से जुड़े रहें और हाथ में वही चीज़ हो, तो शब्द पर उसे उठाने का इशारा जारी रहेगा।</small>':''}
       ${L.kind === 'text' ? `<textarea data-f="text" rows="2">${esc(L.text)}</textarea><input type="color" data-f="color" value="${L.color || '#ffffff'}">` : ''}
       ${L.kind === 'char' && getSpec(L) ? `
         ${getSpec(L).kind==='human'?'<button data-x="motion">मूवमेंट</button>':''}

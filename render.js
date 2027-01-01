@@ -100,12 +100,12 @@
   }
   // Reassemble adjacent walks only while their endpoints still meet.
   // No saved copy of the path: dragging a clip immediately breaks the join.
-  function motionPath(scene,L) {
-    if(!L.trackRoot||!L.keys?.length)return L;
+  function motionParts(scene,L) {
+    if(!L.trackRoot||!L.keys?.length)return [L];
     const parts=scene.layers.filter(a=>a.kind==='char'&&a.trackRoot===L.trackRoot&&
       !a.hidden&&a.keys?.length).sort((a,b)=>a.start-b.start);
     let i=parts.indexOf(L),j=i;
-    if(i<0)return L;
+    if(i<0)return [L];
     const joined=(a,b)=>{
       if(Math.abs(a.start+a.dur-b.start)>1e-6||a.castId!==b.castId||a.flip!==b.flip||
         a.stepStyle!==b.stepStyle||a.stepSync!==b.stepSync||a.action!==b.action||
@@ -116,6 +116,11 @@
     };
     while(i>0&&joined(parts[i-1],parts[i]))i--;
     while(j+1<parts.length&&joined(parts[j],parts[j+1]))j++;
+    return parts.slice(i,j+1);
+  }
+  function motionPath(scene,L) {
+    if(!L.trackRoot)return L;
+    const parts=motionParts(scene,L),i=0,j=parts.length-1;
     if(i===j)return L;
     const first=parts[i],keys=[],cues=[];
     for(const a of parts.slice(i,j+1)){
@@ -598,7 +603,7 @@
     const row=(wordTrack(l)||estimateWords(l))[i];
     if(!row)return;
     const t=l.start+(+L.lipOffset||0)/1000+row.t+Math.min(.16,row.d*.38),lt=t-L.start;
-    if(!(lt>=0&&lt<L.dur))return;
+    if(!(lt>=-1e-7&&lt<L.dur-1e-7))return;
     const state=gripState(L,lt),item=state.grips?.[side];
     if(!item||!Object.hasOwn(Motion().items,item)||state.gripReach?.[side])return;
     return {item,t};
@@ -616,23 +621,31 @@
     else delete l.propWords;
     return true;
   }
-  function propAccent(l,L,t,J){
+  function propAccent(scene,l,L,t,J){
     if(!l?.propWords||l.gestureStyle==='manual')return;
-    const keys=propWords(l,L);
-    if(!keys.length)return;
+    const parts=motionParts(scene,L),index=parts.indexOf(L);
     const now=t-L.start,p=t-l.start-(+L.lipOffset||0)/1000;
-    const env=ease(Math.min(p,now)/.24)*ease(Math.min(l.dur-p,L.dur-now)/.29);
-    if(!env)return;
     const rows=wordTrack(l)||estimateWords(l),state=gripState(L,now);
     for(const side of ['L','R']){
       const item=state.grips?.[side];
       if(!item)continue;
+      // The cue belongs to one clip, but its anticipation and recovery can
+      // span several cuts. Stop at a grip change, gap or different lip offset.
+      const matches=(a,u)=>(+a.lipOffset||0)===(+L.lipOffset||0)&&
+        gripState(a,u).grips?.[side]===item;
+      const linked=(a,b)=>matches(a,a.dur-1e-6)&&matches(b,0);
+      let first=index,last=index;
+      while(first>0&&linked(parts[first-1],parts[first]))first--;
+      while(last+1<parts.length&&linked(parts[last],parts[last+1]))last++;
+      const end=parts[last].start+parts[last].dur;
+      const env=ease(Math.min(p,t-parts[first].start)/.24)*ease(Math.min(l.dur-p,end-t)/.29);
+      if(!env)continue;
       // Let the shoulder lead. Crossfade back into the original track during a handoff.
       let arm=0,reach=0,bend=0;
-      for(const k of keys){
+      for(const owner of parts.slice(first,last+1))for(const k of propWords(l,owner)){
         if(k.side!==side||k.item!==item||!rows[k.i])continue;
         const r=rows[k.i],x=p-r.t-Math.min(.16,r.d*.38);
-        if(x<-.55||x>.86||propAtWord(l,L,k.i,side)?.item!==item)continue;
+        if(x<-.55||x>.86||propAtWord(l,owner,k.i,side)?.item!==item)continue;
         const pulse=dt=>ease((x-dt+.44)/.44)*ease((.67+dt-x)/.54)*(k.level===2?1:.55);
         arm=Math.max(arm,pulse(-.09));
         reach=Math.max(reach,pulse(-.04));
@@ -786,7 +799,16 @@
   function glancePose(scene,line,L,t,J,yaw,aspect){
     if(!line?.glanceWords||!L.humanMotion||L.eyeAct===false||line.gestureStyle==='manual')return;
     const p=t-line.start-(+L.lipOffset||0)/1000;
-    const edge=ease(Math.min(p,t-L.start)/.09)*ease(Math.min(line.dur-p,L.start+L.dur-t)/.13);
+    // A cut is not a new entrance. Only fade at the ends of a continuous
+    // take, respecting per-clip gaze settings and timing edits.
+    const pieces=motionParts(scene,L);
+    let lo=pieces.indexOf(L),hi=lo;
+    const same=a=>a.humanMotion&&a.eyeAct!==false&&
+      !!a.wordEyePriority===!!L.wordEyePriority&&(+a.lipOffset||0)===(+L.lipOffset||0);
+    while(lo>0&&same(pieces[lo-1]))lo--;
+    while(hi+1<pieces.length&&same(pieces[hi+1]))hi++;
+    const edge=ease(Math.min(p,t-pieces[lo].start)/.09)*
+      ease(Math.min(line.dur-p,pieces[hi].start+pieces[hi].dur-t)/.13);
     if(!edge)return;
     const rows=wordTrack(line)||estimateWords(line);
     // Only explicitly marked word envelopes can override a keyed eye.
@@ -814,8 +836,9 @@
         const dx=(b.x-a.x)*aspect*(L.flip?-1:1);
         const dy=(a.y-.86*a.s)-(b.y-.86*b.s);
         const depth=Math.max(.08,.35*a.s);
-        const weight=fadeAlpha(other,t)*ease((t-other.start)/.1)*
-          ease((other.start+other.dur-t)/.13)*ease((98-Math.abs(yaw))/28);
+        const targetParts=motionParts(scene,other),last=targetParts.at(-1);
+        const weight=fadeAlpha(other,t)*ease((t-targetParts[0].start)/.1)*
+          ease((last.start+last.dur-t)/.13)*ease((98-Math.abs(yaw))/28);
         if(!weight||!Number.isFinite(dx+dy))continue;
         const horizontal=clamp(Math.atan2(dx,depth)*180/Math.PI-yaw,-65,65);
         const vertical=clamp(Math.atan2(dy,Math.hypot(dx,depth))*180/Math.PI,-38,38);
@@ -1947,7 +1970,7 @@
           partnerLook(scene,L,t,view.yaw,joints);
           wordHead(ts.line,L,t,joints);
           glancePose(scene,ts.line,L,t,joints,view.yaw,W/H);
-          propAccent(ts.line,L,t,joints);
+          propAccent(scene,ts.line,L,t,joints);
         }
         const art={},vis=ts.vis||PUP().procViseme(t-L.start,2),shape=L.smoothLip===false?(PUP().KIT.MOUTH[vis]||PUP().KIT.MOUTH.X):smoothMouth(scene,L,t,ts,art);
         const mouth=[joints.jaw!=null?joints.jaw*.006:shape[0]*clamp(L.lipPower??1,0,1.6),shape[1],shape[2]];
