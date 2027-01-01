@@ -426,6 +426,11 @@
       P(pose, 'head').rot += 2.6 * Math.sin(t * 3.3 + seed) * lift + f * 1.5 * beat;
       P(pose, 'head').dy += 0.004 * H * Math.max(0, Math.sin(t * 6.6 + seed)) * lift;
       P(pose, 'torso').rot = f * 1.0 * beat * lift;
+      { // word-emphasis: head dips at each word start then settles (follow-through), slight look-aside drift
+        const wd = 1.1 + 0.5 * hash(Math.floor(t / 1.3) + seed), wp = (t % wd) / 0.35, dip = wp < 1 ? Math.sin(Math.min(1, wp) * Math.PI) * Math.exp(-wp * 1.2) : 0;
+        P(pose, 'head').rot += f * 2.2 * dip * lift; P(pose, 'head').dy += 0.006 * H * dip * lift;
+        P(pose, 'head').dx += 0.006 * H * noise(t * 0.4, seed + 5) * lift;
+      }
       pose.mouth = mouthAt(t, seed) * lift; pose.vis = hash(Math.floor(t * 6.2 + seed) * 7.7 + seed);
     } else if (name === 'nod') {
       const n = Math.max(0, Math.sin(t * TAU * 1.4)); P(pose, 'head').rot += f * 4 * n; P(pose, 'head').dy += 0.008 * H * n; P(pose, 'head').sy = 1 - 0.02 * n;
