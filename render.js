@@ -685,8 +685,12 @@
     if(!speaking&&L.listen===false)return;
     // Several slices of a partner are still one actor. Do not infer a
     // partner when multiple visible actors could be the intended target.
-    const others=scene.layers.filter(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&
-      (speaking||o.castId===line.castId)&&isActive(o,t));
+    // A speaking target identifies a track, not a name or a shared cast.
+    // Listeners keep following the current speaker.
+    const chosen=speaking&&L.speakingTarget;
+    const candidates=scene.layers.filter(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&
+      !o.hidden&&(speaking?(!chosen||(o.trackRoot||o.id)===chosen):o.castId===line.castId));
+    const others=candidates.filter(o=>isActive(o,t));
     if(others.length!==1||!others[0].keys?.length||!L.keys?.length)return;
     const other=others[0];
     const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
@@ -694,12 +698,19 @@
     const own=motionParts(scene,L),target=motionParts(scene,other);
     let lo=own.indexOf(L),hi=lo;
     const follows=a=>a.partnerLook&&a.humanMotion&&a.autoGesture&&a.eyeAct!==false&&
-      (speaking||a.listen!==false);
+      (speaking?(a.speakingTarget||null)===(chosen||null):a.listen!==false);
     while(lo>0&&follows(own[lo-1]))lo--;
     while(hi+1<own.length&&follows(own[hi+1]))hi++;
     const last=target.at(-1);
-    const start=Math.max(target[0].start,own[lo].start);
-    const end=Math.min(last.start+last.dur,own[hi].start+own[hi].dur);
+    let start=Math.max(target[0].start,own[lo].start);
+    let end=Math.min(last.start+last.dur,own[hi].start+own[hi].dur);
+    // Soften the return to neutral when another possible target arrives.
+    // Exclude adjacent slices of the selected track from these boundaries.
+    for(const o of candidates){
+      if(target.includes(o))continue;
+      if(o.start>t)end=Math.min(end,o.start);
+      if(o.start+o.dur<=t)start=Math.max(start,o.start+o.dur);
+    }
     const paired=q=>q&&(q.castId===L.castId||q.castId===other.castId)&&
       (L.listen!==false||q.castId===L.castId)&&!['manual','classic'].includes(q.gestureStyle);
     const a=paired(activeLine(scene,line.start-.001))?start:Math.max(start,line.start);

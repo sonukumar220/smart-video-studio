@@ -666,6 +666,7 @@ const Editor = (() => {
       if(rest.length){
         const id=rest[0].id;
         for(const x of rest)x.trackRoot=id;
+        for(const x of sc.layers)if(x.kind==='char'&&x.speakingTarget===L.id)x.speakingTarget=id;
         for(const x of sc.layers)if(x.kind==='prop'&&x.follow?.layer===L.id)x.follow.layer=id;
         if(sc.cam?.target===L.id)sc.cam.target=id;
       }
@@ -852,6 +853,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       o.castId!==L.castId&&o.keys?.length&&o.start<L.start+L.dur&&o.start+o.dur>L.start)
       .map(o=>[o.castId,o])).values()];
   }
+  function conversationTracks(sc,L){
+    return trackChoices(sc.layers.filter(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&
+      o.keys?.length&&!o.hidden&&o.start<L.start+L.dur&&L.start<o.start+o.dur));
+  }
+  function conversationControls(sc,L){
+    const tracks=conversationTracks(sc,L);
+    if(!tracks.length&&!L.speakingTarget)return '';
+    const missing=L.speakingTarget&&!tracks.some(a=>a.id===L.speakingTarget);
+    const disabled=L.locked?'disabled':'';
+    return `<label class="chk"><input type="checkbox" data-partner-look ${L.partnerLook?'checked':''} ${disabled}> बातचीत में साथी की ओर देखें</label>
+      <label>बोलते समय किसे देखें?
+        <select data-speaking-target style="width:100%;min-width:0;min-height:44px" ${disabled}>
+          <option value="">अपने आप · एक साथी हो तो</option>
+          ${missing?'<option selected disabled value="missing">चुना साथी उपलब्ध नहीं है</option>':''}
+          ${tracks.map((o,i)=>`<option value="${i}" ${o.id===L.speakingTarget?'selected':''}>${i+1} · ${esc(getName(o))}</option>`).join('')}
+        </select>
+      </label>
+      <small>साथी चुनने पर नज़र ट्रैकिंग चालू होगी। सुनते समय नज़र बोलने वाले पर जाएगी। जुड़े हुए कट पर भी नज़र साथी पर रहेगी। हाथ से तय दिशा को प्राथमिकता मिलेगी।</small>`;
+  }
   function motionView(sc){
     const L=motionLayer(sc);
     if(!L)return '<h4>मूवमेंट</h4><p>पहले लाइब्रेरी से इंसान का पात्र चुनें।</p><button data-catalog>शाही पात्र देखें</button>';
@@ -872,7 +892,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <select data-arm-swing style="min-height:44px" ${L.locked?'disabled':''}>${options({0:'बंद',50:'हल्का',100:'सामान्य',135:'ज़्यादा'},String(L.armSwing??100))}</select></label>
         <small>हाथ में सामान या अपनी तय मुद्रा हो तो वह बनी रहेगी।</small>`:''}
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
-      ${premium&&L.humanMotion&&sc.layers.some(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&!o.hidden&&o.start<L.start+L.dur&&L.start<o.start+o.dur)?`<label class="chk"><input type="checkbox" data-partner-look ${L.partnerLook?'checked':''} ${L.locked?'disabled':''}> बातचीत में साथी की ओर देखें</label><small>पहले नज़र, फिर सिर मुड़ेगा। जुड़े हुए कट पर भी नज़र साथी पर रहेगी। अपनी तय दिशा को प्राथमिकता मिलेगी।</small>`:''}
+      ${premium&&L.humanMotion?conversationControls(sc,L):''}
       ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
@@ -1759,6 +1779,20 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         if(R.setLipKey(ln,at,v,ms)&&v!=='reset')L.lipHoldMs=ms;
       },v!=='reset');
     });
+    const partnerSelect=get('[data-speaking-target]');
+    if(partnerSelect)partnerSelect.onchange=()=>{
+      if(L.locked)return;
+      const value=partnerSelect.value;
+      const tracks=conversationTracks(sc,L);
+      if(value!==''&&!tracks[value])return;
+      dirty(()=>{
+        if(value==='')delete L.speakingTarget;
+        else{
+          L.speakingTarget=tracks[value].id;
+          L.partnerLook=L.eyeAct=L.autoGesture=true;
+        }
+      },false);
+    };
     const partner=get('[data-partner-look]');
     if(partner)partner.onchange=e=>dirty(()=>{
       if(L.locked)return;
@@ -3394,6 +3428,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     on('[data-s]', 'onchange', n => { before(); const k = n.dataset.s; if (k === 'dur') { const old = sc.dur,newDur=R.clamp(+n.value||1,1,600);if(R.projectLength(doc)-old+newDur>R.MAX_PROJECT_SECONDS&&newDur>old){n.value=old;return alert('कुल वीडियो अधिकतम 5 घंटे का हो सकता है।');}sc.dur=newDur; n.value=newDur; sc.layers.forEach(L => { if (L.start + L.dur >= old - 0.05) L.dur = sc.dur - L.start; }); fitLayers(sc); } else sc[k] = n.value; changed(); });
     on('[data-sdup]', 'onclick', () => { before(); const c = JSON.parse(JSON.stringify(sc)); c.id = S.uid(); c.name += ' (कॉपी)'; const ids=new Map();
       for(const l of c.layers){const id=S.uid();ids.set(l.id,id);l.id=id}
+      for(const l of c.layers)if(l.kind==='char'&&ids.has(l.speakingTarget))l.speakingTarget=ids.get(l.speakingTarget);
       for(const l of c.layers)if(l.kind==='char'&&ids.has(l.trackRoot))l.trackRoot=ids.get(l.trackRoot);
       for(const l of c.layers)if(l.kind==='prop'&&l.follow&&ids.has(l.follow.layer))
         l.follow.layer=ids.get(l.follow.layer);
