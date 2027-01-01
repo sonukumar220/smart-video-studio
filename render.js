@@ -687,34 +687,47 @@
     // partner when multiple visible actors could be the intended target.
     // A speaking target identifies a track, not a name or a shared cast.
     // Listeners keep following the current speaker.
-    const chosen=speaking&&L.speakingTarget;
-    const candidates=scene.layers.filter(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&
-      !o.hidden&&(speaking?(!chosen||(o.trackRoot||o.id)===chosen):o.castId===line.castId));
+    const eligible=(o,actor,q)=>o.kind==='char'&&o.castId&&o.castId!==actor.castId&&!o.hidden&&
+      (q.castId===actor.castId?(!actor.speakingTarget||(o.trackRoot||o.id)===actor.speakingTarget):o.castId===q.castId);
+    const candidates=scene.layers.filter(o=>eligible(o,L,line));
     const others=candidates.filter(o=>isActive(o,t));
     if(others.length!==1||!others[0].keys?.length||!L.keys?.length)return;
     const other=others[0];
     const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
     const dir=Math.sign(dx)*(L.flip?-1:1);
     const own=motionParts(scene,L),target=motionParts(scene,other);
-    let lo=own.indexOf(L),hi=lo;
-    const follows=a=>a.partnerLook&&a.humanMotion&&a.autoGesture&&a.eyeAct!==false&&
-      (speaking?(a.speakingTarget||null)===(chosen||null):a.listen!==false);
-    while(lo>0&&follows(own[lo-1]))lo--;
-    while(hi+1<own.length&&follows(own[hi+1]))hi++;
-    const last=target.at(-1);
-    let start=Math.max(target[0].start,own[lo].start);
-    let end=Math.min(last.start+last.dur,own[hi].start+own[hi].dur);
-    // Soften the return to neutral when another possible target arrives.
-    // Exclude adjacent slices of the selected track from these boundaries.
-    for(const o of candidates){
-      if(target.includes(o))continue;
-      if(o.start>t)end=Math.min(end,o.start);
-      if(o.start+o.dur<=t)start=Math.max(start,o.start+o.dur);
+    // At a change of speaker, check the actual partner on the other side
+    // of the edit. A listener may address someone else on their own turn.
+    // Use the same decision for both sides, including split tracks and seeks.
+    const paired=at=>{
+      const q=activeLine(scene,at);
+      if(!q?.castId||['manual','classic'].includes(q.gestureStyle))return false;
+      const actor=own.find(o=>isActive(o,at));
+      if(!actor?.partnerLook||!actor.humanMotion||!actor.autoGesture||actor.eyeAct===false||
+         (q.castId!==actor.castId&&actor.listen===false))return false;
+      let match;
+      for(const o of scene.layers){
+        if(!eligible(o,actor,q)||!isActive(o,at))continue;
+        if(match)return false;
+        match=o;
+      }
+      return !!match&&target.includes(match);
+    };
+    // Partner identity can only change at line and clip boundaries.
+    // Limit probes to the eye/head easing windows, including short replies.
+    let a=Math.max(own[0].start,target[0].start);
+    let b=Math.min(own.at(-1).start+own.at(-1).dur,target.at(-1).start+target.at(-1).dur);
+    const boundary=x=>{
+      if(x<=a||x>=b)return;
+      if(x<=t){
+        if(t-x<.385&&!paired(x-1e-6))a=x;
+      }else if(x-t<.29&&!paired(x+1e-6))b=x;
+    };
+    for(const q of scene.lines){boundary(q.start);boundary(q.start+q.dur);}
+    for(const o of scene.layers){
+      if(o.kind!=='char'||o.hidden)continue;
+      boundary(o.start);boundary(o.start+o.dur);
     }
-    const paired=q=>q&&(q.castId===L.castId||q.castId===other.castId)&&
-      (L.listen!==false||q.castId===L.castId)&&!['manual','classic'].includes(q.gestureStyle);
-    const a=paired(activeLine(scene,line.start-.001))?start:Math.max(start,line.start);
-    const b=paired(activeLine(scene,line.start+line.dur+.001))?end:Math.min(end,line.start+line.dur);
     const weight=ease(Math.abs(dx)/.16)*ease((95-Math.abs(yaw))/26);
     const aim=clamp(dir*51-yaw,-27,27);
     const look=weight*ease((t-a)/.14)*ease((b-t)/.19);

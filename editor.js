@@ -870,7 +870,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           ${tracks.map((o,i)=>`<option value="${i}" ${o.id===L.speakingTarget?'selected':''}>${i+1} · ${esc(getName(o))}</option>`).join('')}
         </select>
       </label>
-      <small>साथी चुनने पर नज़र ट्रैकिंग चालू होगी। सुनते समय नज़र बोलने वाले पर जाएगी। जुड़े हुए कट पर भी नज़र साथी पर रहेगी। हाथ से तय दिशा को प्राथमिकता मिलेगी।</small>`;
+      <small>साथी चुनते ही नज़र ट्रैकिंग चालू होगी। सुनते समय पात्र वक्ता को देखेगा। साथी बदलने पर पहले आँखें, फिर सिर मुड़ेगा। हाथ से तय दिशा को प्राथमिकता मिलेगी।</small>`;
   }
   function motionView(sc){
     const L=motionLayer(sc);
