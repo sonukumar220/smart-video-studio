@@ -1081,7 +1081,11 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <select data-glance style="display:block;width:100%;min-height:44px">
             ${Object.entries(glanceLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
             ${glanceTargets(sc,L).map((o,i)=>`<option value="partner-${i}">${esc(getName(o))} की ओर</option>`).join('')}
-          </select></label><small data-glance-note></small>
+          </select></label>
+          <div data-gaze-range hidden><label>नज़र कब तक रखें
+            <select data-gaze-end style="display:block;width:100%;min-height:44px"></select>
+          </label><small>बीच के विराम में भी नज़र बनी रहेगी। नया इशारा आते ही दिशा बदल जाएगी।</small></div>
+          <small data-glance-note role="status"></small>
           ${L.joints?.gaze?.length||L.joints?.gazeY?.length||L.wordEyePriority===true?
             `<label class="chk" style="min-height:44px"><input type="checkbox" data-eye-priority ${L.wordEyePriority===true?'checked':''} ${L.locked?'disabled':''}> इस क्लिप में शब्द के इशारे को मैनुअल नज़र पर प्राथमिकता दें</label>`:''}`:''}
         ${premium&&L.eyeAct!==false?`<button type="button" data-blink-word style="width:100%;min-height:44px">शब्द के अंत पर पलक झपकाएँ</button>`:''}
@@ -1162,9 +1166,10 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         actions.set(k.i,(actions.get(k.i)||'')+' · '+actionNames[k.mode]);
       for(const k of R.propWords(line,L))if(Object.hasOwn(Motion.items,k.item))
         actions.set(k.i,(actions.get(k.i)||'')+' · '+Motion.items[k.item]+' ↑');
-      for(const k of R.glanceWords(line)){
+      for(const k of R.glanceRanges(line,wordRows)){
         const o=k.dir==='partner'&&glanceTargets(sc,L).find(o=>o.castId===k.target);
-        actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+(k.dir==='partner'?(o?getName(o)+' की ओर':'पात्र उपलब्ध नहीं'):glanceLabels[k.dir]));
+        actions.set(k.i,(actions.get(k.i)||'')+' · नज़र '+(k.dir==='partner'?(o?getName(o)+' की ओर':'पात्र उपलब्ध नहीं'):glanceLabels[k.dir])+(k.last>k.i?' → '+(k.last+1):''));
+        for(let j=k.i+1;j<=k.last;j++)actions.set(j,(actions.get(j)||'')+' · ↳ नज़र '+(k.i+1)+' से');
       }
       const faces=new Map(R.wordFaces(line).map(k=>[k.i,k]));
       let held=null;
@@ -1597,6 +1602,16 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const target=dir.startsWith('partner-')?targets[+dir.slice(8)]:null;
       dirty(()=>{if(R.setGlance(line,i,target?'partner':dir,target?.castId))t=pos},false);
     };
+    const gazeEnd=get('[data-gaze-end]');
+    let rangeRows,rangeStart,rangeLimit;
+    if(gazeEnd)gazeEnd.onchange=()=>{
+      const line=wordLine,i=+wordPick.value,row=wordRows[i],until=+gazeEnd.value;
+      const cue=R.glanceRanges(line,wordRows).find(k=>k.i===i);
+      if(!cue||!row||L.locked||gazeEnd.disabled||until===cue.last||R.talkState(sc,L,t).line!==line){showWordFace();return}
+      const pos=line.start+offset()+row.t+row.d*.5;
+      if(pos<L.start||pos>=L.start+L.dur||R.talkState(sc,L,pos).line!==line){showWordFace();return}
+      dirty(()=>{if(R.setGlance(line,i,cue.dir,cue.target,until))t=pos},false);
+    };
     const blinkButton=get('[data-blink-word]');
     if(blinkButton)blinkButton.onclick=()=>{
       const line=wordLine,i=+wordPick.value,row=wordRows[i];
@@ -1622,11 +1637,22 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       if(glance&&!wordBox.hidden){
         glance.disabled=!!L.locked;
         for(const option of glance.options)option.disabled=!!fixedEye(option.value);
-        const cue=R.glanceWords(wordLine).find(k=>k.i===+wordPick.value);
+        const i=+wordPick.value,ranges=R.glanceRanges(wordLine,wordRows);
+        const cue=ranges.find(k=>k.i===i),prior=ranges.find(k=>k.i<i&&k.last>=i);
         const idx=targets.findIndex(o=>o.castId===cue?.target);
         const partner=cue?.dir==='partner';
         glance.value=partner?'partner-'+idx:cue?.dir||'auto';
+        get('[data-gaze-range]').hidden=!cue||cue.limit<=i;
+        gazeEnd.disabled=!!L.locked||!cue||(partner&&idx<0)||!!fixedEye(glance.value);
+        if(cue&&(rangeRows!==wordRows||rangeStart!==i||rangeLimit!==cue.limit)){
+          rangeRows=wordRows;rangeStart=i;rangeLimit=cue.limit;
+          const options=[];
+          for(let j=i;j<=cue.limit;j++)options.push(new Option(j===i?'केवल यही शब्द':(j+1)+' · '+wordRows[j].w+' तक',String(j)));
+          gazeEnd.replaceChildren(...options);
+        }
+        if(cue)gazeEnd.value=String(cue.last);
         get('[data-glance-note]').textContent=wordLine?.gestureStyle==='manual'?'मैनुअल अभिनय में शब्द पर नज़र बंद है।':
+          prior?'“'+wordRows[prior.i].w+'” से नज़र का इशारा जारी है। यहाँ नई दिशा चुन सकते हैं।':
           partner&&idx<0?'चुना पात्र उपलब्ध नहीं है। दूसरा पात्र चुनें या अपने आप पर लौटें।':
           partner&&!fixedEye('left')&&!fixedEye('up')?'इस शब्द पर नज़र चुने पात्र के साथ चलेगी, जब वह सीन में दिखेगा।':
           fixedEye('left')||fixedEye('up')?

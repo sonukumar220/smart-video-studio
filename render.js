@@ -822,11 +822,29 @@
     if(!line?.audioId||a?.id!==line.audioId||a.text!==line.text||!Array.isArray(a.keys))return [];
     return a.keys.filter(k=>Number.isInteger(k?.i)&&k.i>=0&&typeof k.dir==='string'&&(Object.hasOwn(glanceAxes,k.dir)||k.dir==='partner'&&validPartner(line,k.target)));
   }
-  function setGlance(line,i,dir,target){
+  // Intervals are word indices, so retiming or splitting a clip never
+  // detaches a look from the recorded phrase. A later cue takes priority.
+  function glanceRanges(line,rows){
+    const keys=glanceWords(line).filter(k=>rows[k.i]).sort((a,b)=>a.i-b.i);
+    return keys.map((k,j)=>{
+      const end=Number.isInteger(k.until)&&k.until>k.i&&rows[k.until]?k.until:k.i;
+      const limit=(keys[j+1]?.i??rows.length)-1;
+      return {...k,last:Math.max(k.i,Math.min(limit,end)),limit};
+    });
+  }
+  function setGlance(line,i,dir,target,until){
     if(!line?.audioId||!Number.isInteger(i)||i<0||!(wordTrack(line)||estimateWords(line))[i]||
        typeof dir!=='string'||(dir==='partner'?!validPartner(line,target):dir!=='auto'&&!Object.hasOwn(glanceAxes,dir)))return false;
-    const keys=glanceWords(line).filter(k=>k.i!==i);
-    if(dir!=='auto')keys.push(dir==='partner'?{i,dir,target}:{i,dir});
+    const existing=glanceWords(line),keys=existing.filter(k=>k.i!==i);
+    if(dir!=='auto'){
+      const key=dir==='partner'?{i,dir,target}:{i,dir};
+      if(until!==undefined){
+        const rows=wordTrack(line)||estimateWords(line);
+        if(!Number.isInteger(until)||until<i||!rows[until]||keys.some(k=>k.i>i&&k.i<=until))return false;
+      }else until=existing.find(k=>k.i===i)?.until;
+      if(Number.isInteger(until)&&until>i)key.until=until;
+      keys.push(key);
+    }
     if(keys.length)line.glanceWords={id:line.audioId,text:line.text,keys:keys.sort((a,b)=>a.i-b.i)};
     else delete line.glanceWords;
     return true;
@@ -850,10 +868,10 @@
     // Never replace manual head motion, or change existing projects by default.
     const fixed=k=>L.joints?.[k]?.length && !(L.wordEyePriority===true && (k==='gaze'||k==='gazeY'));
     const sums={};
-    for(const {i,dir,target} of glanceWords(line)){
-      const r=rows[i];
-      if(!r||p<r.t-.12||p>r.t+r.d+.26)continue;
-      const x=p-r.t,remaining=r.d-x;
+    for(const {i,dir,target,last} of glanceRanges(line,rows)){
+      const r=rows[i],end=rows[last];
+      if(p<r.t-.12||p>end.t+end.d+.26)continue;
+      const x=p-r.t,remaining=last===i?r.d-x:end.t+end.d-p;
       function aim(key,angle,w){
         if(!w||fixed(key))return;
         const total=sums[key]??={sum:0,w:0};
@@ -2214,7 +2232,7 @@
     }
     return rows.length ? (vtt ? 'WEBVTT\n\n' : '') + rows.join('\n\n') + '\n' : '';
   }
-  const R = { glanceWords,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, trackAt, followPos, propState, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
+  const R = { glanceWords,glanceRanges,setGlance,propWords,propAtWord,setPropWord,lipKeyAt,lipHold,setLipKey,captionPhrase,wordActions,markWord,wordFaces,faceAmount,setWordFace,blinkWords,blinkTime,setBlinkWord,dialoguePose,editGrip,gripState,wordTrack,estimateWords,phraseWords,moveWord,faceWeights,alignedHints,closureTimes,frictionTimes, reactionAt,actingFace,speechBeats,walkState,walkTravel,smoothMouth,expressiveJoints,MAX_PROJECT_SECONDS,timelineStarts,sceneIndexAt,timecode,realtimeFrame,sampleView,chapterAudioPlan,sceneWindow,validateProjectDuration,sliceProject,captionFile, cueAt, trackAt, followPos, propState, lineExpr, spoken, LOOKS, applyLook, propBox, CAMS, TRANS, transAt, drawFrame, camFromScript, camAt, activeLine, talkState, camOf, clamp, lerp, interpKeys, setKey, isActive, actionFx, fadeAlpha, layerState, layerBox, sceneLength, projectLength, locate, colorKey, procFor, drawScene, drawProc, hitTest, measureText };
   R.pauseEnds=pauseEnds;
   if (NODE) module.exports = R; else root.SVSRender = R;
 })(this);
