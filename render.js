@@ -46,7 +46,7 @@
     return out.sort((a, b) => a.t - b.t);
   }
 
-  const isActive = (L, t) => !L.hidden && t >= L.start - (L.kind==='char'&&L.trackRoot?1e-7:0) &&
+  const isActive = (L, t) => !L.hidden && t >= L.start - ((L.kind==='char'&&L.trackRoot)||(L.kind==='prop'&&L.animOrigin!=null)?1e-7:0) &&
     ((L.kind==='prop'||L.kind==='char') && L.openEnd ? t < L.start + L.dur - 1e-7 : t <= L.start + L.dur);
 
   // Built-in actions for characters without rigs. Returns offsets in canvas fractions.

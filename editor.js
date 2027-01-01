@@ -402,6 +402,20 @@ const Editor = (() => {
     </label>
     <small>शब्द की शुरुआत का समय नीचे आएगा। ज़रूरत हो तो बदलें।</small>`;
   }
+  // Project the prop's anchor using the same camera as the scene preview.
+  // A guide only: the user may intend to start or finish outside the shot.
+  function passFraming(sc,l,at,w,h){
+    if(!Number.isFinite(at)||!w||!h)return '';
+    const cam=R.camAt(sc,at,w,h)||{z:1,tx:0,ty:0};
+    const p=R.propState(sc,l,at,w,h);
+    const x=p.x*cam.z+cam.tx,y=p.y*cam.z+cam.ty;
+    if(x<0||x>w||y<0||y>h)
+      return 'सामान की जगह फ़्रेम से बाहर है। समय या कैमरा बदलकर देखें।';
+    const half=p.h*R.propBox(l).w*cam.z/2;
+    if(x-half<0||x+half>w||y-p.h*cam.z<0)
+      return 'सामान का कुछ हिस्सा कट सकता है। प्रीव्यू देखें।';
+    return 'इस समय सामान की जगह फ़्रेम के अंदर है।';
+  }
   function passControls(actors,l) {
     if(l.locked||l.hidden||l.dur<.42||!TL.passProp)return '';
     const others=actors.filter(a=>!a.hidden&&a.id!==l.follow?.layer);
@@ -416,6 +430,7 @@ const Editor = (() => {
       <label>सीन में समय (सेकंड)
         <input type="number" data-pass-time min="${lo}" max="${hi}" step=".01" value="${at.toFixed(2)}" style="min-height:44px;width:100%;box-sizing:border-box">
       </label>
+      <small data-pass-frame role="status">${passFraming(scene(),l,+at.toFixed(2),cv.width,cv.height)}</small>
       <label>इस समय से
         <select data-pass-to style="min-height:44px;width:100%">
           ${l.follow?'<option value="">यहीं रख दें</option>':''}
@@ -499,7 +514,10 @@ const Editor = (() => {
       const clock=el.querySelector('[data-pass-time]'),words=el.querySelector('[data-pass-word]');
       const preview=()=>{
         el.querySelector('[data-pass-error]').textContent='';
-        if(playing||!clock.validity.valid||!Number.isFinite(clock.valueAsNumber))return;
+        const valid=clock.validity.valid&&Number.isFinite(clock.valueAsNumber);
+        el.querySelector('[data-pass-frame]').textContent=valid?
+          passFraming(scene(),L,clock.valueAsNumber,cv.width,cv.height):'';
+        if(playing||!valid)return;
         t=clock.valueAsNumber;
         draw();
       };
