@@ -1547,14 +1547,50 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  const pickedZipList=document.createElement('div');
  pickedZipList.style.cssText='overflow-wrap:anywhere;max-width:100%';
  pickSummary.setAttribute('aria-live','polite');
- zipLabel.before(pickLabel,pickSummary,joinList,cancelList,collectionLink,pickedZipList);
+ const rangeBar=document.createElement('div'),rangeNote=document.createElement('div');
+ const pickAll=document.createElement('button'),pickNone=document.createElement('button'),applyRange=document.createElement('button');
+ const rangeFrom=document.createElement('input'),rangeTo=document.createElement('input');
+ for(const b of [pickAll,pickNone,applyRange]){
+  b.type='button';b.style.cssText='min-height:44px;margin:4px 6px 4px 0;max-width:100%;white-space:normal';
+ }
+ pickAll.textContent='सभी तैयार चुनें';pickNone.textContent='चयन हटाएँ';applyRange.textContent='यह क्रम चुनें';
+ for(const input of [rangeFrom,rangeTo]){
+  input.type='number';input.inputMode='numeric';input.min='1';input.step='1';
+  input.style.cssText='width:5em;max-width:35%;min-height:44px;font-size:16px;margin:4px;box-sizing:border-box';
+  input.setAttribute('aria-label',input===rangeFrom?'पहला वीडियो नंबर':'अंतिम वीडियो नंबर');
+  input.oninput=()=>{rangeNote.textContent=''};
+ }
+ rangeNote.setAttribute('role','status');
+ const bounds=document.createElement('div');
+ bounds.append('सूची में नंबर ',rangeFrom,' से ',rangeTo,' तक ',applyRange);
+ rangeBar.append(pickAll,pickNone,bounds,rangeNote);
+ zipLabel.before(pickLabel,rangeBar,pickSummary,joinList,cancelList,collectionLink,pickedZipList);
  let collection=null,collectionCtl=null,picked=new WeakSet();
  function readyMP4(j){
   return j.done&&!j.retry&&j.parts?.length===1&&j.parts[0].blob?.size>0&&
    Number.isFinite(j.exportTarget?.total)&&j.exportTarget.total>0;
  }
+ function selectReady(rows){
+  if(busy||!pickMode.checked)return;
+  const ready=rows.filter(readyMP4),skipped=rows.length-ready.length;
+  picked=new WeakSet(ready);
+  draw();
+  rangeNote.textContent=skipped?skipped+' वीडियो तैयार नहीं थे, इसलिए उन्हें छोड़ दिया।':'';
+ }
+ pickAll.onclick=()=>selectReady(jobs);
+ pickNone.onclick=()=>selectReady([]);
+ applyRange.onclick=()=>{
+  if(busy||!pickMode.checked||!jobs.length)return;
+  const start=Number(rangeFrom.value),end=Number(rangeTo.value);
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>jobs.length){
+   rangeNote.textContent='1 से '+jobs.length+' तक के नंबर छोटे से बड़े क्रम में डालें। पिछला चयन सुरक्षित है।';
+   return;
+  }
+  selectReady(jobs.slice(start-1,end));
+ };
  pickMode.onchange=()=>{
   if(busy)return;
+  rangeFrom.value='1';rangeTo.value=jobs.length?String(jobs.length):'';
   picked=new WeakSet(pickMode.checked?jobs.filter(readyMP4):[]);
   draw();
  };
@@ -1571,6 +1607,12 @@ root.StoryVideo={build,plan,cuts,setPace,sameScript,village,extraRoles,villageRo
  function drawCollection(){
   const group=selection();
   pickMode.disabled=busy;
+  rangeBar.hidden=!pickMode.checked;
+  rangeNote.textContent='';
+  rangeFrom.max=rangeTo.max=String(Math.max(1,jobs.length));
+  rangeTo.placeholder=jobs.length?String(jobs.length):'';
+  for(const el of [pickAll,pickNone,rangeFrom,rangeTo,applyRange])el.disabled=busy||!jobs.length;
+  pickNone.disabled=busy||!group.length;
   pickSummary.hidden=!pickMode.checked;
   pickedZipList.replaceChildren();
   pickedZipList.hidden=!pickMode.checked||!group.length;

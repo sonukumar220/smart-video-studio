@@ -85,7 +85,17 @@ async function hashes(blob,t){
  jobs.splice(1,0,{id:'other',done:true,parts:[{blob:fixture('green',false),name:'other.mp4'}],exportTarget:{total:2}})
  toggle(picker,true)
  assert.deepEqual(boxes().map(b=>b.checked),[true,true,true,false]);assert.ok(boxes()[3].disabled)
- toggle(boxes()[1],false);toggle(boxes()[2],false);assert.ok(combine.disabled)
+ const {rangeBar,rangeFrom,rangeTo,applyRange,pickAll,pickNone,rangeNote}=vm.runInNewContext('({rangeBar,rangeFrom,rangeTo,applyRange,pickAll,pickNone,rangeNote})',ctx)
+ const pickRange=(start,end)=>{rangeFrom.value=String(start);rangeTo.value=String(end);applyRange.onclick()}
+ const checked=()=>boxes().map(b=>b.checked)
+ assert.equal(rangeBar.hidden,false)
+ pickNone.onclick();assert.deepEqual(checked(),[false,false,false,false]);assert.ok(combine.disabled)
+ pickRange(2,4);assert.deepEqual(checked(),[false,true,true,false]);assert.match(rangeNote.textContent,/1 .*तैयार/)
+ for(const pair of [['',4],[1,5],[2,1],[0,3],[1.3,2],[1,'']]){
+  pickRange(...pair);assert.deepEqual(checked(),[false,true,true,false]);assert.match(rangeNote.textContent,/1.*4/)
+ }
+ pickAll.onclick();assert.deepEqual(checked(),[true,true,true,false])
+ pickRange(1,1);assert.deepEqual(checked(),[true,false,false,false]);assert.ok(combine.disabled)
  toggle(boxes()[2],true);assert.equal(combine.disabled,false)
  const selectedButtons=()=>controls.flatMap(c=>c.children).filter(b=>b.textContent?.startsWith('चुने हुए वीडियो की ZIP '))
  const retrySelected=()=>controls.find(c=>!c.hidden&&c.download==='Smart-Selected.zip')
@@ -98,11 +108,14 @@ async function hashes(blob,t){
  assert.match(pack.textContent,/3 MP4/)
  const selected=combine.onclick()
  assert.ok(picker.disabled&&boxes().every(b=>b.disabled))
+ assert.ok([pickAll,pickNone,applyRange,rangeFrom,rangeTo].every(b=>b.disabled))
+ pickNone.onclick();pickAll.onclick();pickRange(2,4)
+ assert.deepEqual(checked(),[true,false,true,false])
  await selected
  const selectedURL=link().href
  for(const t of ['a','v'])assert.deepEqual(await hashes(live.get(selectedURL),t),(await hashes(clips[1],t)).concat(await hashes(clips[0],t)))
  assert.equal(jobs[3],pending);assert.equal(renders,2)
- toggle(boxes()[0],false);assert.ok(!live.has(selectedURL));assert.equal(link(),undefined)
+ pickRange(3,4);assert.ok(!live.has(selectedURL));assert.equal(link(),undefined)
  assert.ok(!live.has(archiveURL));assert.equal(retrySelected(),undefined)
  assert.match(selectedButtons()[0].textContent,/MP4 1 •/)
  toggle(boxes()[2],false);assert.equal(selectedButtons().length,0)
@@ -114,7 +127,7 @@ async function hashes(blob,t){
  assert.ok(controls.some(c=>!c.hidden&&c.download==='Smart-Selected-2-of-2.zip'))
  modeSelect.value=0;modeSelect.onchange()
  assert.equal(selectedButtons().length,1)
- toggle(picker,false);assert.ok(combine.disabled);assert.equal(selectedButtons().length,0)
+ toggle(picker,false);assert.ok(rangeBar.hidden);assert.ok(combine.disabled);assert.equal(selectedButtons().length,0)
  jobs.splice(1,1)
  jobs.pop();const old=jobs[0].parts
  jobs[0].parts=[...old,...old];ctx.draw();assert.ok(combine.disabled)
@@ -124,5 +137,22 @@ async function hashes(blob,t){
  const archive=[...live.values()].find(x=>x.type==='application/zip')
  run('python3',['-c','import sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert not z.testzip() and len(z.namelist())==2 and z.namelist()[0].startswith("1-blue")'],{input:Buffer.from(await archive.arrayBuffer())})
  assert.equal(renders,2);assert.ok(link())
+ // A range near the end of a long queue must use list positions, including gaps.
+ for(let n=3;n<=50;n++){
+  const source=jobs[n%2]
+  jobs.push(n===48?pending:{...source,id:String(n),parts:[{...source.parts[0],name:n+'.mp4'}]})
+ }
+ toggle(picker,true);pickRange(46,50)
+ assert.equal(rangeTo.max,'50')
+ assert.deepEqual(checked().flatMap((chosen,i)=>chosen?[i+1]:[]),[46,47,49,50])
+ await selectedButtons()[0].onclick()
+ const subset=Buffer.from(await live.get(retrySelected().href).arrayBuffer())
+ run('python3',['-c','import sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert not z.testzip() and z.namelist()==["1-46.mp4","2-47.mp4","3-49.mp4","4-50.mp4"]'],{input:subset})
+ await combine.onclick()
+ for(const t of ['a','v']){
+  const a=await hashes(clips[1],t),b=await hashes(clips[0],t)
+  assert.deepEqual(await hashes(live.get(link().href),t),a.concat(b,b,a))
+ }
+ assert.equal(renders,2)
  console.log('Combined MP4: packet equality, order, stop, retry, incomplete queue, incompatible inputs, preserved ZIP passed')
 })().catch(e=>{console.error(e);process.exitCode=1})
