@@ -681,14 +681,25 @@
     if(!L.partnerLook||!L.humanMotion||!L.autoGesture||L.eyeAct===false)return;
     const line=activeLine(scene,t);
     if(!line?.castId||['manual','classic'].includes(line.gestureStyle))return;
-    const others=scene.layers.filter(o=>o.kind==='char'&&o!==L&&o.castId&&o.castId!==L.castId&&!o.hidden);
     const speaking=line.castId===L.castId;
     if(!speaking&&L.listen===false)return;
-    const other=speaking?(others.length===1?others[0]:null):others.find(o=>o.castId===line.castId);
-    if(!other||!isActive(other,t)||!other.keys?.length||!L.keys?.length)return;
+    // Several slices of a partner are still one actor. Do not infer a
+    // partner when multiple visible actors could be the intended target.
+    const others=scene.layers.filter(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&
+      (speaking||o.castId===line.castId)&&isActive(o,t));
+    if(others.length!==1||!others[0].keys?.length||!L.keys?.length)return;
+    const other=others[0];
     const dx=interpKeys(other.keys,t-other.start).x-interpKeys(L.keys,t-L.start).x;
     const dir=Math.sign(dx)*(L.flip?-1:1);
-    const start=Math.max(other.start,L.start),end=Math.min(other.start+other.dur,L.start+L.dur);
+    const own=motionParts(scene,L),target=motionParts(scene,other);
+    let lo=own.indexOf(L),hi=lo;
+    const follows=a=>a.partnerLook&&a.humanMotion&&a.autoGesture&&a.eyeAct!==false&&
+      (speaking||a.listen!==false);
+    while(lo>0&&follows(own[lo-1]))lo--;
+    while(hi+1<own.length&&follows(own[hi+1]))hi++;
+    const last=target.at(-1);
+    const start=Math.max(target[0].start,own[lo].start);
+    const end=Math.min(last.start+last.dur,own[hi].start+own[hi].dur);
     const paired=q=>q&&(q.castId===L.castId||q.castId===other.castId)&&
       (L.listen!==false||q.castId===L.castId)&&!['manual','classic'].includes(q.gestureStyle);
     const a=paired(activeLine(scene,line.start-.001))?start:Math.max(start,line.start);

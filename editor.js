@@ -872,7 +872,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <select data-arm-swing style="min-height:44px" ${L.locked?'disabled':''}>${options({0:'बंद',50:'हल्का',100:'सामान्य',135:'ज़्यादा'},String(L.armSwing??100))}</select></label>
         <small>हाथ में सामान या अपनी तय मुद्रा हो तो वह बनी रहेगी।</small>`:''}
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
-      ${premium&&L.humanMotion&&sc.layers.some(o=>o!==L&&o.kind==='char'&&o.castId&&!o.hidden)?`<label class="chk"><input type="checkbox" data-partner-look ${L.partnerLook?'checked':''} ${L.locked?'disabled':''}> बातचीत में साथी की ओर देखें</label><small>दो पात्रों के संवाद में पहले नज़र, फिर सिर मुड़ेगा। अपनी तय दिशा को प्राथमिकता मिलेगी।</small>`:''}
+      ${premium&&L.humanMotion&&sc.layers.some(o=>o.kind==='char'&&o.castId&&o.castId!==L.castId&&!o.hidden&&o.start<L.start+L.dur&&L.start<o.start+o.dur)?`<label class="chk"><input type="checkbox" data-partner-look ${L.partnerLook?'checked':''} ${L.locked?'disabled':''}> बातचीत में साथी की ओर देखें</label><small>पहले नज़र, फिर सिर मुड़ेगा। जुड़े हुए कट पर भी नज़र साथी पर रहेगी। अपनी तय दिशा को प्राथमिकता मिलेगी।</small>`:''}
       ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
