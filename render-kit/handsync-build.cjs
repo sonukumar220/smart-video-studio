@@ -21,6 +21,7 @@ LINES.forEach((L, i) => {
 ch.forEach(c => c.cues.sort((a, b) => a[0] - b[0]));
 scene.chars = ch; scene.holds = [{ kind: 'lota', char: 0, hand: 'R', t0: 0, t1: 9.5 }, { kind: 'lota', char: 1, hand: 'L', t0: 9.5, t1: 99 }];
 ch[1].keys = { uarmL: [{ t: 9.0, rot: 0 }, { t: 10.2, rot: -22 }], larmL: [{ t: 9.0, rot: 0 }, { t: 10.2, rot: -50 }] }; // after taking the lota the arm comes in, holding it at the chest
+ch[0].keys = { uarmR: [{ t: 0, rot: 0 }, { t: 1.2, rot: -12 }, { t: 8.0, rot: -12 }, { t: 9.4, rot: -32 }], larmR: [{ t: 0, rot: 0 }, { t: 1.2, rot: -20 }, { t: 8.0, rot: -20 }, { t: 9.4, rot: -10 }] }; // ramu lifts the lota to his chest, then offers it
 scene.audio = 'audio.m4a';
 fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify(scene));
 const args = ['-y', '-loglevel', 'error']; inputs.forEach(f => args.push('-i', f));

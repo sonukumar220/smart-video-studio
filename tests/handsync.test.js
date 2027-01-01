@@ -15,3 +15,4 @@ let prev = at(0.5).mouth, step = 0; for (let t = 0.51; t < 1.5; t += 0.01) { con
 ok(step < 0.3, 'mouth eases between shapes');
 ok(B.heldAt([{ char: 1, t0: 2, t1: 4 }], 1, 3).length === 1 && B.heldAt([{ char: 1, t0: 2, t1: 4 }], 0, 3).length === 0 && B.heldAt([{ char: 1, t0: 2, t1: 4 }], 1, 4).length === 0, 'hold windows (hand-over)');
 console.log('handsync ok', n);
+{ const s = require('fs').readFileSync(__dirname + '/../render-kit/handsync-build.cjs', 'utf8'); assert(/ch\[0\]\.keys = \{ uarmR/.test(s), 'giver arm keys'); console.log('giver arm ok'); }
