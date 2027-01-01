@@ -14,6 +14,15 @@
   })
   if(rows.length<2)throw Error('कम से कम दो भाग चुनें।')
   rows.sort((a,b)=>a.number-b.number)
+  // Batch ZIP entry numbers are global, chapter numbers restart per project.
+  // Only accept a changing prefix with a common Studio ID, title and offset.
+  if(rows.some(row=>row.series!==rows[0].series)){
+   const batch=rows.map(row=>/^file:(\d+)-([a-z0-9]{10}-.+)$/i.exec(row.series))
+   if(batch.every((m,i)=>m&&m[2]===batch[0][2]&&Number.isSafeInteger(+m[1])&&
+      +m[1]>=rows[i].number&&+m[1]-rows[i].number===+batch[0][1]-rows[0].number)){
+    for(const row of rows)row.series='zip:'+batch[0][2]
+   }
+  }
   for(const [i,row] of rows.entries()){
    if(row.series!==rows[0].series)throw Error('फ़ाइलों के नाम अलग हैं। एक ही फ़िल्म के भाग चुनें।')
    if(row.number===rows[i-1]?.number)throw Error('भाग '+row.number+' दो बार चुना गया।')
@@ -48,30 +57,49 @@
  const [start,stop,clear]=panel.querySelectorAll('button'),download=panel.querySelector('a')
  const count=panel.querySelector('input[inputmode=numeric]')
  count.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
- let active=null,url=null
+ const chosen=[]
+ let active=null,url=null,removeButtons=[]
+ function showParts(rows){
+  removeButtons=[]
+  for(const file of rows){
+   const li=document.createElement('li'),remove=document.createElement('button')
+   li.textContent=file.name
+   remove.type='button'
+   remove.textContent='हटाएँ'
+   remove.style.minHeight='44px'
+   remove.setAttribute('aria-label',file.name+' हटाएँ')
+   remove.onclick=()=>{
+    if(active)return
+    const at=chosen.indexOf(file)
+    if(at>=0)chosen.splice(at,1)
+    changed()
+   }
+   li.append(remove)
+   removeButtons.push(remove)
+   order.append(li)
+  }
+ }
  const tell=text=>note.textContent=text
  function refresh(){
   if(active)return
   order.replaceChildren()
+  removeButtons=[]
   start.disabled=true
-  clear.disabled=!url&&!input.files.length&&!count.value
-  if(!input.files.length){tell('');return}
+  clear.disabled=!url&&!chosen.length&&!count.value
+  if(!chosen.length){tell('');return}
   try{
-   const rows=orderedParts(input.files)
-   for(const file of rows){
-    const li=document.createElement('li')
-    li.textContent=file.name
-    order.append(li)
-   }
+   const rows=orderedParts(chosen)
+   showParts(rows)
    if(!/^[0-9]+$/.test(count.value)||!Number.isSafeInteger(+count.value)||+count.value<2)
     throw Error(rows.length+' भाग चुने। मूल फ़िल्म के कुल भाग भरें ताकि आखिरी भाग न छूटे।')
    orderedParts(rows,+count.value)
    start.disabled=false
    tell(rows.length+' भाग मिले। फ़िल्म और क्रम जाँच लें।')
-  }catch(e){tell(e.message)}
+  }catch(e){if(!removeButtons.length)showParts(chosen);tell(e.message)}
  }
  clear.onclick=()=>{
   if(active)return
+  chosen.length=0
   input.value=count.value=''
   if(url)URL.revokeObjectURL(url)
   url=null;download.hidden=true;download.removeAttribute('href')
@@ -84,7 +112,8 @@
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   stop.hidden=stop.disabled=false
   try{
-   const result=await assembleFiles(input.files,ctl.signal,tell,SVSJoin,MovieTools,+count.value)
+   for(const button of removeButtons)button.disabled=true
+   const result=await assembleFiles(chosen.slice(),ctl.signal,tell,SVSJoin,MovieTools,+count.value)
    ctl.signal.throwIfAborted()
    const replacement=URL.createObjectURL(result.blob)
    if(url)URL.revokeObjectURL(url)
@@ -96,6 +125,7 @@
    tell((ctl.signal.aborted?'जोड़ना रोका।':e.message||'भाग नहीं जुड़े।')+' मूल भाग सुरक्षित हैं। फिर प्रयास करें।')
   }finally{
    active=null;stop.hidden=true
+   for(const button of removeButtons)button.disabled=false
    input.disabled=count.disabled=start.disabled=clear.disabled=false
   }
  }
@@ -104,6 +134,12 @@
   if(url&&!active)download.textContent='पिछली जुड़ी MP4 डाउनलोड करें'
   refresh()
  }
- input.onchange=count.oninput=changed
+ input.onchange=()=>{
+  if(active||!input.files.length)return
+  for(const file of input.files)chosen.push(file)
+  input.value=''
+  changed()
+ }
+ count.oninput=changed
  refresh()
 })()
