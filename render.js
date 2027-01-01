@@ -1868,6 +1868,11 @@
       // Fit from the current pose every time, including after a split or seek.
       // Do not lead the next speaker or leave early on a trailing syllable.
       const line=activeLine(scene,t),reaction=reactionAt(scene,t);
+      // Store a framing override with the line so it follows timeline edits.
+      // A deliberate listener cut retains priority and the scene's framing.
+      const override=reaction?.cut ? null : line?.dialogueShot;
+      if(override==='wide')return null;
+      const shot=['face','bust','hands'].includes(override)?override:cm.speechShot;
       const actor=reaction?.cut ? reaction.target : line?.castId&&scene.layers.find(l=>
         l.kind==='char'&&l.castId===line.castId&&isActive(l,t)&&l.keys?.length);
       if(actor?.keys?.length&&W>0&&H>0){
@@ -1875,8 +1880,8 @@
         if([x,y,s].every(Number.isFinite)&&s>0){
           // Dimensions are fractions of actor height. Allow more horizontal
           // room on vertical canvases when a gesture is important.
-          const hands=cm.speechShot==='hands';
-          const bust=cm.speechShot==='bust';
+          const hands=shot==='hands';
+          const bust=shot==='bust';
           const size=hands ? .85 : bust ? 1.08 : 1.45;
           const span=hands ? 1.12 : bust ? .52 : .38;
           z=clamp(Math.min(size,.94*W/(H*span))/s,1,4.5);

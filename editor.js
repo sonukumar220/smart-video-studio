@@ -2573,6 +2573,25 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     search.oninput=reset;cat.onchange=reset;refresh();
   }
 
+  const lineShots={face:'चेहरा और होंठ',bust:'चेहरा और कंधे',hands:'हाथों के लिए ज़्यादा जगह',wide:'पूरा सीन'};
+  function lineShotPanel(sc){
+    const current=R.activeLine(sc,t);
+    const choices=(sc.lines||[]).map((line,i)=>{
+      if(!line.castId||!(line.dur>0))return '';
+      const who=castOf(line)?.name||'पात्र';
+      const text=String(line.text||'').slice(0,64);
+      return `<option value="${i}" ${line===current?'selected':''}>${i+1} · ${esc(who)} · ${esc(text)}</option>`;
+    }).join('');
+    if(!choices)return '<small>अलग फ़्रेम के लिए किसी पात्र का संवाद जोड़ें।</small>';
+    return `<div class="box" style="min-width:0">
+      <label>संवाद चुनें<select data-shot-line style="min-height:44px;width:100%;min-width:0">${choices}</select></label>
+      <label>सिर्फ़ इस संवाद का फ़्रेम<select data-line-shot style="min-height:44px;width:100%">
+        <option value="">सीन की सेटिंग</option>
+        ${Object.entries(lineShots).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}
+      </select></label>
+      <small>दूसरे संवादों को बदले बिना फ़्रेम चुनें। सुनने वाले पर कट के समय सीन की सेटिंग लागू होगी।</small>
+    </div>`;
+  }
   function panel(name, keep) {
     cancelReview?.();
     if (['collection','director','motion'].includes(name) && playing) stop();
@@ -2678,7 +2697,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           <option value="face">चेहरा और होंठ</option>
           <option value="bust" ${sc.cam.speechShot==='bust'?'selected':''}>चेहरा और कंधे</option>
           <option value="hands" ${sc.cam.speechShot==='hands'?'selected':''}>हाथों के लिए ज़्यादा जगह</option>
-        </select></label><small>बोलने वाले का फ़्रेम अपने आप बदलेगा। सुनने वाले पर कट चुना है तो उसकी प्रतिक्रिया भी दिखेगी। संवाद के बाहर पूरा सीन दिखेगा।</small>`:`
+        </select></label><small>बोलने वाले का फ़्रेम अपने आप बदलेगा। सुनने वाले पर कट चुना है तो उसकी प्रतिक्रिया भी दिखेगी। संवाद के बाहर पूरा सीन दिखेगा।</small>${lineShotPanel(sc)}`:`
         <label>ज़ूम ${(sc.cam?.zoom || 1.3).toFixed(2)}× <input type="range" min="1.05" max="2.5" step="0.05" data-camz value="${sc.cam?.zoom || 1.3}"></label>
         <label>📳 झटका ${(+sc.cam?.shake || 0).toFixed(1)} <input type="range" min="0" max="1" step="0.1" data-cams ${sc.cam?.mode==='ensemble'?'disabled':''} value="${+sc.cam?.shake || 0}"></label>`}
         <label>🎞️ इस सीन में आने का ट्रांज़िशन<select data-tr>${Object.entries(R.TRANS).map(([k, v]) => `<option value="${k}" ${(sc.trans?.type || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -3471,6 +3490,28 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     // scene settings
     on('[data-cam]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { zoom: 1.3 }), mode: n.value }; changed(); panel('scene',true); });
     on('[data-speech-shot]', 'onchange', n => { before(); sc.cam.speechShot=n.value; changed(); });
+    const shotLine=el.querySelector('[data-shot-line]'),lineShot=el.querySelector('[data-line-shot]');
+    if(shotLine&&lineShot){
+      const selected=()=>sc.lines[Number(shotLine.value)];
+      const refresh=()=>{
+        const key=selected()?.dialogueShot;
+        lineShot.value=Object.hasOwn(lineShots,key)?key:'';
+      };
+      const preview=line=>{
+        if(playing)stop();
+        seek(line.start+Math.min(.32,line.dur*.35));
+      };
+      refresh();
+      shotLine.onchange=()=>{refresh();if(selected())preview(selected())};
+      lineShot.onchange=()=>{
+        const line=selected(),key=lineShot.value;
+        if(!line||sc!==scene()||sc.cam?.mode!=='speechClose'||(key&&!Object.hasOwn(lineShots,key)))return;
+        before();
+        if(key)line.dialogueShot=key;
+        else delete line.dialogueShot;
+        preview(line);changed();
+      };
+    }
     on('[data-frame-props]', 'onchange', n => { before(); sc.cam.frameProps=n.checked; changed(); });
     on('[data-follow-target]','onchange',n=>{before();sc.cam.target=n.value;changed()});
     on('[data-camz]', 'onchange', n => { before(); sc.cam = { ...(sc.cam || { mode: 'in' }), zoom: +n.value }; changed(); panel('scene', true); });
