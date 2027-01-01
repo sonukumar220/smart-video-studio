@@ -179,7 +179,7 @@ const SVSJoin = (() => {
             return {gap,ok:false,reason:'अंत में '+missing.toFixed(2)+' सेकंड कम हैं'}
           }
         }
-        return {gap,ok:gap<.35}
+        return {gap,ok:gap<.35,duration:Math.max(...seconds),hasAudio:[...trks.values()].some(t=>t.kind==='soun')}
       }
       requirePart(gap<.35,'भाग '+(j+1)+' में ऑडियो और वीडियो के समय में अंतर है')
       base+=Math.max(...seconds)
