@@ -152,9 +152,14 @@ function footfall(m,st,id){
   const hip=pivot(m,'Thigh'+s),knee=pivot(m,'Shin'+s),foot=pivot(m,'Foot'+s);
   const a=hip[1]-knee[1],b=knee[1]-foot[1];
   const swing=d===step.side*lead;
-  const travel=unit*(swing?step.reach:step.stance);
+  // Bring the lifted foot toward the centre line, preserving both landings.
+  // Keep side steps and keyed legs on their existing trajectories.
+  const inward=swing&&path.narrowSwing===true&&!path.lateral
+    ? step.arc*step.amount : 0;
+  const reach=step.reach+(step.stance-step.reach)*.2*inward*(1-step.arc);
+  const travel=unit*(swing?reach:step.stance);
   const z=travel*forward;
-  const dx=travel*step.sign*cross,restX=foot[0]-hip[0];
+  const dx=travel*step.sign*cross-d*2.25*unit*inward,restX=foot[0]-hip[0];
   const extra=dx*(2*restX+dx);
   // Ease into toe-off, cross neutral in mid-swing and lead with the heel.
   const u=step.u,early=u<.52;

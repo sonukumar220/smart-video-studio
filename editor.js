@@ -891,7 +891,9 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       ${['sheru_v1','tara_v1','moti_v1','kesar_v1'].includes(getSpec(L)?.preset)||getSpec(L)?.acc?.premium3dId?`<label>चलते समय कदम<select data-step-style style="min-height:44px">${options({classic:'पुरानी चाल',short:'छोटे',normal:'सामान्य',long:'लंबे'},L.stepStyle||'classic')}</select></label>
       ${getSpec(L)?.acc?.premium3dId&&L.humanMotion&&L.stepSync&&L.stepStyle?`<label>खाली हाथ का झूलना
         <select data-arm-swing style="min-height:44px" ${L.locked?'disabled':''}>${options({0:'बंद',50:'हल्का',100:'सामान्य',135:'ज़्यादा'},String(L.armSwing??100))}</select></label>
-        <small>हाथ में सामान या अपनी तय मुद्रा हो तो वह बनी रहेगी।</small>`:''}
+        <small>हाथ में सामान या अपनी तय मुद्रा हो तो वह बनी रहेगी।</small>
+        <label class="chk" style="min-height:44px"><input type="checkbox" data-narrow-swing ${L.narrowSwing===true?'checked':''} ${L.locked?'disabled':''}> चलते समय उठे पैर को थोड़ा अंदर लाएँ</label>
+        <small>सीधे चलते समय पैर शरीर के बीच की ओर आएगा। बगल के कदम और हाथ से तय पैर की मुद्रा बनी रहेगी।</small>`:''}
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
       ${premium&&L.humanMotion?conversationControls(sc,L):''}
       ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
@@ -1951,7 +1953,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     if(pace)pace.onchange=e=>dirty(()=>{
       if(e.target.value==='classic')delete L.stepStyle;
       else {L.stepStyle=e.target.value;L.stepSync=true}
-    });
+    },true);
+    const narrow=get('[data-narrow-swing]');
+    if(narrow)narrow.onchange=()=>{
+      if(L.locked)return;
+      const checked=narrow.checked;
+      dirty(()=>{if(checked)L.narrowSwing=true;else delete L.narrowSwing},false);
+    };
     const armSwing=get('[data-arm-swing]');
     if(armSwing)armSwing.onchange=()=>{
       if(L.locked||![0,50,100,135].includes(+armSwing.value))return;

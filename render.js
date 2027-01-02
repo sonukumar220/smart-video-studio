@@ -133,7 +133,7 @@
       if(a===parts[j])
         keys.push({t:offset+a.dur,...interpKeys(a.keys,a.dur)});
     }
-    return {...first,keys,cues,armSwing:L.armSwing,dur:parts[j].start+parts[j].dur-first.start};
+    return {...first,keys,cues,armSwing:L.armSwing,narrowSwing:L.narrowSwing,dur:parts[j].start+parts[j].dur-first.start};
   }
 
   // 🧺 Follow prop: L.follow = {layer:<char layer id>, dx, dy} pins the prop
@@ -261,6 +261,8 @@
           const backward=m.dir*facing*(L.flip?-1:1)<0;
           out.placement={style:L.stepStyle,total:m.length,at:clamp(path.distance-m.origin,0,m.length),
             projection:Math.max(.55,Math.abs(facing)),backward};
+          if(L.humanMotion&&spec.acc?.premium3dId&&L.narrowSwing===true)
+            out.placement.narrowSwing=true;
           if(L.humanMotion&&spec.acc?.premium3dId&&Number.isFinite(L.armSwing))
             out.placement.armSwing=clamp(L.armSwing,0,135)/100;
           if(L.humanMotion&&spec.acc?.premium3dId&&m.dir&&!L.spin&&L.yawTo==null&&
