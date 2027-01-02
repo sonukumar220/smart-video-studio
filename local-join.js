@@ -77,14 +77,33 @@
  }
  // Only the uncompressed UTF-8 layout produced by downloadZip is supported.
  // Never unpack paths or buffer the entire archive, including on Android.
- async function readStudioZip(zip,signal,tell){
+ // A checkpoint belongs to one immutable File reference in one pending selection.
+ // Picking a replacement, even with the same name and size, starts fresh.
+ async function readStudioZip(zip,signal,tell,checkpoint={}){
+  if(checkpoint.file!==zip){
+   Object.assign(checkpoint,{file:zip,entries:[],cursor:null,offset:0,scanned:0,sum:-1})
+  }
   const check=ok=>{if(!ok)throw Error('ZIP अधूरी या असंगत है। स्टूडियो की मूल ZIP चुनें।')}
   const read=async(at,size)=>{
    signal.throwIfAborted()
    check(at>=0&&at+size<=zip.size)
-   const data=await zip.slice(at,at+size).arrayBuffer()
+   // An Android file provider may stall. Release the panel on cancellation
+   // even if the underlying read cannot be interrupted.
+   let cancel,data
+   try{
+    const stopped=new Promise((_,reject)=>{
+     cancel=()=>reject(signal.reason)
+     signal.addEventListener('abort',cancel,{once:true})
+    })
+    data=await Promise.race([zip.slice(at,at+size).arrayBuffer(),stopped])
+    if(data.byteLength!==size)throw Error('ZIP का हिस्सा अधूरा पढ़ा गया।')
+   }catch(e){
+    signal.throwIfAborted()
+    const error=Error('ZIP पढ़ना रुक गया।')
+    error.retryRead=true
+    throw error
+   }finally{signal.removeEventListener('abort',cancel)}
    signal.throwIfAborted()
-   check(data.byteLength===size)
    return new DataView(data)
   }
   const u16=(v,p)=>v.getUint16(p,true),u32=(v,p)=>v.getUint32(p,true)
@@ -92,13 +111,13 @@
   check(u32(end,0)===0x06054b50&&!u32(end,4)&&!u16(end,20))
   const count=u16(end,10),offset=u32(end,16)
   check(count>0&&count<65535&&count===u16(end,8)&&offset+u32(end,12)===zip.size-22)
-  const entries=[],table=Uint32Array.from({length:256},(_,v)=>{
+  const entries=checkpoint.entries,table=Uint32Array.from({length:256},(_,v)=>{
    for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0)
    return v
   })
-  let cursor=offset,expected=0
+  let cursor=checkpoint.cursor??offset,expected=checkpoint.offset
   const decoder=new TextDecoder('utf-8',{fatal:true})
-  for(let i=0;i<count;i++){
+  for(let i=entries.length;i<count;i++){
    const dir=await read(cursor,46)
    const length=u16(dir,28),size=u32(dir,24),crc=u32(dir,16)
    check(u32(dir,0)===0x02014b50&&u16(dir,8)===2048&&u16(dir,10)===0)
@@ -114,12 +133,14 @@
    let name
    try{name=decoder.decode(bytes)}catch{throw Error('ZIP में फ़ाइल का नाम सही नहीं है।')}
    check(/^\d+-[^/\\\x00-\x1f]+\.mp4$/i.test(name))
-   let sum=-1
-   for(let j=0;j<size;j+=1048576){
+   let sum=checkpoint.sum
+   for(let j=checkpoint.scanned;j<size;j+=1048576){
     tell('ZIP जाँच • '+(i+1)+' / '+count+' • '+Math.floor(100*(data+j)/offset)+'%')
     const block=await read(data+j,Math.min(1048576,size-j))
     const chunk=new Uint8Array(block.buffer)
     for(let h=0;h<chunk.length;h++)sum=table[(sum^chunk[h])&255]^(sum>>>8)
+    checkpoint.sum=sum
+    checkpoint.scanned=j+chunk.length
    }
    if((~sum>>>0)!==crc)throw Error('ZIP में '+name+' की CRC जाँच विफल हुई। दोबारा डाउनलोड करें।')
    const part=zip.slice(data,data+size,'video/mp4')
@@ -127,6 +148,7 @@
    entries.push(part)
    cursor+=46+length
    expected=data+size
+   Object.assign(checkpoint,{cursor,offset:expected,scanned:0,sum:-1})
   }
   check(cursor===zip.size-22&&expected===offset)
   return entries
@@ -135,10 +157,16 @@
  const panel=document.getElementById('local-join')
  if(!panel)return
  const input=panel.querySelector('input[type=file]'),order=panel.querySelector('ol'),note=panel.querySelector('[role=status]')
- const [start,stop,clear]=panel.querySelectorAll('button'),download=panel.querySelector('a')
+ const [start,stop,clear,resume]=panel.querySelectorAll('button'),download=panel.querySelector('a')
  const count=panel.querySelector('input[inputmode=numeric]')
  count.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
  const chosen=[]
+ let paused=null
+ function setPaused(batch){
+  paused=batch
+  if(resume)resume.hidden=!batch
+ }
+ setPaused(null)
  const picker=panel.querySelector('select')
  const downloads=new Map(),totals=new Map()
  let active=null,removeButtons=[],selected=[],filter='',key=''
@@ -223,7 +251,7 @@
   removeButtons=[]
   start.disabled=true
   const mixed=refreshPicker()
-  clear.disabled=!downloads.size&&!chosen.length&&!count.value
+  clear.disabled=!paused&&!downloads.size&&!chosen.length&&!count.value
   if(mixed){showParts(chosen);tell('ऊपर सूची से एक फ़िल्म चुनें। बाकी फ़ाइलें सुरक्षित रहेंगी।');return}
   if(!selected.length){tell('');return}
   try{
@@ -237,6 +265,7 @@
  }
  clear.onclick=()=>{
   if(active)return
+  setPaused(null)
   chosen.length=0
   input.value=count.value=''
   for(const saved of downloads.values())URL.revokeObjectURL(saved.url)
@@ -248,6 +277,7 @@
   if(active||start.disabled||totalParts()==null)return
   const ctl=active=new AbortController()
   if(picker)picker.disabled=true
+  if(resume)resume.disabled=true
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   stop.hidden=stop.disabled=false
   try{
@@ -266,6 +296,7 @@
    tell((ctl.signal.aborted?'जोड़ना रोका।':e.message||'भाग नहीं जुड़े।')+' मूल भाग सुरक्षित हैं। फिर प्रयास करें।')
   }finally{
    active=null;stop.hidden=true
+   if(resume)resume.disabled=false
    for(const button of removeButtons)button.disabled=false
    input.disabled=count.disabled=start.disabled=clear.disabled=false
    refreshPicker()
@@ -276,40 +307,54 @@
   if(!active&&downloads.has(key))downloads.get(key).text='पिछली जुड़ी MP4 डाउनलोड करें'
   refresh()
  }
- input.onchange=async()=>{
-  if(active||!input.files.length)return
-  const picks=Array.from(input.files)
-  input.value=''
-  const archive=f=>/\.zip$/i.test(f.name)
-  if(!picks.some(archive)){
-   for(const file of picks)chosen.push(file)
-   changed()
-   return
-  }
+ const archive=f=>/\.zip$/i.test(f.name)
+ async function importBatch(batch){
   const ctl=active=new AbortController()
+  setPaused(null)
   stop.hidden=stop.disabled=false
   if(picker)picker.disabled=true
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   for(const button of removeButtons)button.disabled=true
-  const pending=[]
+  const {picks,pending}=batch
   let error=''
   try{
-   for(const file of picks){
+   while(batch.index<picks.length){
     ctl.signal.throwIfAborted()
+    const file=picks[batch.index]
     if(archive(file)){
-     const parts=await readStudioZip(file,ctl.signal,tell)
+     const prefix=picks.length>1?'फ़ाइल '+(batch.index+1)+' / '+picks.length+' • ':''
+     const parts=await readStudioZip(file,ctl.signal,text=>tell(prefix+text),batch.checkpoint)
      for(const part of parts)pending.push(part)
+     batch.checkpoint={}
     }else pending.push(file)
+    batch.index++
    }
    ctl.signal.throwIfAborted()
+   // Commit all parts together, only after the last archive passes its CRC.
    for(const part of pending)chosen.push(part)
   }catch(e){
    error=(ctl.signal.aborted?'ZIP जाँच रोकी।':e.message||'ZIP नहीं खुली।')+' पिछला चयन सुरक्षित है।'
+   if(resume&&(ctl.signal.aborted||e.retryRead)){
+    setPaused(batch)
+    const done=pending.length+(batch.checkpoint.entries?.length||0)
+    const mb=Math.floor((batch.checkpoint.scanned||0)/1048576)
+    error+=' '+done+' फ़ाइलें पूरी।'+(mb?' अगले भाग के '+mb+' MiB पढ़े।':'')+' इसी टैब में “ZIP जाँच जारी रखें” दबाएँ।'
+   }
   }finally{
    active=null;stop.hidden=true
    input.disabled=count.disabled=false
    if(error){refresh();tell(error)}else changed()
   }
+ }
+ if(resume)resume.onclick=()=>{if(!active&&paused)return importBatch(paused)}
+ input.onchange=async()=>{
+  if(active||!input.files.length)return
+  const picks=Array.from(input.files)
+  input.value=''
+  setPaused(null)
+  if(picks.some(archive))return importBatch({picks,pending:[],index:0,checkpoint:{}})
+  for(const file of picks)chosen.push(file)
+  changed()
  }
  count.oninput=()=>{totals.set(key,count.value);changed()}
  refresh()
