@@ -1264,7 +1264,25 @@
     }
     return {grips,gripReach:Object.keys(reach).length?reach:undefined};
   }
+  // Sample the same recorded line on either side of this frame. This stays
+  // deterministic across seeks, chunk boundaries and timeline splits.
   function smoothMouth(scene,L,t,ts,art) {
+    const pose=mouthAt(scene,L,t,ts,art);
+    const line=ts.line;
+    if(L.steadyJaw!==true||L.smoothLip===false||ts.manual||!ts.talking||
+       !line?.audioId||!line.lip?.length||!(pose[0]>.09)||L.joints?.jaw?.length)return pose;
+    const neighbour=u=>{
+      const state=talkState(scene,L,u);
+      if(state.line!==line)return 0;
+      // The key itself stays exact. Its influence on the approach is bounded.
+      return Math.min(.6,mouthAt(scene,L,u,state)[0]);
+    };
+    const value=pose[0],mean=(neighbour(t-.04)+neighbour(t+.04))*.5;
+    // Preserve the opening of short vowels and never lift a closing lip.
+    const correction=clamp((mean-value)*.48,-Math.min(.095,.22*value),0);
+    return correction<0?[value+correction,pose[1],pose[2]]:pose;
+  }
+  function mouthAt(scene,L,t,ts,art) {
     if(art)art.teeth=0;
     const kit=PUP().KIT.MOUTH, rest=kit.X;
     if(!ts.talking)return rest;

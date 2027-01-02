@@ -957,6 +957,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label class="chk"><input type="checkbox" data-fine-lip ${L.fineLip!==false?'checked':''}> आवाज़ की तीव्रता से होंठ मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> प, ब, म और अंतिम फ़ का समय आवाज़ से मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-soft-lips ${L.softLips!==false?'checked':''}> शब्द के साथ होंठ धीरे खोलें और बंद करें</label>
+      <label class="chk"><input type="checkbox" data-steady-jaw ${L.steadyJaw===true?'checked':''}> बोलते समय जबड़े के झटके घटाएँ</label>
+      <small>${L.smoothLip===false?'पहले “होंठों की सहज चाल” चालू करें।':L.joints?.jaw?.length?'जबड़े की अपनी सेटिंग को प्राथमिकता मिलेगी।':'रिकॉर्ड किए गए संवाद के लिए। हाथ से तय की गई मुद्राएँ बनी रहेंगी।'}</small>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
@@ -1887,6 +1889,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     },false);
     all('[data-nudge]').forEach(b=>b.onclick=()=>jump(R.clamp(local()+Number(b.dataset.nudge),0,Math.max(0,L.dur-.001))));
     get('[data-lip-hold]').disabled=!!L.locked;
+    const steady=get('[data-steady-jaw]');
+    steady.disabled=!!L.locked||L.smoothLip===false;
+    steady.onchange=()=>{
+      if(L.locked||L.smoothLip===false)return;
+      dirty(()=>{
+        if(steady.checked)L.steadyJaw=true;
+        else delete L.steadyJaw;
+      },false);
+    };
     get('[data-soft-lips]').disabled=!!L.locked;
     get('[data-soft-lips]').onchange=e=>{
       if(L.locked)return;
