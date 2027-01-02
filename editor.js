@@ -959,7 +959,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label class="chk"><input type="checkbox" data-soft-lips ${L.softLips!==false?'checked':''}> शब्द के साथ होंठ धीरे खोलें और बंद करें</label>
       <label class="chk"><input type="checkbox" data-steady-jaw ${L.steadyJaw===true?'checked':''}> बोलते समय जबड़े के झटके घटाएँ</label>
       <label class="chk"><input type="checkbox" data-clear-vowels ${L.clearVowels===true?'checked':''}> हल्के स्वरों पर होंठ थोड़ा और खोलें</label>
-      <small>${L.smoothLip===false?'पहले “होंठों की सहज चाल” चालू करें।':L.joints?.jaw?.length?'जबड़े की अपनी सेटिंग को प्राथमिकता मिलेगी।':L.steadyJaw!==true?'हल्के स्वरों के लिए पहले जबड़े के झटके घटाने का विकल्प चालू करें।':'रिकॉर्ड किए गए संवाद के लिए। हाथ से तय की गई मुद्राएँ बनी रहेंगी।'}</small>
+      <small>${L.smoothLip===false?'पहले “होंठों की सहज चाल” चालू करें।':L.joints?.jaw?.length?'जबड़े की अपनी सेटिंग को प्राथमिकता मिलेगी।':L.steadyJaw!==true?'हल्के स्वरों के लिए पहले जबड़े के झटके घटाने का विकल्प चालू करें।':L.clearVowels===true?'विराम के बाद स्वर की हल्की हरकत उभरेगी। समय तय होने पर ‘म’ से शुरू शब्दों में यह असर धीरे बढ़ेगा। हाथ से तय मुद्राएँ बनी रहेंगी।':'रिकॉर्ड किए गए संवाद के लिए। हाथ से तय की गई मुद्राएँ बनी रहेंगी।'}</small>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}

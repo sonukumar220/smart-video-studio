@@ -1277,7 +1277,8 @@
       // The key itself stays exact. Its influence on the approach is bounded.
       return Math.min(.6,mouthAt(scene,L,u,state)[0]);
     };
-    const value=pose[0],mean=(neighbour(t-.04)+neighbour(t+.04))*.5;
+    const before=neighbour(t-.04),after=neighbour(t+.04);
+    const value=pose[0],mean=(before+after)*.5;
     // Preserve the opening of short vowels and never lift a closing lip.
     const correction=clamp((mean-value)*.48,-Math.min(.095,.22*value),0);
     let opening=value+correction;
@@ -1287,7 +1288,19 @@
       const x=clamp(Math.min((opening-.11)/.105,(.4-opening)/.15),0,1);
       const near=(neighbour(t-1/60)+neighbour(t+1/60))*.5;
       const lift=.036*clamp(mean/.125,0,1)+.35*(near-value)+.15*(mean-opening);
-      opening+=x*x*(3-2*x)*clamp(lift,0,.05);
+      // Recover a weak release only once the mouth has begun to open.
+      // A closing lip or an isolated peak cannot trigger this ramp.
+      const rise=clamp((after-value)/.10,0,1)*clamp(1-before/.10,0,1);
+      const start=clamp((opening-.11)/.055,0,1);
+      const rested=opening<.25&&rise>0&&neighbour(t-.08)<.04&&neighbour(t-.12)<.04;
+      const release=rested ? .036*clamp((.25-opening)/.04,0,1)*rise*start*start*(3-2*start) : 0;
+      // A voiced म at word onset can be loud while the lips still meet.
+      // Fade the optional boost in after the seal, in the line's own clock.
+      const at=t-line.start-(+L.lipOffset||0)/1000;
+      const word=L.hindiLip!==false&&L.alignClosures!==false&&L.fineLip!==false&&
+        line.lipDetail?.id===line.audioId&&wordTrack(line)?.find(w=>at>=w.t&&at<w.t+Math.min(.08,w.d));
+      const fade=word&&/^म/.test(word.w) ? clamp(((at-word.t)/Math.min(.08,word.d)-.5)*2,0,1) : 1;
+      opening+=fade*fade*(3-2*fade)*Math.max(release,x*x*(3-2*x)*clamp(lift,0,.05));
     }
     return opening!==value?[opening,pose[1],pose[2]]:pose;
   }
