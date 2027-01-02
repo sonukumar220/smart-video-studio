@@ -58,20 +58,45 @@
   if(rows.length<2)throw Error('कम से कम दो भाग चुनें।')
   return rows.map(r=>r.file)
  }
- async function assembleFiles(files,signal,tell,probe,movie,expected){
+ // A phone's file provider can stop responding inside arrayBuffer().
+ // Stop waiting without letting a late read update this or the next job.
+ async function interruptible(signal,run){
+  signal.throwIfAborted()
+  let cancel
+  const stopped=new Promise((_,reject)=>{
+   cancel=()=>reject(signal.reason)
+   signal.addEventListener('abort',cancel,{once:true})
+  })
+  try{
+   const value=await Promise.race([stopped,Promise.resolve().then(()=>{
+    signal.throwIfAborted()
+    return run()
+   })])
+   signal.throwIfAborted()
+   return value
+  }finally{signal.removeEventListener('abort',cancel)}
+ }
+ async function assembleFiles(files,signal,tell,probe,movie,expected,verified=new WeakMap()){
   const parts=orderedParts(files,expected)
   let total=0,audio=false
   for(const [i,file] of parts.entries()){
    signal.throwIfAborted()
-   tell('भाग जाँच रहे हैं • '+(i+1)+' / '+parts.length)
-   const info=await probe.timing(file,signal)
+   // Only reuse successful timing results for the exact immutable File/Blob.
+   // Order, compatibility, the actual join and final playback checks always run.
+   let info=verified.get(file)
+   if(!info){
+    tell('भाग जाँच रहे हैं • '+(i+1)+' / '+parts.length)
+    info=await interruptible(signal,()=>probe.timing(file,signal))
+   }
    signal.throwIfAborted()
    if(!info?.ok||!(info.duration>0))throw Error('भाग '+(i+1)+' • '+(info?.reason||
     (info?.gap>=.35?'आवाज़ और वीडियो की अवधि अलग है।':'स्टूडियो का सही खंडित MP4 चुनें।')))
+   verified.set(file,info)
    total+=info.duration
    audio=audio||info.hasAudio
   }
-  const result=await movie.joinChecked(parts,total,audio,signal,()=>signal.aborted,tell,movie.pictureCheck)
+  const progress=text=>{if(!signal.aborted)tell(text)}
+  const result=await interruptible(signal,()=>movie.joinChecked(parts,total,audio,signal,()=>signal.aborted,progress,movie.pictureCheck))
   signal.throwIfAborted()
   return result
  }
@@ -161,6 +186,7 @@
  const count=panel.querySelector('input[inputmode=numeric]')
  count.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
  const chosen=[]
+ let verified=new WeakMap()
  let paused=null
  function setPaused(batch){
   paused=batch
@@ -232,7 +258,7 @@
    remove.onclick=()=>{
     if(active)return
     const at=chosen.indexOf(file)
-    if(at>=0)chosen.splice(at,1)
+    if(at>=0){chosen.splice(at,1);verified.delete(file)}
     changed()
    }
    li.append(remove)
@@ -266,6 +292,7 @@
  clear.onclick=()=>{
   if(active)return
   setPaused(null)
+  verified=new WeakMap()
   chosen.length=0
   input.value=count.value=''
   for(const saved of downloads.values())URL.revokeObjectURL(saved.url)
@@ -282,7 +309,7 @@
   stop.hidden=stop.disabled=false
   try{
    for(const button of removeButtons)button.disabled=true
-   const result=await assembleFiles(selected.slice(),ctl.signal,tell,SVSJoin,MovieTools,totalParts())
+   const result=await assembleFiles(selected.slice(),ctl.signal,tell,SVSJoin,MovieTools,totalParts(),verified)
    ctl.signal.throwIfAborted()
    const replacement=URL.createObjectURL(result.blob)
    const prior=downloads.get(key)
@@ -293,7 +320,9 @@
    downloads.set(key,{url:replacement,text:download.textContent,name})
    tell('MP4 तैयार है। टैब बंद करने से पहले डाउनलोड करें।'+(result.dark?' कुछ फ़्रेम गहरे हैं, जाँच लें।':''))
   }catch(e){
-   tell((ctl.signal.aborted?'जोड़ना रोका।':e.message||'भाग नहीं जुड़े।')+' मूल भाग सुरक्षित हैं। फिर प्रयास करें।')
+   const done=selected.filter(file=>verified.has(file)).length
+   const status=done?' समय जाँच पूरी • '+done+' / '+selected.length+'। इसी टैब में फिर दबाएँ। जाँचे भागों की समय जाँच दोहराए बिना MP4 शुरू से जुड़ेगी।':' फिर प्रयास करें।'
+   tell((ctl.signal.aborted?'जोड़ना रोका।':e.message||'भाग नहीं जुड़े।')+' मूल भाग सुरक्षित हैं।'+status)
   }finally{
    active=null;stop.hidden=true
    if(resume)resume.disabled=false
