@@ -958,7 +958,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       <label class="chk"><input type="checkbox" data-align-closures ${L.alignClosures!==false?'checked':''}> प, ब, म और अंतिम फ़ का समय आवाज़ से मिलाएँ</label>
       <label class="chk"><input type="checkbox" data-soft-lips ${L.softLips!==false?'checked':''}> शब्द के साथ होंठ धीरे खोलें और बंद करें</label>
       <label class="chk"><input type="checkbox" data-steady-jaw ${L.steadyJaw===true?'checked':''}> बोलते समय जबड़े के झटके घटाएँ</label>
-      <small>${L.smoothLip===false?'पहले “होंठों की सहज चाल” चालू करें।':L.joints?.jaw?.length?'जबड़े की अपनी सेटिंग को प्राथमिकता मिलेगी।':'रिकॉर्ड किए गए संवाद के लिए। हाथ से तय की गई मुद्राएँ बनी रहेंगी।'}</small>
+      <label class="chk"><input type="checkbox" data-clear-vowels ${L.clearVowels===true?'checked':''}> हल्के स्वरों पर होंठ थोड़ा और खोलें</label>
+      <small>${L.smoothLip===false?'पहले “होंठों की सहज चाल” चालू करें।':L.joints?.jaw?.length?'जबड़े की अपनी सेटिंग को प्राथमिकता मिलेगी।':L.steadyJaw!==true?'हल्के स्वरों के लिए पहले जबड़े के झटके घटाने का विकल्प चालू करें।':'रिकॉर्ड किए गए संवाद के लिए। हाथ से तय की गई मुद्राएँ बनी रहेंगी।'}</small>
       <label>आवाज़ वाला संवाद<select data-wave-select style="width:100%;max-width:100%">
         <option value="">समय चुनें</option>
         ${(sc.lines||[]).map((l,i)=>l.castId===L.castId&&l.audioId?`<option value="${i}">${(+l.start).toFixed(2)}s · ${esc((l.text||'रिकॉर्डिंग').slice(0,35))}</option>`:'').join('')}
@@ -1896,6 +1897,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       dirty(()=>{
         if(steady.checked)L.steadyJaw=true;
         else delete L.steadyJaw;
+      },false);
+    };
+    const vowels=get('[data-clear-vowels]');
+    vowels.disabled=steady.disabled||L.steadyJaw!==true;
+    vowels.onchange=()=>{
+      if(vowels.disabled||L.locked||L.smoothLip===false||L.steadyJaw!==true)return;
+      dirty(()=>{
+        if(vowels.checked)L.clearVowels=true;
+        else delete L.clearVowels;
       },false);
     };
     get('[data-soft-lips]').disabled=!!L.locked;

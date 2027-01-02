@@ -1280,7 +1280,16 @@
     const value=pose[0],mean=(neighbour(t-.04)+neighbour(t+.04))*.5;
     // Preserve the opening of short vowels and never lift a closing lip.
     const correction=clamp((mean-value)*.48,-Math.min(.095,.22*value),0);
-    return correction<0?[value+correction,pose[1],pose[2]]:pose;
+    let opening=value+correction;
+    // A small mid-range lift after smoothing keeps brief vowels legible.
+    // Leave the approach to a seal and already wide poses unchanged.
+    if(L.clearVowels===true && opening>.11 && opening<.4){
+      const x=clamp(Math.min((opening-.11)/.105,(.4-opening)/.15),0,1);
+      const near=(neighbour(t-1/60)+neighbour(t+1/60))*.5;
+      const lift=.036*clamp(mean/.125,0,1)+.35*(near-value)+.15*(mean-opening);
+      opening+=x*x*(3-2*x)*clamp(lift,0,.05);
+    }
+    return opening!==value?[opening,pose[1],pose[2]]:pose;
   }
   function mouthAt(scene,L,t,ts,art) {
     if(art)art.teeth=0;
