@@ -14,7 +14,7 @@
    if(!match)throw Error('हर फ़ाइल के अंत में -001.mp4 जैसा नंबर चाहिए।')
    return {file,series:'file:'+match[1],number:Number(match[2])}
   })
-  if(rows.length<2)throw Error('कम से कम दो भाग चुनें।')
+  if(!rows.length)throw Error('कम से कम दो भाग चुनें।')
   rows.sort((a,b)=>a.number-b.number)
   // Batch ZIP entry numbers are global, chapter numbers restart per project.
   // Only accept a changing prefix with a common Studio ID, title and offset.
@@ -30,14 +30,32 @@
     }
    }
   }
+  // Scan existing entries only. Never allocate or loop up to a typed part count.
+  const gaps=[]
+  const gap=(lo,hi)=>gaps.push(lo===hi?String(lo):lo+'–'+hi)
   for(const [i,row] of rows.entries()){
+   const prev=rows[i-1]
    if(row.series!==rows[0].series)throw Error('फ़ाइलों के नाम अलग हैं। एक ही फ़िल्म के भाग चुनें।')
-   if(row.number===rows[i-1]?.number)throw Error('भाग '+row.number+' दो बार चुना गया।')
-   if(row.first!=null&&(!Number.isSafeInteger(row.last)||row.last<row.first||row.first!==(i?rows[i-1].last+1:1)))
+   if(!Number.isSafeInteger(row.number)||row.number<1)throw Error('भाग का नंबर 001 से शुरू होना चाहिए।')
+   if(row.number===prev?.number)throw Error('भाग '+row.number+' दो बार चुना गया।')
+   const next=(prev?.number??0)+1
+   if(row.number>next)gap(next,row.number-1)
+   if(row.first!=null&&(!Number.isSafeInteger(row.last)||!Number.isSafeInteger(row.first)||
+      row.first<1||row.last<row.first||row.first<=(prev?.last??0)||
+      (row.number===next&&row.first!==(prev?.last??0)+1)))
     throw Error('भाग '+row.number+' में सीन का क्रम टूटा है।')
-   if(row.number!==i+1)throw Error('भाग '+(i+1)+' नहीं मिला। 001 से सभी भाग चुनें।')
   }
-  if(expected!=null&&rows.length!==expected)throw Error('कुल '+expected+' भाग चाहिए। अभी '+rows.length+' चुने हैं।')
+  const last=rows[rows.length-1].number
+  if(expected!=null){
+   if(!Number.isSafeInteger(expected)||expected<2)throw Error('कुल भाग की सही संख्या भरें।')
+   if(last>expected)throw Error('भाग '+last+' मिला, लेकिन कुल '+expected+' भाग भरे हैं। संख्या या फ़ाइल जाँचें।')
+   if(last<expected)gap(last+1,expected)
+  }
+  if(gaps.length){
+   const hint=expected==null?'आखिरी भाग जाँचने के लिए कुल भाग भरें। ':'कुल '+expected+' भाग चाहिए। '
+   throw Error(hint+'गायब भाग • '+gaps.join(', '))
+  }
+  if(rows.length<2)throw Error('कम से कम दो भाग चुनें।')
   return rows.map(r=>r.file)
  }
  async function assembleFiles(files,signal,tell,probe,movie,expected){
@@ -195,6 +213,10 @@
   }
  }
  const tell=text=>note.textContent=text
+ function totalParts(){
+  const digits=count.value.trim().replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x966))
+  return /^[0-9]+$/.test(digits)&&Number.isSafeInteger(+digits)&&+digits>=2?+digits:null
+ }
  function refresh(){
   if(active)return
   order.replaceChildren()
@@ -205,11 +227,10 @@
   if(mixed){showParts(chosen);tell('ऊपर सूची से एक फ़िल्म चुनें। बाकी फ़ाइलें सुरक्षित रहेंगी।');return}
   if(!selected.length){tell('');return}
   try{
-   const rows=orderedParts(selected)
+   const expected=totalParts()
+   const rows=orderedParts(selected,expected)
    showParts(rows)
-   if(!/^[0-9]+$/.test(count.value)||!Number.isSafeInteger(+count.value)||+count.value<2)
-    throw Error(rows.length+' भाग चुने। मूल फ़िल्म के कुल भाग भरें ताकि आखिरी भाग न छूटे।')
-   orderedParts(rows,+count.value)
+   if(expected==null)throw Error(rows.length+' भाग चुने। मूल फ़िल्म के कुल भाग भरें ताकि आखिरी भाग न छूटे।')
    start.disabled=false
    tell(rows.length+' भाग मिले। फ़िल्म और क्रम जाँच लें।')
   }catch(e){if(!removeButtons.length)showParts(selected);tell(e.message)}
@@ -224,14 +245,14 @@
  }
  stop.onclick=()=>{stop.disabled=true;active?.abort()}
  start.onclick=async()=>{
-  if(active||start.disabled)return
+  if(active||start.disabled||totalParts()==null)return
   const ctl=active=new AbortController()
   if(picker)picker.disabled=true
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   stop.hidden=stop.disabled=false
   try{
    for(const button of removeButtons)button.disabled=true
-   const result=await assembleFiles(selected.slice(),ctl.signal,tell,SVSJoin,MovieTools,+count.value)
+   const result=await assembleFiles(selected.slice(),ctl.signal,tell,SVSJoin,MovieTools,totalParts())
    ctl.signal.throwIfAborted()
    const replacement=URL.createObjectURL(result.blob)
    const prior=downloads.get(key)
