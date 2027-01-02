@@ -16,3 +16,4 @@ ok(step < 0.3, 'mouth eases between shapes');
 ok(B.heldAt([{ char: 1, t0: 2, t1: 4 }], 1, 3).length === 1 && B.heldAt([{ char: 1, t0: 2, t1: 4 }], 0, 3).length === 0 && B.heldAt([{ char: 1, t0: 2, t1: 4 }], 1, 4).length === 0, 'hold windows (hand-over)');
 console.log('handsync ok', n);
 { const s = require('fs').readFileSync(__dirname + '/../render-kit/handsync-build.cjs', 'utf8'); assert(/ch\[0\]\.keys = \{ uarmR/.test(s), 'giver arm keys'); console.log('giver arm ok'); }
+{ const s = require('fs').readFileSync(__dirname + '/../render-kit/handsync-build.cjs', 'utf8'); assert(/ch\[1\]\.keys = \{ uarmL: \[\{ t: 0, rot: 0 \}, \{ t: 8\.2/.test(s), 'receiver reach before grab'); console.log('receiver reach ok'); }
