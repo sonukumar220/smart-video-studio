@@ -1002,6 +1002,15 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             </div>
             <small>स्लाइडर से रुककर चेहरा देखें। 25 fps पर 40 ms एक फ़्रेम है।</small>
             <div data-frame-replay hidden>
+              <canvas data-lip-detail width="720" height="120" aria-label="रुके फ़्रेम के आसपास की आवाज़" style="display:block;width:100%;border-radius:8px"></canvas>
+              <small>बीच की सफ़ेद रेखा पर मौजूदा फ़्रेम है। दोनों तरफ़ 360 ms की आवाज़ है। पीली पट्टी आपकी मुद्रा है।</small>
+              <div data-seals hidden>
+                <small data-seal-note></small>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" data-seek-seal="-1" style="min-height:44px;flex:auto">‹ पिछला अनुमान</button>
+                  <button type="button" data-seek-seal="1" style="min-height:44px;flex:auto">अगला अनुमान ›</button>
+                </div>
+              </div>
               <div data-auto-box hidden><button type="button" data-auto-review style="width:100%;min-height:44px">▶ इसी हिस्से का ऑटो लिप-सिंक · 0.5×</button></div>
               <button type="button" data-audition style="width:100%;min-height:44px">▶ यहाँ से पहले और बाद में सुनें · 0.5×</button>
               <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -1377,6 +1386,60 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
     }
     const lineTools=get('[data-line-tools]'),lineTime=get('[data-line-time]'),lineJump=get('[data-line-jump]');
     // The clock follows recorded audio. A delayed mouth may be on another word.
+    // Use the audio clock for playback, and translate mouth markers only once.
+    // Round to the slider precision before testing endpoints or advancing.
+    function sealMarks(line){
+      const lag=offset();
+      return [...new Set(R.closureTimes(line,L).map(m=>Math.round((m+lag)*1000))
+        .filter(ms=>ms/1000>=+lineTime.min&&ms/1000<=+lineTime.max&&
+          R.talkState(sc,L,line.start+ms/1000).line===line))].sort((a,b)=>a-b);
+    }
+    let reviewBuffer;
+    function detailWave(line,u){
+      const buf=reviewBuffer,ms=Math.round(u*1000),marks=sealMarks(line);
+      const pen=get('[data-lip-detail]').getContext('2d');
+      const x=v=>360+Math.round(v*1000)-ms;
+      const a=x(+lineTime.min),b=x(+lineTime.max)+1;
+      pen.fillStyle='#0c1220';pen.fillRect(0,0,720,120);
+      pen.save();pen.beginPath();pen.rect(a,0,b-a,120);pen.clip();
+      pen.fillStyle='#20334a';pen.fillRect(0,0,720,120);
+      pen.fillStyle='#3f5671';
+      for(let i=0;i<720;i+=40)pen.fillRect(i,0,2,120);
+      // Four milliseconds per bar, peak across channels. No full-track copy.
+      const channels=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i));
+      const sample=i=>Math.round((ms+i-360)*buf.sampleRate/1000);
+      pen.fillStyle='#71e1de';
+      for(let i=0;i<720;i+=4){
+        let peak=0;
+        const lo=Math.max(0,sample(Math.max(i,a))),hi=Math.min(buf.length,sample(Math.min(i+4,b)));
+        for(const ch of channels)for(let j=lo;j<hi;j++)peak=Math.max(peak,Math.abs(ch[j]));
+        const h=Math.max(1,Math.round(48*Math.sqrt(Math.min(1,peak))));
+        pen.fillRect(i,60-h,3,2*h);
+      }
+      pen.fillStyle='#ffbf36';
+      for(const k of Array.isArray(line.lipKeys)?line.lipKeys:[]){
+        if(k?.id!==line.audioId||!Number.isFinite(k.t))continue;
+        const w=R.lipHold(k);
+        pen.fillRect(x(k.t+offset())-w/2,106,w,12);
+      }
+      pen.fillStyle='#ff90bd';
+      for(const m of marks)pen.fillRect(356+m-ms,0,8,44);
+      pen.restore();
+      pen.fillStyle='#fff';pen.fillRect(358,0,4,120);
+      get('[data-seals]').hidden=!marks.length;
+      if(!marks.length)return;
+      const index=marks.indexOf(ms);
+      get('[data-seal-note]').textContent='गुलाबी निशान पर होंठ बंद होने का अनुमान है।'+
+        (index<0?'':' '+(index+1)+' / '+marks.length);
+      for(const btn of all('[data-seek-seal]')){
+        const dir=+btn.dataset.seekSeal;
+        btn.disabled=!marks.some(m=>(m-ms)*dir>0);
+      }
+    }
+    function overlapsFrame(line,at,except){
+      return Array.isArray(line.lipKeys)&&line.lipKeys.some(k=>k!==except&&k?.id===line.audioId&&
+        Number.isFinite(k.t)&&Math.abs(k.t-at)<(R.lipHold(k)+40)/2000-1e-8);
+    }
     function adjacentKey(line,u,dir){
       let best;
       for(const k of Array.isArray(line.lipKeys)?line.lipKeys:[]){
@@ -1414,6 +1477,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       lineJump.disabled=!inside;
       get('[data-frame-replay]').hidden=!!cancelReview;
       if(!cancelReview){
+        detailWave(line,u);
         const keys=Array.isArray(line.lipKeys)?line.lipKeys:[];
         get('[data-auto-box]').hidden=!keys.some(k=>k?.id===line.audioId&&
           Math.abs(k.t-mouth)<.36+R.lipHold(k)/2000);
@@ -1426,11 +1490,13 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       const key=R.lipKeyAt(line,mouth);
       const exact=key&&R.lipHold(key)===40&&Math.abs(key.t-mouth)<.00001;
       const blocked=L.joints?.jaw?.length||L.lipPower===0;
-      get('[data-frame-set]').disabled=!!blocked||!!key&&!exact;
+      const overlap=!key&&overlapsFrame(line,mouth);
+      get('[data-frame-set]').disabled=!!blocked||!!key&&!exact||overlap;
       get('[data-frame-clear]').disabled=!exact;
       get('[data-lip-shift-box]').hidden=!exact||!!blocked;
       if(exact)for(const b of all('[data-lip-shift]'))b.disabled=!nudgeTarget(line,u,+b.dataset.lipShift);
       get('[data-frame-status]').textContent=blocked?'पहले जबड़ा और मुँह की हरकत जाँचें।':
+        overlap?'यह फ़्रेम पास की मुद्रा से टकराता है। दूसरा समय चुनें।':
         key&&!exact?'यहाँ पहले से मुद्रा है। बदलाव के लिए नीचे समय के नियंत्रण देखें।':
         key?'अपनी मुद्रा · '+Array.from(get('[data-frame-shape]').options).find(o=>o.value===key.v)?.textContent:'आवाज़ के अनुसार';
     }
@@ -1483,6 +1549,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             to=Math.min(to,center+.36);
             if(!(from<to))return finish('चुना समय रिकॉर्डिंग से बाहर है।');
           }
+          reviewBuffer=buf;
           lineTools.hidden=false;
           const active=()=>!reviewBox.hidden&&!lineTools.hidden&&review.isConnected&&
             wordLine===line&&line.audioId===id&&scene()===sc&&sel===L.id&&!playing;
@@ -1496,6 +1563,14 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
           };
           get('[data-audition]').onclick=()=>{
             if(active()&&!cancelReview)reviewWord(.5,true,+lineTime.value);
+          };
+          for(const b of all('[data-seek-seal]'))b.onclick=()=>{
+            if(!active()||cancelReview)return;
+            const dir=+b.dataset.seekSeal,ms=Math.round(+lineTime.value*1000);
+            const marks=sealMarks(line);
+            if(dir<0)marks.reverse();
+            const next=marks.find(m=>(m-ms)*dir>0);
+            if(next!=null)inspect(next);
           };
           for(const b of all('[data-key-seek]'))b.onclick=()=>{
             const v=adjacentKey(line,+lineTime.value,+b.dataset.keySeek);
@@ -1513,6 +1588,7 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
             const key=R.lipKeyAt(line,at);
             if(key&&(R.lipHold(key)!==40||Math.abs(key.t-at)>=.00001))return;
             const shape=clear?'reset':get('[data-frame-shape]').value;
+            if(!key&&overlapsFrame(line,at))return;
             if(clear?!key:key?.v===shape)return;
             before();
             R.setLipKey(line,at,shape,40);
