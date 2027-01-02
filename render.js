@@ -1519,6 +1519,26 @@
       return {start:r.t-.1,end,mood:k.mood,mix:faceAmount(k)/100};
     });
   }
+  // Integral of a symmetric triangular kernel. Blend authored word cues
+  // inside one line only. Leave lip timing and the base reaction clock alone.
+  function faceRamp(delta){
+    const x=Math.max(-1,Math.min(1,delta/.12));
+    return x<0 ? .5*(1+x)**2 : 1-.5*(1-x)**2;
+  }
+  function blendWords(intervals,at,add){
+    let edge=at-.12,total=0;
+    for(const r of intervals){
+      if(r.start>=at+.12)break;
+      const start=Math.max(edge,r.start);
+      if(r.end<=start)continue;
+      const mix=(faceRamp(r.end-at)-faceRamp(start-at))*r.mix;
+      add(r.mood,mix);
+      total+=mix;
+      edge=r.end;
+      if(edge>=at+.12)break;
+    }
+    return Math.min(total,1);
+  }
   // A short trailing window keeps keyed moods causal and seek-independent.
   // A cue can change while the previous expression is still settling.
   function faceWeights(scene,L,t){
@@ -1532,19 +1552,38 @@
         mood==='angry'?'anger':mood==='thinking'?'thought':null;
       if(k)weights[k]+=w;
     }
+    const soft=L.softWordFaces===true&&L.humanMotion&&L.eyeAct!==false;
+    // Preserve the filter history across an unedited split. A gap, a new
+    // actor, or a change of lip clock or blend mode starts a fresh sample.
+    let parts,part=L,idx;
+    if(soft&&L.trackRoot&&t<L.start+.2&&scene.layers&&talkState(scene,L,t).line?.wordFaces){
+      parts=motionParts(scene,L);
+      idx=parts.indexOf(L);
+    }
     let previous,intervals;
     for(let i=0;i<11;i++){
-      const u=Math.max(L.start,t-.02*i),ts=talkState(scene,L,u);
-      let accent;
+      const sample=t-.02*i;
+      while(idx>0&&sample<part.start){
+        const p=parts[idx-1];
+        if(p.softWordFaces!==true||!p.humanMotion||p.eyeAct===false||
+           p.lipMode!==L.lipMode||p.lipOffset!==L.lipOffset){idx=0;break}
+        part=p;idx--;
+      }
+      const u=Math.max(part.start,sample),ts=talkState(scene,part,u);
+      const w=(6-Math.abs(i-5))/36;
+      let mix=0;
       if(ts.line?.wordFaces&&L.eyeAct!==false){
         if(previous!==ts.line){previous=ts.line;intervals=faceIntervals(previous)}
         const at=u-previous.start-(+L.lipOffset||0)/1000;
-        accent=intervals.find(r=>at>=r.start&&at<r.end);
+        if(soft){
+          mix=blendWords(intervals,at,(mood,amount)=>add(mood,w*amount));
+        }else{
+          const accent=intervals.find(r=>at>=r.start&&at<r.end);
+          if(accent){mix=accent.mix;add(accent.mood,w*mix)}
+        }
       }
-      const w=(6-Math.abs(i-5))/36;
-      if(accent)add(accent.mood,w*accent.mix);
-      if(!accent||accent.mix<1)
-        add(actingFace(scene,L,u,ts,cueAt(L,u-L.start),reactionAt(scene,u)),w*(1-(accent?.mix||0)));
+      if(mix<1)
+        add(actingFace(scene,part,u,ts,cueAt(part,u-part.start),reactionAt(scene,u)),w*(1-mix));
     }
     return weights;
   }

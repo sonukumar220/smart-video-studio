@@ -896,6 +896,8 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
         <small>सीधे चलते समय पैर शरीर के बीच की ओर आएगा। बगल के कदम और हाथ से तय पैर की मुद्रा बनी रहेगी।</small>`:''}
       <small>चलने के लिए दो जगह तय करें। छोटे, सामान्य या लंबे कदम चुनने पर दूरी से कदम मिलेंगे।</small>`:''}
       ${premium&&L.humanMotion?conversationControls(sc,L):''}
+      ${premium&&L.humanMotion&&L.autoGesture&&L.eyeAct!==false?`<label class="chk" style="min-height:44px"><input type="checkbox" data-soft-word-faces ${L.softWordFaces===true?'checked':''} ${L.locked?'disabled':''}> शब्दों के बीच भाव धीरे बदलें</label>
+      <small>रिकॉर्ड किए गए संवाद में शब्दों पर तय भाव धीरे मिलेंगे। होंठों का समय वही रहेगा।</small>`:''}
       ${(premium||groups===Motion.pawGroups||groups===Motion.hoofGroups||['boy','girl'].includes(getSpec(L)?.atlas))?`<label class="chk"><input type="checkbox" data-eye-act ${L.eyeAct!==false&&L.autoGesture?'checked':''}> भाव के साथ नज़र बदलें</label>
       <small>नज़र की अपनी सेटिंग को प्राथमिकता मिलेगी।</small>`:''}`:''}
       <label class="chk"><input type="checkbox" data-smooth-lip ${L.smoothLip!==false?'checked':''}> होंठों की सहज चाल</label>
@@ -1955,6 +1957,12 @@ Reply JSON: {"scenes":[{"i":0,"prompt":"..."}]}`;
       else {L.stepStyle=e.target.value;L.stepSync=true}
     },true);
     const narrow=get('[data-narrow-swing]');
+    const softFaces=get('[data-soft-word-faces]');
+    if(softFaces)softFaces.onchange=()=>{
+      if(L.locked)return;
+      const checked=softFaces.checked;
+      dirty(()=>{if(checked)L.softWordFaces=true;else delete L.softWordFaces},false);
+    };
     if(narrow)narrow.onchange=()=>{
       if(L.locked)return;
       const checked=narrow.checked;

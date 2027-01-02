@@ -499,14 +499,57 @@ function detailPixel(g,a,b,c,q,u,v,data,offset){
  }
 }
 let surface=null;
-function draw(ctx,id,st){let m=get(id);if(!m){load(id).catch(()=>{});return false}let mesh=project(m,id,st),scale=st.h/((m.maxY-m.minY)*1.015),tr=ctx.getTransform(),density=Math.max(.5,Math.hypot(tr.a,tr.b)||1),units=Math.min(1100,scale*density),l=Math.floor(mesh.left*units)-2,t=Math.ceil(mesh.top*units)+2,w=Math.ceil(mesh.right*units)-l+2,h=t-Math.floor(mesh.bottom*units)+2;
- if(w<1||h<1||w*h>6000000)return false;if(!surface||surface.w!==w||surface.h!==h){let c=node?new ctx.canvas.constructor(w,h):document.createElement('canvas');c.width=w;c.height=h;let pen=c.getContext('2d');surface={c,pen,w,h,img:pen.createImageData(w,h),depth:new Float32Array(w*h)}}surface.img.data.fill(0);surface.depth.fill(-Infinity);
+function draw(ctx,id,st){let m=get(id);if(!m){load(id).catch(()=>{});return false}
+ // Keep the mobile camera composition when exporting at HD and UHD.
+ // Limit working memory per pass, not the size of the character on screen.
+ const factor=Math.max(1,Math.max(ctx.canvas.width,ctx.canvas.height)/1280);
+ let mesh=project(m,id,st),scale=st.h/((m.maxY-m.minY)*1.015),tr=ctx.getTransform(),density=Math.max(.5,Math.hypot(tr.a,tr.b)||1),units=Math.min(1100*factor,scale*density),l=Math.floor(mesh.left*units)-2,t=Math.ceil(mesh.top*units)+2,w=Math.ceil(mesh.right*units)-l+2,h=t-Math.floor(mesh.bottom*units)+2;
+ if(!Number.isFinite(w*h)||w<1||h<1||!(units>0))return false;
+ ctx.save();ctx.globalAlpha=st.alpha??1;ctx.translate(st.x,st.y);if(!st.noShadow){ctx.fillStyle='rgba(28,15,7,.19)';ctx.beginPath();ctx.ellipse(0,0,st.h*.135,st.h*.025,0,0,Math.PI*2);ctx.fill()}if(st.flip)ctx.scale(-1,1);if(st.rot)ctx.rotate(st.rot);
+ try{
+  // Cull invisible pixels in axis-aligned shots, including mirrored actors.
+  // Keep a two-pixel border for sampling at fractional camera positions.
+  if(factor>1){
+   const m=ctx.getTransform();
+   if(!m.b&&!m.c&&m.a&&m.d){
+    const x0=-m.e*density/m.a,x1=(ctx.canvas.width-m.e)*density/m.a;
+    const y0=m.f*density/m.d,y1=(m.f-ctx.canvas.height)*density/m.d;
+    const r=Math.min(l+w,Math.ceil(Math.max(x0,x1))+2);
+    const bottom=Math.max(t-h,Math.floor(Math.min(y0,y1))-2);
+    l=Math.max(l,Math.floor(Math.min(x0,x1))-2);
+    t=Math.min(t,Math.ceil(Math.max(y0,y1))+2);
+    w=r-l;h=t-bottom;
+    if(w<1||h<1)return true;
+   }
+  }
+  for(const g of mesh.list){
+   const T=g.out;
+   for(let j=0;j<T.length;j+=6){T[j]=T[j]*units-l;T[j+1]=t-T[j+1]*units}
+  }
+  if(w*h<=6000000){
+   raster(ctx,mesh,w,h,0,0);
+   ctx.drawImage(surface.c,l/density,-t/density,w/density,h/density);
+  }else{
+   // Each pass has an independent depth buffer. Adjacent tiles share
+   // a sampling border, but only their interiors are composited.
+   for(let y=0;y<h;y+=1536)for(let x=0;x<w;x+=1536){
+    const tw=Math.min(1536,w-x),th=Math.min(1536,h-y);
+    raster(ctx,mesh,tw+4,th+4,x-2,y-2);
+    ctx.drawImage(surface.c,2,2,tw,th,(l+x)/density,(y-t)/density,tw/density,th/density);
+   }
+  }
+ }finally{ctx.restore()}
+ return true;
+}
+function raster(ctx,mesh,w,h,ox,oy){
+ if(!surface||surface.w!==w||surface.h!==h){let c=node?new ctx.canvas.constructor(w,h):document.createElement('canvas');c.width=w;c.height=h;let pen=c.getContext('2d');surface={c,pen,w,h,img:pen.createImageData(w,h),depth:new Float32Array(w*h)}}surface.img.data.fill(0);surface.depth.fill(-Infinity);
  // paint all triangles double-sided; winding can differ on procedural cloth sections.
- for(const g of mesh.list){const T=g.out,F=g.tri;for(let j=0;j<T.length;j+=6){T[j]=T[j]*units-l;T[j+1]=t-T[j+1]*units}
- for(let j=0;j<F.length;j+=3){const a=F[j]*6,b=F[j+1]*6,c=F[j+2]*6,x=T[a],y=T[a+1],bx=T[b]-x,by=T[b+1]-y,cx=T[c]-x,cy=T[c+1]-y,det=bx*cy-by*cx;if(Math.abs(det)<1e-7)continue;
- const x0=Math.max(0,Math.ceil(Math.min(x,T[b],T[c]))),x1=Math.min(w-1,Math.floor(Math.max(x,T[b],T[c]))),y0=Math.max(0,Math.ceil(Math.min(y,T[b+1],T[c+1]))),y1=Math.min(h-1,Math.floor(Math.max(y,T[b+1],T[c+1])));
+ for(const g of mesh.list){const T=g.out,F=g.tri;
+ for(let j=0;j<F.length;j+=3){const a=F[j]*6,b=F[j+1]*6,c=F[j+2]*6,x=T[a]-ox,y=T[a+1]-oy,bx=T[b]-T[a],by=T[b+1]-T[a+1],cx=T[c]-T[a],cy=T[c+1]-T[a+1],det=bx*cy-by*cx;if(Math.abs(det)<1e-7)continue;
+ const x0=Math.max(0,Math.ceil(Math.min(x,T[b]-ox,T[c]-ox))),x1=Math.min(w-1,Math.floor(Math.max(x,T[b]-ox,T[c]-ox))),y0=Math.max(0,Math.ceil(Math.min(y,T[b+1]-oy,T[c+1]-oy))),y1=Math.min(h-1,Math.floor(Math.max(y,T[b+1]-oy,T[c+1]-oy)));
  for(let iy=y0;iy<=y1;iy++)for(let ix=x0;ix<=x1;ix++){let u=((ix-x)*cy-(iy-y)*cx)/det,v=(bx*(iy-y)-by*(ix-x))/det,q=1-u-v;if(u<0||v<0||q<0)continue;let z=q*T[a+2]+u*T[b+2]+v*T[c+2],k=iy*w+ix;if(z<=surface.depth[k])continue;surface.depth[k]=z;for(let d=0;d<3;d++)surface.img.data[k*4+d]=q*T[a+d+3]+u*T[b+d+3]+v*T[c+d+3];if(g.lid||g.lip||g.cavity)detailPixel(g,a,b,c,q,u,v,surface.img.data,k*4);surface.img.data[k*4+3]=255}}
- }surface.pen.putImageData(surface.img,0,0);ctx.save();ctx.globalAlpha=st.alpha??1;ctx.translate(st.x,st.y);if(!st.noShadow){ctx.fillStyle='rgba(28,15,7,.19)';ctx.beginPath();ctx.ellipse(0,0,st.h*.135,st.h*.025,0,0,Math.PI*2);ctx.fill()}if(st.flip)ctx.scale(-1,1);if(st.rot)ctx.rotate(st.rot);ctx.drawImage(surface.c,l/density,-t/density,w/density,h/density);ctx.restore();return true}
+ }surface.pen.putImageData(surface.img,0,0);
+}
 async function exportVariant(id){
  const n=(id-1)%100,c=Math.floor(n/10),si=n%5,build=Math.floor(n%10/5),role=roles[baseFor(id)];
  const b=await fetch('premium3d-'+role.id+'.glb').then(r=>{if(!r.ok)throw Error('GLB download');return r.arrayBuffer()});
