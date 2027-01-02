@@ -2,13 +2,15 @@
 // Media stays local. ZIP checksums are verified in bounded chunks.
 ;(function(){
  'use strict'
+ const partialName=/^\d+-video-(\d+)-scenes-(\d+)-(\d+)-(.+-partial)-(\d+)\.mp4$/i
+ const matchName=/^(.+)-(\d+)\.mp4$/i
  function orderedParts(files,expected){
   const rows=Array.from(files,file=>{
    // An extracted partial ZIP includes the archive index and scene range.
    if(!file.size)throw Error('खाली फ़ाइल मिली। सही भाग चुनें।')
-   const partial=/^\d+-video-(\d+)-scenes-(\d+)-(\d+)-(.+-partial)-(\d+)\.mp4$/i.exec(file.name)
+   const partial=partialName.exec(file.name)
    if(partial)return {file,series:'partial:'+partial[1]+':'+partial[4],number:+partial[5],first:+partial[2],last:+partial[3]}
-   const match=/^(.+)-(\d+)\.mp4$/i.exec(file.name)
+   const match=matchName.exec(file.name)
    if(!match)throw Error('हर फ़ाइल के अंत में -001.mp4 जैसा नंबर चाहिए।')
    return {file,series:'file:'+match[1],number:Number(match[2])}
   })
@@ -119,7 +121,59 @@
  const count=panel.querySelector('input[inputmode=numeric]')
  count.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
  const chosen=[]
- let active=null,url=null,removeButtons=[]
+ const picker=panel.querySelector('select')
+ const downloads=new Map(),totals=new Map()
+ let active=null,removeButtons=[],selected=[],filter='',key=''
+ // Group for display only. orderedParts still validates all original names and offsets.
+ function filmKey(file){
+  const partial=partialName.exec(file.name)
+  if(partial)return 'partial:'+partial[1]+':'+partial[4]
+  const match=matchName.exec(file.name)
+  return match?'file:'+match[1].replace(/^\d+-(?=[a-z0-9]{10}-.+)/i,''):'other'
+ }
+ function label(id){
+  if(id==='other')return 'बिना भाग संख्या'
+  return id.replace(/^partial:/,'अधूरे भाग • ').replace(/^file:/,'')
+ }
+ function refreshPicker(){
+  const groups=new Map()
+  for(const file of chosen){
+   const id=filmKey(file)
+   if(!groups.has(id))groups.set(id,[])
+   groups.get(id).push(file)
+  }
+  // Keep successful downloads reachable even after the last input is removed.
+  for(const id of downloads.keys())if(!groups.has(id))groups.set(id,[])
+  if(!groups.has(filter)||groups.size<2)filter=''
+  if(picker){
+   picker.replaceChildren()
+   const option=(value,text)=>{
+    const item=document.createElement('option')
+    item.value=value;item.textContent=text;picker.append(item)
+   }
+   option('','सभी फ़ाइलें ('+chosen.length+')')
+   for(const [id,files] of groups)option(id,label(id)+' • '+files.length+(downloads.has(id)?' • MP4 तैयार':''))
+   picker.value=groups.size===1?groups.keys().next().value:filter
+   picker.disabled=groups.size<2
+  }
+  const next=picker?(filter||(groups.size===1?groups.keys().next().value:'')):''
+  selected=next?groups.get(next):chosen
+  if(key!==next){
+   if(!key&&next&&totals.has('')){totals.set(next,totals.get(''));totals.delete('')}
+   key=next
+   count.value=totals.get(key)||''
+  }
+  count.disabled=!!picker&&!key&&groups.size>1
+  const saved=downloads.get(key)
+  download.hidden=!saved
+  if(saved){
+   download.href=saved.url
+   download.textContent=saved.text
+   download.download=saved.name
+  }else if(download.href)download.removeAttribute('href')
+  return count.disabled
+ }
+ if(picker)picker.onchange=()=>{if(!active){filter=picker.value;refresh()}}
  function showParts(rows){
   removeButtons=[]
   for(const file of rows){
@@ -146,41 +200,46 @@
   order.replaceChildren()
   removeButtons=[]
   start.disabled=true
-  clear.disabled=!url&&!chosen.length&&!count.value
-  if(!chosen.length){tell('');return}
+  const mixed=refreshPicker()
+  clear.disabled=!downloads.size&&!chosen.length&&!count.value
+  if(mixed){showParts(chosen);tell('ऊपर सूची से एक फ़िल्म चुनें। बाकी फ़ाइलें सुरक्षित रहेंगी।');return}
+  if(!selected.length){tell('');return}
   try{
-   const rows=orderedParts(chosen)
+   const rows=orderedParts(selected)
    showParts(rows)
    if(!/^[0-9]+$/.test(count.value)||!Number.isSafeInteger(+count.value)||+count.value<2)
     throw Error(rows.length+' भाग चुने। मूल फ़िल्म के कुल भाग भरें ताकि आखिरी भाग न छूटे।')
    orderedParts(rows,+count.value)
    start.disabled=false
    tell(rows.length+' भाग मिले। फ़िल्म और क्रम जाँच लें।')
-  }catch(e){if(!removeButtons.length)showParts(chosen);tell(e.message)}
+  }catch(e){if(!removeButtons.length)showParts(selected);tell(e.message)}
  }
  clear.onclick=()=>{
   if(active)return
   chosen.length=0
   input.value=count.value=''
-  if(url)URL.revokeObjectURL(url)
-  url=null;download.hidden=true;download.removeAttribute('href')
+  for(const saved of downloads.values())URL.revokeObjectURL(saved.url)
+  downloads.clear();totals.clear();filter=key=''
   refresh()
  }
  stop.onclick=()=>{stop.disabled=true;active?.abort()}
  start.onclick=async()=>{
   if(active||start.disabled)return
   const ctl=active=new AbortController()
+  if(picker)picker.disabled=true
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   stop.hidden=stop.disabled=false
   try{
    for(const button of removeButtons)button.disabled=true
-   const result=await assembleFiles(chosen.slice(),ctl.signal,tell,SVSJoin,MovieTools,+count.value)
+   const result=await assembleFiles(selected.slice(),ctl.signal,tell,SVSJoin,MovieTools,+count.value)
    ctl.signal.throwIfAborted()
    const replacement=URL.createObjectURL(result.blob)
-   if(url)URL.revokeObjectURL(url)
-   url=download.href=replacement
+   const prior=downloads.get(key)
+   if(prior)URL.revokeObjectURL(prior.url)
+   download.href=replacement
    download.textContent='जुड़ी MP4 डाउनलोड करें • '+count.value+' भाग • '+(result.blob.size/1048576).toFixed(1)+' MiB'
-   download.hidden=false
+   const name=key?'Studio-'+label(key).replace(/[^a-zA-Z0-9ऀ-ॿ_-]+/g,'-').slice(0,72)+'-Joined.mp4':'Studio-Joined.mp4'
+   downloads.set(key,{url:replacement,text:download.textContent,name})
    tell('MP4 तैयार है। टैब बंद करने से पहले डाउनलोड करें।'+(result.dark?' कुछ फ़्रेम गहरे हैं, जाँच लें।':''))
   }catch(e){
    tell((ctl.signal.aborted?'जोड़ना रोका।':e.message||'भाग नहीं जुड़े।')+' मूल भाग सुरक्षित हैं। फिर प्रयास करें।')
@@ -188,11 +247,12 @@
    active=null;stop.hidden=true
    for(const button of removeButtons)button.disabled=false
    input.disabled=count.disabled=start.disabled=clear.disabled=false
+   refreshPicker()
   }
  }
  // Keep the last successful download distinguishable during a new attempt.
  const changed=()=>{
-  if(url&&!active)download.textContent='पिछली जुड़ी MP4 डाउनलोड करें'
+  if(!active&&downloads.has(key))downloads.get(key).text='पिछली जुड़ी MP4 डाउनलोड करें'
   refresh()
  }
  input.onchange=async()=>{
@@ -207,6 +267,7 @@
   }
   const ctl=active=new AbortController()
   stop.hidden=stop.disabled=false
+  if(picker)picker.disabled=true
   input.disabled=count.disabled=start.disabled=clear.disabled=true
   for(const button of removeButtons)button.disabled=true
   const pending=[]
@@ -229,6 +290,6 @@
    if(error){refresh();tell(error)}else changed()
   }
  }
- count.oninput=changed
+ count.oninput=()=>{totals.set(key,count.value);changed()}
  refresh()
 })()
